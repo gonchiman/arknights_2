@@ -83,12 +83,14 @@ export function ComparisonTableImageFrame({ initialWidth, minimumHeight, aspectR
         }
         image.style.width = `${size.width}px`
         image.style.height = 'auto'
-        const scale = image.getBoundingClientRect().width / image.offsetWidth || 1
-        const naturalHeights = rows.map(row => row.getBoundingClientRect().height / scale)
-        const extraHeight = Math.max(0, size.height - image.getBoundingClientRect().height / scale)
-        if (extraHeight > 0) rows.forEach((row, index) => {
-          row.style.height = `${naturalHeights[index] + extraHeight / rows.length}px`
-        })
+        const extraHeight = size.height - image.offsetHeight
+        if (extraHeight > 0) {
+          const scale = image.getBoundingClientRect().width / image.offsetWidth || 1
+          const naturalHeights = rows.map(row => row.getBoundingClientRect().height / scale)
+          rows.forEach((row, index) => {
+            row.style.height = `${naturalHeights[index] + extraHeight / rows.length}px`
+          })
+        }
         // Freeze the column widths before enlarging values; typography must
         // never redistribute columns or change the selected image dimensions.
         const columnWidths = columns.map(column => getComputedStyle(column).width)

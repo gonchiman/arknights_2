@@ -6,7 +6,6 @@ import { ADVANTAGE_POLICIES, ADVANTAGE_UNITS, NO_CORRESPONDENCE_DATA } from '../
 import { filterDamageThreeSkillEntries, getDamageThreeProfessionOptions, type DamageThreeSkillFilterValues } from '../lib/damageThreeSkillFilters'
 import { getEnemyMainStoryScope } from '../lib/enemyAggregationData'
 import { buildEnemySpawnPopulation, type EnemyOutlierScope } from '../lib/damageThreeEnemySpawnAdvantage'
-import { projectEnemyOperatorVoteSummaries } from '../lib/damageThreeEnemySpawnVotesProjection'
 import { projectEnemyAttackQuartiles } from '../lib/damageThreeEnemyAttackQuartiles'
 import { STANDARD_PAGE_TITLES } from '../lib/navigation'
 import { buildEnemyDefenseResistanceBands, type EnemyResistanceThreshold } from '../lib/enemyDefenseResistance'
@@ -29,7 +28,7 @@ import { DamageThreeEnemyAttackQuartileChart } from './DamageThreeEnemyAttackQua
 import { DamageThreeOperatorVotes, SkillVoteBreakdown, useOperatorVoteSelection } from './DamageThreeOperatorVotes'
 import { DamageThreeVoteList, type VoteListGroup } from './DamageThreeVoteList'
 import { DamageThreeSkillPhysicalRateHistogram } from './DamageThreeSkillPhysicalRateHistogram'
-import { useDamageThreeEnemySpawnAdvantage, useEnemySpawnDefaultSummary, useLiveEnemyOperatorVoteSummaries } from './useDamageThreeEnemySpawnAdvantage'
+import { useDamageThreeEnemySpawnAdvantage, useEnemySpawnDefaultSummary, useEnemyOperatorVoteSummaries } from './useDamageThreeEnemySpawnAdvantage'
 import { DamageThreeSkillFilters } from './DamageThreeSkillFilters'
 import { EnemyAggregationScopeSelector, type EnemyAggregationScope } from './EnemyAggregationScopeSelector'
 import { EnemyAggregationSelector } from './EnemyAggregationSelector'
@@ -162,12 +161,8 @@ export default function DamageThreeSkillAttributeMatrixPage({ rows, loading }: {
     && comparisonPolicy === 'excludeAttributeEffects'
   const defaultSummary = useEnemySpawnDefaultSummary(defaultEligible, rows, aggregation.version)
   const liveEnemyStats = useDamageThreeEnemySpawnAdvantage(enemyReady && !operatorVotesActive && defaultSummary === null, filtered, enemyPopulation, comparisonPolicy)
-  const savedVoteList = useMemo(() => operatorVotesActive && defaultSummary && defaultSummary !== 'checking'
-    ? projectEnemyOperatorVoteSummaries(defaultSummary.operatorVotes, entries, filtered) : null,
-    [operatorVotesActive, defaultSummary, entries, filtered])
-  const liveVoteList = useLiveEnemyOperatorVoteSummaries(enemyReady && operatorVotesActive && defaultSummary !== 'checking' && savedVoteList === null,
-    filtered, enemyPopulation, comparisonPolicy)
-  const voteList = defaultSummary === 'checking' ? null : savedVoteList ?? liveVoteList
+  const voteList = useEnemyOperatorVoteSummaries(enemyReady && operatorVotesActive, entries, filtered,
+    enemyPopulation, comparisonPolicy, defaultSummary)
   const enemyStats = defaultSummary === 'checking' ? null : defaultSummary ?? liveEnemyStats
   const attackQuartiles = useMemo(() => {
     if (!quartilesActive) return undefined
