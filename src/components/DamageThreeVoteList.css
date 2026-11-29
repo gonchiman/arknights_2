@@ -11,6 +11,7 @@
 .dc3-vote-list-table > thead .skill-sort-button:focus-visible { outline-offset: -2px; }
 .damage-two-table.dc3-vote-list-table > tbody > tr > .dc3-vote-list-name { text-align: left; }
 .dc3-vote-list-table > tbody > tr > .dc3-vote-list-index { text-align: center; }
+.dc3-vote-list-table > tbody > tr > .dc3-vote-list-empty { text-align: center; }
 .dc3-vote-list-table > tbody > .dc3-vote-list-selected > * { background: var(--surface-soft); }
 .dc3-vote-list-table > tbody > tr > .dc3-vote-list-expanded {
   padding: 10px;

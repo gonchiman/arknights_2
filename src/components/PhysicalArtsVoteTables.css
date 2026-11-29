@@ -6,6 +6,7 @@
   gap: 8px 16px;
 }
 .physical-arts-vote-toolbar input { width: 15rem; max-width: 100%; }
+.physical-arts-vote-toolbar .physical-arts-skill-search { width: 19rem; }
 .physical-arts-vote-pages { justify-content: flex-end; }
 .damage-two-table.physical-arts-overall-table { min-width: 0; }
 .physical-arts-overall-table th:first-child { width: auto; }
