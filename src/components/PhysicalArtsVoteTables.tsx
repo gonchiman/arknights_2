@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { ADVANTAGE_OUTCOMES } from '../lib/damageThreeAdvantageChart'
 import type { EnemyOperatorVoteSummary, WeightedVotes } from '../lib/damageThreeEnemySpawnAdvantage'
+import { VOTE_PAGE_SIZE } from '../lib/damageThreeVoteList'
 import { matchesOperatorName } from '../lib/operatorSearchFilters'
 import { OperatorVotesTable, VoteCells, VOTE_DISPLAY_UNITS, VOTE_NUMBER, votePercentage, type VoteDisplayUnit } from './DamageThreeOperatorVoteTables'
 import { PageViewSwitch } from './PageViewSwitch'
@@ -9,7 +10,7 @@ import './DamageThreeSkillAttributeMatrixPage.css'
 import './DamageThreeOperatorVotes.css'
 import './PhysicalArtsVoteTables.css'
 
-export const VOTE_PAGE_SIZE = 15
+export { VOTE_PAGE_SIZE }
 const names = new Intl.Collator('ja', { numeric: true })
 
 export function OverallVoteTable({ votes }: { votes: WeightedVotes }) {
@@ -79,8 +80,24 @@ export function useOperatorVoteBrowser(operators: readonly EnemyOperatorVoteSumm
     totalMatches: matches.length, visible, visibleCount: visible.length, rangeLabel, imageTable, imageTableForPage }
 }
 
+export function VoteListPagination({ title, browser }: {
+  title: string
+  browser: Pick<ReturnType<typeof useOperatorVoteBrowser>, 'page' | 'pageCount' | 'setPage' | 'rangeLabel'>
+}) {
+  const { page, setPage, pageCount, rangeLabel } = browser
+  return <div className="dc3-matrix-table-heading physical-arts-vote-pages">
+    <nav aria-label={title + 'のページ切り替え'}>
+      <span aria-live="polite">{rangeLabel}</span>
+      {pageCount > 1 && <>
+        <button type="button" className="button secondary" disabled={page === 0} onClick={() => setPage(page - 1)}>前へ</button>
+        <button type="button" className="button secondary" disabled={page + 1 >= pageCount} onClick={() => setPage(page + 1)}>次へ</button>
+      </>}
+    </nav>
+  </div>
+}
+
 export function OperatorVoteBrowser({ browser }: { browser: ReturnType<typeof useOperatorVoteBrowser> }) {
-  const { selectedOperator, unit, setUnit, select, query, changeQuery, page, setPage, pageCount } = browser
+  const { selectedOperator, unit, setUnit, select, query, changeQuery } = browser
   const root = useRef<HTMLDivElement>(null)
   const backButton = useRef<HTMLButtonElement>(null)
   function openOperator(operatorId: string) {
@@ -107,14 +124,6 @@ export function OperatorVoteBrowser({ browser }: { browser: ReturnType<typeof us
       {selectedOperator ? <OperatorVotesTable operator={selectedOperator} unit={unit} />
         : <OperatorListTable rows={browser.visible} unit={unit} onSelect={openOperator} />}
     </div>
-    {!selectedOperator && <div className="dc3-matrix-table-heading physical-arts-vote-pages">
-      <nav aria-label="オペレーター別の得票のページ切り替え">
-        <span aria-live="polite">{browser.rangeLabel}</span>
-        {pageCount > 1 && <>
-          <button type="button" className="button secondary" disabled={page === 0} onClick={() => setPage(page - 1)}>前へ</button>
-          <button type="button" className="button secondary" disabled={page + 1 >= pageCount} onClick={() => setPage(page + 1)}>次へ</button>
-        </>}
-      </nav>
-    </div>}
+    {!selectedOperator && <VoteListPagination title="オペレーター別の得票" browser={browser} />}
   </div>
 }
