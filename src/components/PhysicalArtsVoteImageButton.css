@@ -1,0 +1,4 @@
+.comparison-table-image-frame .physical-arts-vote-image-compact table tbody > tr > :is(th, td) {
+  padding-block: 0;
+  line-height: 20px;
+}

@@ -3,6 +3,7 @@ export type OperatorDetailSource = 'goldenglow-home' | 'surtr-home' | 'damage-th
 export type AppRoute =
   | { view: 'home' }
   | { view: 'physical-arts-lab' }
+  | { view: 'physical-arts-votes' }
   | { view: 'dc3-home' }
   | { view: 'archive' }
   | { view: 'skills' }
@@ -186,6 +187,7 @@ function createSkillSelectionHash(route: string, selection: SkillRouteSelection)
 export function parseHashRoute(hash: string): AppRoute {
   if (hash === '' || hash === '#' || hash === '#/') return { view: 'home' }
   if (hash === '#/labs/physical-arts') return { view: 'physical-arts-lab' }
+  if (matchesEnemyAggregationRoute(hash, '#/labs/physical-arts/votes')) return { view: 'physical-arts-votes' }
   if (hash === '#/dc3') return { view: 'dc3-home' }
   if (hash === '#/archive') return { view: 'archive' }
   if (hash === '#/structure-coverage') return { view: 'structure-coverage' }

@@ -16,6 +16,7 @@ export type NavigationPage = 'home' | 'operators' | 'operator-pca' | 'operator-w
   | 'skill-dps-analysis'
   | 'skill-numeric-statistics'
   | 'physical-arts-lab'
+  | 'physical-arts-votes'
   | 'dc3-home'
   | 'archive'
 
@@ -55,6 +56,7 @@ export const DC3_COVERAGE_ITEM: NavigationItem = {
 export const STANDARD_PAGE_TITLES = {
   home: HOME_LINK.label,
   'physical-arts-lab': '物理・術比較ラボ',
+  'physical-arts-votes': '出現敵に対する物理・術の得票',
   'dc3-home': 'DC3',
   archive: '保管庫',
   'operator-wiki-views': 'オペレーター別 Wiki 集計',
@@ -244,7 +246,15 @@ export const PHYSICAL_ARTS_LAB_ITEM: NavigationItem = {
   section: 'analysis',
 }
 
-export const PHYSICAL_ARTS_LAB_ITEMS: readonly NavigationItem[] = [ATTRIBUTE_EFFECTS_ITEM]
+export const PHYSICAL_ARTS_VOTES_ITEM: NavigationItem = {
+  id: 'physical-arts-votes',
+  href: '#/labs/physical-arts/votes',
+  label: STANDARD_PAGE_TITLES['physical-arts-votes'],
+  description: '',
+  section: 'analysis',
+}
+
+export const PHYSICAL_ARTS_LAB_ITEMS: readonly NavigationItem[] = [ATTRIBUTE_EFFECTS_ITEM, PHYSICAL_ARTS_VOTES_ITEM]
 
 export const DC3_HOME_ITEM: NavigationItem = {
   id: 'dc3-home',

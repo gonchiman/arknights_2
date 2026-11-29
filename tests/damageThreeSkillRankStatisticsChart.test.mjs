@@ -713,6 +713,30 @@ test('棒の直接表示では折り返したスキル名も棒と左揃えに�
   })
 })
 
+test('ラボの全体得票表は分割票と有効票ゼロを区別できる', async () => {
+  const { OverallVoteTable } = await server.ssrLoadModule('/src/components/PhysicalArtsVoteTables.tsx')
+  const renderOverall = votes => renderToStaticMarkup(createElement(OverallVoteTable, { votes }))
+  const split = renderOverall({ physicalWins: 6.5, ties: 1, artsWins: 2.5, count: 10 })
+  assert.match(split, />6\.5<.*>65\.0%</)
+  const empty = renderOverall({ physicalWins: 0, ties: 0, artsWins: 0, count: 0 })
+  assert.equal((empty.match(/>—</g) ?? []).length, 4)
+})
+
+test('ラボのオペレーター一覧の画像対象は全件と指定ページの行を取り出せる', async () => {
+  const { useOperatorVoteBrowser, VOTE_PAGE_SIZE } = await server.ssrLoadModule('/src/components/PhysicalArtsVoteTables.tsx')
+  const operators = Array.from({ length: VOTE_PAGE_SIZE + 1 }, (_, i) => ({
+    operatorId: String(i), operatorName: 'OP' + (i + 1), skills: [], votes: { physicalWins: 6, ties: 1, artsWins: 3, count: 10 },
+  }))
+  function Snapshot({ page }) {
+    const browser = useOperatorVoteBrowser(operators)
+    return page === null ? browser.imageTable : browser.imageTableForPage(page)
+  }
+  const names = page => [...renderToStaticMarkup(createElement(Snapshot, { page })).matchAll(/scope="row">(OP\d+)</g)].map(match => match[1])
+  assert.deepEqual(names(null), operators.map(row => row.operatorName))
+  assert.deepEqual([...names(0), ...names(1)], names(null))
+  assert.equal(names(0).length, VOTE_PAGE_SIZE)
+})
+
 test('得票一覧の表示単位で行と掘り下げ先が変わり、展開前は内訳を描画しない', async () => {
   const { DamageThreeVoteList } = await server.ssrLoadModule('/src/components/DamageThreeVoteList.tsx')
   const { PageLayout } = await server.ssrLoadModule('/src/components/PageLayout.tsx')

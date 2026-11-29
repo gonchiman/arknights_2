@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
-import { APP_NAV_ITEMS, ATTRIBUTE_EFFECTS_ITEM, DAMAGE_THREE_SKILL_ATTRIBUTE_MATRIX_ITEM, getStandardPageTitle } from '../src/lib/navigation.ts'
+import { APP_NAV_ITEMS, ATTRIBUTE_EFFECTS_ITEM, DAMAGE_THREE_SKILL_ATTRIBUTE_MATRIX_ITEM, PHYSICAL_ARTS_VOTES_ITEM, getStandardPageTitle } from '../src/lib/navigation.ts'
 import { parseHashRoute } from '../src/lib/routes.ts'
 
 let server, HomePage, AppSidebar, ArchivePage, PhysicalArtsLabPage, Dc3HomePage, NavigationDirectory
@@ -38,11 +38,11 @@ test('ホームとサイドバーには物理・術比較ラボ、DC3、保管�
   assert.deepEqual(sidebar.filter(href => href !== '#/'), entries)
 })
 
-test('物理・術比較ラボから属性限定効果一覧を開け、研究テーマとコピー操作がある', () => {
+test('物理・術比較ラボから属性限定効果一覧と得票ページを開け、研究テーマとコピー操作がある', () => {
   const markup = renderToStaticMarkup(createElement(PhysicalArtsLabPage))
   assert.match(markup, /物理属性と術属性はどちらのほうが強いのか？/)
   assert.match(markup, /aria-label="物理・術比較ラボの場所をコピー"/)
-  assert.deepEqual(linkTargets(PhysicalArtsLabPage), ['#/', ATTRIBUTE_EFFECTS_ITEM.href])
+  assert.deepEqual(linkTargets(PhysicalArtsLabPage), ['#/', ATTRIBUTE_EFFECTS_ITEM.href, PHYSICAL_ARTS_VOTES_ITEM.href])
 })
 
 test('関連するページは親ページと同じ項目内のリストに表示する', () => {
@@ -68,7 +68,7 @@ test('保管庫から全ての保管対象を重複なく開け、ホームに�
   assert.equal(getStandardPageTitle('archive'), '保管庫')
   const targets = linkTargets(ArchivePage)
   assert.ok(targets.includes('#/'))
-  const outsideArchive = ['physical-arts-lab', 'attribute-effects', 'dc3-home', 'damage-three-comparison', 'damage-three-coverage', 'archive']
+  const outsideArchive = ['physical-arts-lab', 'attribute-effects', 'physical-arts-votes', 'dc3-home', 'damage-three-comparison', 'damage-three-coverage', 'archive']
   const archived = APP_NAV_ITEMS.filter(item => !outsideArchive.includes(item.id))
   assert.deepEqual(targets.filter(href => href !== '#/').sort(), archived.map(item => item.href).sort())
   assert.match(renderToStaticMarkup(createElement(ArchivePage)), /aria-label="保管庫の場所をコピー"/)

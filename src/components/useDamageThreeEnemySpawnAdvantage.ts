@@ -4,6 +4,7 @@ import type { SkillRecord } from '../types/skill'
 import type { DamageThreeAttributeEntry } from '../lib/damageCalculatorThreeAttributeComparison'
 import type { SkillRankEffectPolicy } from '../lib/damageThreeSkillRankMatrix'
 import { summarizeEnemySpawnAdvantage, summarizeOperatorVotes, type EnemyOperatorVoteSummary, type EnemySpawnPopulation } from '../lib/damageThreeEnemySpawnAdvantage'
+import { projectEnemyOperatorVoteSummaries } from '../lib/damageThreeEnemySpawnVotesProjection'
 import { getEnemySpawnSkillDataHash } from '../lib/damageThreeEnemySpawnInputs'
 import type { EnemyAggregationVersion } from '../lib/enemyAggregationContract'
 import { calculateStageSamples, runSkillCalculationBatches, useDamageThreeSkillStageSamples } from './useDamageThreeSkillRankStatistics'
@@ -64,7 +65,7 @@ function* calculateOperatorVoteSummaries(
   return summaries
 }
 
-export function useLiveEnemyOperatorVoteSummaries(
+function useLiveEnemyOperatorVoteSummaries(
   active: boolean, entries: readonly DamageThreeAttributeEntry[], population: EnemySpawnPopulation | null | undefined,
   effectPolicy: SkillRankEffectPolicy,
 ) {
@@ -79,4 +80,16 @@ export function useLiveEnemyOperatorVoteSummaries(
       summaries => setResult({ entries, pairs, policy: effectPolicy, summaries }))
   }, [active, current, entries, pairs, effectPolicy])
   return current
+}
+
+export function useEnemyOperatorVoteSummaries(
+  active: boolean, allEntries: readonly DamageThreeAttributeEntry[], filtered: readonly DamageThreeAttributeEntry[],
+  population: EnemySpawnPopulation | null, policy: SkillRankEffectPolicy,
+  saved: ReturnType<typeof useEnemySpawnDefaultSummary>,
+) {
+  const projected = useMemo(() => active && saved && saved !== 'checking'
+    ? projectEnemyOperatorVoteSummaries(saved.operatorVotes, allEntries, filtered) : null,
+  [active, saved, allEntries, filtered])
+  const live = useLiveEnemyOperatorVoteSummaries(active && saved !== 'checking' && projected === null, filtered, population, policy)
+  return active && saved !== 'checking' ? projected ?? live : null
 }

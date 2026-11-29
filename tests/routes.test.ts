@@ -85,6 +85,7 @@ test('集計マップ確認は敵分析用の独立ページとして開く', ()
 
 test('集計版を含むURLの直接アクセスでも敵の集計ページを開く', () => {
   const routes = [
+    ['#/labs/physical-arts/votes', 'physical-arts-votes'],
     ['#/analysis/enemies', 'enemy-analysis'],
     ['#/analysis/enemies/rating-pairs', 'enemy-rating-pairs'],
     ['#/analysis/enemies/defense-resistance', 'enemy-defense-resistance'],
@@ -135,6 +136,7 @@ test('主要ページと保管庫の全リンクが該当するページへ解�
     new Map(APP_NAV_ITEMS.map(item => [item.id, parseHashRoute(item.href).view])),
     new Map([
       ['physical-arts-lab', 'physical-arts-lab'],
+      ['physical-arts-votes', 'physical-arts-votes'],
       ['dc3-home', 'dc3-home'],
       ['archive', 'archive'],
       ['bar-chart-workbench', 'bar-chart-workbench'],
