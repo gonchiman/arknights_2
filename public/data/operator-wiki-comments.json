@@ -1,5 +1,5 @@
 {
-  "observedAt": "2026-11-29T15:57:16.661Z",
+  "observedAt": "2026-11-30T08:34:47.660Z",
   "throughDate": "2026-11-29",
   "entries": [
     {
@@ -139,7 +139,7 @@
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B3%E3%83%A1%E3%83%B3%E3%83%88%2F%E3%83%97%E3%83%AA%E3%83%A5%E3%83%A0",
       "coveredFrom": "2026-10-31",
       "counts": {},
-      "total": 209
+      "total": 210
     },
     {
       "operatorId": "char_208_melan",
@@ -957,7 +957,7 @@
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B3%E3%83%A1%E3%83%B3%E3%83%88%2F%E3%82%A6%E3%82%A3%E3%83%B3%E3%83%89%E3%83%81%E3%83%A3%E3%82%A4%E3%83%A0",
       "coveredFrom": "2026-10-31",
       "counts": {},
-      "total": 114
+      "total": 115
     },
     {
       "operatorId": "char_252_bibeak",
@@ -1175,7 +1175,7 @@
       "counts": {
         "2026-11-28": 2
       },
-      "total": 141
+      "total": 142
     },
     {
       "operatorId": "char_4213_skybx",
@@ -2291,7 +2291,7 @@
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B3%E3%83%A1%E3%83%B3%E3%83%88%2F%E3%83%AC%E3%82%A4",
       "coveredFrom": "2026-10-31",
       "counts": {},
-      "total": 1242
+      "total": 1243
     },
     {
       "operatorId": "char_4138_narant",
@@ -2390,7 +2390,7 @@
         "2026-11-03": 2,
         "2026-11-15": 1
       },
-      "total": 2600
+      "total": 2601
     },
     {
       "operatorId": "char_4228_closur",
@@ -2834,7 +2834,7 @@
         "2026-11-26": 1,
         "2026-11-29": 1
       },
-      "total": 1409
+      "total": 1412
     },
     {
       "operatorId": "char_1502_crosly",
@@ -3014,7 +3014,7 @@
         "2026-11-01": 3,
         "2026-11-24": 3
       },
-      "total": 1263
+      "total": 1265
     },
     {
       "operatorId": "char_4056_titi",
@@ -3251,7 +3251,7 @@
       "counts": {
         "2026-11-29": 1
       },
-      "total": 3328
+      "total": 3329
     },
     {
       "operatorId": "char_4182_oblvns",
