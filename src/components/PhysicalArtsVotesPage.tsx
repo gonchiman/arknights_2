@@ -49,7 +49,7 @@ export default function PhysicalArtsVotesPage({ rows, loading, skillError, onRet
     <PhysicalArtsVoteSettings state={result} />
   </>}>
     <PageOutputTabs {...tabs} tabs={TABS} label="得票の内訳" onChange={setTab} format={detail}
-      actions={!status && rowCount > 0 && <PhysicalArtsVoteImageButton
+      actions={!status && rowCount > 0 && !(skillTab && skills.selected) && <PhysicalArtsVoteImageButton
         title={detail && operator ? `${operator.operatorName}の${detail}` : tabLabel}
         parentLocation={location} rowCount={rowCount}
         conditions={[...result.imageConditions, population, ...viewConditions]}
@@ -70,7 +70,8 @@ export default function PhysicalArtsVotesPage({ rows, loading, skillError, onRet
       {feedback ?? <OperatorVoteBrowser browser={operators} />}
     </AnalysisTabPanel>
     <AnalysisTabPanel {...tabs} tab="skills">
-      {feedback ?? <SkillVoteBrowser browser={skills} />}
+      {feedback ?? <SkillVoteBrowser browser={skills} conditions={[...result.imageConditions,
+        `出現回数 ${result.spawnCount.toLocaleString('ja-JP')}`]} />}
     </AnalysisTabPanel>
   </PageLayout>
 }

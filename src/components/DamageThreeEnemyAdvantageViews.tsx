@@ -104,10 +104,10 @@ interface VotePlotRow {
   votes: WeightedVotes
 }
 
-function VoteShareStrip({ votes, barY, labelY, barHeight = 19 }: {
+export function VoteShareStrip({ votes, barY, labelY, barHeight = 19 }: {
   votes: WeightedVotes
   barY: number
-  labelY: number
+  labelY?: number
   barHeight?: number
 }) {
   let offset = 0
@@ -120,8 +120,10 @@ function VoteShareStrip({ votes, barY, labelY, barHeight = 19 }: {
     return <g key={key}>
       <rect data-series={series} x={`${start * 100}%`} y={barY}
         width={`${share * 100}%`} height={barHeight} fill={color} />
-      <rect x={labelX} y={labelY - 8} width={8} height={8} fill={color} />
-      <text x={labelX} dx={13} y={labelY}>{label} {formatAdvantagePercentage(votes[key], votes.count)}%</text>
+      {labelY !== undefined && <>
+        <rect x={labelX} y={labelY - 8} width={8} height={8} fill={color} />
+        <text x={labelX} dx={13} y={labelY}>{label} {formatAdvantagePercentage(votes[key], votes.count)}%</text>
+      </>}
     </g>
   })}</>
 }

@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import { ADVANTAGE_OUTCOMES } from '../lib/damageThreeAdvantageChart'
+import { ADVANTAGE_OUTCOMES, DAMAGE_THREE_STATISTIC_COLORS } from '../lib/damageThreeAdvantageChart'
 import type { EnemyOperatorVoteSummary, WeightedVotes } from '../lib/damageThreeEnemySpawnAdvantage'
 import { VOTE_PAGE_SIZE } from '../lib/damageThreeVoteList'
 import { matchesOperatorName } from '../lib/operatorSearchFilters'
@@ -13,15 +13,21 @@ import './PhysicalArtsVoteTables.css'
 export { VOTE_PAGE_SIZE }
 const names = new Intl.Collator('ja', { numeric: true })
 
+export function VoteOutcomeRows({ votes, showSwatches = false }: { votes: WeightedVotes; showSwatches?: boolean }) {
+  return <tbody>{ADVANTAGE_OUTCOMES.map(({ key, series, label }) => <tr key={key}>
+    <th scope="row">{showSwatches && <span className="physical-arts-vote-swatch" aria-hidden="true"
+      style={{ backgroundColor: DAMAGE_THREE_STATISTIC_COLORS[series] }} />}
+      {showSwatches || key === 'ties' ? label : label + '優勢'}</th>
+    <td data-table-image-number>{VOTE_NUMBER.format(votes[key])}</td>
+    <td data-table-image-number>{votePercentage(votes[key], votes.count)}</td>
+  </tr>)}</tbody>
+}
+
 export function OverallVoteTable({ votes }: { votes: WeightedVotes }) {
   return <table className="damage-two-table physical-arts-overall-table" aria-label="全体の優勢率">
     <colgroup><col /><col /><col /></colgroup>
     <thead><tr><th scope="col">判定</th><th scope="col">票数</th><th scope="col">割合</th></tr></thead>
-    <tbody>{ADVANTAGE_OUTCOMES.map(({ key, label }) => <tr key={key}>
-      <th scope="row">{key === 'ties' ? label : label + '優勢'}</th>
-      <td data-table-image-number>{VOTE_NUMBER.format(votes[key])}</td>
-      <td data-table-image-number>{votePercentage(votes[key], votes.count)}</td>
-    </tr>)}</tbody>
+    <VoteOutcomeRows votes={votes} />
     <tfoot><tr><th scope="row">有効票</th><td data-table-image-number>{VOTE_NUMBER.format(votes.count)}</td>
       <td data-table-image-number>{votes.count > 0 ? '100%' : '—'}</td></tr></tfoot>
   </table>
@@ -82,7 +88,7 @@ export function useOperatorVoteBrowser(operators: readonly EnemyOperatorVoteSumm
 
 export function VoteListPagination({ title, browser }: {
   title: string
-  browser: Pick<ReturnType<typeof useOperatorVoteBrowser>, 'page' | 'pageCount' | 'setPage' | 'rangeLabel'>
+  browser: Pick<ReturnType<typeof useOperatorVoteBrowser>, 'page' | 'pageCount' | 'rangeLabel'> & { setPage: (page: number) => void }
 }) {
   const { page, setPage, pageCount, rangeLabel } = browser
   return <div className="dc3-matrix-table-heading physical-arts-vote-pages">
