@@ -1,4 +1,4 @@
-import type { AppRoute } from './routes'
+import { GRAPH_EXPORT_HASH, PHYSICAL_ARTS_VOTES_HASH, type AppRoute } from './routes.ts'
 
 export type NavigationPage = 'home' | 'operators' | 'operator-pca' | 'operator-wiki-views' | 'skills' | 'skill-classification' | 'talent-classification' | 'trait-classification' | 'trait-structure' | 'talent-structure' | 'skill-effects' | 'skill-summary' | 'skill-structure' | 'structure-coverage' | 'skill-json' | 'skill-kmeans' | 'skill-hdbscan' | 'skill-hierarchical' | 'code-analysis' | 'damage' | 'damage-two' | 'damage-three' | 'damage-three-coverage' | 'damage-three-comparison' | 'damage-verification' | 'comparison' | 'enemies' | 'enemy-analysis' | 'enemy-wiki-stats' | 'enemy-regression' | 'enemy-immunities' | 'enemy-defense-resistance' | 'enemy-map-coverage' | 'main-enemy-trends' | 'maps' | 'roguelike' | 'sources' | 'slide-maker' | 'goldenglow-home' | 'surtr-home' | 'surtr-s3' | 'surtr-s3-comparison' | 'surtr-skill-comparison' | 'surtr-total-damage' | 'surtr-duration' | 'surtr-remnant-attacks' | 'goldenglow-guide' | 'goldenglow-performance' | 'goldenglow-target-switch' | 'goldenglow-target-switch-two' | 'goldenglow-target-switch-three' | 'goldenglow-single-trial' | 'goldenglow-trial-benchmark'
   | 'operator-pca-two'
@@ -12,6 +12,7 @@ export type NavigationPage = 'home' | 'operators' | 'operator-pca' | 'operator-w
   | 'enemy-rating-pairs'
   | 'enemy-defense-resistance-formula'
   | 'bar-chart-workbench'
+  | 'graph-export'
   | 'td-maps'
   | 'skill-dps-analysis'
   | 'skill-numeric-statistics'
@@ -61,6 +62,7 @@ export const STANDARD_PAGE_TITLES = {
   archive: '保管庫',
   'operator-wiki-views': 'オペレーター別 Wiki 集計',
   'bar-chart-workbench': '棒グラフ作成',
+  'graph-export': 'グラフ出力',
   'damage-three-comparison': `DC3 ${DC3_SKILL_COMPARISON_ITEM.label}`,
   'damage-three-power-by-year': '火力水準の比較',
   'skill-dps-analysis': 'スキルDPS分析',
@@ -248,7 +250,7 @@ export const PHYSICAL_ARTS_LAB_ITEM: NavigationItem = {
 
 export const PHYSICAL_ARTS_VOTES_ITEM: NavigationItem = {
   id: 'physical-arts-votes',
-  href: '#/labs/physical-arts/votes',
+  href: PHYSICAL_ARTS_VOTES_HASH,
   label: STANDARD_PAGE_TITLES['physical-arts-votes'],
   description: '',
   section: 'analysis',
@@ -276,7 +278,10 @@ const ARCHIVE_ITEM: NavigationItem = {
 
 export const PRIMARY_NAV_GROUPS: readonly NavigationGroup[] = [
   { label: 'ラボ', items: [PHYSICAL_ARTS_LAB_ITEM] },
-  { label: '', items: [DC3_HOME_ITEM, ARCHIVE_ITEM] },
+  { label: '', items: [DC3_HOME_ITEM, {
+    id: 'graph-export', href: GRAPH_EXPORT_HASH, label: STANDARD_PAGE_TITLES['graph-export'],
+    description: '', section: 'analysis',
+  }, ARCHIVE_ITEM] },
 ]
 
 const OUTPUT_ITEMS: readonly NavigationItem[] = [

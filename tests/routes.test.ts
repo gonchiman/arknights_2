@@ -15,6 +15,17 @@ import {
   type SkillEffectsRouteSelection,
 } from '../src/lib/routes.ts'
 
+test('グラフ出力の見本・受け渡し・分析結果への復帰をルートで区別する', () => {
+  assert.deepEqual(parseHashRoute('#/charts/export'), { view: 'graph-export', draftId: null })
+  assert.deepEqual(parseHashRoute('#/charts/export?draft=example-draft'), { view: 'graph-export', draftId: 'example-draft' })
+  assert.deepEqual(parseHashRoute('#/charts/export?draft='), { view: 'graph-export', draftId: '' })
+  assert.deepEqual(parseHashRoute('#/charts/export?draft=a&draft=b'), { view: 'graph-export', draftId: '' })
+  assert.deepEqual(parseHashRoute('#/labs/physical-arts/votes?exportReturn=example-draft&aggregationVersion=v12'),
+    { view: 'physical-arts-votes', exportReturn: 'example-draft' })
+  assert.deepEqual(parseHashRoute('#/labs/physical-arts/votes?aggregationVersion=v12'), { view: 'physical-arts-votes' })
+  assert.equal(getStandardPageTitle('graph-export'), 'グラフ出力')
+})
+
 test('スキルDPS分析を独立ページとして開き、共通ページ名とメニューの導線を揃える', () => {
   assert.deepEqual(parseHashRoute(SKILL_DPS_ANALYSIS_ITEM.href), { view: 'skill-dps-analysis' })
   assert.equal(SKILL_DPS_ANALYSIS_ITEM.label, getStandardPageTitle('skill-dps-analysis'))
@@ -138,6 +149,7 @@ test('主要ページと保管庫の全リンクが該当するページへ解�
       ['physical-arts-lab', 'physical-arts-lab'],
       ['physical-arts-votes', 'physical-arts-votes'],
       ['dc3-home', 'dc3-home'],
+      ['graph-export', 'graph-export'],
       ['archive', 'archive'],
       ['bar-chart-workbench', 'bar-chart-workbench'],
       ['operators', 'operators'],

@@ -5,6 +5,7 @@ import { DAMAGE_THREE_OUTPUT_KIND_LABELS } from '../lib/damageCalculatorThreeCom
 import { ADVANTAGE_POLICIES } from '../lib/damageThreeAdvantageChart'
 import { buildEnemySpawnPopulation, sumEnemySkillVotes, type EnemyOperatorVoteSummary } from '../lib/damageThreeEnemySpawnAdvantage'
 import type { DamageThreeSkillFilterValues } from '../lib/damageThreeSkillFilters'
+import type { VoteReturnView } from '../lib/graphExportDraft'
 import { getEnemyMainStoryScope } from '../lib/enemyAggregationData'
 import { useEnemyAggregation } from '../lib/useEnemyAggregation'
 import { getDamageThreeStatisticsImageConditions } from './createDamageThreeStatisticsChartImage'
@@ -21,11 +22,11 @@ type Policy = typeof ADVANTAGE_POLICIES[number][0]
 const EMPTY_OPERATORS: readonly EnemyOperatorVoteSummary[] = []
 const TITLE = '共通条件'
 
-export function usePhysicalArtsVotes(rows: readonly SkillRecord[], loading: boolean) {
-  const aggregation = useEnemyAggregation({ defaultToLatest: true })
-  const [scope, setScope] = useState<EnemyAggregationScope>('main')
-  const [kind, setKind] = useState<OutputKind>('ALL')
-  const [policy, setPolicy] = useState<Policy>('excludeAttributeEffects')
+export function usePhysicalArtsVotes(rows: readonly SkillRecord[], loading: boolean, initial?: VoteReturnView) {
+  const aggregation = useEnemyAggregation({ defaultToLatest: true, initialVersionId: initial?.aggregationVersion })
+  const [scope, setScope] = useState<EnemyAggregationScope>(initial?.scope ?? 'main')
+  const [kind, setKind] = useState<OutputKind>(initial?.kind ?? 'ALL')
+  const [policy, setPolicy] = useState<Policy>(initial?.policy ?? 'excludeAttributeEffects')
   const { data } = aggregation
   const mainStory = useMemo(() => scope === 'main' && data ? getEnemyMainStoryScope(data) : null, [scope, data])
   const unavailable = mainStory?.spawnCountsAvailable === false

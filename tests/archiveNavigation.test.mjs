@@ -29,8 +29,8 @@ function linkTargets(component, props) {
   return [...markup.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)].map(match => match[1])
 }
 
-test('ホームとサイドバーには物理・術比較ラボ、DC3、保管庫の順に入口が並ぶ', () => {
-  const entries = ['#/labs/physical-arts', '#/dc3', '#/archive']
+test('ホームとサイドバーにグラフ出力の入口がある', () => {
+  const entries = ['#/labs/physical-arts', '#/dc3', '#/charts/export', '#/archive']
   assert.deepEqual(parseHashRoute(entries[0]), { view: 'physical-arts-lab' })
   assert.equal(getStandardPageTitle('physical-arts-lab'), '物理・術比較ラボ')
   assert.deepEqual(linkTargets(HomePage), entries)
@@ -68,7 +68,7 @@ test('保管庫から全ての保管対象を重複なく開け、ホームに�
   assert.equal(getStandardPageTitle('archive'), '保管庫')
   const targets = linkTargets(ArchivePage)
   assert.ok(targets.includes('#/'))
-  const outsideArchive = ['physical-arts-lab', 'attribute-effects', 'physical-arts-votes', 'dc3-home', 'damage-three-comparison', 'damage-three-coverage', 'archive']
+  const outsideArchive = ['physical-arts-lab', 'attribute-effects', 'physical-arts-votes', 'dc3-home', 'damage-three-comparison', 'damage-three-coverage', 'graph-export', 'archive']
   const archived = APP_NAV_ITEMS.filter(item => !outsideArchive.includes(item.id))
   assert.deepEqual(targets.filter(href => href !== '#/').sort(), archived.map(item => item.href).sort())
   assert.match(renderToStaticMarkup(createElement(ArchivePage)), /aria-label="保管庫の場所をコピー"/)

@@ -739,18 +739,23 @@ test('ラボの全体得票表は分割票と有効票ゼロを区別できる',
 })
 
 test('ラボのオペレーター一覧の画像対象は全件と指定ページの行を取り出せる', async () => {
-  const { useOperatorVoteBrowser, VOTE_PAGE_SIZE } = await server.ssrLoadModule('/src/components/PhysicalArtsVoteTables.tsx')
+  const { VOTE_PAGE_SIZE } = await server.ssrLoadModule('/src/components/PhysicalArtsVoteTables.tsx')
+  const { prepareVoteTableImage, getTableExportRanges, initialTableExportRange } = await server.ssrLoadModule('/src/components/GraphExportVoteTable.tsx')
   const operators = Array.from({ length: VOTE_PAGE_SIZE + 1 }, (_, i) => ({
-    operatorId: String(i), operatorName: 'OP' + (i + 1), skills: [], votes: { physicalWins: 6, ties: 1, artsWins: 3, count: 10 },
+    operatorId: String(i), operatorName: 'OP' + (i + 1), votes: { physicalWins: 6, ties: 1, artsWins: 3, count: 10 },
   }))
-  function Snapshot({ page }) {
-    const browser = useOperatorVoteBrowser(operators)
-    return page === null ? browser.imageTable : browser.imageTableForPage(page)
+  const document = { kind: 'vote-table', title: 'オペレーター別の得票', conditions: [],
+    table: { view: 'operator-list', rows: operators, unit: 'votes' } }
+  function names(page) {
+    const { frameProps } = prepareVoteTableImage(document, page, { preset: 'auto', width: '16', height: '9' }, true)
+    return [...renderToStaticMarkup(frameProps.children).matchAll(/scope="row">(OP\d+)</g)].map(match => match[1])
   }
-  const names = page => [...renderToStaticMarkup(createElement(Snapshot, { page })).matchAll(/scope="row">(OP\d+)</g)].map(match => match[1])
-  assert.deepEqual(names(null), operators.map(row => row.operatorName))
-  assert.deepEqual([...names(0), ...names(1)], names(null))
-  assert.equal(names(0).length, VOTE_PAGE_SIZE)
+  assert.equal(initialTableExportRange(document), 'all')
+  assert.deepEqual(getTableExportRanges(document).map(({ id, defaultAspect }) => [id, defaultAspect]),
+    [['all', 'auto'], ['0', '16:9'], ['1', '16:9']])
+  assert.deepEqual(names('all'), operators.map(row => row.operatorName))
+  assert.deepEqual([...names('0'), ...names('1')], names('all'))
+  assert.equal(names('0').length, VOTE_PAGE_SIZE)
 })
 
 test('得票一覧の表示単位で行と掘り下げ先が変わり、展開前は内訳を描画しない', async () => {
