@@ -1,0 +1,21 @@
+.physical-arts-single-vote,
+.physical-arts-single-vote-data {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.physical-arts-single-vote .page-output-heading { overflow-wrap: anywhere; }
+.physical-arts-single-vote-total { text-align: right; font-variant-numeric: tabular-nums; }
+.damage-two-table.physical-arts-single-vote-table { min-width: 0; border: 1px solid var(--border); }
+.damage-two-table.physical-arts-single-vote-table :is(th, td) { padding: 5px 8px; white-space: normal; }
+.damage-two-table.physical-arts-single-vote-table th:first-child { width: 44%; text-align: left; }
+.physical-arts-vote-swatch {
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  margin-inline-end: 0.5em;
+}
+.chart-image-frame-plot > .physical-arts-single-vote-data {
+  height: 100%;
+  align-content: center;
+}

@@ -713,6 +713,22 @@ test('棒の直接表示では折り返したスキル名も棒と左揃えに�
   })
 })
 
+test('ラボのスキル単体の内訳は選択したスキルの有効票で分割票を集計する', async () => {
+  const { PhysicalArtsSingleSkillVoteDetail } = await server.ssrLoadModule('/src/components/PhysicalArtsSingleSkillVoteDetail.tsx')
+  const { PageLayout } = await server.ssrLoadModule('/src/components/PageLayout.tsx')
+  const votes = { physicalWins: 6.5, ties: 1, artsWins: 2.5, count: 10 }
+  const skill = { key: 's3', skillIndex: 3, skillName: 'テストスキル', votes }
+  const operator = { operatorName: 'オペレーター', operatorId: 'test', skills: [skill],
+    votes: { physicalWins: 11, ties: 3, artsWins: 6, count: 20 } }
+  const html = renderToStaticMarkup(createElement(PageLayout, { page: 'physical-arts-votes' },
+    createElement(PhysicalArtsSingleSkillVoteDetail, { row: { id: skill.key, operator, skill, votes }, conditions: [] })))
+  assert.match(html, /有効票 10票/)
+  assert.match(html, /物理 65.0%、同じ 10.0%、術 25.0%/)
+  assert.match(html, />6\.5<\/td>/)
+  assert.match(html, />2\.5<\/td>/)
+  assert.ok(labels(html).includes('出現敵に対する物理・術の得票 / スキル別の得票 / オペレーター S3 テストスキルの場所をコピー'))
+})
+
 test('ラボの全体得票表は分割票と有効票ゼロを区別できる', async () => {
   const { OverallVoteTable } = await server.ssrLoadModule('/src/components/PhysicalArtsVoteTables.tsx')
   const renderOverall = votes => renderToStaticMarkup(createElement(OverallVoteTable, { votes }))
