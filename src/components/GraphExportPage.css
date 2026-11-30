@@ -1,0 +1,51 @@
+.graph-export-page h2 { margin: 0; color: var(--text); font-size: 14px; font-weight: 600; }
+.graph-export-page .page-output-header { min-height: 32px; align-items: center; }
+.graph-export-source,
+.graph-export-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+}
+.graph-export-source { justify-content: space-between; color: var(--text-muted); font-size: 12px; }
+.graph-export-settings,
+.graph-export-output { display: grid; gap: 8px; min-width: 0; }
+.graph-export-options label { display: inline-flex; gap: 6px; align-items: center; max-width: 100%; font-size: 12px; }
+.graph-export-options :is(select, input),
+.graph-export-filename input {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  padding: 5px 8px;
+  font: inherit;
+}
+.graph-export-options select { min-width: 0; max-width: 100%; }
+.graph-export-options input[type="number"] { width: 5em; }
+.graph-export-filename {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+  font-size: 12px;
+}
+.graph-export-filename input { width: 100%; min-width: 0; box-sizing: border-box; }
+.graph-export-filename input[aria-invalid="true"] { border-color: var(--danger); }
+.graph-export-filename .chart-image-save-error { grid-column: 1 / -1; }
+.graph-export-filename .button,
+.graph-export-download.button { min-height: 28px; padding: 3px 8px; font-size: 12px; white-space: nowrap; }
+.graph-export-save-status { margin: 0; color: var(--text-muted); font-size: 12px; overflow-wrap: anywhere; }
+.graph-export-save-status:empty { position: absolute; }
+.graph-export-size { color: var(--text-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.graph-export-output :is(.dc3-attribute-chart-image-preview, .comparison-table-image-preview) { border: 1px solid var(--border); }
+.graph-export-unavailable p { margin: 0 0 8px; }
+@media (max-width: 600px) {
+  .graph-export-filename { grid-template-columns: minmax(0, 1fr) auto; }
+  .graph-export-filename label { grid-column: 1 / -1; }
+}
+@media (pointer: coarse) {
+  .graph-export-options :is(select, input),
+  .graph-export-filename input { font-size: 16px; min-height: 44px; }
+  .graph-export-filename .button,
+  .graph-export-download.button { min-height: 44px; }
+}

@@ -1,7 +1,8 @@
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState, type Ref } from 'react'
 import { ADVANTAGE_OUTCOMES, DAMAGE_THREE_STATISTIC_COLORS } from '../lib/damageThreeAdvantageChart'
 import type { EnemyOperatorVoteSummary, WeightedVotes } from '../lib/damageThreeEnemySpawnAdvantage'
 import { VOTE_PAGE_SIZE } from '../lib/damageThreeVoteList'
+import type { OperatorVoteTableRow, VoteReturnView } from '../lib/graphExportDraft'
 import { matchesOperatorName } from '../lib/operatorSearchFilters'
 import { OperatorVotesTable, VoteCells, VOTE_DISPLAY_UNITS, VOTE_NUMBER, votePercentage, type VoteDisplayUnit } from './DamageThreeOperatorVoteTables'
 import { PageViewSwitch } from './PageViewSwitch'
@@ -33,8 +34,8 @@ export function OverallVoteTable({ votes }: { votes: WeightedVotes }) {
   </table>
 }
 
-function OperatorListTable({ rows, unit, onSelect }: {
-  rows: readonly EnemyOperatorVoteSummary[]
+export function OperatorListTable({ rows, unit, onSelect }: {
+  rows: readonly OperatorVoteTableRow[]
   unit: VoteDisplayUnit
   onSelect?: (operatorId: string) => void
 }) {
@@ -57,11 +58,11 @@ function OperatorListTable({ rows, unit, onSelect }: {
   </table>
 }
 
-export function useOperatorVoteBrowser(operators: readonly EnemyOperatorVoteSummary[]) {
-  const [query, setQuery] = useState('')
-  const [requestedPage, setPage] = useState(0)
-  const [unit, setUnit] = useState<VoteDisplayUnit>('votes')
-  const [selectedId, select] = useState<string | null>(null)
+export function useOperatorVoteBrowser(operators: readonly EnemyOperatorVoteSummary[], initial?: Extract<VoteReturnView, { tab: 'operators' }>) {
+  const [query, setQuery] = useState(initial?.query ?? '')
+  const [requestedPage, setPage] = useState(initial?.page ?? 0)
+  const [unit, setUnit] = useState<VoteDisplayUnit>(initial?.unit ?? 'votes')
+  const [selectedId, select] = useState<string | null>(initial?.selectedId ?? null)
   const matches = useMemo(() => operators.filter(row => matchesOperatorName(row.operatorName, query))
     .sort((a, b) => names.compare(a.operatorName, b.operatorName) || names.compare(a.operatorId, b.operatorId)), [operators, query])
   const selectedOperator = matches.find(row => row.operatorId === selectedId)
@@ -76,14 +77,8 @@ export function useOperatorVoteBrowser(operators: readonly EnemyOperatorVoteSumm
     setPage(0)
     select(null)
   }
-  function imageTableForPage(index: number) {
-    const first = index * VOTE_PAGE_SIZE
-    return <OperatorListTable rows={matches.slice(first, first + VOTE_PAGE_SIZE)} unit={unit} />
-  }
-  const imageTable = selectedOperator ? <OperatorVotesTable operator={selectedOperator} unit={unit} />
-    : <OperatorListTable rows={matches} unit={unit} />
   return { selectedOperator, query, changeQuery, unit, setUnit, select, page, setPage, pageCount,
-    totalMatches: matches.length, visible, visibleCount: visible.length, rangeLabel, imageTable, imageTableForPage }
+    totalMatches: matches.length, visible, visibleCount: visible.length, rangeLabel, matches }
 }
 
 export function VoteListPagination({ title, browser }: {
@@ -102,7 +97,7 @@ export function VoteListPagination({ title, browser }: {
   </div>
 }
 
-export function OperatorVoteBrowser({ browser }: { browser: ReturnType<typeof useOperatorVoteBrowser> }) {
+export function OperatorVoteBrowser({ browser, tableRef }: { browser: ReturnType<typeof useOperatorVoteBrowser>; tableRef?: Ref<HTMLDivElement> }) {
   const { selectedOperator, unit, setUnit, select, query, changeQuery } = browser
   const root = useRef<HTMLDivElement>(null)
   const backButton = useRef<HTMLButtonElement>(null)
@@ -126,7 +121,7 @@ export function OperatorVoteBrowser({ browser }: { browser: ReturnType<typeof us
         value={query} onChange={event => changeQuery(event.target.value)} />}
       <PageViewSwitch label="表示する値" views={VOTE_DISPLAY_UNITS} selected={unit} onChange={setUnit} />
     </div>
-    <div className="damage-two-table-wrap" role="region" tabIndex={0} aria-label={selectedOperator ? 'スキル別の得票' : 'オペレーター別の得票'}>
+    <div className="damage-two-table-wrap" ref={tableRef} role="region" tabIndex={0} aria-label={selectedOperator ? 'スキル別の得票' : 'オペレーター別の得票'}>
       {selectedOperator ? <OperatorVotesTable operator={selectedOperator} unit={unit} />
         : <OperatorListTable rows={browser.visible} unit={unit} onSelect={openOperator} />}
     </div>

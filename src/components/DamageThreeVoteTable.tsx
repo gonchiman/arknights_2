@@ -1,27 +1,30 @@
 import { Fragment, type ReactNode } from 'react'
 import { ADVANTAGE_OUTCOMES } from '../lib/damageThreeAdvantageChart'
+import type { SkillVoteTableRow } from '../lib/graphExportDraft'
 import { voteColumnHeaders, type VoteColumn, type VoteListGroup, type VoteRow, type VoteSort } from '../lib/damageThreeVoteList'
 import { VOTE_NUMBER, type VoteDisplayUnit } from './DamageThreeOperatorVoteTables'
 import { formatAdvantagePercentage } from './DamageThreeSkillRankStatisticsTable'
 import { TableSortHeader } from './TableSortHeader'
 import './DamageThreeVoteList.css'
 
-interface Props {
-  rows: readonly VoteRow[]
+type DisplayVoteRow = VoteRow | SkillVoteTableRow
+
+interface Props<Row extends DisplayVoteRow> {
+  rows: readonly Row[]
   group: VoteListGroup
   title: string
   unit: VoteDisplayUnit
   sorting?: { sort: VoteSort; onSort: (key: VoteColumn) => void }
   detail?: {
     selected: string | null
-    toggle: (row: VoteRow, trigger: HTMLButtonElement) => void
+    toggle: (row: Row, trigger: HTMLButtonElement) => void
     detailsId: string
-    render: (row: VoteRow) => ReactNode
+    render: (row: Row) => ReactNode
   }
   emptyMessage?: string
 }
 
-export function VoteTable({ rows, group, title, unit, sorting, detail, emptyMessage }: Props) {
+export function VoteTable<Row extends DisplayVoteRow>({ rows, group, title, unit, sorting, detail, emptyMessage }: Props<Row>) {
   const headers = voteColumnHeaders(group, unit)
   return <table className="damage-two-table dc3-statistics-table dc3-vote-list-table" aria-label={title}>
     <colgroup>{headers.map(([key]) => <col key={key} />)}</colgroup>
@@ -40,7 +43,7 @@ export function VoteTable({ rows, group, title, unit, sorting, detail, emptyMess
         <tr className={open ? 'dc3-vote-list-selected' : undefined}>
           <th scope="row" className="dc3-vote-list-name">{skill ? operator.operatorName : trigger}</th>
           {skill ? <><td className="dc3-vote-list-index">{trigger}</td><td className="dc3-vote-list-name">{skill.skillName}</td></>
-            : <td data-table-image-number>{operator.skills.length}</td>}
+            : <td data-table-image-number>{'skills' in operator && operator.skills.length}</td>}
           {ADVANTAGE_OUTCOMES.map(({ key }) => <td key={key} data-table-image-number>{unit === 'votes'
             ? VOTE_NUMBER.format(votes[key]) : formatAdvantagePercentage(votes[key], votes.count)}</td>)}
           <td data-table-image-number>{VOTE_NUMBER.format(votes.count)}</td>

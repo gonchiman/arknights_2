@@ -1,4 +1,5 @@
 import { useId, useRef, useState, type ReactNode } from 'react'
+import { validateChartFilename } from '../lib/chartImageFilenameValidation'
 import { GoldenglowDetailModal } from './GoldenglowDetailModal'
 import { HelpPopover } from './HelpPopover'
 import './ChartImageSaveDialog.css'
@@ -64,7 +65,7 @@ export function ChartImageSaveDialog({ initialFilename, getDefaultFilename, aspe
       : customFilename.value
     : getDefaultFilename?.(invalidAspect ? undefined : aspectRatio) ?? initialFilename
   const extensionPattern = videoExtension ? /\.(?:mp4|webm)$/i : archive ? /\.zip$/i : /\.png$/i
-  const validationError = showFilename ? validateFilename(filename, extensionPattern) : null
+  const validationError = showFilename ? validateChartFilename(filename, extensionPattern) : null
   const filenameHint = `.${fileExtension} は省略できます。`
   const destinationHint = canChooseLocation
     ? '次の画面で保存先フォルダを選べます。'
@@ -163,12 +164,4 @@ export function ChartImageSaveDialog({ initialFilename, getDefaultFilename, aspe
       </div>
     </form>
   </GoldenglowDetailModal>
-}
-
-function validateFilename(value: string, extensionPattern: RegExp): string | null {
-  const filename = value.trim()
-  if (!filename.replace(extensionPattern, '').trim()) return 'ファイル名を入力してください。'
-  if (/[<>:"/\\|?*\u0000-\u001f]/.test(filename)) return 'ファイル名に使えない文字が含まれています。'
-  if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(filename)) return 'このファイル名は使用できません。別の名前を入力してください。'
-  return null
 }

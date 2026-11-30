@@ -165,14 +165,16 @@ function measureNumberCells(image: HTMLElement): ComparisonTableNumberCell[] {
 }
 
 export type ComparisonTableImagePreviewProps = Omit<ComparisonTableImageFrameProps, 'onLayout' | 'exporting'> & {
-  onLayoutReady?: () => void
+  onLayoutReady?: (rasterSize: { width: number; height: number }) => void
   output?: ChartImageRasterOutput
+  page?: boolean
 }
 
-export function ComparisonTableImagePreview({ onLayoutReady, onLayoutError, output, ...props }: ComparisonTableImagePreviewProps) {
+export function ComparisonTableImagePreview({ onLayoutReady, onLayoutError, output, page = false, ...props }: ComparisonTableImagePreviewProps) {
   const previewRef = useRef<HTMLDivElement>(null)
   const [availableWidth, setAvailableWidth] = useState(600)
   const [size, setSize] = useState({ width: props.initialWidth, height: 420 })
+  const [rasterSize, setRasterSize] = useState<{ width: number; height: number } | null>(null)
   const [error, setError] = useState('')
   useLayoutEffect(() => {
     const element = previewRef.current
@@ -183,26 +185,30 @@ export function ComparisonTableImagePreview({ onLayoutReady, onLayoutError, outp
     observer.observe(element)
     return () => observer.disconnect()
   }, [])
+  const outputWidth = output?.width
+  const outputRatio = output?.aspectRatio
   const updateLayout = useCallback((value: { width: number; height: number }) => {
+    // The frame catches a raster limit failure and reports it just like a layout failure.
+    const raster = getChartImageRasterSize(value, outputWidth === undefined ? undefined : { width: outputWidth, aspectRatio: outputRatio })
     setError('')
     setSize(previous => previous.width === value.width && previous.height === value.height ? previous : value)
-    onLayoutReady?.()
-  }, [onLayoutReady])
+    setRasterSize(previous => previous?.width === raster.width && previous.height === raster.height ? previous : raster)
+    onLayoutReady?.(raster)
+  }, [onLayoutReady, outputWidth, outputRatio])
   const reportError = useCallback((cause: unknown) => {
     setError(cause instanceof Error ? cause.message : '表のプレビューを表示できませんでした。')
     onLayoutError?.(cause)
   }, [onLayoutError])
-  const scale = Math.min(availableWidth / size.width, 380 / size.height, 1)
-  const rasterSize = getChartImageRasterSize(size, output)
+  const scale = Math.min(availableWidth / size.width, (page ? 640 : 380) / size.height, 1)
   return <div className="comparison-table-image-preview">
-    <div className="comparison-table-image-preview-heading"><span>プレビュー</span><span>PNG</span></div>
-    <div ref={previewRef} className="comparison-table-image-preview-frame" style={{ height: Math.ceil(size.height * scale) }}>
+    {!page && <div className="comparison-table-image-preview-heading"><span>プレビュー</span><span>PNG</span></div>}
+    <div ref={previewRef} className="comparison-table-image-preview-frame" style={{ height: error ? 0 : Math.ceil(size.height * scale) }}>
       <div className="comparison-table-image-preview-position" style={{ width: size.width, height: size.height,
         left: (availableWidth - size.width * scale) / 2, transform: `scale(${scale})` }}>
         <ComparisonTableImageFrame {...props} onLayout={updateLayout} onLayoutError={reportError} />
       </div>
     </div>
     {error ? <p className="comparison-table-image-error" role="alert">{error}</p>
-      : <span className="comparison-table-image-preview-size" aria-live="polite">{rasterSize.width.toLocaleString('ja-JP')} × {rasterSize.height.toLocaleString('ja-JP')} px</span>}
+      : !page && rasterSize && <span className="comparison-table-image-preview-size" aria-live="polite">{rasterSize.width.toLocaleString('ja-JP')} × {rasterSize.height.toLocaleString('ja-JP')} px</span>}
   </div>
 }

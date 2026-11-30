@@ -1,9 +1,13 @@
 export type OperatorDetailSource = 'goldenglow-home' | 'surtr-home' | 'damage-three'
 
+export const GRAPH_EXPORT_HASH = '#/charts/export'
+export const PHYSICAL_ARTS_VOTES_HASH = '#/labs/physical-arts/votes'
+
 export type AppRoute =
   | { view: 'home' }
   | { view: 'physical-arts-lab' }
-  | { view: 'physical-arts-votes' }
+  | { view: 'physical-arts-votes'; exportReturn?: string }
+  | { view: 'graph-export'; draftId: string | null }
   | { view: 'dc3-home' }
   | { view: 'archive' }
   | { view: 'skills' }
@@ -187,7 +191,17 @@ function createSkillSelectionHash(route: string, selection: SkillRouteSelection)
 export function parseHashRoute(hash: string): AppRoute {
   if (hash === '' || hash === '#' || hash === '#/') return { view: 'home' }
   if (hash === '#/labs/physical-arts') return { view: 'physical-arts-lab' }
-  if (matchesEnemyAggregationRoute(hash, '#/labs/physical-arts/votes')) return { view: 'physical-arts-votes' }
+  if (hash === GRAPH_EXPORT_HASH) return { view: 'graph-export', draftId: null }
+  if (hash.startsWith(`${GRAPH_EXPORT_HASH}?`)) {
+    const params = new URLSearchParams(hash.slice(GRAPH_EXPORT_HASH.length + 1))
+    return { view: 'graph-export', draftId: params.has('draft') ? readRouteId(params, 'draft') ?? '' : null }
+  }
+  if (hash.startsWith(`${PHYSICAL_ARTS_VOTES_HASH}?`)) {
+    const params = new URLSearchParams(hash.slice(PHYSICAL_ARTS_VOTES_HASH.length + 1))
+    const exportReturn = readRouteId(params, 'exportReturn')
+    if (exportReturn !== null) return { view: 'physical-arts-votes', exportReturn }
+  }
+  if (matchesEnemyAggregationRoute(hash, PHYSICAL_ARTS_VOTES_HASH)) return { view: 'physical-arts-votes' }
   if (hash === '#/dc3') return { view: 'dc3-home' }
   if (hash === '#/archive') return { view: 'archive' }
   if (hash === '#/structure-coverage') return { view: 'structure-coverage' }
@@ -365,7 +379,7 @@ function parseSkillSelectionRoute(view: 'skill-json' | 'skill-effects' | 'skill-
   }
 }
 
-function readRouteId(params: URLSearchParams, key: 'operatorId' | 'skillId' | 'moduleId'): string | null {
+function readRouteId(params: URLSearchParams, key: 'operatorId' | 'skillId' | 'moduleId' | 'draft' | 'exportReturn'): string | null {
   const values = params.getAll(key)
   if (values.length !== 1 || !isValidRouteId(values[0])) return null
   return values[0]

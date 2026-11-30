@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { getChartImageSavePicker, selectChartImageDestination } from '../lib/chartImageDestination'
+import { getChartImageSavePicker, selectChartImageDestination, type ChartImageSavePicker } from '../lib/chartImageDestination'
 import { createChartImageFilename, withChartImageAspect } from '../lib/chartImageFilename'
 import { getChartImageLayout } from '../lib/chartImageLayout'
 import { getChartImageRasterSize, type ChartImageRasterOutput } from '../lib/chartImageRasterSize'
@@ -31,8 +31,51 @@ export interface ChartImageAlternateLayout {
 }
 
 const NATURAL_CHART_HEIGHT = 334
-const IMAGE_ASPECT_PRESETS = ['16:9', '4:3', '1:1', '2:1', '9:16'] as const
+export const ATTRIBUTE_CHART_IMAGE_ASPECT_PRESETS = ['16:9', '4:3', '1:1', '2:1', '9:16'] as const
 const AUTO_ASPECT: ChartImageAspectSettings = { preset: 'auto', width: '16', height: '9' }
+
+export function prepareChartImage(snapshot: DamageCalculatorThreeAttributeChartImageSnapshot, aspect: ChartImageAspectSettings) {
+  const parsedAspect = aspect.preset === 'auto' ? null : parseTableImageAspect(aspect.width, aspect.height)
+  let aspectError = aspect.preset !== 'auto' && !parsedAspect
+    ? '幅と高さは1〜100の整数、縦横比は1:10〜10:1で指定してください。' : undefined
+  const aspectRatio = parsedAspect ? parsedAspect.width / parsedAspect.height : undefined
+  const output = snapshot.outputWidth && aspectRatio ? { width: snapshot.outputWidth, aspectRatio } : undefined
+  const frameProps: ChartImageFrameProps = {
+    title: snapshot.title,
+    legend: snapshot.legend,
+    conditions: snapshot.conditions.join('・'),
+    axisTitle: snapshot.axisTitle ?? 'ゲーム内評価',
+    footerNote: snapshot.footerNote,
+    className: snapshot.className,
+    naturalChartHeight: snapshot.naturalChartHeight ?? (NATURAL_CHART_HEIGHT + (snapshot.additionalChartHeight ?? 0)),
+    aspectRatio,
+    exactAspect: parsedAspect ?? undefined,
+    children: snapshot.chart,
+  }
+  const initialSize = getChartImageLayout(frameProps)
+  if (output) {
+    try { getChartImageRasterSize(initialSize, output) }
+    catch { aspectError = 'この縦横比では画像の大きさが上限を超えます。' }
+  }
+  return { aspectRatio, aspectError, output, frameProps, initialSize }
+}
+
+export async function savePreparedChartImage(
+  { frameProps, initialSize, output }: ReturnType<typeof prepareChartImage>,
+  filename: string,
+  picker?: ChartImageSavePicker,
+): Promise<boolean> {
+  const destination = await selectChartImageDestination(filename, picker)
+  if (destination.type === 'cancelled') return false
+  await saveComparisonChartImage({
+    chart: <ChartImageFrame {...frameProps} />,
+    filename,
+    width: initialSize.width,
+    output,
+    writeBlob: destination.type === 'file' ? destination.write : undefined,
+  })
+  return true
+}
 
 export function DamageCalculatorThreeAttributeChartImageDialog({ snapshot, alternateLayout, onClose, parentLocation, helpMode = 'popover' }: {
   snapshot: DamageCalculatorThreeAttributeChartImageSnapshot
@@ -48,31 +91,11 @@ export function DamageCalculatorThreeAttributeChartImageDialog({ snapshot, alter
   const saveInProgress = useRef(false)
   const layout = useAlternateLayout ? alternateLayout : undefined
   const aspect = chosenAspect ?? layout?.defaultAspect ?? snapshot.defaultAspect ?? AUTO_ASPECT
-  const parsedAspect = aspect.preset === 'auto' ? null : parseTableImageAspect(aspect.width, aspect.height)
-  let aspectError = aspect.preset !== 'auto' && !parsedAspect
-    ? '幅と高さは1〜100の整数、縦横比は1:10〜10:1で指定してください。' : undefined
-  const aspectRatio = parsedAspect ? parsedAspect.width / parsedAspect.height : undefined
   const picker = getChartImageSavePicker()
   const image = layout?.snapshot ?? snapshot
-  const output = image.outputWidth && aspectRatio ? { width: image.outputWidth, aspectRatio } : undefined
+  const preparedImage = prepareChartImage(image, aspect)
+  const { aspectRatio, aspectError, output, frameProps } = preparedImage
   const filename = createChartImageFilename(image.title, image.filenameParts)
-  const frameProps: ChartImageFrameProps = {
-    title: image.title,
-    legend: image.legend,
-    conditions: image.conditions.join('・'),
-    axisTitle: image.axisTitle ?? 'ゲーム内評価',
-    footerNote: image.footerNote,
-    className: image.className,
-    naturalChartHeight: image.naturalChartHeight ?? (NATURAL_CHART_HEIGHT + (image.additionalChartHeight ?? 0)),
-    aspectRatio,
-    exactAspect: parsedAspect ?? undefined,
-    children: image.chart,
-  }
-  const initialSize = getChartImageLayout(frameProps)
-  if (output) {
-    try { getChartImageRasterSize(initialSize, output) }
-    catch { aspectError = 'この縦横比では画像の大きさが上限を超えます。' }
-  }
 
   async function saveImage(selectedFilename: string, chooseLocation: boolean) {
     if (aspectError || saveInProgress.current) return
@@ -80,16 +103,7 @@ export function DamageCalculatorThreeAttributeChartImageDialog({ snapshot, alter
     setSaving(true)
     setSaveError(false)
     try {
-      const destination = await selectChartImageDestination(selectedFilename, chooseLocation ? picker : undefined)
-      if (destination.type === 'cancelled') return
-      await saveComparisonChartImage({
-        chart: <ChartImageFrame {...frameProps} />,
-        filename: selectedFilename,
-        width: initialSize.width,
-        output,
-        writeBlob: destination.type === 'file' ? destination.write : undefined,
-      })
-      onClose()
+      if (await savePreparedChartImage(preparedImage, selectedFilename, chooseLocation ? picker : undefined)) onClose()
     } catch {
       setSaveError(true)
     } finally {
@@ -103,7 +117,7 @@ export function DamageCalculatorThreeAttributeChartImageDialog({ snapshot, alter
     initialFilename={filename}
     getDefaultFilename={ratio => withChartImageAspect(filename, ratio)}
     aspect={aspect}
-    aspectPresets={IMAGE_ASPECT_PRESETS}
+    aspectPresets={ATTRIBUTE_CHART_IMAGE_ASPECT_PRESETS}
     aspectError={aspectError}
     onAspectChange={next => { setAspect(next); setSaveError(false) }}
     canChooseLocation={Boolean(picker)}
@@ -129,7 +143,9 @@ export function DamageCalculatorThreeAttributeChartImageDialog({ snapshot, alter
   />
 }
 
-export function ChartFrameImagePreview({ output, ...props }: ChartImageFrameProps & { output?: ChartImageRasterOutput }) {
+export function ChartFrameImagePreview({ output, page = false, ...props }: ChartImageFrameProps & {
+  output?: ChartImageRasterOutput; page?: boolean
+}) {
   const previewRef = useRef<HTMLDivElement>(null)
   const [availableWidth, setAvailableWidth] = useState(600)
   const [size, setSize] = useState<{ width: number; height: number }>(() => getChartImageLayout(props))
@@ -151,10 +167,10 @@ export function ChartFrameImagePreview({ output, ...props }: ChartImageFrameProp
     }
   }, [])
 
-  const scale = Math.min(availableWidth / size.width, 380 / size.height, 1)
+  const scale = Math.min(availableWidth / size.width, (page ? 640 : 380) / size.height, 1)
   const rasterSize = getChartImageRasterSize(size, output)
   return <div className="dc3-attribute-chart-image-preview">
-    <div className="dc3-attribute-chart-image-preview-heading"><span>プレビュー</span><span>PNG</span></div>
+    {!page && <div className="dc3-attribute-chart-image-preview-heading"><span>プレビュー</span><span>PNG</span></div>}
     <div ref={previewRef} className="dc3-attribute-chart-image-preview-frame" style={{ height: Math.ceil(size.height * scale) }}>
       <div className="dc3-attribute-chart-image-preview-position" style={{
         left: (availableWidth - size.width * scale) / 2, transform: `scale(${scale})`,
@@ -162,8 +178,8 @@ export function ChartFrameImagePreview({ output, ...props }: ChartImageFrameProp
         <ChartImageFrame {...props} onLayout={setSize} />
       </div>
     </div>
-    <span className="dc3-attribute-chart-image-preview-size" aria-live="polite">
+    {!page && <span className="dc3-attribute-chart-image-preview-size" aria-live="polite">
       {rasterSize.width.toLocaleString('ja-JP')} × {rasterSize.height.toLocaleString('ja-JP')} px
-    </span>
+    </span>}
   </div>
 }

@@ -40,8 +40,9 @@ function persistSelection(id: string) {
   window.dispatchEvent(new Event(CHANGE_EVENT))
 }
 
-export function useEnemyAggregation({ versionId, enabled = true, defaultToLatest = false }: {
+export function useEnemyAggregation({ versionId, initialVersionId, enabled = true, defaultToLatest = false }: {
   versionId?: string
+  initialVersionId?: string
   enabled?: boolean
   defaultToLatest?: boolean
 } = {}) {
@@ -50,7 +51,7 @@ export function useEnemyAggregation({ versionId, enabled = true, defaultToLatest
   const [catalogError, setCatalogError] = useState<string | null>(null)
   const [loaded, setLoaded] = useState<{ key: string; data?: EnemyAggregationData; error?: string } | null>(null)
   const [attempt, setAttempt] = useState(0)
-  const selectedId = versionId ?? (selection || catalog?.currentVersionId || '')
+  const selectedId = versionId ?? (selection || initialVersionId || catalog?.currentVersionId || '')
   const version = catalog?.versions.find(item => item.id === selectedId) ?? null
   const key = version ? `${version.id}:${version.sha256}` : ''
   useEffect(() => {
