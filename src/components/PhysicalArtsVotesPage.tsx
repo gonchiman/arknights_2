@@ -4,6 +4,7 @@ import { openGraphExport, readGraphExportDraft, type GraphExportDocument, type G
 import type { SkillRecord } from '../types/skill'
 import { AnalysisTabPanel } from './AnalysisTabs'
 import { VOTE_DISPLAY_UNITS } from './DamageThreeOperatorVoteTables'
+import { OpenImageOutputButton } from './OutputImageSaveButton'
 import { PageBreadcrumbs } from './PageBreadcrumbs'
 import { PageLayout, PageOutputTabs } from './PageLayout'
 import { viewLabel } from './PageViewSwitch'
@@ -107,7 +108,7 @@ export default function PhysicalArtsVotesPage({ rows, loading, skillError, onRet
   </>}>
     <PageOutputTabs {...tabs} tabs={TABS} label="得票の内訳" onChange={tab => { setTab(tab); setFailedTable(false) }} format={detail}
       actions={!status && rowCount > 0 && !(skillTab && skills.selected) &&
-        <button type="button" className="button secondary" ref={exportButton} onClick={exportTable}>出力へ</button>}
+        <OpenImageOutputButton label="表の画像出力へ" ref={exportButton} onClick={exportTable} />}
     />
     {failedTable && <p role="alert">得票表を出力に引き継げませんでした。ブラウザーの保存設定と空き容量を確認してください。</p>}
     <AnalysisTabPanel {...tabs} tab="overall">

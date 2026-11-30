@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { VoteRow } from '../lib/damageThreeVoteList'
 import type { GraphExportDocument } from '../lib/graphExportDraft'
 import { GraphExportVoteBreakdown } from './GraphExportVoteBreakdown'
+import { OpenImageOutputButton } from './OutputImageSaveButton'
 import { PageOutputHeader } from './PageLayout'
 import './PhysicalArtsSingleSkillVoteDetail.css'
 
@@ -26,7 +27,7 @@ export function PhysicalArtsSingleSkillVoteDetail({ row, conditions, onExport }:
   }
   return <section className="physical-arts-single-vote" aria-label={outputTitle}>
     <PageOutputHeader segments={segments} actions={
-      <button type="button" className="button secondary" onClick={openOutput}>グラフ出力へ</button>}>
+      <OpenImageOutputButton label="グラフ出力へ" onClick={openOutput} />}>
       <h3>{title}</h3>
     </PageOutputHeader>
     {failed && <p role="alert">得票内訳をグラフ出力に引き継げませんでした。ブラウザーの保存設定と空き容量を確認してください。</p>}
