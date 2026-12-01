@@ -1,6 +1,11 @@
-import { useCallback, useId, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import type { ChartImageFileDestination } from '../lib/chartImageDestination'
 import { createChartImageFilename, withChartImageAspect } from '../lib/chartImageFilename'
 import { validateChartFilename } from '../lib/chartImageFilenameValidation'
+import {
+  getGraphExportDirectoryDestination, getGraphExportDirectoryPicker, GRAPH_EXPORT_DIRECTORY_NAME, GraphExportDirectoryError,
+  readGraphExportDirectory, selectGraphExportDirectory, type GraphExportDirectory,
+} from '../lib/graphExportDirectory'
 import { graphExportReturnHash, readGraphExportDraft, type GraphExportDocument, type VoteReturnView } from '../lib/graphExportDraft'
 import { HOME_LINK, PHYSICAL_ARTS_VOTES_ITEM, STANDARD_PAGE_TITLES } from '../lib/navigation'
 import { GRAPH_EXPORT_HASH } from '../lib/routes'
@@ -26,6 +31,7 @@ const SETTINGS = '出力設定'
 const PREVIEW = 'プレビュー'
 const ASPECT_RATIO = VOTE_EXPORT_WIDTH / VOTE_EXPORT_HEIGHT
 const IMAGE_SIZE = `${VOTE_EXPORT_WIDTH.toLocaleString('ja-JP')} × ${VOTE_EXPORT_HEIGHT.toLocaleString('ja-JP')} px（16:9）`
+type FileAction = 'save' | 'change'
 const SAMPLE: GraphExportDocument = {
   kind: 'vote-breakdown',
   title: 'スルト S1 レーヴァテインの得票内訳',
@@ -55,9 +61,13 @@ function GraphExportEditor({ document, returnView }: { document: GraphExportDocu
   const format = archive ? 'zip' : 'png'
   const [readyTable, setReadyTable] = useState<ReturnType<typeof prepareVoteTableImage> | null>(null)
   const [customFilenames, setCustomFilenames] = useState({ png: null as string | null, zip: null as string | null })
-  const [savingPng, setSavingPng] = useState(false)
-  const [saveStatus, setSaveStatus] = useState<'saved' | 'download' | 'archive' | 'error' | null>(null)
-  const saveInProgress = useRef(false)
+  const [fileAction, setFileAction] = useState<FileAction | null>(null)
+  const [saveStatus, setSaveStatus] = useState('')
+  const [saveError, setSaveError] = useState<{ action: FileAction; message: string } | null>(null)
+  const fileActionInProgress = useRef(false)
+  const [directoryPicker] = useState(getGraphExportDirectoryPicker)
+  const [folderRegistration, setFolderRegistration] = useState<GraphExportDirectory | null | 'unreadable'>()
+  const folder = folderRegistration === 'unreadable' ? null : folderRegistration
   const filenameInput = useRef<HTMLInputElement>(null)
   const filenameId = useId()
   const rangeId = useId()
@@ -84,40 +94,91 @@ function GraphExportEditor({ document, returnView }: { document: GraphExportDocu
     return { prepared, filename: withChartImageAspect(prepared.filename, ASPECT_RATIO) }
   }) : [], [archive, table, ranges])
   const batch = useImageBatchSave({
-    outputs: archiveOutputs, archive: true, folderExport: false, invalid, onClose: () => setSaveStatus('archive'),
+    outputs: archiveOutputs, archive: true, folderExport: false, invalid, onClose: () => setSaveStatus('ZIPを出力しました。'),
   }, ({ prepared, filename: outputFilename }) => generatePreparedTableImagePng(prepared, outputFilename))
-  const saving = savingPng || batch.saving
+  const saving = fileAction !== null
+  const loadingFolder = directoryPicker !== undefined && folder === undefined
   const saveDisabled = saving || invalid
   const pageOptions = ranges.map(option => <option key={option.id} value={option.id}>{option.label}</option>)
   const location = [PREVIEW, document.title]
 
+  useEffect(() => {
+    if (!directoryPicker) return
+    let active = true
+    void readGraphExportDirectory().then(
+      savedFolder => { if (active) setFolderRegistration(savedFolder) },
+      () => { if (active) setFolderRegistration('unreadable') },
+    )
+    return () => { active = false }
+  }, [directoryPicker])
+
   function clearSaveStatus() {
-    setSaveStatus(null)
+    setSaveStatus('')
+    setSaveError(null)
     batch.reset()
   }
 
-  async function saveImage(chooseLocation = false) {
-    if (saveDisabled || saveInProgress.current) return
-    saveInProgress.current = true
-    setSaveStatus(null)
+  async function runFileAction(action: FileAction, run: () => Promise<void>) {
+    if (fileActionInProgress.current) return
+    fileActionInProgress.current = true
+    setFileAction(action)
+    clearSaveStatus()
     try {
-      if (archive) {
-        await batch.save(filename.trim(), chooseLocation)
-        return
-      }
-      setSavingPng(true)
-      const destinationPicker = chooseLocation ? batch.picker : undefined
-      const saved = preparedTable ? await savePreparedTableImage(preparedTable, filename.trim(), destinationPicker)
-        : preparedChart && await savePreparedChartImage(preparedChart, filename.trim(), destinationPicker)
-      if (saved) {
-        setSaveStatus(destinationPicker ? 'saved' : 'download')
-      }
-    } catch {
-      setSaveStatus('error')
+      await run()
+    } catch (cause) {
+      const message = cause instanceof GraphExportDirectoryError ? cause.message
+        : action === 'change' ? '保存先を変更できませんでした。'
+          : `${archive ? 'ZIP' : '画像'}を保存できませんでした。もう一度お試しください。`
+      setSaveError({ action, message })
     } finally {
-      saveInProgress.current = false
-      setSavingPng(false)
+      fileActionInProgress.current = false
+      setFileAction(null)
     }
+  }
+
+  async function changeFolder() {
+    if (!directoryPicker) return
+    await runFileAction('change', async () => {
+      const next = await selectGraphExportDirectory(directoryPicker)
+      if (next) setFolderRegistration(next)
+    })
+  }
+
+  async function saveImage(chooseLocation = false) {
+    if (saveDisabled || (chooseLocation && loadingFolder)) return
+    await runFileAction('save', async () => {
+      const selectedFilename = filename.trim()
+      let destination: ChartImageFileDestination | undefined
+      let savedFilename: string | undefined
+      let directoryWriteError: GraphExportDirectoryError | undefined
+      if (chooseLocation && directoryPicker) {
+        const registeredFolder = folder ?? await selectGraphExportDirectory(directoryPicker)
+        if (!registeredFolder) return
+        if (!folder) setFolderRegistration(registeredFolder)
+        const writer = await getGraphExportDirectoryDestination(registeredFolder, format)
+        destination = {
+          type: 'file',
+          async write(blob) {
+            try {
+              savedFilename = await writer.write(selectedFilename, blob)
+            } catch (cause) {
+              if (cause instanceof GraphExportDirectoryError) directoryWriteError = cause
+              throw cause
+            }
+          },
+        }
+      }
+      if (archive) {
+        await batch.save(selectedFilename, destination ?? chooseLocation)
+        if (directoryWriteError) throw directoryWriteError
+      } else {
+        const target = destination ?? (chooseLocation ? batch.picker : undefined)
+        const saved = preparedTable ? await savePreparedTableImage(preparedTable, selectedFilename, target)
+          : preparedChart && await savePreparedChartImage(preparedChart, selectedFilename, target)
+        if (saved && !savedFilename) setSaveStatus(target ? '画像を保存しました。' : 'ダウンロードを開始しました。')
+      }
+      if (savedFilename) setSaveStatus(`保存しました · ${savedFilename}`)
+    })
   }
 
   return <>
@@ -158,23 +219,34 @@ function GraphExportEditor({ document, returnView }: { document: GraphExportDocu
         }}>自動名に戻す</button>}
         {filenameError && <p id={`${filenameId}-error`} role="alert" className="chart-image-save-error">{filenameError}</p>}
       </div>
+      {directoryPicker && <div className="graph-export-folder">
+        <span>保存先</span>
+        <span className="graph-export-folder-name">
+          {loadingFolder ? '確認中…' : folder?.label ?? (folderRegistration === 'unreadable' ? '確認できません' : '未登録')}
+        </span>
+        {folder && <button type="button" className="button secondary" aria-label="保存先を変更" aria-haspopup="dialog"
+          disabled={saving} onClick={() => void changeFolder()}>変更</button>}
+        {!loadingFolder && !folder && <span className="graph-export-folder-name">
+          ドキュメント内に「{GRAPH_EXPORT_DIRECTORY_NAME}」を作成して選択
+        </span>}
+      </div>}
+      {saveError?.action === 'change' && <p role="alert" className="chart-image-save-error">{saveError.message}</p>}
     </section>
     <section className="graph-export-output" aria-label={PREVIEW}>
       <PageOutputHeader segments={location} actions={<>
         <button type="button" className="button secondary graph-export-download" disabled={saveDisabled}
           onClick={() => void saveImage()}>{archive ? 'ZIPをダウンロード' : 'ダウンロード'}</button>
-        {batch.picker && <OutputImageSaveButton disabled={saveDisabled} opensDialog={false}
+        {(directoryPicker || batch.picker) && <OutputImageSaveButton disabled={saveDisabled || loadingFolder}
+          opensDialog={!folder}
           label={archive ? 'ZIPを保存' : undefined} onClick={() => void saveImage(true)} />}
       </>}>
         <h2>{PREVIEW}</h2>
       </PageOutputHeader>
       <div role="status" className="graph-export-save-status">
-        {batch.saving ? batch.progress || 'ZIPを準備中…' : savingPng ? '画像を保存中…'
-          : saveStatus === 'saved' ? '画像を保存しました。' : saveStatus === 'download' ? 'ダウンロードを開始しました。'
-          : saveStatus === 'archive' ? 'ZIPを出力しました。' : ''}
+        {batch.saving ? batch.progress || 'ZIPを準備中…' : fileAction === 'save' ? `${archive ? 'ZIP' : '画像'}を保存中…` : saveStatus}
       </div>
-      {saveStatus === 'error' && <p role="alert" className="chart-image-save-error">画像を保存できませんでした。もう一度お試しください。</p>}
-      {batch.error && <p role="alert" className="chart-image-save-error">ZIPを保存できませんでした。もう一度お試しください。</p>}
+      {saveError?.action === 'save' && <p role="alert" className="chart-image-save-error">{saveError.message}</p>}
+      {batch.error && !saveError && <p role="alert" className="chart-image-save-error">ZIPを保存できませんでした。もう一度お試しください。</p>}
       {!outputError && preparedTable && <ComparisonTableImagePreview key={previewRange}
         {...preparedTable.frameProps} output={preparedTable.output} page onLayoutReady={onTableReady} onLayoutError={onTableError} />}
       {!outputError && preparedChart && <ChartFrameImagePreview {...preparedChart.frameProps} output={preparedChart.output} page />}

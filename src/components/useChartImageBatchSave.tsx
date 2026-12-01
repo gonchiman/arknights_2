@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import {
   downloadChartFile, getChartImageSavePicker, selectChartArchiveDestination, selectChartImageDestination,
-  type ChartImageSavePicker,
+  type ChartImageFileDestination, type ChartImageSavePicker,
 } from '../lib/chartImageDestination'
 import {
   getChartDirectorySavePicker, selectChartDirectoryDestination,
@@ -64,7 +64,7 @@ export function createChartImageBatchSaveController<Output extends { filename: s
     picker?: ChartImageSavePicker
     directoryPicker?: ChartDirectorySavePicker
     generate?: (output: Output) => Promise<Blob>
-  }, filename: string, chooseLocation: boolean, chooseNewFolder = false) {
+  }, filename: string, saveLocation: boolean | ChartImageFileDestination, chooseNewFolder = false) {
     const { outputs, archive, folderExport, invalid, onClose, picker, directoryPicker, generate = defaultGenerate } = options
     if (invalid || !outputs.length || (folderExport && !directoryPicker) || busy) return
     async function generateFiles() {
@@ -100,7 +100,8 @@ export function createChartImageBatchSaveController<Output extends { filename: s
         reset()
       } else {
         const selectDestination = archive ? selectChartArchiveDestination : selectChartImageDestination
-        const destination = await selectDestination(filename, chooseLocation ? picker : undefined)
+        const target = typeof saveLocation === 'boolean' ? (saveLocation ? picker : undefined) : saveLocation
+        const destination = await selectDestination(filename, target)
         if (destination.type === 'cancelled') return
         if (archive) {
           const files = await generateFiles()
@@ -147,8 +148,8 @@ export function useImageBatchSave<Output extends { filename: string }>(options: 
   return {
     ...state, picker, directoryPicker,
     reset: controller.reset,
-    save: (filename: string, chooseLocation: boolean, chooseNewFolder = false) =>
-      controller.save({ ...options, picker, directoryPicker, generate }, filename, chooseLocation, chooseNewFolder),
+    save: (filename: string, saveLocation: boolean | ChartImageFileDestination, chooseNewFolder = false) =>
+      controller.save({ ...options, picker, directoryPicker, generate }, filename, saveLocation, chooseNewFolder),
   }
 }
 

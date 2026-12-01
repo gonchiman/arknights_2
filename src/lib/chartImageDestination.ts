@@ -22,6 +22,9 @@ export type ChartImageDestination =
   | { type: 'download' }
   | { type: 'cancelled' }
 
+export type ChartImageFileDestination = Extract<ChartImageDestination, { type: 'file' }>
+export type ChartImageSaveTarget = ChartImageSavePicker | ChartImageFileDestination
+
 type ChartFileFormat = 'png' | 'zip' | 'mp4' | 'webm'
 const CHART_FILE_TYPES: Record<ChartFileFormat, {
   id: string
@@ -58,17 +61,17 @@ export function downloadChartFile(blob: Blob, filename: string): void {
 /** Call from the save gesture, before awaiting PNG rendering or other preparation. */
 export async function selectChartImageDestination(
   filename: string,
-  picker: ChartImageSavePicker | undefined,
+  target: ChartImageSaveTarget | undefined,
 ): Promise<ChartImageDestination> {
-  return selectChartFileDestination(filename, picker, 'png')
+  return selectChartFileDestination(filename, target, 'png')
 }
 
 /** Select the archive destination before generating its PNG entries. */
 export async function selectChartArchiveDestination(
   filename: string,
-  picker: ChartImageSavePicker | undefined,
+  target: ChartImageSaveTarget | undefined,
 ): Promise<ChartImageDestination> {
-  return selectChartFileDestination(filename, picker, 'zip')
+  return selectChartFileDestination(filename, target, 'zip')
 }
 
 /** Choose a video destination while the save gesture is still active. */
@@ -86,17 +89,17 @@ export function withChartVideoExtension(filename: string, format: 'mp4' | 'webm'
 
 async function selectChartFileDestination(
   filename: string,
-  picker: ChartImageSavePicker | undefined,
+  target: ChartImageSaveTarget | undefined,
   format: ChartFileFormat,
 ): Promise<ChartImageDestination> {
-  if (!picker) return { type: 'download' }
+  if (typeof target !== 'function') return target ?? { type: 'download' }
   const trimmedName = filename.trim()
   const extension = `.${format}`
   const { id, description, mimeType } = CHART_FILE_TYPES[format]
   let handle: ChartImageFileHandle
   try {
     // Invoke immediately so the native picker retains the click's user activation.
-    handle = await picker({
+    handle = await target({
       id,
       suggestedName: trimmedName.toLowerCase().endsWith(extension) ? trimmedName : `${trimmedName}${extension}`,
       excludeAcceptAllOption: true,

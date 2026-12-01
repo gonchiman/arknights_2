@@ -4,6 +4,9 @@ import {
   getChartDirectorySavePicker, selectChartDirectoryDestination,
   type ChartDirectoryFileHandle, type ChartDirectoryHandle, type ChartDirectorySavePicker,
 } from '../src/lib/chartDirectoryDestination.ts'
+import {
+  getGraphExportDirectoryDestination, GraphExportDirectoryError, selectGraphExportDirectory,
+} from '../src/lib/graphExportDirectory.ts'
 
 function deferred<T>() {
   let resolve!: (value: T | PromiseLike<T>) => void
@@ -275,4 +278,56 @@ test('probing and file-creation permission failures do not remove or rewrite exi
     await assert.rejects(destination.write('denied.png', new Blob()), actual => actual === error)
     assert.equal(removed, false)
   }
+})
+
+test('registered export writes PNG and ZIP using the same collision rules and appends missing extensions', async () => {
+  const mock = fixture()
+  const folder = {
+    label: 'Documents / Arknights Analyze Tool',
+    handle: {
+      ...mock.directory,
+      async queryPermission() { return 'granted' as const },
+      async requestPermission() { return assert.fail('permission is already granted') },
+    },
+  }
+  const image = await getGraphExportDirectoryDestination(folder, 'png')
+  const archive = await getGraphExportDirectoryDestination(folder, 'zip')
+  const original = new Blob(['original'])
+  assert.equal(await image.write('比較', original), '比較.png')
+  assert.equal(await archive.write('比較', original), '比較.zip')
+  assert.equal(await archive.write('比較.zip', new Blob(['copy'])), '比較 (2).zip')
+  assert.equal(mock.files.get('比較.zip')?.blob, original)
+  await assert.rejects(archive.write('../禁止.zip', new Blob()), GraphExportDirectoryError)
+  assert.equal(mock.files.size, 3)
+})
+
+test('registered export requests expired permission and reports denied or deleted destinations', async () => {
+  const mock = fixture()
+  const folder = {
+    label: mock.directory.name,
+    handle: {
+      ...mock.directory,
+      async queryPermission() { return 'prompt' as const },
+      async requestPermission(options: { mode: 'readwrite' }) {
+        assert.deepEqual(options, { mode: 'readwrite' })
+        return 'granted' as PermissionState
+      },
+    },
+  }
+  const writer = await getGraphExportDirectoryDestination(folder, 'png')
+  await writer.write('再許可', new Blob())
+  folder.handle.requestPermission = async () => 'denied'
+  await assert.rejects(getGraphExportDirectoryDestination(folder, 'png'), /書き込みが許可されていません/)
+  folder.handle.requestPermission = async () => 'granted'
+  folder.handle.getFileHandle = async () => { throw new DOMException('folder deleted', 'NotFoundError') }
+  const staleFolder = await getGraphExportDirectoryDestination(folder, 'png')
+  await assert.rejects(staleFolder.write('削除済み', new Blob()), /登録したフォルダーが見つかりません/)
+  assert.equal(mock.files.size, 1)
+})
+
+test('cancelling initial setup leaves registration untouched', async () => {
+  assert.equal(await selectGraphExportDirectory(async options => {
+    assert.deepEqual(options, { id: 'graph-export-parent', mode: 'readwrite', startIn: 'documents' })
+    throw new DOMException('cancelled by user', 'AbortError')
+  }), null)
 })
