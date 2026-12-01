@@ -1,11 +1,10 @@
-import { useId, useMemo, useState, type Ref } from 'react'
+import { useMemo, useState, type Ref } from 'react'
 import type { EnemyOperatorVoteSummary } from '../lib/damageThreeEnemySpawnAdvantage'
-import type { GraphExportDocument, SkillVoteTableRow, VoteReturnView } from '../lib/graphExportDraft'
+import type { SkillVoteTableRow, VoteReturnView } from '../lib/graphExportDraft'
 import { getVoteListRows, nextVoteSort, VOTE_PAGE_SIZE, voteSortLabel, type VoteColumn, type VoteSort } from '../lib/damageThreeVoteList'
 import { VOTE_DISPLAY_UNITS, type VoteDisplayUnit } from './DamageThreeOperatorVoteTables'
 import { VoteTable } from './DamageThreeVoteTable'
 import { PageViewSwitch } from './PageViewSwitch'
-import { PhysicalArtsSingleSkillVoteDetail } from './PhysicalArtsSingleSkillVoteDetail'
 import { VoteListPagination } from './PhysicalArtsVoteTables'
 
 const TITLE = 'スキル別の得票'
@@ -16,7 +15,7 @@ export function useSkillVoteBrowser(operators: readonly EnemyOperatorVoteSummary
   const [unit, setUnit] = useState<VoteDisplayUnit>(initial?.unit ?? 'rate')
   const [sort, setSort] = useState<VoteSort>(initial?.sort ?? { key: 'physicalWins', direction: 'desc' })
   const [requestedPage, setRequestedPage] = useState(initial?.page ?? 0)
-  const [selectedId, setSelectedId] = useState<string | null>(initial?.selectedId ?? null)
+  const [selectedId, select] = useState<string | null>(initial?.selectedId ?? null)
   const matches = useMemo(() => getVoteListRows(operators, 'skill', unit, sort, query), [operators, unit, sort, query])
   const pageCount = Math.ceil(matches.length / VOTE_PAGE_SIZE)
   const page = Math.max(0, Math.min(requestedPage, pageCount - 1))
@@ -32,10 +31,7 @@ export function useSkillVoteBrowser(operators: readonly EnemyOperatorVoteSummary
 
   function setPage(value: number) {
     setRequestedPage(value)
-    setSelectedId(null)
-  }
-  function toggleDetail(id: string) {
-    setSelectedId(current => current === id ? null : id)
+    select(null)
   }
   function changeQuery(value: string) {
     setQuery(value)
@@ -55,16 +51,13 @@ export function useSkillVoteBrowser(operators: readonly EnemyOperatorVoteSummary
     }] : [])
   }
   return { query, changeQuery, unit, changeUnit, sort, onSort, sortLabel: voteSortLabel('skill', unit, sort),
-    page, setPage, pageCount, totalMatches: matches.length, visible, selected, toggleDetail, rangeLabel, getExportRows }
+    page, setPage, pageCount, totalMatches: matches.length, visible, selected, select, rangeLabel, getExportRows }
 }
 
-export function SkillVoteBrowser({ browser, conditions, tableRef, onExport }: {
+export function SkillVoteBrowser({ browser, tableRef }: {
   browser: ReturnType<typeof useSkillVoteBrowser>
-  conditions: readonly string[]
   tableRef?: Ref<HTMLDivElement>
-  onExport: (document: GraphExportDocument) => void
 }) {
-  const detailsId = useId()
   const { query, changeQuery, unit, changeUnit, sort, onSort } = browser
   return <div className="dc3-operator-votes dc3-vote-list physical-arts-vote-browser">
     <div className="physical-arts-vote-toolbar">
@@ -74,8 +67,7 @@ export function SkillVoteBrowser({ browser, conditions, tableRef, onExport }: {
     </div>
     <div ref={tableRef} className="damage-two-table-wrap" role="region" tabIndex={0} aria-label={TITLE}>
       <VoteTable rows={browser.visible} group="skill" title={TITLE} unit={unit} sorting={{ sort, onSort }}
-        detail={{ selected: browser.selected?.id ?? null, detailsId, toggle: row => browser.toggleDetail(row.id),
-          render: row => <PhysicalArtsSingleSkillVoteDetail row={row} conditions={conditions} onExport={onExport} /> }}
+        onOpenSkillDetail={row => browser.select(row.id)}
         emptyMessage="該当するスキルはありません。" />
     </div>
     <VoteListPagination title={TITLE} browser={browser} />

@@ -18,6 +18,8 @@
 .gg-detail-header h2 { min-width: 0; margin: 0; font-size: 19px; line-height: 1.4; overflow-wrap: anywhere; }
 .gg-detail-header:has(> .element-location-copy-button) { gap: 4px; }
 .gg-detail-header > .element-location-copy-button { margin-inline-start: auto; }
+.gg-detail-header > .gg-detail-header-actions { display: flex; flex: 0 0 auto; margin-inline-start: auto; }
+.gg-detail-header-actions + .element-location-copy-button { margin-inline-start: 0; }
 .gg-detail-close { width: 44px; height: 44px; flex: 0 0 44px; font-size: 22px; line-height: 1; }
 .gg-detail-header button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .gg-detail-body { min-height: 0; padding: 18px; overflow: auto; overscroll-behavior: contain; }

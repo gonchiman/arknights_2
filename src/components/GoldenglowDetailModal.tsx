@@ -3,7 +3,7 @@ import { lockPageScroll } from '../lib/pageScrollLock'
 import { ElementLocationCopyButton } from './ElementLocationCopyButton'
 import './GoldenglowDetailModal.css'
 
-export function GoldenglowDetailModal({ title, closeLabel, children, onClose, className, initialFocusRef, closeDisabled = false, closeOnContextMenu = false, parentLocation }: {
+export function GoldenglowDetailModal({ title, closeLabel, children, onClose, className, initialFocusRef, closeDisabled = false, closeOnContextMenu = false, parentLocation, actions }: {
   title: string
   closeLabel: string
   children: ReactNode
@@ -13,6 +13,7 @@ export function GoldenglowDetailModal({ title, closeLabel, children, onClose, cl
   initialFocusRef?: RefObject<HTMLElement | null>
   closeDisabled?: boolean
   parentLocation?: readonly string[]
+  actions?: ReactNode
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const titleRef = useRef<HTMLHeadingElement>(null)
@@ -60,6 +61,7 @@ export function GoldenglowDetailModal({ title, closeLabel, children, onClose, cl
     >
       <header className="gg-detail-header">
         <h2 ref={titleRef} id={titleId} tabIndex={-1}>{title}</h2>
+        {actions && <div className="gg-detail-header-actions">{actions}</div>}
         {parentLocation && <ElementLocationCopyButton segments={[...parentLocation, title]} />}
         <button className="gg-detail-close" type="button" aria-label={closeLabel} disabled={closeDisabled}
           onClick={() => { if (!closeDisabled) onClose() }}>×</button>
