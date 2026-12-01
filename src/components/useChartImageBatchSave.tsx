@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import {
   downloadChartFile, getChartImageSavePicker, selectChartArchiveDestination, selectChartImageDestination,
   type ChartImageSavePicker,
@@ -28,8 +28,8 @@ interface BatchSaveState {
   folderProgress: { completed: number; total: number } | null
 }
 
-interface BatchSaveOptions {
-  outputs: readonly ChartImageBatchOutput[]
+export interface BatchSaveOptions<Output extends { filename: string } = ChartImageBatchOutput> {
+  outputs: readonly Output[]
   archive: boolean
   folderExport: boolean
   invalid: boolean
@@ -45,10 +45,10 @@ interface FolderExportSession {
 const initialState = (): BatchSaveState => ({ saving: false, error: false, progress: '', folderProgress: null })
 
 /** Keep the save transaction independent of rerenders and of the selected preview. */
-export function createChartImageBatchSaveController({ generate, onState,
+export function createChartImageBatchSaveController<Output extends { filename: string } = ChartImageBatchOutput>({ generate: defaultGenerate, onState,
   download = downloadChartFile,
 }: {
-  generate: (output: ChartImageBatchOutput) => Promise<Blob>
+  generate: (output: Output) => Promise<Blob>
   onState: (state: BatchSaveState) => void
   download?: typeof downloadChartFile
 }) {
@@ -60,20 +60,21 @@ export function createChartImageBatchSaveController({ generate, onState,
     session = null
     update({ error: false, progress: '', folderProgress: null })
   }
-  async function generateFiles(outputs: readonly ChartImageBatchOutput[]) {
-    const files: { name: string; blob: Blob }[] = []
-    for (const [index, output] of outputs.entries()) {
-      update({ progress: `PNG ${index + 1}/${outputs.length}を作成中…` })
-      files.push({ name: output.filename, blob: await generate(output) })
-    }
-    return files
-  }
-  async function save(options: BatchSaveOptions & {
+  async function save(options: BatchSaveOptions<Output> & {
     picker?: ChartImageSavePicker
     directoryPicker?: ChartDirectorySavePicker
+    generate?: (output: Output) => Promise<Blob>
   }, filename: string, chooseLocation: boolean, chooseNewFolder = false) {
-    const { outputs, archive, folderExport, invalid, onClose, picker, directoryPicker } = options
+    const { outputs, archive, folderExport, invalid, onClose, picker, directoryPicker, generate = defaultGenerate } = options
     if (invalid || !outputs.length || (folderExport && !directoryPicker) || busy) return
+    async function generateFiles() {
+      const files: { name: string; blob: Blob }[] = []
+      for (const [index, output] of outputs.entries()) {
+        update({ progress: `PNG ${index + 1}/${outputs.length}を作成中…` })
+        files.push({ name: output.filename, blob: await generate(output) })
+      }
+      return files
+    }
     busy = true
     update({ saving: true, error: false, progress: '' })
     try {
@@ -84,7 +85,7 @@ export function createChartImageBatchSaveController({ generate, onState,
           if (destination.type === 'cancelled') return
           // A cancelled reselection must leave the previous unfinished session available.
           reset()
-          const files = await generateFiles(outputs)
+          const files = await generateFiles()
           current = { destination, files, nextIndex: 0 }
           session = current
           update({ folderProgress: { completed: 0, total: files.length } })
@@ -102,7 +103,7 @@ export function createChartImageBatchSaveController({ generate, onState,
         const destination = await selectDestination(filename, chooseLocation ? picker : undefined)
         if (destination.type === 'cancelled') return
         if (archive) {
-          const files = await generateFiles(outputs)
+          const files = await generateFiles()
           update({ progress: 'ZIPを作成中…' })
           const blob = await createStoredZipArchive(files)
           if (destination.type === 'file') await destination.write(blob)
@@ -138,16 +139,19 @@ export async function generateChartImageBatchPng(output: ChartImageBatchOutput):
 }
 
 /** The caller resets only when effective export settings change, never on preview changes. */
-export function useChartImageBatchSave(options: BatchSaveOptions) {
+export function useImageBatchSave<Output extends { filename: string }>(options: BatchSaveOptions<Output>, generate: (output: Output) => Promise<Blob>) {
   const [state, setState] = useState<BatchSaveState>(initialState)
-  const controller = useRef<ReturnType<typeof createChartImageBatchSaveController> | null>(null)
-  if (!controller.current) controller.current = createChartImageBatchSaveController({ generate: generateChartImageBatchPng, onState: setState })
+  const [controller] = useState(() => createChartImageBatchSaveController({ generate, onState: setState }))
   const picker = getChartImageSavePicker()
   const directoryPicker = getChartDirectorySavePicker()
   return {
     ...state, picker, directoryPicker,
-    reset: () => controller.current!.reset(),
+    reset: controller.reset,
     save: (filename: string, chooseLocation: boolean, chooseNewFolder = false) =>
-      controller.current!.save({ ...options, picker, directoryPicker }, filename, chooseLocation, chooseNewFolder),
+      controller.save({ ...options, picker, directoryPicker, generate }, filename, chooseLocation, chooseNewFolder),
   }
+}
+
+export function useChartImageBatchSave(options: BatchSaveOptions<ChartImageBatchOutput>) {
+  return useImageBatchSave(options, generateChartImageBatchPng)
 }

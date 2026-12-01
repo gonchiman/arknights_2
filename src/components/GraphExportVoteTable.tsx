@@ -1,60 +1,47 @@
-import type { CSSProperties, ReactNode } from 'react'
-import { CHART_IMAGE_MAX_SIDE } from '../lib/chartImageRasterSize'
+import type { ReactNode } from 'react'
 import { VOTE_PAGE_SIZE } from '../lib/damageThreeVoteList'
-import type { GraphExportTableDocument } from '../lib/graphExportDraft'
+import type { GraphExportTableDocument, VoteReturnView } from '../lib/graphExportDraft'
 import type { ChartImageAspectSettings } from './ChartImageSaveDialog'
 import { OperatorVotesTable } from './DamageThreeOperatorVoteTables'
 import { VoteTable } from './DamageThreeVoteTable'
 import { OperatorListTable, OverallVoteTable } from './PhysicalArtsVoteTables'
 import { prepareComparisonTableImage } from './prepareComparisonTableImage'
-import './GraphExportVoteTable.css'
-
-export { savePreparedTableImage } from './prepareComparisonTableImage'
 
 interface TableExportRange {
   id: string
   label: string
-  defaultAspect: '16:9' | 'auto'
-  disabled?: boolean
 }
 
-const COMPACT_ROW_HEIGHT = 20
-const compactStyle = { '--vote-image-row-height': `${COMPACT_ROW_HEIGHT}px` } as CSSProperties
+export const VOTE_EXPORT_WIDTH = 1920
+export const VOTE_EXPORT_HEIGHT = 1080
+export const VOTE_EXPORT_ASPECT = { preset: '16:9', width: '16', height: '9' } as const satisfies ChartImageAspectSettings
 
 function pageLabel(page: number, count: number) {
   const start = page * VOTE_PAGE_SIZE
   return `${start + 1}–${Math.min(start + VOTE_PAGE_SIZE, count)}行目 / 全${count}行`
 }
 
-// Headers, footers and wrapped rows are included in the frame's final measurement.
-function compactRowsExceedLimit(count: number) {
-  return count * COMPACT_ROW_HEIGHT * 2 > CHART_IMAGE_MAX_SIDE
-}
-
 export function getTableExportRanges({ table }: GraphExportTableDocument): readonly TableExportRange[] {
   if (table.view !== 'operator-list' && table.view !== 'skill-list') return []
   const count = table.rows.length
   if (count <= VOTE_PAGE_SIZE) return []
-  const disabled = compactRowsExceedLimit(count)
-  return [
-    { id: 'all', label: `全${count}行${disabled ? '（画像サイズの上限超過）' : ''}`, defaultAspect: 'auto', disabled },
-    ...Array.from({ length: Math.ceil(count / VOTE_PAGE_SIZE) }, (_, page) => ({
-      id: String(page), label: pageLabel(page, count), defaultAspect: '16:9' as const,
-    })),
-  ]
+  return Array.from({ length: Math.ceil(count / VOTE_PAGE_SIZE) }, (_, page) => ({
+    id: String(page), label: pageLabel(page, count),
+  }))
 }
 
-export function initialTableExportRange({ table }: GraphExportTableDocument): string {
-  if (table.view === 'skill-list') return String(Math.max(0, Math.min(table.page, Math.ceil(table.rows.length / VOTE_PAGE_SIZE) - 1)))
-  if (table.view === 'operator-list' && compactRowsExceedLimit(table.rows.length)) return '0'
-  return 'all'
+export function initialTableExportRange({ table }: GraphExportTableDocument, returnView?: VoteReturnView): string {
+  if (table.view !== 'operator-list' && table.view !== 'skill-list') return '0'
+  const page = table.view === 'skill-list' ? table.page : returnView?.tab === 'operators' ? returnView.page : 0
+  return String(Math.max(0, Math.min(page, Math.ceil(table.rows.length / VOTE_PAGE_SIZE) - 1)))
 }
 
-export function prepareVoteTableImage(document: GraphExportTableDocument, range: string, aspect: ChartImageAspectSettings, fixedWidth: boolean) {
+export function prepareVoteTableImage(document: GraphExportTableDocument, range: string) {
   const { table, title } = document
+  const page = Number(range)
   let content: ReactNode
   let scope: string | undefined
-  let rangeError: string | undefined
+  let validRange = range === '0'
   switch (table.view) {
     case 'overall':
       content = <OverallVoteTable votes={table.votes} />
@@ -64,25 +51,14 @@ export function prepareVoteTableImage(document: GraphExportTableDocument, range:
       break
     default: {
       const count = table.rows.length
-      const all = range === 'all'
-      const page = all ? 0 : Number(range)
       const start = page * VOTE_PAGE_SIZE
-      const end = all ? count : start + VOTE_PAGE_SIZE
-      if (!all && (!Number.isSafeInteger(page) || page < 0 || start >= count)) {
-        rangeError = '指定した出力範囲がありません。'
-      } else if (all && compactRowsExceedLimit(count)) {
-        rangeError = '全行の高さが画像サイズの上限を超えています。出力範囲を変更してください。'
-      }
-      if (!rangeError) {
+      const end = start + VOTE_PAGE_SIZE
+      validRange = Number.isSafeInteger(page) && page >= 0 && String(page) === range && start < count
+      if (validRange) {
         content = table.view === 'operator-list'
           ? <OperatorListTable rows={table.rows.slice(start, end)} unit={table.unit} />
           : <VoteTable rows={table.rows.slice(start, end)} group="skill" title="スキル別の得票" unit={table.unit} />
-        if (all && count > VOTE_PAGE_SIZE) {
-          content = <div className="physical-arts-vote-image-compact" style={compactStyle}>{content}</div>
-          scope = `全${count}行`
-        } else if (!all) {
-          scope = pageLabel(page, count)
-        }
+        if (table.view === 'skill-list' || count > VOTE_PAGE_SIZE) scope = pageLabel(page, count)
       }
       break
     }
@@ -91,6 +67,6 @@ export function prepareVoteTableImage(document: GraphExportTableDocument, range:
     title, table: content,
     conditions: scope ? [scope, ...document.conditions] : document.conditions,
     filenameConditions: document.filenameConditions && (scope ? [scope, ...document.filenameConditions] : document.filenameConditions),
-  }, aspect, fixedWidth ? 1920 : undefined)
-  return rangeError ? { ...prepared, aspectError: rangeError } : prepared
+  }, VOTE_EXPORT_ASPECT, VOTE_EXPORT_WIDTH)
+  return validRange ? prepared : { ...prepared, aspectError: '指定した出力範囲がありません。' }
 }

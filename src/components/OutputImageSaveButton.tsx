@@ -22,11 +22,11 @@ function OutputImageButton({ onClick, opensDialog, disabled, label, iconPath, re
   </button>
 }
 
-export function OutputImageSaveButton({ onClick, opensDialog = true, disabled }: Pick<
+export function OutputImageSaveButton({ onClick, opensDialog = true, disabled, label = '画像を保存' }: Pick<
   OutputImageButtonProps, 'onClick' | 'opensDialog' | 'disabled'
->) {
+> & { label?: string }) {
   return <OutputImageButton onClick={onClick} opensDialog={opensDialog} disabled={disabled}
-    label="画像を保存" iconPath="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
+    label={label} iconPath="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
 }
 
 export function OpenImageOutputButton(props: Pick<OutputImageButtonProps, 'onClick' | 'label' | 'ref'>) {

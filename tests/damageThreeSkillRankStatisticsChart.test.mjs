@@ -738,24 +738,52 @@ test('ラボの全体得票表は分割票と有効票ゼロを区別できる',
   assert.equal((empty.match(/>—</g) ?? []).length, 4)
 })
 
-test('ラボのオペレーター一覧の画像対象は全件と指定ページの行を取り出せる', async () => {
+test('ラボの得票一覧を15行ずつ固定寸法の画像に分ける', async () => {
   const { VOTE_PAGE_SIZE } = await server.ssrLoadModule('/src/components/PhysicalArtsVoteTables.tsx')
   const { prepareVoteTableImage, getTableExportRanges, initialTableExportRange } = await server.ssrLoadModule('/src/components/GraphExportVoteTable.tsx')
-  const operators = Array.from({ length: VOTE_PAGE_SIZE + 1 }, (_, i) => ({
+  const { getChartImageRasterSize } = await server.ssrLoadModule('/src/lib/chartImageRasterSize.ts')
+  const operators = Array.from({ length: VOTE_PAGE_SIZE * 2 + 1 }, (_, i) => ({
     operatorId: String(i), operatorName: 'OP' + (i + 1), votes: { physicalWins: 6, ties: 1, artsWins: 3, count: 10 },
   }))
-  const document = { kind: 'vote-table', title: 'オペレーター別の得票', conditions: [],
+  const operatorDocument = { kind: 'vote-table', title: 'オペレーター別の得票', conditions: ['集計版 v12'],
     table: { view: 'operator-list', rows: operators, unit: 'votes' } }
-  function names(page) {
-    const { frameProps } = prepareVoteTableImage(document, page, { preset: 'auto', width: '16', height: '9' }, true)
-    return [...renderToStaticMarkup(frameProps.children).matchAll(/scope="row">(OP\d+)</g)].map(match => match[1])
+  const skills = operators.map(operator => ({ id: operator.operatorId, operator,
+    skill: { skillIndex: 1, skillName: 'スキル' }, votes: operator.votes }))
+  const skillDocument = { kind: 'vote-table', title: 'スキル別の得票', conditions: ['集計版 v12'],
+    filenameConditions: ['票数'], table: { view: 'skill-list', rows: skills, unit: 'votes', page: 1 } }
+
+  assert.equal(initialTableExportRange(operatorDocument), '0')
+  assert.equal(initialTableExportRange(operatorDocument, { tab: 'operators', page: 1 }), '1')
+  assert.equal(initialTableExportRange(operatorDocument, { tab: 'operators', page: 10 }), '2')
+  assert.equal(initialTableExportRange(skillDocument), '1')
+  assert.equal(initialTableExportRange(skillDocument, { tab: 'skills', page: 0 }), '1')
+
+  for (const document of [operatorDocument, skillDocument]) {
+    const ranges = getTableExportRanges(document)
+    assert.deepEqual(ranges, [
+      { id: '0', label: '1–15行目 / 全31行' },
+      { id: '1', label: '16–30行目 / 全31行' },
+      { id: '2', label: '31–31行目 / 全31行' },
+    ])
+    const pageNames = ranges.map(({ id, label }) => {
+      const { frameProps, output, filename, aspectError } = prepareVoteTableImage(document, id)
+      assert.equal(aspectError, undefined)
+      assert.equal(frameProps.initialWidth, 960)
+      assert.equal(frameProps.footer, label + ' · 集計版 v12')
+      assert.ok(filename.includes(label.replace(' / ', '-')))
+      assert.deepEqual(getChartImageRasterSize({ width: frameProps.initialWidth, height: 540 }, output),
+        { width: 1920, height: 1080 })
+      return [...renderToStaticMarkup(frameProps.children).matchAll(/scope="row"[^>]*>(OP\d+)</g)].map(match => match[1])
+    })
+    assert.deepEqual(pageNames.map(names => names.length), [15, 15, 1])
+    assert.deepEqual(pageNames.flat(), operators.map(row => row.operatorName))
+    for (const range of ['all', '', '-1', '1.5', '3']) assert.ok(prepareVoteTableImage(document, range).aspectError)
   }
-  assert.equal(initialTableExportRange(document), 'all')
-  assert.deepEqual(getTableExportRanges(document).map(({ id, defaultAspect }) => [id, defaultAspect]),
-    [['all', 'auto'], ['0', '16:9'], ['1', '16:9']])
-  assert.deepEqual(names('all'), operators.map(row => row.operatorName))
-  assert.deepEqual([...names('0'), ...names('1')], names('all'))
-  assert.equal(names('0').length, VOTE_PAGE_SIZE)
+
+  const singlePage = { ...skillDocument, table: { ...skillDocument.table, rows: skills.slice(0, 1) } }
+  assert.deepEqual(getTableExportRanges(singlePage), [])
+  assert.equal(initialTableExportRange(singlePage), '0')
+  assert.ok(prepareVoteTableImage(singlePage, '0').filename.includes('1–1行目-全1行'))
 })
 
 test('得票一覧の表示単位で行と掘り下げ先が変わり、展開前は内訳を描画しない', async () => {
