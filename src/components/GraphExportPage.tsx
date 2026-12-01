@@ -6,8 +6,10 @@ import {
   getGraphExportDirectoryDestination, getGraphExportDirectoryPicker, GRAPH_EXPORT_DIRECTORY_NAME, GraphExportDirectoryError,
   readGraphExportDirectory, selectGraphExportDirectory, type GraphExportDirectory,
 } from '../lib/graphExportDirectory'
-import { graphExportReturnHash, readGraphExportDraft, type GraphExportDocument, type VoteReturnView } from '../lib/graphExportDraft'
-import { HOME_LINK, PHYSICAL_ARTS_VOTES_ITEM, STANDARD_PAGE_TITLES } from '../lib/navigation'
+import {
+  graphExportReturnHash, readGraphExportDraft, type GraphExportDocument, type GraphExportLabId, type VoteReturnView,
+} from '../lib/graphExportDraft'
+import { HOME_LINK, PHYSICAL_ARTS_LAB_ITEM, PHYSICAL_ARTS_VOTES_ITEM, STANDARD_PAGE_TITLES } from '../lib/navigation'
 import { GRAPH_EXPORT_HASH } from '../lib/routes'
 import { ComparisonTableImagePreview } from './ComparisonTableImageFrame'
 import {
@@ -31,6 +33,7 @@ const SETTINGS = '出力設定'
 const PREVIEW = 'プレビュー'
 const ASPECT_RATIO = VOTE_EXPORT_WIDTH / VOTE_EXPORT_HEIGHT
 const IMAGE_SIZE = `${VOTE_EXPORT_WIDTH.toLocaleString('ja-JP')} × ${VOTE_EXPORT_HEIGHT.toLocaleString('ja-JP')} px（16:9）`
+const LAB_DIRECTORIES: Record<GraphExportLabId, string> = { 'physical-arts': PHYSICAL_ARTS_LAB_ITEM.label }
 type FileAction = 'save' | 'change'
 const SAMPLE: GraphExportDocument = {
   kind: 'vote-breakdown',
@@ -52,7 +55,11 @@ function createGraphExportImage(document: Extract<GraphExportDocument, { kind: '
   }
 }
 
-function GraphExportEditor({ document, returnView }: { document: GraphExportDocument; returnView?: VoteReturnView }) {
+function GraphExportEditor({ document, returnView, labDirectory }: {
+  document: GraphExportDocument
+  returnView?: VoteReturnView
+  labDirectory?: string
+}) {
   const table = document.kind === 'vote-table' ? document : null
   const ranges = useMemo(() => table ? getTableExportRanges(table) : [], [table])
   const [range, setRange] = useState(() => table ? initialTableExportRange(table, returnView) : '0')
@@ -68,6 +75,7 @@ function GraphExportEditor({ document, returnView }: { document: GraphExportDocu
   const [directoryPicker] = useState(getGraphExportDirectoryPicker)
   const [folderRegistration, setFolderRegistration] = useState<GraphExportDirectory | null | 'unreadable'>()
   const folder = folderRegistration === 'unreadable' ? null : folderRegistration
+  const destinationLabel = folder && (labDirectory ? `${folder.label} / ${labDirectory}` : folder.label)
   const filenameInput = useRef<HTMLInputElement>(null)
   const filenameId = useId()
   const rangeId = useId()
@@ -155,7 +163,7 @@ function GraphExportEditor({ document, returnView }: { document: GraphExportDocu
         const registeredFolder = folder ?? await selectGraphExportDirectory(directoryPicker)
         if (!registeredFolder) return
         if (!folder) setFolderRegistration(registeredFolder)
-        const writer = await getGraphExportDirectoryDestination(registeredFolder, format)
+        const writer = await getGraphExportDirectoryDestination(registeredFolder, format, labDirectory)
         destination = {
           type: 'file',
           async write(blob) {
@@ -222,7 +230,7 @@ function GraphExportEditor({ document, returnView }: { document: GraphExportDocu
       {directoryPicker && <div className="graph-export-folder">
         <span>保存先</span>
         <span className="graph-export-folder-name">
-          {loadingFolder ? '確認中…' : folder?.label ?? (folderRegistration === 'unreadable' ? '確認できません' : '未登録')}
+          {loadingFolder ? '確認中…' : destinationLabel ?? (folderRegistration === 'unreadable' ? '確認できません' : '未登録')}
         </span>
         {folder && <button type="button" className="button secondary" aria-label="保存先を変更" aria-haspopup="dialog"
           disabled={saving} onClick={() => void changeFolder()}>変更</button>}
@@ -271,7 +279,8 @@ export default function GraphExportPage({ draftId }: { draftId: string | null })
           <a href={graphExportReturnHash(draftId, draft.returnView.aggregationVersion)}>分析結果に戻る</a>
         </> : <span>見本データ</span>}
       </div>
-      <GraphExportEditor key={draftId} document={draft?.document ?? SAMPLE} returnView={draft?.returnView} />
+      <GraphExportEditor key={draftId} document={draft?.document ?? SAMPLE} returnView={draft?.returnView}
+        labDirectory={draft ? LAB_DIRECTORIES[draft.sourceLab] : undefined} />
     </>}
   </PageLayout>
 }

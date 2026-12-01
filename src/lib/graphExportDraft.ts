@@ -35,6 +35,7 @@ export interface GraphExportTableDocument extends VoteDocument {
 }
 
 export type GraphExportDocument = GraphExportBreakdownDocument | GraphExportTableDocument
+export type GraphExportLabId = 'physical-arts'
 
 interface VoteReturnConditions {
   aggregationVersion: string
@@ -59,6 +60,7 @@ export type VoteReturnView = VoteReturnConditions & (
 )
 
 export interface GraphExportDraft {
+  sourceLab: GraphExportLabId
   document: GraphExportDocument
   returnView: VoteReturnView
 }
@@ -146,11 +148,14 @@ export function readGraphExportDraft(id: string): GraphExportDraft | null {
     const saved = window.sessionStorage.getItem(STORAGE_PREFIX + id)
     const draft: unknown = saved && JSON.parse(saved)
     if (!record(draft) || !validDocument(draft.document) || !record(draft.returnView)) return null
+    // The physical-arts lab was the only producer before sourceLab was recorded.
+    const sourceLab = draft.sourceLab === undefined ? 'physical-arts' : draft.sourceLab
+    if (sourceLab !== 'physical-arts') return null
     const view = draft.returnView
     // The original v1 breakdown always opened from a selected row of the skills tab.
     const returnView = view.tab === undefined && draft.document.kind === 'vote-breakdown' && typeof view.selectedId === 'string'
       ? { ...view, tab: 'skills' } : view
-    return validView(returnView) ? { document: draft.document, returnView } : null
+    return validView(returnView) ? { sourceLab, document: draft.document, returnView } : null
   } catch {
     return null
   }

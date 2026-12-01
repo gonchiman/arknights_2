@@ -22,21 +22,22 @@ function mockBrowser(t: TestContext) {
 const votes = { physicalWins: 6.5, ties: 1, artsWins: 2.5, count: 10 }
 const conditions = ['集計版 v11', '全体', '属性限定効果を適用']
 const common = { aggregationVersion: 'v11', scope: 'all', kind: 'COUNTER', policy: 'apply', scrollLeft: 31, scrollY: 282 } as const
+const sourceLab = 'physical-arts'
 const operator = { operatorName: 'スルト', operatorId: 'surtr', votes }
 const skill = { key: 'surtr-1', skillIndex: 1, skillName: 'レーヴァテイン', votes }
 const list = { query: 'スルト', unit: 'rate', page: 2 } as const
 const sort = { key: 'skillIndex', direction: 'asc' } as const
 
-test('4表の票・行順・表示単位と、個別に開いたタブの復帰条件を往復する', t => {
+test('出力元のラボと4表の票・行順・表示単位、タブの復帰条件を往復する', t => {
   const browser = mockBrowser(t)
   const document = { kind: 'vote-table', title: '得票表', conditions } as const
   const drafts: GraphExportDraft[] = [
-    { document: { ...document, table: { view: 'overall', votes } }, returnView: { ...common, tab: 'overall' } },
-    { document: { ...document, table: { view: 'operator-list', rows: [operator], unit: 'rate' } },
+    { sourceLab, document: { ...document, table: { view: 'overall', votes } }, returnView: { ...common, tab: 'overall' } },
+    { sourceLab, document: { ...document, table: { view: 'operator-list', rows: [operator], unit: 'rate' } },
       returnView: { ...common, ...list, tab: 'operators', selectedId: null } },
-    { document: { ...document, table: { view: 'operator-detail', operator: { ...operator, skills: [skill] }, unit: 'rate' } },
+    { sourceLab, document: { ...document, table: { view: 'operator-detail', operator: { ...operator, skills: [skill] }, unit: 'rate' } },
       returnView: { ...common, ...list, tab: 'operators', selectedId: operator.operatorId } },
-    { document: { ...document, filenameConditions: ['票数'], table: { view: 'skill-list', unit: 'votes', page: 0, rows: [
+    { sourceLab, document: { ...document, filenameConditions: ['票数'], table: { view: 'skill-list', unit: 'votes', page: 0, rows: [
       { id: 'surtr-2', operator: { operatorName: 'スルト' }, skill: { skillIndex: 2, skillName: '災厄の巨焔' }, votes },
       { id: skill.key, operator: { operatorName: 'スルト' }, skill: { skillIndex: 1, skillName: skill.skillName }, votes },
     ] } }, returnView: { ...common, ...list, tab: 'skills', unit: 'votes', sort, selectedId: null } },
@@ -45,6 +46,7 @@ test('4表の票・行順・表示単位と、個別に開いたタブの復帰�
     openGraphExport(draft)
     const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
     assert.equal(browser.history.replacedUrl, graphExportReturnHash(id, common.aggregationVersion))
+    assert.deepEqual(JSON.parse(browser.sessionStorage.getItem('arknights-graph-export:v1:' + id)!), draft)
     assert.deepEqual(readGraphExportDraft(id), draft)
   }
 })
@@ -54,7 +56,21 @@ test('タブ情報を持たない従来のv1スキル内訳をスキル選択状
   const document = { kind: 'vote-breakdown', title: '得票内訳', conditions, votes }
   const returnView = { ...common, ...list, sort, selectedId: skill.key }
   sessionStorage.setItem('arknights-graph-export:v1:previous', JSON.stringify({ document, returnView }))
-  assert.deepEqual(readGraphExportDraft('previous'), { document, returnView: { ...returnView, tab: 'skills' } })
+  assert.deepEqual(readGraphExportDraft('previous'), { sourceLab, document, returnView: { ...returnView, tab: 'skills' } })
+})
+
+test('出力元が未記録の従来の表は復元し、未対応のラボIDを指定した表は開かない', t => {
+  const { sessionStorage } = mockBrowser(t)
+  const document = { kind: 'vote-table', title: '表', conditions, table: { view: 'overall', votes } }
+  const returnView = { ...common, tab: 'overall' }
+  const key = 'arknights-graph-export:v1:table'
+  sessionStorage.setItem(key, JSON.stringify({ document, returnView }))
+  assert.deepEqual(readGraphExportDraft('table'), { sourceLab, document, returnView })
+
+  for (const invalidSource of [null, '', 'unknown-lab', '../folder']) {
+    sessionStorage.setItem(key, JSON.stringify({ sourceLab: invalidSource, document, returnView }))
+    assert.equal(readGraphExportDraft('table'), null)
+  }
 })
 
 test('未対応の表・票数の不整合・復帰に必要な情報を欠くデータを開かない', t => {

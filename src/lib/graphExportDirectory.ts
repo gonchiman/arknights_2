@@ -8,12 +8,9 @@ type PermissionOptions = { mode: 'readwrite' }
 type ExportFormat = 'png' | 'zip'
 
 interface ExportDirectoryHandle extends ChartDirectoryHandle {
+  getDirectoryHandle: (name: string, options: { create: true }) => Promise<ExportDirectoryHandle>
   queryPermission: (options: PermissionOptions) => Promise<PermissionState>
   requestPermission: (options: PermissionOptions) => Promise<PermissionState>
-}
-
-interface ParentDirectoryHandle extends ChartDirectoryHandle {
-  getDirectoryHandle: (name: string, options: { create: true }) => Promise<ExportDirectoryHandle>
 }
 
 export interface GraphExportDirectory {
@@ -75,19 +72,19 @@ export async function readGraphExportDirectory(): Promise<GraphExportDirectory |
 
 /** Invoke before any rendering so the picker runs from the initiating click. */
 export async function selectGraphExportDirectory(picker: GraphExportDirectoryPicker): Promise<GraphExportDirectory | null> {
-  let picked: ChartDirectoryHandle
+  let picked: ExportDirectoryHandle
   try {
-    picked = await picker({ id: 'graph-export-parent', mode: 'readwrite', startIn: 'documents' })
+    picked = await picker({ id: 'graph-export-parent', mode: 'readwrite', startIn: 'documents' }) as ExportDirectoryHandle
   } catch (cause) {
     if (cause instanceof DOMException && cause.name === 'AbortError') return null
     throw new GraphExportDirectoryError('フォルダーを選択できませんでした。', { cause })
   }
   let folder: GraphExportDirectory
   if (picked.name.toLowerCase() === GRAPH_EXPORT_DIRECTORY_NAME.toLowerCase()) {
-    folder = { handle: picked as ExportDirectoryHandle, label: picked.name }
+    folder = { handle: picked, label: picked.name }
   } else {
     try {
-      const handle = await (picked as ParentDirectoryHandle).getDirectoryHandle(GRAPH_EXPORT_DIRECTORY_NAME, { create: true })
+      const handle = await picked.getDirectoryHandle(GRAPH_EXPORT_DIRECTORY_NAME, { create: true })
       folder = { handle, label: `${picked.name} / ${handle.name}` }
     } catch (cause) {
       throw new GraphExportDirectoryError('専用フォルダーを開けませんでした。保存先を選び直してください。', { cause })
@@ -101,8 +98,11 @@ export async function selectGraphExportDirectory(picker: GraphExportDirectoryPic
   return folder
 }
 
-function writeError(cause: unknown): GraphExportDirectoryError {
+function writeError(cause: unknown, subfolderName?: string): GraphExportDirectoryError {
   if (cause instanceof DOMException && cause.name === 'NotFoundError') {
+    if (subfolderName !== undefined) {
+      return new GraphExportDirectoryError(`「${subfolderName}」フォルダーが見つかりません。保存をやり直してください。`, { cause })
+    }
     return new GraphExportDirectoryError('登録したフォルダーが見つかりません。「変更」から選び直してください。', { cause })
   }
   if (cause instanceof DOMException && cause.name === 'NotAllowedError') {
@@ -113,7 +113,7 @@ function writeError(cause: unknown): GraphExportDirectoryError {
 
 /** Renew permission from the save click, before the image or ZIP is generated. */
 export async function getGraphExportDirectoryDestination(
-  folder: GraphExportDirectory, format: ExportFormat,
+  folder: GraphExportDirectory, format: ExportFormat, subfolderName?: string,
 ): Promise<ChartDirectoryWriter> {
   const { handle } = folder
   try {
@@ -124,7 +124,20 @@ export async function getGraphExportDirectoryDestination(
   } catch (cause) {
     throw writeError(cause)
   }
-  const writer = createChartDirectoryWriter(handle, format)
+  let destination = handle
+  if (subfolderName !== undefined) {
+    try {
+      destination = await handle.getDirectoryHandle(subfolderName, { create: true })
+    } catch (cause) {
+      if (cause instanceof DOMException && cause.name === 'TypeMismatchError') {
+        throw new GraphExportDirectoryError(
+          `保存先に「${subfolderName}」というファイルがあるため、同名のフォルダーを作成できません。`, { cause },
+        )
+      }
+      throw writeError(cause)
+    }
+  }
+  const writer = createChartDirectoryWriter(destination, format)
   return {
     ...writer,
     async write(filename, blob) {
@@ -137,7 +150,7 @@ export async function getGraphExportDirectoryDestination(
         if (locks) return await locks.request(DATABASE_NAME, () => writer.write(outputName, blob))
         return await writer.write(outputName, blob)
       } catch (cause) {
-        throw writeError(cause)
+        throw writeError(cause, subfolderName)
       }
     },
   }

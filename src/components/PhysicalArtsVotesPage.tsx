@@ -87,7 +87,7 @@ export default function PhysicalArtsVotesPage({ rows, loading, skillError, onRet
       ? { ...base, ...list, tab: 'skills', sort: skills.sort, selectedId: skills.selected?.id ?? null }
       : activeTab === 'operators' ? { ...base, ...list, tab: 'operators', selectedId: operators.selectedOperator?.operatorId ?? null }
       : { ...base, tab: 'overall' }
-    openGraphExport({ document, returnView })
+    openGraphExport({ sourceLab: 'physical-arts', document, returnView })
   }
 
   function exportTable() {
