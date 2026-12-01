@@ -20,11 +20,17 @@ export interface ChartDirectoryHandle {
 export type ChartDirectorySavePicker = (options: {
   id: string
   mode: 'readwrite'
+  startIn?: 'documents'
 }) => Promise<ChartDirectoryHandle>
 
-export type ChartDirectoryDestination =
-  | { type: 'directory'; name: string; write: (filename: string, blob: Blob) => Promise<string> }
-  | { type: 'cancelled' }
+export interface ChartDirectoryWriter {
+  type: 'directory'
+  name: string
+  write: (filename: string, blob: Blob) => Promise<string>
+}
+
+export type ChartDirectoryDestination = ChartDirectoryWriter | { type: 'cancelled' }
+type ChartDirectoryFileFormat = 'png' | 'zip'
 
 const encoder = new TextEncoder()
 const FILENAME_BYTE_LIMIT = CHART_IMAGE_FILENAME_BYTE_LIMIT
@@ -41,16 +47,16 @@ function errorName(error: unknown): string | undefined {
     ? error.name : undefined
 }
 
-function pngFilename(filename: string, copy: number): string {
+function directoryFilename(filename: string, copy: number, format: ChartDirectoryFileFormat): string {
   const name = filename.trim()
-  if (!name || /[<>:"/\\|?*\u0000-\u001f\u007f]/u.test(filename) || !/\.png$/i.test(name)) {
-    throw new Error('PNGのファイル名に使えない文字が含まれています。')
-  }
   const extension = name.slice(-4)
+  if (extension.toLowerCase() !== `.${format}` || /[<>:"/\\|?*\u0000-\u001f\u007f]/u.test(filename)) {
+    throw new Error(`${format.toUpperCase()}のファイル名に使えない文字が含まれています。`)
+  }
   const stem = name.slice(0, -4)
   if (!stem.trim() || /^[. ]+$/.test(stem)
     || /^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i.test(stem)) {
-    throw new Error('PNGのファイル名を確認してください。')
+    throw new Error(`${format.toUpperCase()}のファイル名を確認してください。`)
   }
   const number = copy === 1 ? '' : ` (${copy})`
   if (encoder.encode(`${stem}${number}${extension}`).length <= FILENAME_BYTE_LIMIT) {
@@ -83,10 +89,12 @@ async function isOccupied(directory: ChartDirectoryHandle, filename: string): Pr
   }
 }
 
-async function writePng(directory: ChartDirectoryHandle, filename: string, blob: Blob): Promise<string> {
+async function writeChartFile(
+  directory: ChartDirectoryHandle, filename: string, blob: Blob, format: ChartDirectoryFileFormat,
+): Promise<string> {
   let copy = 1
-  let availableName = pngFilename(filename, copy)
-  while (await isOccupied(directory, availableName)) availableName = pngFilename(filename, ++copy)
+  let availableName = directoryFilename(filename, copy, format)
+  while (await isOccupied(directory, availableName)) availableName = directoryFilename(filename, ++copy, format)
   const handle = await directory.getFileHandle(availableName, { create: true })
   let writable: ChartDirectoryWritable | undefined
   try {
@@ -107,6 +115,21 @@ async function writePng(directory: ChartDirectoryHandle, filename: string, blob:
   }
 }
 
+/** Serialize writes from one selection so equal names cannot race within one export. */
+export function createChartDirectoryWriter(
+  directory: ChartDirectoryHandle, format: ChartDirectoryFileFormat,
+): ChartDirectoryWriter {
+  let tail: Promise<unknown> = Promise.resolve()
+  return {
+    type: 'directory', name: directory.name,
+    write(filename, blob) {
+      const writing = tail.then(() => writeChartFile(directory, filename, blob, format))
+      tail = writing.catch(() => {})
+      return writing
+    },
+  }
+}
+
 /** Select immediately from the save gesture, before any image rendering has been awaited. */
 export async function selectChartDirectoryDestination(
   picker: ChartDirectorySavePicker | undefined,
@@ -119,14 +142,5 @@ export async function selectChartDirectoryDestination(
     if (errorName(error) === 'AbortError') return { type: 'cancelled' }
     throw error
   }
-  // Serialize writes from the same selection so equal names cannot race within one export.
-  let tail: Promise<unknown> = Promise.resolve()
-  return {
-    type: 'directory', name: directory.name,
-    write(filename, blob) {
-      const writing = tail.then(() => writePng(directory, filename, blob))
-      tail = writing.catch(() => {})
-      return writing
-    },
-  }
+  return createChartDirectoryWriter(directory, 'png')
 }

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { getChartImageSavePicker, selectChartImageDestination, type ChartImageSavePicker } from '../lib/chartImageDestination'
+import { getChartImageSavePicker, selectChartImageDestination, type ChartImageSaveTarget } from '../lib/chartImageDestination'
 import { createChartImageFilename, withChartImageAspect } from '../lib/chartImageFilename'
 import { getChartImageLayout } from '../lib/chartImageLayout'
 import { getChartImageRasterSize, type ChartImageRasterOutput } from '../lib/chartImageRasterSize'
@@ -63,9 +63,9 @@ export function prepareChartImage(snapshot: DamageCalculatorThreeAttributeChartI
 export async function savePreparedChartImage(
   { frameProps, initialSize, output }: ReturnType<typeof prepareChartImage>,
   filename: string,
-  picker?: ChartImageSavePicker,
+  target?: ChartImageSaveTarget,
 ): Promise<boolean> {
-  const destination = await selectChartImageDestination(filename, picker)
+  const destination = await selectChartImageDestination(filename, target)
   if (destination.type === 'cancelled') return false
   await saveComparisonChartImage({
     chart: <ChartImageFrame {...frameProps} />,

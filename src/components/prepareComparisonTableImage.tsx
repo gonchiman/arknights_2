@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { selectChartImageDestination, type ChartImageSavePicker } from '../lib/chartImageDestination'
+import { selectChartImageDestination, type ChartImageSaveTarget } from '../lib/chartImageDestination'
 import { createChartImageFilename } from '../lib/chartImageFilename'
 import { getChartImageRasterSize } from '../lib/chartImageRasterSize'
 import { parseTableImageAspect } from '../lib/tableImageAspect'
@@ -40,9 +40,9 @@ export function prepareComparisonTableImage(snapshot: ComparisonTableImageSnapsh
 
 type PreparedTableImage = ReturnType<typeof prepareComparisonTableImage>
 
-export async function savePreparedTableImage(prepared: PreparedTableImage, filename: string, picker?: ChartImageSavePicker): Promise<boolean> {
+export async function savePreparedTableImage(prepared: PreparedTableImage, filename: string, target?: ChartImageSaveTarget): Promise<boolean> {
   if (prepared.aspectError) throw new Error(prepared.aspectError)
-  const destination = await selectChartImageDestination(filename, picker)
+  const destination = await selectChartImageDestination(filename, target)
   if (destination.type === 'cancelled') return false
   await renderPreparedTableImage(prepared, filename, destination.type === 'file' ? destination.write : undefined)
   return true

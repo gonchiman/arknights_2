@@ -31,7 +31,10 @@
 .graph-export-filename input { width: 100%; min-width: 0; box-sizing: border-box; }
 .graph-export-filename input[aria-invalid="true"] { border-color: var(--danger); }
 .graph-export-filename .chart-image-save-error { grid-column: 1 / -1; }
+.graph-export-folder { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 28px; font-size: 12px; }
+.graph-export-folder-name { color: var(--text-muted); min-width: 0; overflow-wrap: anywhere; }
 .graph-export-filename .button,
+.graph-export-folder .button,
 .graph-export-download.button { min-height: 28px; padding: 3px 8px; font-size: 12px; white-space: nowrap; }
 .graph-export-save-status { margin: 0; color: var(--text-muted); font-size: 12px; overflow-wrap: anywhere; }
 .graph-export-save-status:empty { position: absolute; }
@@ -46,5 +49,6 @@
   .graph-export-options select,
   .graph-export-filename input { font-size: 16px; min-height: 44px; }
   .graph-export-filename .button,
+  .graph-export-folder .button,
   .graph-export-download.button { min-height: 44px; }
 }
