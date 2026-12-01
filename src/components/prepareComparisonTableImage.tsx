@@ -44,6 +44,19 @@ export async function savePreparedTableImage(prepared: PreparedTableImage, filen
   if (prepared.aspectError) throw new Error(prepared.aspectError)
   const destination = await selectChartImageDestination(filename, picker)
   if (destination.type === 'cancelled') return false
+  await renderPreparedTableImage(prepared, filename, destination.type === 'file' ? destination.write : undefined)
+  return true
+}
+
+export async function generatePreparedTableImagePng(prepared: PreparedTableImage, filename: string): Promise<Blob> {
+  if (prepared.aspectError) throw new Error(prepared.aspectError)
+  let png: Blob | undefined
+  await renderPreparedTableImage(prepared, filename, async blob => { png = blob })
+  if (!png) throw new Error('表のPNG画像を作成できませんでした。')
+  return png
+}
+
+async function renderPreparedTableImage(prepared: PreparedTableImage, filename: string, writeBlob?: (blob: Blob) => Promise<void>) {
   await document.fonts.ready
   let measured: { width: number; height: number } | undefined
   let layoutError: unknown
@@ -59,7 +72,7 @@ export async function savePreparedTableImage(prepared: PreparedTableImage, filen
       filename,
       width: prepared.frameProps.initialWidth,
       output: prepared.output,
-      writeBlob: destination.type === 'file' ? destination.write : undefined,
+      writeBlob,
       validateLayout: size => {
         if (measured?.width !== size.width || measured.height !== size.height) {
           throw layoutError ?? new Error('保存する表の大きさを確認できませんでした。')
@@ -70,5 +83,4 @@ export async function savePreparedTableImage(prepared: PreparedTableImage, filen
     // A rejected layout may hide the frame before the exporter can measure its surface.
     throw layoutError ?? cause
   }
-  return true
 }
