@@ -1,6 +1,0 @@
-.physical-arts-single-vote {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-}
-.physical-arts-single-vote .page-output-heading { overflow-wrap: anywhere; }

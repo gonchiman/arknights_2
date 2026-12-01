@@ -1,10 +1,10 @@
-import { useMemo, useRef, useState, type Ref } from 'react'
+import { useMemo, useState, type Ref } from 'react'
 import { ADVANTAGE_OUTCOMES, DAMAGE_THREE_STATISTIC_COLORS } from '../lib/damageThreeAdvantageChart'
 import type { EnemyOperatorVoteSummary, WeightedVotes } from '../lib/damageThreeEnemySpawnAdvantage'
 import { VOTE_PAGE_SIZE } from '../lib/damageThreeVoteList'
 import type { OperatorVoteTableRow, VoteReturnView } from '../lib/graphExportDraft'
 import { matchesOperatorName } from '../lib/operatorSearchFilters'
-import { OperatorVotesTable, VoteCells, VOTE_DISPLAY_UNITS, VOTE_NUMBER, votePercentage, type VoteDisplayUnit } from './DamageThreeOperatorVoteTables'
+import { VoteCells, VOTE_DISPLAY_UNITS, VOTE_NUMBER, votePercentage, type VoteDisplayUnit } from './DamageThreeOperatorVoteTables'
 import { PageViewSwitch } from './PageViewSwitch'
 import './DamageCalculatorTwo.css'
 import './DamageThreeSkillAttributeMatrixPage.css'
@@ -48,7 +48,8 @@ export function OperatorListTable({ rows, unit, onSelect }: {
     </tr></thead>
     <tbody>{rows.map(({ operatorId, operatorName, votes }) => <tr key={operatorId}>
       <th scope="row">{onSelect ? <button type="button" className="text-button dc3-matrix-status-button"
-        data-operator-id={operatorId} aria-label={operatorName + 'のスキル別の得票'} onClick={() => onSelect(operatorId)}>
+        data-operator-id={operatorId} aria-haspopup="dialog" aria-label={operatorName + 'のスキル別の得票'}
+        onClick={() => onSelect(operatorId)}>
         {operatorName}
       </button> : operatorName}</th>
       <VoteCells votes={votes} unit={unit} />
@@ -60,22 +61,26 @@ export function OperatorListTable({ rows, unit, onSelect }: {
 
 export function useOperatorVoteBrowser(operators: readonly EnemyOperatorVoteSummary[], initial?: Extract<VoteReturnView, { tab: 'operators' }>) {
   const [query, setQuery] = useState(initial?.query ?? '')
-  const [requestedPage, setPage] = useState(initial?.page ?? 0)
+  const [requestedPage, setRequestedPage] = useState(initial?.page ?? 0)
   const [unit, setUnit] = useState<VoteDisplayUnit>(initial?.unit ?? 'votes')
   const [selectedId, select] = useState<string | null>(initial?.selectedId ?? null)
   const matches = useMemo(() => operators.filter(row => matchesOperatorName(row.operatorName, query))
     .sort((a, b) => names.compare(a.operatorName, b.operatorName) || names.compare(a.operatorId, b.operatorId)), [operators, query])
-  const selectedOperator = matches.find(row => row.operatorId === selectedId)
   const pageCount = Math.ceil(matches.length / VOTE_PAGE_SIZE)
   const page = Math.min(requestedPage, Math.max(0, pageCount - 1))
   const start = page * VOTE_PAGE_SIZE
   const visible = matches.slice(start, start + VOTE_PAGE_SIZE)
+  const selectedOperator = visible.find(row => row.operatorId === selectedId)
   const rangeLabel = matches.length ? `${start + 1}–${start + visible.length} / ${matches.length}人` : '0人'
+
+  function setPage(value: number) {
+    setRequestedPage(value)
+    select(null)
+  }
 
   function changeQuery(value: string) {
     setQuery(value)
     setPage(0)
-    select(null)
   }
   return { selectedOperator, query, changeQuery, unit, setUnit, select, page, setPage, pageCount,
     totalMatches: matches.length, visible, visibleCount: visible.length, rangeLabel, matches }
@@ -98,33 +103,16 @@ export function VoteListPagination({ title, browser }: {
 }
 
 export function OperatorVoteBrowser({ browser, tableRef }: { browser: ReturnType<typeof useOperatorVoteBrowser>; tableRef?: Ref<HTMLDivElement> }) {
-  const { selectedOperator, unit, setUnit, select, query, changeQuery } = browser
-  const root = useRef<HTMLDivElement>(null)
-  const backButton = useRef<HTMLButtonElement>(null)
-  function openOperator(operatorId: string) {
-    select(operatorId)
-    requestAnimationFrame(() => backButton.current?.focus())
-  }
-  function returnToList() {
-    const operatorId = selectedOperator?.operatorId
-    select(null)
-    if (operatorId) requestAnimationFrame(() => {
-      root.current?.querySelector<HTMLButtonElement>(`button[data-operator-id="${CSS.escape(operatorId)}"]`)?.focus()
-    })
-  }
-  return <div className="dc3-operator-votes physical-arts-vote-browser" ref={root}>
+  const { unit, setUnit, select, query, changeQuery } = browser
+  return <div className="dc3-operator-votes physical-arts-vote-browser">
     <div className="physical-arts-vote-toolbar">
-      {selectedOperator ? <div className="dc3-vote-view-heading">
-        <button type="button" className="button secondary" ref={backButton} onClick={returnToList}>一覧に戻る</button>
-        <h2>{selectedOperator.operatorName} / スキル別の得票</h2>
-      </div> : <input type="search" aria-label="オペレーター名で検索" placeholder="オペレーター名で検索"
-        value={query} onChange={event => changeQuery(event.target.value)} />}
+      <input type="search" aria-label="オペレーター名で検索" placeholder="オペレーター名で検索"
+        value={query} onChange={event => changeQuery(event.target.value)} />
       <PageViewSwitch label="表示する値" views={VOTE_DISPLAY_UNITS} selected={unit} onChange={setUnit} />
     </div>
-    <div className="damage-two-table-wrap" ref={tableRef} role="region" tabIndex={0} aria-label={selectedOperator ? 'スキル別の得票' : 'オペレーター別の得票'}>
-      {selectedOperator ? <OperatorVotesTable operator={selectedOperator} unit={unit} />
-        : <OperatorListTable rows={browser.visible} unit={unit} onSelect={openOperator} />}
+    <div className="damage-two-table-wrap" ref={tableRef} role="region" tabIndex={0} aria-label="オペレーター別の得票">
+      <OperatorListTable rows={browser.visible} unit={unit} onSelect={select} />
     </div>
-    {!selectedOperator && <VoteListPagination title="オペレーター別の得票" browser={browser} />}
+    <VoteListPagination title="オペレーター別の得票" browser={browser} />
   </div>
 }

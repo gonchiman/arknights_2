@@ -15,6 +15,7 @@ interface Props<Row extends DisplayVoteRow> {
   title: string
   unit: VoteDisplayUnit
   sorting?: { sort: VoteSort; onSort: (key: VoteColumn) => void }
+  onOpenSkillDetail?: (row: Row) => void
   detail?: {
     selected: string | null
     toggle: (row: Row, trigger: HTMLButtonElement) => void
@@ -24,7 +25,7 @@ interface Props<Row extends DisplayVoteRow> {
   emptyMessage?: string
 }
 
-export function VoteTable<Row extends DisplayVoteRow>({ rows, group, title, unit, sorting, detail, emptyMessage }: Props<Row>) {
+export function VoteTable<Row extends DisplayVoteRow>({ rows, group, title, unit, sorting, detail, onOpenSkillDetail, emptyMessage }: Props<Row>) {
   const headers = voteColumnHeaders(group, unit)
   return <table className="damage-two-table dc3-statistics-table dc3-vote-list-table" aria-label={title}>
     <colgroup>{headers.map(([key]) => <col key={key} />)}</colgroup>
@@ -35,10 +36,16 @@ export function VoteTable<Row extends DisplayVoteRow>({ rows, group, title, unit
       const { operator, skill, votes } = row
       const open = detail?.selected === row.id
       const triggerLabel = skill ? 'S' + skill.skillIndex : operator.operatorName
-      const trigger = detail ? <button type="button" className="text-button dc3-matrix-status-button"
-        aria-expanded={open} aria-controls={open ? detail.detailsId : undefined}
-        aria-label={skill ? operator.operatorName + ' ' + triggerLabel + ' ' + skill.skillName + 'の得票内訳' : operator.operatorName + 'のスキル別の得票'}
-        onClick={event => detail.toggle(row, event.currentTarget)}>{triggerLabel}</button> : triggerLabel
+      const accessibleLabel = skill ? `${operator.operatorName} ${triggerLabel} ${skill.skillName}の得票内訳` : operator.operatorName + 'のスキル別の得票'
+      let trigger: ReactNode = triggerLabel
+      if (detail) {
+        trigger = <button type="button" className="text-button dc3-matrix-status-button" aria-label={accessibleLabel}
+          aria-expanded={open} aria-controls={open ? detail.detailsId : undefined}
+          onClick={event => detail.toggle(row, event.currentTarget)}>{triggerLabel}</button>
+      } else if (skill && onOpenSkillDetail) {
+        trigger = <button type="button" className="text-button dc3-matrix-status-button" aria-label={accessibleLabel}
+          aria-haspopup="dialog" data-skill-id={row.id} onClick={() => onOpenSkillDetail(row)}>{triggerLabel}</button>
+      }
       return <Fragment key={row.id}>
         <tr className={open ? 'dc3-vote-list-selected' : undefined}>
           <th scope="row" className="dc3-vote-list-name">{skill ? operator.operatorName : trigger}</th>

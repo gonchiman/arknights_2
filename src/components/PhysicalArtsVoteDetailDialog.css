@@ -1,0 +1,7 @@
+.gg-detail-dialog.physical-arts-vote-detail-dialog { max-width: 680px; }
+.physical-arts-vote-detail-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.physical-arts-vote-detail-body .page-view-switch { justify-self: end; }
