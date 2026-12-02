@@ -1,12 +1,11 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { PHYSICAL_ARTS_VOTES_ITEM } from '../lib/navigation'
 import { GoldenglowDetailModal } from './GoldenglowDetailModal'
 import { OpenImageOutputButton } from './OutputImageSaveButton'
 import './PhysicalArtsVoteDetailDialog.css'
 
-export function PhysicalArtsVoteDetailDialog({ title, tabLabel, children, onExport, onClose, exportLabel, restoreExportFocus }: {
+export function PhysicalArtsVoteDetailDialog({ title, parentLocation, children, onExport, onClose, exportLabel, restoreExportFocus }: {
   title: string
-  tabLabel: string
+  parentLocation: readonly string[]
   children: ReactNode
   onExport: () => void
   onClose: () => void
@@ -26,7 +25,7 @@ export function PhysicalArtsVoteDetailDialog({ title, tabLabel, children, onExpo
     }
   }
   return <GoldenglowDetailModal title={title} closeLabel="詳細を閉じる" onClose={onClose}
-    className="physical-arts-vote-detail-dialog" parentLocation={[PHYSICAL_ARTS_VOTES_ITEM.label, tabLabel]}
+    className="physical-arts-vote-detail-dialog" parentLocation={parentLocation}
     initialFocusRef={focusOutputOnMount ? exportButton : undefined}
     actions={<OpenImageOutputButton label={exportLabel} onClick={openOutput} ref={exportButton} />}>
     <div className="physical-arts-vote-detail-body">

@@ -23,6 +23,8 @@
   border-bottom: 1px solid var(--border);
 }
 
+.standard-page-settings > .page-output-header { flex: 0 0 100%; min-width: 0; }
+
 .page-output-heading { min-width: 0; }
 
 .page-output-header-with-actions {

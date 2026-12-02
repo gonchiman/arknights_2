@@ -12,16 +12,17 @@
 
 ## 書式と部品
 
-アドレスはページ名から始め、セクション・タブ・パネル・表示形式のうち、その場所を特定する表示名を順につなぐ。画面のラベル定義と選択中のタブ・表示形式を使う。検索語や設定値を変更しても、同じ場所は同じアドレスで指せるようにする。URLや内部IDは含めない。
+アドレスはページ名に続けて、セクション・タブ・パネル・表示形式のうち、その場所を特定する表示名を順につなぐ。ホームからの階層をコピーするページでは、ページ名の前にパンくずの親ページ名を順につなぐ。画面のラベル定義と選択中のタブ・表示形式を使う。検索語や設定値を変更しても、同じ場所は同じアドレスで指せるようにする。URLや内部IDは含めない。
 
 ```text
 〈防御力と術耐性の対応 / 順位帯の統計 / グラフ〉
 ```
 
-[PageLayout](../../src/components/PageLayout.tsx) の `page` に登録済みのページIDを渡す。配下の `PageOutputTabs` と `PageOutputHeader` は、この登録名をアドレスの先頭に使う。右端の [ElementLocationCopyButton](../../src/components/ElementLocationCopyButton.tsx) が各要素を ` / ` でつなぎ、全体を `〈〉` で囲んで [writeClipboardText](../../src/lib/clipboard.ts) でコピーする。
+[PageLayout](../../src/components/PageLayout.tsx) の `page` に登録済みのページIDを渡す。ホームからの階層を使う場合は、パンくずと同じ親ページ名を `addressParents` に渡す。配下の `PageOutputTabs` と `PageOutputHeader` は、親ページ名と登録済みのページ名を使う。右端の [ElementLocationCopyButton](../../src/components/ElementLocationCopyButton.tsx) が各要素を ` / ` でつなぎ、全体を `〈〉` で囲んで [writeClipboardText](../../src/lib/clipboard.ts) でコピーする。
 
 | 対象 | コピー操作の配置と内容 |
 | --- | --- |
+| ページ全体 | パンくず行の右端に置く。パンくずを `PageOutputHeader` で囲み、ページ全体のアドレスをコピーする。 |
 | 独立した設定セクション | 見出し行の右端にコピーを置く。`PageOutputHeader` の `segments` に見出し名を渡す。リセットなど同じ行の操作はコピーの左に置く。 |
 | 複数のタブ | `PageOutputTabs` がタブ列の右端に1つ置く。選択中のタブ名は自動で入り、`format` に現在の表示形式のラベルを渡せば末尾に加わる。 |
 | 単一の出力 | `PageOutputHeader` が操作列や表示切替の右端に置く。`segments` にはページ内の階層だけを渡し、ページ名で特定できる場合は省略する。単一の出力用にタブや本文のページ見出しを作る必要はない。 |
@@ -49,6 +50,8 @@
 - ボタンは画面の操作列に置く。表やグラフを画像・動画として保存するときは、出力範囲からボタンとアドレスを除く。
 
 ## 適用例
+
+[出現敵に対する物理・術の得票](../../src/components/PhysicalArtsVotesPage.tsx)では、パンくず行から `〈ホーム / 物理・術比較ラボ / 出現敵に対する物理・術の得票〉` をコピーできる。条件やタブ、詳細ダイアログでも同じページの階層を先頭に使う。
 
 [防御力と術耐性の対応](../../src/components/EnemyDefenseResistancePage.tsx)では、タブ列の1つのボタンで4タブ・8通りの表示に対応する。[コピー内容の見本](examples/paths.txt)に各表示のアドレスを1行ずつ示す。表示名や構成を変えたときは、各タブで実際にコピーした文字列と見本を照合して更新する。
 
