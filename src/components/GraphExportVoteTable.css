@@ -1,0 +1,34 @@
+.graph-export-vote-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 50%) minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+.graph-export-vote-heading-title { grid-column: 2; font-size: 14px; }
+.graph-export-vote-range {
+  justify-self: end;
+  max-width: 100%;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.35;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.graph-export-vote-range strong { color: var(--text); }
+.graph-export-vote-range-track {
+  position: relative;
+  height: 3px;
+  margin-top: 3px;
+  background: #dce2e5;
+}
+.graph-export-vote-range-marker { position: absolute; top: 0; bottom: 0; background: #387590; }
+.graph-export-vote-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 14px;
+}
+.graph-export-vote-conditions { min-width: 0; }
+.graph-export-vote-continuation { flex: none; color: var(--text); font-size: 10px; }

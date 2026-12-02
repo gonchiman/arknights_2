@@ -10,6 +10,8 @@ import { saveComparisonChartImage } from './saveComparisonChartImage'
 export interface ComparisonTableImageSnapshot {
   title: string
   conditions: readonly string[]
+  titleContent?: ReactNode
+  footerContent?: ReactNode
   filenameConditions?: readonly string[]
   defaultOutput?: { width: number; aspect: ChartImageAspectSettings }
   table: ReactNode
@@ -33,8 +35,8 @@ export function prepareComparisonTableImage(snapshot: ComparisonTableImageSnapsh
   const filename = createChartImageFilename(snapshot.title, [
     ...(snapshot.filenameConditions ?? snapshot.conditions), ...(outputWidth === undefined ? [] : [`幅${outputWidth}px`]),
   ])
-  const frameProps = { initialWidth, ariaLabel: snapshot.title, title: snapshot.title,
-    footer: snapshot.conditions.join(' · '), aspectRatio, children: snapshot.table }
+  const frameProps = { initialWidth, ariaLabel: snapshot.title, title: snapshot.titleContent ?? snapshot.title,
+    footer: snapshot.footerContent ?? snapshot.conditions.join(' · '), aspectRatio, children: snapshot.table }
   return { frameProps, output, aspectRatio, aspectError, filename }
 }
 

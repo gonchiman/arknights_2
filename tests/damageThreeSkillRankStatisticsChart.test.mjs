@@ -789,11 +789,27 @@ test('ラボの得票一覧を15行ずつ固定寸法の画像に分ける', asy
       { id: '1', label: '16–30行目 / 全31行' },
       { id: '2', label: '31–31行目 / 全31行' },
     ])
-    const pageNames = ranges.map(({ id, label }) => {
+    const pageNames = ranges.map(({ id, label }, index) => {
       const { frameProps, output, filename, aspectError } = prepareVoteTableImage(document, id)
       assert.equal(aspectError, undefined)
       assert.equal(frameProps.initialWidth, 960)
-      assert.equal(frameProps.footer, label + ' · 集計版 v12')
+      if (document.table.view === 'operator-list') {
+        const first = index * VOTE_PAGE_SIZE + 1
+        const last = Math.min(first + VOTE_PAGE_SIZE - 1, operators.length)
+        const title = renderToStaticMarkup(frameProps.title)
+        const footer = renderToStaticMarkup(frameProps.footer)
+        assert.ok(title.replace(/<[^>]+>/g, '').includes(`全31行のうち ${first}–${last}行目`))
+        const marker = title.match(/<[^>]+class="graph-export-vote-range-marker"[^>]*>/)?.[0] ?? ''
+        assert.equal(Number(marker.match(/\bleft:([\d.]+)%/)?.[1]), (first - 1) / operators.length * 100)
+        assert.equal(Number(marker.match(/\bwidth:([\d.]+)%/)?.[1]), (last - first + 1) / operators.length * 100)
+        assert.match(footer, /集計版 v12/)
+        assert.doesNotMatch(footer, /全31行/)
+        if (last < operators.length) assert.ok(footer.includes(`${last + 1}行目以降に続く`))
+        else assert.doesNotMatch(footer, /行目以降に続く/)
+      } else {
+        assert.equal(frameProps.title, document.title)
+        assert.equal(frameProps.footer, label + ' · 集計版 v12')
+      }
       assert.ok(filename.includes(label.replace(' / ', '-')))
       assert.deepEqual(getChartImageRasterSize({ width: frameProps.initialWidth, height: 540 }, output),
         { width: 1920, height: 1080 })
@@ -808,6 +824,12 @@ test('ラボの得票一覧を15行ずつ固定寸法の画像に分ける', asy
   assert.deepEqual(getTableExportRanges(singlePage), [])
   assert.equal(initialTableExportRange(singlePage), '0')
   assert.ok(prepareVoteTableImage(singlePage, '0').filename.includes('1–1行目-全1行'))
+
+  const shortOperatorDocument = { ...operatorDocument, table: { ...operatorDocument.table, rows: operators.slice(0, VOTE_PAGE_SIZE) } }
+  assert.deepEqual(getTableExportRanges(shortOperatorDocument), [])
+  const shortExport = prepareVoteTableImage(shortOperatorDocument, '0')
+  assert.equal(shortExport.frameProps.title, operatorDocument.title)
+  assert.equal(shortExport.frameProps.footer, '集計版 v12')
 })
 
 test('得票一覧の表示単位で行と掘り下げ先が変わり、展開前は内訳を描画しない', async () => {

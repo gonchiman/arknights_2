@@ -6,6 +6,7 @@ import { OperatorVotesTable } from './DamageThreeOperatorVoteTables'
 import { VoteTable } from './DamageThreeVoteTable'
 import { OperatorListTable, OverallVoteTable } from './PhysicalArtsVoteTables'
 import { prepareComparisonTableImage } from './prepareComparisonTableImage'
+import './GraphExportVoteTable.css'
 
 interface TableExportRange {
   id: string
@@ -41,6 +42,8 @@ export function prepareVoteTableImage(document: GraphExportTableDocument, range:
   const page = Number(range)
   let content: ReactNode
   let scope: string | undefined
+  let titleContent: ReactNode
+  let footerContent: ReactNode
   let validRange = range === '0'
   switch (table.view) {
     case 'overall':
@@ -52,19 +55,35 @@ export function prepareVoteTableImage(document: GraphExportTableDocument, range:
     default: {
       const count = table.rows.length
       const start = page * VOTE_PAGE_SIZE
-      const end = start + VOTE_PAGE_SIZE
+      const end = Math.min(start + VOTE_PAGE_SIZE, count)
       validRange = Number.isSafeInteger(page) && page >= 0 && String(page) === range && start < count
       if (validRange) {
         content = table.view === 'operator-list'
           ? <OperatorListTable rows={table.rows.slice(start, end)} unit={table.unit} />
           : <VoteTable rows={table.rows.slice(start, end)} group="skill" title="スキル別の得票" unit={table.unit} />
         if (table.view === 'skill-list' || count > VOTE_PAGE_SIZE) scope = pageLabel(page, count)
+        if (table.view === 'operator-list' && count > VOTE_PAGE_SIZE) {
+          titleContent = <div className="graph-export-vote-heading">
+            <span className="graph-export-vote-heading-title">{title}</span>
+            <div className="graph-export-vote-range">
+              全{count}行のうち <strong>{start + 1}–{end}行目</strong>
+              <div className="graph-export-vote-range-track" aria-hidden="true">
+                <span className="graph-export-vote-range-marker"
+                  style={{ left: `${start / count * 100}%`, width: `${(end - start) / count * 100}%` }} />
+              </div>
+            </div>
+          </div>
+          footerContent = <div className="graph-export-vote-footer">
+            <span className="graph-export-vote-conditions">{document.conditions.join(' · ')}</span>
+            {end < count && <span className="graph-export-vote-continuation">{end + 1}行目以降に続く</span>}
+          </div>
+        }
       }
       break
     }
   }
   const prepared = prepareComparisonTableImage({
-    title, table: content,
+    title, table: content, titleContent, footerContent,
     conditions: scope ? [scope, ...document.conditions] : document.conditions,
     filenameConditions: document.filenameConditions && (scope ? [scope, ...document.filenameConditions] : document.filenameConditions),
   }, VOTE_EXPORT_ASPECT, VOTE_EXPORT_WIDTH)
