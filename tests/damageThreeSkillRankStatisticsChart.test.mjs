@@ -730,6 +730,29 @@ test('ラボのスキル単体の内訳は選択したスキルの有効票で�
   assert.ok(labels(html).includes('ホーム / 物理・術比較ラボ / 出現敵に対する物理・術の得票 / スキル別の得票 / オペレーター S3 テストスキルの場所をコピー'))
 })
 
+test('スキル単体の画像は棒に属性名と得票率を表示し、表には色見本を置かない', async () => {
+  const { GraphExportVoteBreakdown } = await server.ssrLoadModule('/src/components/GraphExportVoteBreakdown.tsx')
+  const draw = votes => renderToStaticMarkup(createElement(GraphExportVoteBreakdown, {
+    votes, title: 'スキルの得票内訳', exportWidth: 928,
+  }))
+  for (const [votes, visible] of [
+    [{ physicalWins: 7558, ties: 901, artsWins: 2950, count: 11409 }, /物理 66\.2%.*同じ 7\.9%.*術 25\.9%/],
+    [{ physicalWins: 998, ties: 1, artsWins: 1, count: 1000 }, /物理 99\.8%.*同じ 0\.1%.*術 0\.1%/],
+  ]) {
+    const html = draw(votes)
+    const tableStart = html.indexOf('<table ')
+    assert.ok(tableStart > 0)
+    const plotText = html.slice(0, tableStart).replace(/<desc\b[^>]*>[\s\S]*?<\/desc>/g, '')
+      .replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+    assert.match(plotText, visible)
+    const rows = [...html.slice(tableStart).matchAll(/<th\b[^>]*scope="row"[^>]*>([^<]+)<\/th>/g)]
+    assert.deepEqual(rows.map(match => match[1]), ['物理', '同じ', '術'])
+  }
+  const empty = draw({ physicalWins: 0, ties: 0, artsWins: 0, count: 0 })
+  assert.doesNotMatch(empty, /NaN|Infinity/)
+  assert.equal((empty.match(/>—<\/td>/g) ?? []).length, 3)
+})
+
 test('ラボの全体得票表は分割票と有効票ゼロを区別できる', async () => {
   const { OverallVoteTable } = await server.ssrLoadModule('/src/components/PhysicalArtsVoteTables.tsx')
   const renderOverall = votes => renderToStaticMarkup(createElement(OverallVoteTable, { votes }))

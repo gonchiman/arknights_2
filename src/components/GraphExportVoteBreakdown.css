@@ -13,7 +13,19 @@
   height: 0.8em;
   margin-inline-end: 0.5em;
 }
-.chart-image-frame-plot > .graph-export-vote-data {
+.graph-export-vote-image .chart-image-frame-heading { min-height: 48px; }
+.graph-export-vote-image .chart-image-frame-heading > strong { font-size: 20px; line-height: 27px; }
+.graph-export-vote-image .chart-image-frame-conditions { font-size: 14px; }
+.graph-export-vote-image .chart-image-frame-plot > .graph-export-vote-data {
   height: 100%;
-  align-content: center;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 12px;
+  padding-top: 10px;
 }
+.graph-export-vote-image .graph-export-vote-table { grid-row: 2; width: 100%; height: 100%; }
+.graph-export-vote-image .graph-export-vote-table :is(th, td) { padding: 6px 15px; }
+.graph-export-vote-image .graph-export-vote-table th { font-size: inherit; }
+.graph-export-vote-image .graph-export-vote-table thead { height: 36px; font-size: 14px; }
+.graph-export-vote-image .graph-export-vote-table tbody { font-size: 21px; }
+.graph-export-vote-image .graph-export-vote-table tbody th { color: var(--text); }
+.graph-export-vote-image .chart-image-frame-note { font-size: 12px; text-align: left; }
