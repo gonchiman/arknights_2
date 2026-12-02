@@ -7,7 +7,7 @@ import { OperatorVotesTable, VOTE_DISPLAY_UNITS } from './DamageThreeOperatorVot
 import { GraphExportVoteBreakdown } from './GraphExportVoteBreakdown'
 import { OpenImageOutputButton } from './OutputImageSaveButton'
 import { PageBreadcrumbs } from './PageBreadcrumbs'
-import { PageLayout, PageOutputTabs } from './PageLayout'
+import { PageLayout, PageOutputHeader, PageOutputTabs } from './PageLayout'
 import { PageViewSwitch, viewLabel } from './PageViewSwitch'
 import { SkillVoteBrowser, useSkillVoteBrowser } from './PhysicalArtsSkillVoteBrowser'
 import { PhysicalArtsVoteDetailDialog } from './PhysicalArtsVoteDetailDialog'
@@ -15,6 +15,8 @@ import { PhysicalArtsVoteSettings, usePhysicalArtsVotes } from './PhysicalArtsVo
 import { OperatorVoteBrowser, OverallVoteTable, useOperatorVoteBrowser } from './PhysicalArtsVoteTables'
 
 const TABS = [['overall', '全体の優勢率'], ['operators', 'オペレーター別の得票'], ['skills', 'スキル別の得票']] as const
+const BREADCRUMB_PARENTS = [HOME_LINK, PHYSICAL_ARTS_LAB_ITEM]
+const ADDRESS_PARENTS = BREADCRUMB_PARENTS.map(parent => parent.label)
 type Tab = typeof TABS[number][0]
 
 export default function PhysicalArtsVotesPage({ rows, loading, skillError, onRetrySkills, exportReturn }: {
@@ -40,6 +42,7 @@ export default function PhysicalArtsVotesPage({ rows, loading, skillError, onRet
   const operator = activeTab === 'operators' ? operators.selectedOperator : undefined
   const skill = skillTab ? skills.selected : undefined
   const tabLabel = viewLabel(TABS, activeTab)
+  const detailParentLocation = [...ADDRESS_PARENTS, PHYSICAL_ARTS_VOTES_ITEM.label, tabLabel]
   const operatorTitle = operator ? operator.operatorName + 'のスキル別の得票' : ''
   const skillTitle = skill?.skill ? `${skill.operator.operatorName} S${skill.skill.skillIndex} ${skill.skill.skillName}` : ''
   const skillOutputTitle = skillTitle + 'の得票内訳'
@@ -119,8 +122,10 @@ export default function PhysicalArtsVotesPage({ rows, loading, skillError, onRet
       conditions: [...result.imageConditions, population, viewLabel(VOTE_DISPLAY_UNITS, operators.unit)] })
   }
 
-  return <PageLayout page="physical-arts-votes" settings={<>
-    <PageBreadcrumbs parents={[HOME_LINK, PHYSICAL_ARTS_LAB_ITEM]} current={PHYSICAL_ARTS_VOTES_ITEM.label} />
+  return <PageLayout page="physical-arts-votes" addressParents={ADDRESS_PARENTS} settings={<>
+    <PageOutputHeader>
+      <PageBreadcrumbs parents={BREADCRUMB_PARENTS} current={PHYSICAL_ARTS_VOTES_ITEM.label} />
+    </PageOutputHeader>
     <PhysicalArtsVoteSettings state={result} />
   </>}>
     <PageOutputTabs {...tabs} tabs={TABS} label="得票の内訳" onChange={tab => { setTab(tab); setFailedTable(false) }}
@@ -142,14 +147,14 @@ export default function PhysicalArtsVotesPage({ rows, loading, skillError, onRet
     <AnalysisTabPanel {...tabs} tab="skills">
       {feedback ?? <SkillVoteBrowser browser={skills} tableRef={skillTab ? tableRef : undefined} />}
     </AnalysisTabPanel>
-    {!status && operator && <PhysicalArtsVoteDetailDialog title={operatorTitle} tabLabel={tabLabel}
+    {!status && operator && <PhysicalArtsVoteDetailDialog title={operatorTitle} parentLocation={detailParentLocation}
       onClose={closeDetail} exportLabel="スキル別得票表の画像出力へ" onExport={exportOperatorDetail} restoreExportFocus={!!position.current}>
       <PageViewSwitch label="表示する値" views={VOTE_DISPLAY_UNITS} selected={operators.unit} onChange={operators.setUnit} />
       <div className="damage-two-table-wrap" role="region" aria-label="スキル別の得票" tabIndex={0}>
         <OperatorVotesTable operator={operator} unit={operators.unit} />
       </div>
     </PhysicalArtsVoteDetailDialog>}
-    {!status && skill && skillTitle && <PhysicalArtsVoteDetailDialog title={skillTitle} tabLabel={tabLabel}
+    {!status && skill && skillTitle && <PhysicalArtsVoteDetailDialog title={skillTitle} parentLocation={detailParentLocation}
       onClose={closeDetail} exportLabel="グラフ出力へ" restoreExportFocus={!!position.current}
       onExport={() => exportDocument({ kind: 'vote-breakdown', title: skillOutputTitle, votes: skill.votes,
         conditions: [...result.imageConditions, `出現回数 ${result.spawnCount.toLocaleString('ja-JP')}`] })}>

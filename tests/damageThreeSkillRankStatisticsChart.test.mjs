@@ -718,15 +718,16 @@ test('ラボのスキル単体の内訳は選択したスキルの有効票で�
   const { GraphExportVoteBreakdown } = await server.ssrLoadModule('/src/components/GraphExportVoteBreakdown.tsx')
   const votes = { physicalWins: 6.5, ties: 1, artsWins: 2.5, count: 10 }
   const title = 'オペレーター S3 テストスキル'
+  const parentLocation = ['ホーム', '物理・術比較ラボ', '出現敵に対する物理・術の得票', 'スキル別の得票']
   const html = renderToStaticMarkup(createElement(PhysicalArtsVoteDetailDialog,
-    { title, tabLabel: 'スキル別の得票', exportLabel: 'グラフ出力へ', restoreExportFocus: false },
+    { title, parentLocation, exportLabel: 'グラフ出力へ', restoreExportFocus: false },
     createElement(GraphExportVoteBreakdown, { votes, title: title + 'の得票内訳' })))
   assert.match(html, /<dialog [^>]+aria-modal="true"/)
   assert.match(html, /有効票 10票/)
   assert.match(html, /物理 65.0%、同じ 10.0%、術 25.0%/)
   assert.match(html, />6\.5<\/td>/)
   assert.match(html, />2\.5<\/td>/)
-  assert.ok(labels(html).includes('出現敵に対する物理・術の得票 / スキル別の得票 / オペレーター S3 テストスキルの場所をコピー'))
+  assert.ok(labels(html).includes('ホーム / 物理・術比較ラボ / 出現敵に対する物理・術の得票 / スキル別の得票 / オペレーター S3 テストスキルの場所をコピー'))
 })
 
 test('ラボの全体得票表は分割票と有効票ゼロを区別できる', async () => {

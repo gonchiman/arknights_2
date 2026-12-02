@@ -5,20 +5,21 @@ import { ElementLocationCopyButton } from './ElementLocationCopyButton'
 import { viewLabel } from './PageViewSwitch'
 import './PageLayout.css'
 
-const PageTitleContext = createContext<string | null>(null)
+const PageAddressContext = createContext<readonly string[] | null>(null)
 
-export function PageLayout({ page, settings, children, className }: {
+export function PageLayout({ page, addressParents = [], settings, children, className }: {
   page: keyof typeof STANDARD_PAGE_TITLES
+  addressParents?: readonly string[]
   settings?: ReactNode
   children: ReactNode
   className?: string
 }) {
-  return <PageTitleContext.Provider value={STANDARD_PAGE_TITLES[page]}>
+  return <PageAddressContext.Provider value={[...addressParents, STANDARD_PAGE_TITLES[page]]}>
     <section className={className ? `standard-page ${className}` : 'standard-page'}>
       {settings && <div className="standard-page-settings">{settings}</div>}
       {children}
     </section>
-  </PageTitleContext.Provider>
+  </PageAddressContext.Provider>
 }
 
 export function PageOutputHeader({ segments = [], actions, children }: {
@@ -26,9 +27,9 @@ export function PageOutputHeader({ segments = [], actions, children }: {
   actions?: ReactNode
   children?: ReactNode
 }) {
-  const pageTitle = useContext(PageTitleContext)
-  if (pageTitle === null) throw new Error('PageOutputHeader requires PageLayout')
-  const copyButton = <ElementLocationCopyButton segments={[pageTitle, ...segments]} />
+  const pageAddress = useContext(PageAddressContext)
+  if (pageAddress === null) throw new Error('PageOutputHeader requires PageLayout')
+  const copyButton = <ElementLocationCopyButton segments={[...pageAddress, ...segments]} />
   return <div className={actions ? 'page-output-header page-output-header-with-actions' : 'page-output-header'}>
     {children && <div className="page-output-heading">{children}</div>}
     {actions ? <div className="page-output-actions">{actions}{copyButton}</div> : copyButton}
