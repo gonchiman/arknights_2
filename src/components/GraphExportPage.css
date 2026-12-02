@@ -7,7 +7,10 @@
   gap: 8px 16px;
   align-items: center;
 }
-.graph-export-source { justify-content: space-between; color: var(--text-muted); font-size: 12px; }
+.graph-export-source { justify-content: space-between; align-items: flex-start; color: var(--text-muted); font-size: 12px; }
+.graph-export-source > div { min-width: 0; }
+.graph-export-category { display: flex; flex-wrap: wrap; gap: 2px 8px; margin: 4px 0 0; }
+.graph-export-category dd { margin: 0; color: var(--text); font-weight: 600; }
 .graph-export-settings,
 .graph-export-output { display: grid; gap: 8px; min-width: 0; }
 .graph-export-options label { display: inline-flex; gap: 6px; align-items: center; max-width: 100%; font-size: 12px; }
