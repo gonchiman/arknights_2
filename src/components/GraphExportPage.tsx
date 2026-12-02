@@ -12,6 +12,7 @@ import {
 import { HOME_LINK, PHYSICAL_ARTS_LAB_ITEM, PHYSICAL_ARTS_VOTES_ITEM, STANDARD_PAGE_TITLES } from '../lib/navigation'
 import { GRAPH_EXPORT_HASH } from '../lib/routes'
 import { ComparisonTableImagePreview } from './ComparisonTableImageFrame'
+import { VOTE_NUMBER } from './DamageThreeOperatorVoteTables'
 import {
   ChartFrameImagePreview, prepareChartImage, savePreparedChartImage,
   type DamageCalculatorThreeAttributeChartImageSnapshot,
@@ -45,13 +46,15 @@ const SAMPLE: GraphExportDocument = {
 function createGraphExportImage(document: Extract<GraphExportDocument, { kind: 'vote-breakdown' }>): DamageCalculatorThreeAttributeChartImageSnapshot {
   return {
     title: document.title,
-    conditions: document.conditions,
+    conditions: [`有効票 ${VOTE_NUMBER.format(document.votes.count)}票`],
+    footerNote: document.conditions.join('・'),
     filenameParts: document.conditions,
     outputWidth: VOTE_EXPORT_WIDTH,
     naturalChartHeight: 240,
     axisTitle: '',
+    className: 'graph-export-vote-image',
     legend: null,
-    chart: () => <GraphExportVoteBreakdown title={document.title} votes={document.votes} />,
+    chart: ({ width }) => <GraphExportVoteBreakdown title={document.title} votes={document.votes} exportWidth={width} />,
   }
 }
 

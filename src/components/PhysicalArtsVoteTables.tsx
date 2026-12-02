@@ -14,11 +14,15 @@ import './PhysicalArtsVoteTables.css'
 export { VOTE_PAGE_SIZE }
 const names = new Intl.Collator('ja', { numeric: true })
 
-export function VoteOutcomeRows({ votes, showSwatches = false }: { votes: WeightedVotes; showSwatches?: boolean }) {
+export function VoteOutcomeRows({ votes, showSwatches = false, shortLabels = showSwatches }: {
+  votes: WeightedVotes
+  showSwatches?: boolean
+  shortLabels?: boolean
+}) {
   return <tbody>{ADVANTAGE_OUTCOMES.map(({ key, series, label }) => <tr key={key}>
     <th scope="row">{showSwatches && <span className="physical-arts-vote-swatch" aria-hidden="true"
       style={{ backgroundColor: DAMAGE_THREE_STATISTIC_COLORS[series] }} />}
-      {showSwatches || key === 'ties' ? label : label + '優勢'}</th>
+      {shortLabels || key === 'ties' ? label : label + '優勢'}</th>
     <td data-table-image-number>{VOTE_NUMBER.format(votes[key])}</td>
     <td data-table-image-number>{votePercentage(votes[key], votes.count)}</td>
   </tr>)}</tbody>
