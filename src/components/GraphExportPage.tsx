@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { ChartImageFileDestination } from '../lib/chartImageDestination'
 import { createChartImageFilename, withChartImageAspect } from '../lib/chartImageFilename'
 import { validateChartFilename } from '../lib/chartImageFilenameValidation'
+import { VOTE_PAGE_SIZE } from '../lib/damageThreeVoteList'
 import {
   getGraphExportDirectoryDestination, getGraphExportDirectoryPicker, GRAPH_EXPORT_DIRECTORY_NAME, GraphExportDirectoryError,
   readGraphExportDirectory, selectGraphExportDirectory, type GraphExportDirectory,
@@ -41,6 +42,19 @@ const SAMPLE: GraphExportDocument = {
   title: 'スルト S1 レーヴァテインの得票内訳',
   votes: { physicalWins: 7229, ties: 901, artsWins: 3279, count: 11409 },
   conditions: ['集計版 v12', 'メインストーリー', 'スキル単位', '属性限定効果を除外', '全出力型', '出現回数 11,409'],
+}
+
+function getOutputCategory(output: GraphExportDocument) {
+  if (output.kind === 'vote-breakdown') return '個別の内訳'
+  switch (output.table.view) {
+    case 'overall':
+      return '集計表'
+    case 'operator-detail':
+      return '個別の内訳'
+    case 'operator-list':
+    case 'skill-list':
+      return output.table.rows.length > VOTE_PAGE_SIZE ? '一覧表の抜粋' : '一覧表'
+  }
 }
 
 function createGraphExportImage(document: Extract<GraphExportDocument, { kind: 'vote-breakdown' }>): DamageCalculatorThreeAttributeChartImageSnapshot {
@@ -267,6 +281,7 @@ function GraphExportEditor({ document, returnView, labDirectory }: {
 
 export default function GraphExportPage({ draftId }: { draftId: string | null }) {
   const draft = useMemo(() => draftId !== null ? readGraphExportDraft(draftId) : null, [draftId])
+  const output = draft?.document ?? SAMPLE
   const tableView = draft?.document.kind === 'vote-table' ? draft.document.table.view : undefined
   const source = tableView === 'overall' ? '全体の優勢率'
     : tableView === 'operator-list' || tableView === 'operator-detail' ? 'オペレーター別の得票' : 'スキル別の得票'
@@ -277,12 +292,16 @@ export default function GraphExportPage({ draftId }: { draftId: string | null })
       <a href={GRAPH_EXPORT_HASH}>見本データで開く</a>
     </div> : <>
       <div className="graph-export-source">
-        {draft && draftId !== null ? <>
-          <span>{PHYSICAL_ARTS_VOTES_ITEM.label} / {source}</span>
-          <a href={graphExportReturnHash(draftId, draft.returnView.aggregationVersion)}>分析結果に戻る</a>
-        </> : <span>見本データ</span>}
+        <div>
+          <span>{draft ? `${PHYSICAL_ARTS_VOTES_ITEM.label} / ${source}` : '見本データ'}</span>
+          <dl className="graph-export-category">
+            <dt>出力カテゴリ</dt>
+            <dd>{getOutputCategory(output)}</dd>
+          </dl>
+        </div>
+        {draft && draftId !== null && <a href={graphExportReturnHash(draftId, draft.returnView.aggregationVersion)}>分析結果に戻る</a>}
       </div>
-      <GraphExportEditor key={draftId} document={draft?.document ?? SAMPLE} returnView={draft?.returnView}
+      <GraphExportEditor key={draftId} document={output} returnView={draft?.returnView}
         labDirectory={draft ? LAB_DIRECTORIES[draft.sourceLab] : undefined} />
     </>}
   </PageLayout>
