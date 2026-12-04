@@ -1,5 +1,5 @@
 {
-  "observedAt": "2026-12-03T15:29:23.928Z",
+  "observedAt": "2026-12-04T01:15:23.112Z",
   "throughDate": "2026-12-03",
   "entries": [
     {
@@ -812,7 +812,7 @@
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B3%E3%83%A1%E3%83%B3%E3%83%88%2F%E3%82%AB%E3%83%B3%E3%82%BF%E3%83%BC%E3%83%93%E3%83%AC",
       "coveredFrom": "2026-11-04",
       "counts": {},
-      "total": 784
+      "total": 786
     },
     {
       "operatorId": "char_4017_puzzle",
@@ -2875,7 +2875,7 @@
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B3%E3%83%A1%E3%83%B3%E3%83%88%2F%E3%82%A2%E3%82%B9%E3%82%AB%E3%83%AD%E3%83%B3",
       "coveredFrom": "2026-11-04",
       "counts": {},
-      "total": 1607
+      "total": 1610
     },
     {
       "operatorId": "char_1023_ghost2",
@@ -3333,7 +3333,7 @@
         "2026-11-25": 1,
         "2026-12-03": 1
       },
-      "total": 483
+      "total": 484
     },
     {
       "operatorId": "char_188_helage",
@@ -3492,7 +3492,7 @@
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B3%E3%83%A1%E3%83%B3%E3%83%88%2F%E3%82%B9%E3%82%AB%E3%82%B8",
       "coveredFrom": null,
       "counts": {},
-      "total": 7110
+      "total": 7111
     },
     {
       "operatorId": "wiki:%E7%84%94%E7%8B%90%E7%AB%9C%E3%82%AA%E3%83%BC%E3%82%AD%E3%83%83%E3%83%89",
@@ -3520,7 +3520,7 @@
         "2026-11-28": 1,
         "2026-12-02": 4
       },
-      "total": 356
+      "total": 357
     },
     {
       "operatorId": "wiki:%E3%82%A2%E3%83%BC%E3%83%9F%E3%83%A4(%E5%89%8D%E8%A1%9B)",
