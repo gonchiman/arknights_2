@@ -1,5 +1,5 @@
 {
-  "observedAt": "2026-12-04T15:25:20.918Z",
+  "observedAt": "2026-12-05T07:55:59.115Z",
   "throughDate": "2026-12-04",
   "entries": [
     {
@@ -1290,7 +1290,7 @@
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B3%E3%83%A1%E3%83%B3%E3%83%88%2F%E3%82%A2%E3%82%A4%E3%83%AA%E3%82%B9",
       "coveredFrom": "2026-11-05",
       "counts": {},
-      "total": 459
+      "total": 460
     },
     {
       "operatorId": "char_297_hamoni",
@@ -1502,7 +1502,7 @@
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B3%E3%83%A1%E3%83%B3%E3%83%88%2F%E3%83%B4%E3%82%A1%E3%83%B3%E3%83%87%E3%83%A9",
       "coveredFrom": "2026-11-05",
       "counts": {},
-      "total": 223
+      "total": 225
     },
     {
       "operatorId": "char_4071_peper",
@@ -1970,7 +1970,7 @@
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B3%E3%83%A1%E3%83%B3%E3%83%88%2F%E4%B9%9D%E8%89%B2%E9%B9%BF",
       "coveredFrom": "2026-11-05",
       "counts": {},
-      "total": 391
+      "total": 392
     },
     {
       "operatorId": "char_492_quercu",
@@ -2284,7 +2284,7 @@
         "2026-11-25": 1,
         "2026-12-04": 1
       },
-      "total": 828
+      "total": 829
     },
     {
       "operatorId": "char_112_siege",
@@ -2389,7 +2389,7 @@
         "2026-12-03": 2,
         "2026-12-04": 1
       },
-      "total": 662
+      "total": 663
     },
     {
       "operatorId": "char_1045_svash2",
@@ -2793,7 +2793,7 @@
         "2026-12-02": 5,
         "2026-12-03": 2
       },
-      "total": 1443
+      "total": 1450
     },
     {
       "operatorId": "char_1502_crosly",
@@ -2873,7 +2873,7 @@
       "counts": {
         "2026-12-04": 7
       },
-      "total": 1615
+      "total": 1617
     },
     {
       "operatorId": "char_1023_ghost2",
@@ -3080,7 +3080,7 @@
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B3%E3%83%A1%E3%83%B3%E3%83%88%2F%E3%83%9A%E3%83%8A%E3%83%B3%E3%82%B9",
       "coveredFrom": "2026-11-05",
       "counts": {},
-      "total": 1337
+      "total": 1339
     },
     {
       "operatorId": "char_416_zumama",
@@ -3120,7 +3120,7 @@
         "2026-11-13": 1,
         "2026-11-23": 1
       },
-      "total": 312
+      "total": 313
     },
     {
       "operatorId": "char_2026_yu",
