@@ -1,2947 +1,2947 @@
 {
-  "observedAt": "2026-12-05T07:55:58.916Z",
-  "todayDate": "2026-12-05",
-  "yesterdayDate": "2026-12-04",
+  "observedAt": "2026-12-05T16:01:32.554Z",
+  "todayDate": "2026-12-06",
+  "yesterdayDate": "2026-12-05",
   "entries": [
     {
       "operatorId": "char_285_medic2",
       "wikiUrl": "https://arknights.wikiru.jp/?Lancet-2",
-      "yesterday": 32,
-      "today": 20,
-      "total": 84316
+      "yesterday": 33,
+      "today": 5,
+      "total": 84334
     },
     {
       "operatorId": "char_286_cast3",
       "wikiUrl": "https://arknights.wikiru.jp/?Castle-3",
-      "yesterday": 40,
-      "today": 25,
-      "total": 91343
+      "yesterday": 47,
+      "today": 1,
+      "total": 91366
     },
     {
       "operatorId": "char_376_therex",
       "wikiUrl": "https://arknights.wikiru.jp/?THRM-EX",
-      "yesterday": 38,
-      "today": 25,
-      "total": 116564
+      "yesterday": 42,
+      "today": 3,
+      "total": 116584
     },
     {
       "operatorId": "char_4000_jnight",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B8%E3%83%A3%E3%82%B9%E3%83%86%E3%82%A3%E3%82%B9%E3%83%8A%E3%82%A4%E3%83%88",
-      "yesterday": 37,
-      "today": 36,
-      "total": 93687
+      "yesterday": 53,
+      "today": 2,
+      "total": 93706
     },
     {
       "operatorId": "char_4077_palico",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%86%E3%83%A9%E5%A4%A7%E9%99%B8%E8%AA%BF%E6%9F%BB%E5%9B%A3",
-      "yesterday": 170,
-      "today": 116,
-      "total": 155544
+      "yesterday": 176,
+      "today": 6,
+      "total": 155610
     },
     {
       "operatorId": "char_4091_ulika",
       "wikiUrl": "https://arknights.wikiru.jp/?U-Official",
       "yesterday": 45,
-      "today": 30,
-      "total": 239283
+      "today": 2,
+      "total": 239300
     },
     {
       "operatorId": "char_4093_frston",
       "wikiUrl": "https://arknights.wikiru.jp/?Friston-3",
-      "yesterday": 44,
-      "today": 36,
-      "total": 198606
+      "yesterday": 58,
+      "today": 5,
+      "total": 198633
     },
     {
       "operatorId": "char_4136_phonor",
       "wikiUrl": "https://arknights.wikiru.jp/?PhonoR-0",
-      "yesterday": 52,
-      "today": 45,
-      "total": 130331
+      "yesterday": 110,
+      "today": 5,
+      "total": 130401
     },
     {
       "operatorId": "char_4188_confes",
       "wikiUrl": "https://arknights.wikiru.jp/?CONFESS-47",
-      "yesterday": 40,
-      "today": 36,
-      "total": 69937
+      "yesterday": 48,
+      "today": 2,
+      "total": 69951
     },
     {
       "operatorId": "char_4227_gallus",
       "wikiUrl": "https://arknights.wikiru.jp/?GALLUS%C2%B2",
-      "yesterday": 82,
-      "today": 55,
-      "total": 35866
+      "yesterday": 77,
+      "today": 4,
+      "total": 35892
     },
     {
       "operatorId": "char_502_nblade",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%A4%E3%83%88%E3%82%A6",
-      "yesterday": 118,
-      "today": 90,
-      "total": 105758
+      "yesterday": 127,
+      "today": 9,
+      "total": 105804
     },
     {
       "operatorId": "char_500_noirc",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%8E%E3%82%A4%E3%83%AB%E3%83%9B%E3%83%BC%E3%83%B3",
-      "yesterday": 87,
-      "today": 42,
-      "total": 76472
+      "yesterday": 62,
+      "today": 9,
+      "total": 76501
     },
     {
       "operatorId": "char_503_rang",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%AC%E3%83%B3%E3%82%B8%E3%83%A3%E3%83%BC",
-      "yesterday": 19,
-      "today": 15,
-      "total": 49414
+      "yesterday": 22,
+      "today": 2,
+      "total": 49423
     },
     {
       "operatorId": "char_501_durin",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%89%E3%82%A5%E3%83%AA%E3%83%B3",
-      "yesterday": 66,
-      "today": 45,
-      "total": 89553
+      "yesterday": 70,
+      "today": 2,
+      "total": 89580
     },
     {
       "operatorId": "char_009_12fce",
       "wikiUrl": "https://arknights.wikiru.jp/?12F",
-      "yesterday": 31,
-      "today": 16,
-      "total": 73687
+      "yesterday": 24,
+      "today": 3,
+      "total": 73698
     },
     {
       "operatorId": "char_123_fang",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%95%E3%82%A7%E3%83%B3",
-      "yesterday": 46,
-      "today": 26,
-      "total": 112710
+      "yesterday": 44,
+      "today": 3,
+      "total": 112731
     },
     {
       "operatorId": "char_240_wyvern",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%90%E3%83%8B%E3%83%A9",
-      "yesterday": 28,
-      "today": 24,
-      "total": 79879
+      "yesterday": 33,
+      "today": 1,
+      "total": 79889
     },
     {
       "operatorId": "char_192_falco",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%97%E3%83%AA%E3%83%A5%E3%83%A0",
-      "yesterday": 31,
-      "today": 19,
-      "total": 75619
+      "yesterday": 27,
+      "today": 2,
+      "total": 75629
     },
     {
       "operatorId": "char_208_melan",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%A1%E3%83%A9%E3%83%B3%E3%82%B5",
-      "yesterday": 41,
-      "today": 23,
-      "total": 110719
+      "yesterday": 42,
+      "today": 1,
+      "total": 110739
     },
     {
       "operatorId": "char_281_popka",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%9D%E3%83%97%E3%82%AB%E3%83%AB",
-      "yesterday": 80,
-      "today": 48,
-      "total": 111782
+      "yesterday": 70,
+      "today": 8,
+      "total": 111812
     },
     {
       "operatorId": "char_209_ardign",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%AB%E3%83%BC%E3%83%87%E3%82%A3",
-      "yesterday": 33,
-      "today": 21,
-      "total": 99215
+      "yesterday": 26,
+      "today": 2,
+      "total": 99222
     },
     {
       "operatorId": "char_122_beagle",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%93%E3%83%BC%E3%82%B0%E3%83%AB",
-      "yesterday": 81,
-      "today": 40,
-      "total": 93361
+      "yesterday": 102,
+      "today": 7,
+      "total": 93430
     },
     {
       "operatorId": "char_284_spot",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B9%E3%83%9D%E3%83%83%E3%83%88",
-      "yesterday": 23,
-      "today": 12,
-      "total": 83309
+      "yesterday": 22,
+      "today": 1,
+      "total": 83320
     },
     {
       "operatorId": "char_124_kroos",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%AF%E3%83%AB%E3%83%BC%E3%82%B9",
-      "yesterday": 46,
-      "today": 30,
-      "total": 108873
+      "yesterday": 47,
+      "today": 2,
+      "total": 108892
     },
     {
       "operatorId": "char_211_adnach",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A2%E3%83%89%E3%83%8A%E3%82%AD%E3%82%A8%E3%83%AB",
-      "yesterday": 35,
-      "today": 17,
-      "total": 91078
+      "yesterday": 29,
+      "today": 2,
+      "total": 91092
     },
     {
       "operatorId": "char_121_lava",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%A9%E3%83%B4%E3%82%A1",
-      "yesterday": 38,
-      "today": 20,
-      "total": 72987
+      "yesterday": 28,
+      "today": 2,
+      "total": 72997
     },
     {
       "operatorId": "char_120_hibisc",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%8F%E3%82%A4%E3%83%93%E3%82%B9%E3%82%AB%E3%82%B9",
-      "yesterday": 28,
-      "today": 23,
-      "total": 78593
+      "yesterday": 34,
+      "today": 2,
+      "total": 78606
     },
     {
       "operatorId": "char_212_ansel",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A2%E3%83%B3%E3%82%BB%E3%83%AB",
-      "yesterday": 36,
-      "today": 27,
-      "total": 9769
+      "yesterday": 40,
+      "today": 4,
+      "total": 9786
     },
     {
       "operatorId": "char_210_stward",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B9%E3%83%81%E3%83%A5%E3%83%AF%E3%83%BC%E3%83%89",
-      "yesterday": 37,
-      "today": 19,
-      "total": 80270
+      "yesterday": 35,
+      "today": 1,
+      "total": 80287
     },
     {
       "operatorId": "char_278_orchid",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%AA%E3%83%BC%E3%82%AD%E3%83%83%E3%83%89",
-      "yesterday": 29,
-      "today": 21,
-      "total": 83339
+      "yesterday": 33,
+      "today": 4,
+      "total": 83355
     },
     {
       "operatorId": "char_141_nights",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%98%E3%82%A4%E3%82%BA",
       "yesterday": 47,
-      "today": 33,
-      "total": 120130
+      "today": 2,
+      "total": 120146
     },
     {
       "operatorId": "char_109_fmout",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%AE%E3%82%BF%E3%83%BC%E3%83%8E",
-      "yesterday": 27,
-      "today": 18,
-      "total": 105087
+      "yesterday": 36,
+      "today": 3,
+      "total": 105108
     },
     {
       "operatorId": "char_253_greyy",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B0%E3%83%AC%E3%82%A4",
-      "yesterday": 26,
-      "today": 20,
-      "total": 79945
+      "yesterday": 37,
+      "today": 6,
+      "total": 79968
     },
     {
       "operatorId": "char_4051_akkord",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A2%E3%82%B3%E3%83%AB%E3%83%88",
-      "yesterday": 43,
-      "today": 33,
-      "total": 50953
+      "yesterday": 53,
+      "today": 1,
+      "total": 50974
     },
     {
       "operatorId": "char_328_cammou",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%AB%E3%82%B7%E3%83%A3",
-      "yesterday": 54,
-      "today": 32,
-      "total": 146319
+      "yesterday": 44,
+      "today": 5,
+      "total": 146336
     },
     {
       "operatorId": "char_469_indigo",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A4%E3%83%B3%E3%83%87%E3%82%A3%E3%82%B4",
-      "yesterday": 53,
-      "today": 44,
-      "total": 148380
+      "yesterday": 60,
+      "today": 6,
+      "total": 148402
     },
     {
       "operatorId": "char_4004_pudd",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%97%E3%83%AA%E3%83%B3",
-      "yesterday": 33,
-      "today": 12,
-      "total": 123170
+      "yesterday": 28,
+      "today": 1,
+      "total": 123187
     },
     {
       "operatorId": "char_235_jesica",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B8%E3%82%A7%E3%82%B7%E3%82%AB",
-      "yesterday": 49,
-      "today": 56,
-      "total": 161309
+      "yesterday": 73,
+      "today": 1,
+      "total": 161327
     },
     {
       "operatorId": "char_126_shotst",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%A1%E3%83%86%E3%82%AA",
       "yesterday": 32,
-      "today": 18,
-      "total": 133332
+      "today": 2,
+      "total": 133348
     },
     {
       "operatorId": "char_190_clour",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%B4%E3%82%A1%E3%83%BC%E3%83%9F%E3%83%AB",
-      "yesterday": 67,
-      "today": 52,
-      "total": 177930
+      "yesterday": 79,
+      "today": 5,
+      "total": 177962
     },
     {
       "operatorId": "char_133_mm",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%A1%E3%82%A4",
-      "yesterday": 31,
-      "today": 26,
-      "total": 130496
+      "yesterday": 38,
+      "today": 4,
+      "total": 130512
     },
     {
       "operatorId": "char_118_yuki",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B7%E3%83%A9%E3%83%A6%E3%82%AD",
-      "yesterday": 29,
-      "today": 23,
-      "total": 112937
+      "yesterday": 35,
+      "today": 1,
+      "total": 112950
     },
     {
       "operatorId": "char_440_pinecn",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%91%E3%82%A4%E3%83%B3%E3%82%B3%E3%83%BC%E3%83%B3",
-      "yesterday": 46,
-      "today": 28,
-      "total": 148899
+      "yesterday": 51,
+      "today": 1,
+      "total": 148923
     },
     {
       "operatorId": "char_302_glaze",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A2%E3%83%B3%E3%83%96%E3%83%AA%E3%82%A8%E3%83%AB",
-      "yesterday": 54,
-      "today": 39,
-      "total": 169269
+      "yesterday": 57,
+      "today": 2,
+      "total": 169289
     },
     {
       "operatorId": "char_366_acdrop",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A2%E3%82%B7%E3%83%83%E3%83%89%E3%83%89%E3%83%AD%E3%83%83%E3%83%97",
-      "yesterday": 27,
-      "today": 17,
-      "total": 82164
+      "yesterday": 28,
+      "today": 2,
+      "total": 82177
     },
     {
       "operatorId": "char_4062_totter",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%88%E3%82%BF%E3%83%BC",
-      "yesterday": 37,
-      "today": 28,
-      "total": 201318
+      "yesterday": 58,
+      "today": 4,
+      "total": 201352
     },
     {
       "operatorId": "char_4100_caper",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B1%E3%82%A4%E3%83%91%E3%83%BC",
-      "yesterday": 61,
-      "today": 39,
-      "total": 206825
+      "yesterday": 67,
+      "today": 5,
+      "total": 206858
     },
     {
       "operatorId": "char_198_blackd",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%AF%E3%83%BC%E3%83%AA%E3%82%A8",
-      "yesterday": 64,
-      "today": 39,
-      "total": 134299
+      "yesterday": 56,
+      "today": 3,
+      "total": 134319
     },
     {
       "operatorId": "char_149_scave",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B9%E3%82%AB%E3%83%99%E3%83%B3%E3%82%B8%E3%83%A3%E3%83%BC",
       "yesterday": 31,
-      "today": 24,
-      "total": 103175
+      "today": 1,
+      "total": 103183
     },
     {
       "operatorId": "char_290_vigna",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%B4%E3%82%A3%E3%82%B0%E3%83%8A",
-      "yesterday": 52,
-      "today": 45,
-      "total": 143494
+      "yesterday": 61,
+      "today": 2,
+      "total": 143512
     },
     {
       "operatorId": "char_151_myrtle",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%86%E3%83%B3%E3%83%8B%E3%83%B3%E3%82%AB",
-      "yesterday": 193,
-      "today": 120,
-      "total": 393705
+      "yesterday": 203,
+      "today": 6,
+      "total": 393794
     },
     {
       "operatorId": "char_452_bstalk",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%93%E3%83%BC%E3%83%B3%E3%82%B9%E3%83%88%E3%83%BC%E3%82%AF",
-      "yesterday": 65,
-      "today": 38,
-      "total": 201062
+      "yesterday": 70,
+      "today": 4,
+      "total": 201098
     },
     {
       "operatorId": "char_4208_wintim",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B9%E3%83%8D%E3%82%B0%E3%83%BC%E3%83%A9%E3%83%81%E3%82%AB",
-      "yesterday": 71,
-      "today": 55,
-      "total": 85891
+      "yesterday": 92,
+      "today": 2,
+      "total": 85930
     },
     {
       "operatorId": "char_130_doberm",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%89%E3%83%BC%E3%83%99%E3%83%AB%E3%83%9E%E3%83%B3",
-      "yesterday": 38,
-      "today": 25,
-      "total": 104354
+      "yesterday": 42,
+      "today": 4,
+      "total": 104375
     },
     {
       "operatorId": "char_289_gyuki",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%9E%E3%83%88%E3%82%A4%E3%83%9E%E3%83%AB",
-      "yesterday": 43,
-      "today": 23,
-      "total": 125159
+      "yesterday": 40,
+      "today": 2,
+      "total": 125178
     },
     {
       "operatorId": "char_159_peacok",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B3%E3%83%B3%E3%83%93%E3%82%AF%E3%82%B7%E3%83%A7%E3%83%B3",
-      "yesterday": 27,
-      "today": 15,
-      "total": 135345
+      "yesterday": 38,
+      "today": 7,
+      "total": 135375
     },
     {
       "operatorId": "char_193_frostl",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%95%E3%83%AD%E3%82%B9%E3%83%88%E3%83%AA%E3%83%BC%E3%83%95",
-      "yesterday": 78,
-      "today": 36,
-      "total": 188981
+      "yesterday": 67,
+      "today": 7,
+      "total": 189019
     },
     {
       "operatorId": "char_127_estell",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A8%E3%82%B9%E3%83%86%E3%83%AB",
-      "yesterday": 30,
-      "today": 18,
-      "total": 124461
+      "yesterday": 42,
+      "today": 2,
+      "total": 124487
     },
     {
       "operatorId": "char_185_frncat",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%A0%E3%83%BC%E3%82%B9",
-      "yesterday": 34,
-      "today": 30,
-      "total": 153056
+      "yesterday": 54,
+      "today": 3,
+      "total": 153083
     },
     {
       "operatorId": "char_301_cutter",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%AB%E3%83%83%E3%82%BF%E3%83%BC",
-      "yesterday": 42,
-      "today": 26,
-      "total": 132216
+      "yesterday": 47,
+      "today": 3,
+      "total": 132240
     },
     {
       "operatorId": "char_337_utage",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A6%E3%82%BF%E3%82%B2",
-      "yesterday": 73,
-      "today": 40,
-      "total": 204028
+      "yesterday": 63,
+      "today": 6,
+      "total": 204057
     },
     {
       "operatorId": "char_271_spikes",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A2%E3%83%AC%E3%83%BC%E3%83%B3",
-      "yesterday": 48,
-      "today": 34,
-      "total": 156491
+      "yesterday": 58,
+      "today": 3,
+      "total": 156518
     },
     {
       "operatorId": "char_4067_lolxh",
       "wikiUrl": "https://arknights.wikiru.jp/?%E7%BE%85%E5%B0%8F%E9%BB%92",
-      "yesterday": 35,
-      "today": 18,
-      "total": 168467
+      "yesterday": 37,
+      "today": 5,
+      "total": 168491
     },
     {
       "operatorId": "char_4063_quartz",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%AF%E3%82%A9%E3%83%BC%E3%83%84",
-      "yesterday": 44,
-      "today": 17,
-      "total": 169293
+      "yesterday": 35,
+      "today": 2,
+      "total": 169313
     },
     {
       "operatorId": "char_491_humus",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%92%E3%83%A5%E3%83%BC%E3%83%9E%E3%82%B9",
-      "yesterday": 22,
-      "today": 19,
-      "total": 142606
+      "yesterday": 36,
+      "today": 4,
+      "total": 142627
     },
     {
       "operatorId": "char_445_wscoot",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A6%E3%82%A3%E3%83%B3%E3%83%89%E3%82%B9%E3%82%AF%E3%83%BC%E3%83%88",
-      "yesterday": 44,
-      "today": 20,
-      "total": 75074
+      "yesterday": 42,
+      "today": 3,
+      "total": 75099
     },
     {
       "operatorId": "char_237_gravel",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B0%E3%83%A9%E3%83%99%E3%83%AB",
       "yesterday": 69,
-      "today": 48,
-      "total": 212415
+      "today": 3,
+      "total": 212439
     },
     {
       "operatorId": "char_272_strong",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B8%E3%82%A7%E3%82%A4",
-      "yesterday": 74,
-      "today": 42,
-      "total": 226110
+      "yesterday": 68,
+      "today": 5,
+      "total": 226141
     },
     {
       "operatorId": "char_236_rope",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%AD%E3%83%BC%E3%83%97",
-      "yesterday": 32,
-      "today": 29,
-      "total": 124508
+      "yesterday": 40,
+      "today": 4,
+      "total": 124523
     },
     {
       "operatorId": "char_117_myrrh",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%9F%E3%83%AB%E3%83%A9",
-      "yesterday": 22,
-      "today": 12,
-      "total": 68229
+      "yesterday": 20,
+      "today": 1,
+      "total": 68238
     },
     {
       "operatorId": "char_187_ccheal",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%AC%E3%83%B4%E3%82%A3%E3%83%AB",
-      "yesterday": 36,
-      "today": 36,
-      "total": 141210
+      "yesterday": 51,
+      "today": 3,
+      "total": 141228
     },
     {
       "operatorId": "char_298_susuro",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B9%E3%82%B9%E3%83%BC%E3%83%AD",
-      "yesterday": 75,
-      "today": 36,
-      "total": 175936
+      "yesterday": 68,
+      "today": 4,
+      "total": 175972
     },
     {
       "operatorId": "char_181_flower",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%91%E3%83%95%E3%83%A5%E3%83%BC%E3%83%9E%E3%83%BC",
       "yesterday": 65,
-      "today": 37,
-      "total": 194820
+      "today": 4,
+      "total": 194852
     },
     {
       "operatorId": "char_385_finlpp",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%BB%E3%82%A4%E3%83%AA%E3%83%A5%E3%82%A6",
-      "yesterday": 57,
-      "today": 40,
-      "total": 178167
+      "yesterday": 66,
+      "today": 3,
+      "total": 178196
     },
     {
       "operatorId": "char_4041_chnut",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%81%E3%82%A7%E3%82%B9%E3%83%88%E3%83%8A%E3%83%83%E3%83%88",
-      "yesterday": 25,
-      "today": 24,
-      "total": 93957
+      "yesterday": 41,
+      "today": 1,
+      "total": 93975
     },
     {
       "operatorId": "char_199_yak",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%9E%E3%83%83%E3%82%BF%E3%83%BC%E3%83%9B%E3%83%AB%E3%83%B3",
-      "yesterday": 46,
-      "today": 29,
-      "total": 125646
+      "yesterday": 49,
+      "today": 9,
+      "total": 125675
     },
     {
       "operatorId": "char_150_snakek",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%AF%E3%82%AA%E3%83%BC%E3%83%A9",
-      "yesterday": 68,
-      "today": 28,
-      "total": 163016
+      "yesterday": 48,
+      "today": 4,
+      "total": 163040
     },
     {
       "operatorId": "char_381_bubble",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%90%E3%83%96%E3%83%AB",
-      "yesterday": 77,
-      "today": 44,
-      "total": 134178
+      "yesterday": 70,
+      "today": 2,
+      "total": 134206
     },
     {
       "operatorId": "char_4130_luton",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%AB%E3%83%88%E3%83%8A%E3%83%80",
-      "yesterday": 77,
-      "today": 40,
-      "total": 151420
+      "yesterday": 81,
+      "today": 5,
+      "total": 151466
     },
     {
       "operatorId": "char_196_sunbr",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B0%E3%83%A0",
-      "yesterday": 58,
-      "today": 40,
-      "total": 189425
+      "yesterday": 66,
+      "today": 6,
+      "total": 189457
     },
     {
       "operatorId": "char_260_durnar",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B8%E3%83%A5%E3%83%8A%E3%83%BC",
-      "yesterday": 43,
-      "today": 28,
-      "total": 109010
+      "yesterday": 39,
+      "today": 1,
+      "total": 109022
     },
     {
       "operatorId": "char_110_deepcl",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%87%E3%82%A3%E3%83%94%E3%82%AB",
-      "yesterday": 35,
-      "today": 20,
-      "total": 122952
+      "yesterday": 36,
+      "today": 2,
+      "total": 122970
     },
     {
       "operatorId": "char_183_skgoat",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A2%E3%83%BC%E3%82%B9%E3%82%B9%E3%83%94%E3%83%AA%E3%83%83%E3%83%88",
       "yesterday": 36,
-      "today": 24,
-      "total": 80327
+      "today": 2,
+      "total": 80341
     },
     {
       "operatorId": "char_258_podego",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%9D%E3%83%87%E3%83%B3%E3%82%B3",
-      "yesterday": 28,
-      "today": 29,
-      "total": 138087
+      "yesterday": 46,
+      "today": 3,
+      "total": 138107
     },
     {
       "operatorId": "char_484_robrta",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%AD%E3%83%99%E3%83%AB%E3%82%BF",
-      "yesterday": 57,
-      "today": 37,
-      "total": 148223
+      "yesterday": 51,
+      "today": 2,
+      "total": 148239
     },
     {
       "operatorId": "char_355_ethan",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A4%E3%83%BC%E3%82%B5%E3%83%B3",
-      "yesterday": 76,
-      "today": 52,
-      "total": 192270
+      "yesterday": 86,
+      "today": 7,
+      "total": 192311
     },
     {
       "operatorId": "char_277_sqrrel",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B7%E3%83%A7%E3%82%A6",
-      "yesterday": 42,
-      "today": 37,
-      "total": 138406
+      "yesterday": 56,
+      "today": 4,
+      "total": 138429
     },
     {
       "operatorId": "char_4107_vrdant",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%B4%E3%82%A1%E3%83%BC%E3%83%80%E3%83%B3%E3%83%88",
-      "yesterday": 27,
-      "today": 18,
-      "total": 120145
+      "yesterday": 32,
+      "today": 6,
+      "total": 120165
     },
     {
       "operatorId": "char_4165_ctrail",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B3%E3%83%B3%E3%83%88%E3%83%AC%E3%82%A4%E3%83%AB",
-      "yesterday": 37,
-      "today": 27,
-      "total": 111417
+      "yesterday": 57,
+      "today": 2,
+      "total": 111449
     },
     {
       "operatorId": "char_128_plosis",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%95%E3%82%A3%E3%83%AA%E3%82%AA%E3%83%97%E3%82%B7%E3%82%B9",
-      "yesterday": 77,
-      "today": 69,
-      "total": 330204
+      "yesterday": 116,
+      "today": 4,
+      "total": 330255
     },
     {
       "operatorId": "char_275_breeze",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%96%E3%83%AA%E3%83%BC%E3%82%BA",
-      "yesterday": 26,
-      "today": 21,
-      "total": 104137
+      "yesterday": 32,
+      "today": 3,
+      "total": 104151
     },
     {
       "operatorId": "char_4163_rosesa",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%AD%E3%83%BC%E3%82%BA%E3%82%BD%E3%83%AB%E3%83%88",
-      "yesterday": 47,
-      "today": 20,
-      "total": 120952
+      "yesterday": 34,
+      "today": 4,
+      "total": 120970
     },
     {
       "operatorId": "char_115_headbr",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%BA%E3%82%A3%E3%83%9E%E3%83%BC",
-      "yesterday": 46,
-      "today": 30,
-      "total": 164156
+      "yesterday": 51,
+      "today": 4,
+      "total": 164181
     },
     {
       "operatorId": "char_102_texas",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%86%E3%82%AD%E3%82%B5%E3%82%B9",
-      "yesterday": 121,
-      "today": 79,
-      "total": 396990
+      "yesterday": 117,
+      "today": 7,
+      "total": 397035
     },
     {
       "operatorId": "char_349_chiave",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%AD%E3%82%A2%E3%83%BC%E3%83%99",
-      "yesterday": 49,
-      "today": 28,
-      "total": 125286
+      "yesterday": 39,
+      "today": 9,
+      "total": 125306
     },
     {
       "operatorId": "char_488_buildr",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%9D%E3%83%B3%E3%82%B7%E3%83%A9%E3%82%B9",
-      "yesterday": 64,
-      "today": 37,
-      "total": 316260
+      "yesterday": 67,
+      "today": 5,
+      "total": 316295
     },
     {
       "operatorId": "char_4023_rfalcn",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B1%E3%82%B9%E3%83%88%E3%83%AC%E3%83%AB",
-      "yesterday": 35,
-      "today": 30,
-      "total": 120996
+      "yesterday": 45,
+      "today": 4,
+      "total": 121015
     },
     {
       "operatorId": "char_4199_makiri",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%9E%E3%83%84%E3%82%AD%E3%83%AA",
-      "yesterday": 59,
-      "today": 43,
-      "total": 116101
+      "yesterday": 77,
+      "today": 2,
+      "total": 116137
     },
     {
       "operatorId": "char_261_sddrag",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%AA%E3%83%BC%E3%83%89",
-      "yesterday": 48,
-      "today": 32,
-      "total": 181993
+      "yesterday": 57,
+      "today": 6,
+      "total": 182024
     },
     {
       "operatorId": "char_496_wildmn",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%AF%E3%82%A4%E3%83%AB%E3%83%89%E3%83%A1%E3%82%A4%E3%83%B3",
-      "yesterday": 45,
-      "today": 42,
-      "total": 145109
+      "yesterday": 52,
+      "today": 2,
+      "total": 145121
     },
     {
       "operatorId": "char_1036_fang2",
       "wikiUrl": "https://arknights.wikiru.jp/?%E6%AD%B4%E9%99%A3%E9%8B%AD%E6%A7%8D%E3%83%95%E3%82%A7%E3%83%B3",
-      "yesterday": 63,
-      "today": 33,
-      "total": 210690
+      "yesterday": 51,
+      "today": 1,
+      "total": 210709
     },
     {
       "operatorId": "char_401_elysm",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A8%E3%83%AA%E3%82%B8%E3%82%A6%E3%83%A0",
-      "yesterday": 73,
-      "today": 47,
-      "total": 318001
+      "yesterday": 81,
+      "today": 4,
+      "total": 318039
     },
     {
       "operatorId": "char_4119_wanqin",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%AF%E3%83%B3%E3%83%81%E3%82%A3%E3%83%B3",
-      "yesterday": 41,
-      "today": 14,
-      "total": 132445
+      "yesterday": 27,
+      "today": 1,
+      "total": 132459
     },
     {
       "operatorId": "char_476_blkngt",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%96%E3%83%A9%E3%83%83%E3%82%AF%E3%83%8A%E3%82%A4%E3%83%88",
-      "yesterday": 53,
-      "today": 37,
-      "total": 205797
+      "yesterday": 55,
+      "today": 4,
+      "total": 205819
     },
     {
       "operatorId": "char_4147_mitm",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%9F%E3%83%88%E3%83%A0",
-      "yesterday": 73,
-      "today": 43,
-      "total": 143911
+      "yesterday": 64,
+      "today": 4,
+      "total": 143936
     },
     {
       "operatorId": "char_497_ctable",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%AB%E3%83%B3%E3%82%BF%E3%83%BC%E3%83%93%E3%83%AC",
-      "yesterday": 286,
-      "today": 129,
-      "total": 329260
+      "yesterday": 196,
+      "today": 8,
+      "total": 329335
     },
     {
       "operatorId": "char_4017_puzzle",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%91%E3%82%BA%E3%83%AB",
-      "yesterday": 67,
-      "today": 75,
-      "total": 264662
+      "yesterday": 124,
+      "today": 9,
+      "total": 264720
     },
     {
       "operatorId": "char_4144_chilc",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%81%E3%83%AB%E3%83%81%E3%83%A3%E3%83%83%E3%82%AF",
-      "yesterday": 16,
-      "today": 17,
-      "total": 146245
+      "yesterday": 17,
+      "today": 3,
+      "total": 146248
     },
     {
       "operatorId": "char_4052_surfer",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B5%E3%83%BC%E3%83%95%E3%82%A1%E3%83%BC",
-      "yesterday": 81,
-      "today": 67,
-      "total": 166129
+      "yesterday": 106,
+      "today": 2,
+      "total": 166170
     },
     {
       "operatorId": "char_308_swire",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B9%E3%83%AF%E3%82%A4%E3%83%A4%E3%83%BC",
-      "yesterday": 69,
-      "today": 44,
-      "total": 150251
+      "yesterday": 64,
+      "today": 3,
+      "total": 150274
     },
     {
       "operatorId": "char_265_sophia",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A6%E3%82%A3%E3%82%B9%E3%83%A9%E3%83%83%E3%82%B7%E3%83%A5",
-      "yesterday": 46,
-      "today": 32,
-      "total": 182594
+      "yesterday": 56,
+      "today": 4,
+      "total": 182622
     },
     {
       "operatorId": "char_4106_bryota",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%96%E3%83%A9%E3%82%A4%E3%82%AA%E3%83%95%E3%82%A1%E3%82%A4%E3%82%BF",
-      "yesterday": 38,
-      "today": 37,
-      "total": 182396
+      "yesterday": 61,
+      "today": 9,
+      "total": 182429
     },
     {
       "operatorId": "char_4125_rdoc",
       "wikiUrl": "https://arknights.wikiru.jp/?Doc",
-      "yesterday": 17,
-      "today": 20,
-      "total": 123114
+      "yesterday": 28,
+      "today": 4,
+      "total": 123126
     },
     {
       "operatorId": "char_106_franka",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%95%E3%83%A9%E3%83%B3%E3%82%AB",
-      "yesterday": 36,
-      "today": 27,
-      "total": 149591
+      "yesterday": 43,
+      "today": 5,
+      "total": 149612
     },
     {
       "operatorId": "char_131_flameb",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A8%E3%83%B3%E3%82%AB%E3%82%AF",
-      "yesterday": 50,
-      "today": 26,
-      "total": 194235
+      "yesterday": 46,
+      "today": 5,
+      "total": 194260
     },
     {
       "operatorId": "char_154_morgan",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%A2%E3%83%BC%E3%82%AC%E3%83%B3",
-      "yesterday": 42,
-      "today": 32,
-      "total": 160471
+      "yesterday": 54,
+      "today": 1,
+      "total": 160494
     },
     {
       "operatorId": "char_4142_laios",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%A9%E3%82%A4%E3%82%AA%E3%82%B9",
-      "yesterday": 24,
-      "today": 13,
-      "total": 119456
+      "yesterday": 20,
+      "today": 2,
+      "total": 119465
     },
     {
       "operatorId": "char_155_tiger",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A4%E3%83%B3%E3%83%89%E3%83%A9",
-      "yesterday": 52,
-      "today": 30,
-      "total": 137469
+      "yesterday": 40,
+      "today": 2,
+      "total": 137481
     },
     {
       "operatorId": "char_415_flint",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%95%E3%83%AA%E3%83%B3%E3%83%88",
-      "yesterday": 49,
-      "today": 23,
-      "total": 111487
+      "yesterday": 42,
+      "today": 5,
+      "total": 111511
     },
     {
       "operatorId": "char_157_dagda",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%80%E3%82%B0%E3%82%B6",
-      "yesterday": 34,
-      "today": 25,
-      "total": 148692
+      "yesterday": 57,
+      "today": 1,
+      "total": 148725
     },
     {
       "operatorId": "char_140_whitew",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%A9%E3%83%83%E3%83%97%E3%83%A9%E3%83%B3%E3%83%89",
-      "yesterday": 103,
-      "today": 98,
-      "total": 417091
+      "yesterday": 137,
+      "today": 8,
+      "total": 417138
     },
     {
       "operatorId": "char_294_ayer",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A8%E3%82%A2%E3%83%BC%E3%82%B9%E3%82%AB%E3%83%BC%E3%83%9A",
-      "yesterday": 49,
-      "today": 32,
-      "total": 147026
+      "yesterday": 45,
+      "today": 4,
+      "total": 147043
     },
     {
       "operatorId": "char_194_leto",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%AA%E3%82%A7%E3%83%BC%E3%82%BF",
-      "yesterday": 43,
-      "today": 33,
-      "total": 168462
+      "yesterday": 46,
+      "today": 1,
+      "total": 168476
     },
     {
       "operatorId": "char_4083_chimes",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A6%E3%82%A3%E3%83%B3%E3%83%89%E3%83%81%E3%83%A3%E3%82%A4%E3%83%A0",
       "yesterday": 30,
-      "today": 19,
-      "total": 154063
+      "today": 2,
+      "total": 154076
     },
     {
       "operatorId": "char_252_bibeak",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%90%E3%82%A4%E3%83%93%E3%83%BC%E3%82%AF",
-      "yesterday": 42,
-      "today": 39,
-      "total": 162131
+      "yesterday": 53,
+      "today": 5,
+      "total": 162150
     },
     {
       "operatorId": "char_459_tachak",
       "wikiUrl": "https://arknights.wikiru.jp/?Tachanka",
-      "yesterday": 18,
-      "today": 26,
-      "total": 139931
+      "yesterday": 37,
+      "today": 4,
+      "total": 139946
     },
     {
       "operatorId": "char_143_ghost",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B9%E3%83%9A%E3%82%AF%E3%82%BF%E3%83%BC",
-      "yesterday": 57,
-      "today": 42,
-      "total": 342357
+      "yesterday": 72,
+      "today": 7,
+      "total": 342394
     },
     {
       "operatorId": "char_356_broca",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%96%E3%83%AD%E3%83%BC%E3%82%AB",
-      "yesterday": 45,
-      "today": 26,
-      "total": 105733
+      "yesterday": 43,
+      "today": 5,
+      "total": 105755
     },
     {
       "operatorId": "char_4126_fuze",
       "wikiUrl": "https://arknights.wikiru.jp/?Fuze",
-      "yesterday": 17,
-      "today": 13,
-      "total": 123776
+      "yesterday": 19,
+      "today": 8,
+      "total": 123790
     },
     {
       "operatorId": "char_4166_varkis",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%B4%E3%82%A1%E3%83%AB%E3%82%AB%E3%83%AA%E3%82%B9",
-      "yesterday": 30,
-      "today": 24,
-      "total": 57541
+      "yesterday": 36,
+      "today": 6,
+      "total": 57559
     },
     {
       "operatorId": "char_274_astesi",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A2%E3%82%B9%E3%83%86%E3%82%B7%E3%82%A2",
-      "yesterday": 56,
-      "today": 31,
-      "total": 178291
+      "yesterday": 54,
+      "today": 3,
+      "total": 178317
     },
     {
       "operatorId": "char_333_sidero",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B7%E3%83%87%E3%83%AD%E3%82%AB",
-      "yesterday": 58,
-      "today": 26,
-      "total": 135424
+      "yesterday": 49,
+      "today": 3,
+      "total": 135450
     },
     {
       "operatorId": "char_475_akafyu",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A2%E3%82%AB%E3%83%95%E3%83%A6",
-      "yesterday": 40,
-      "today": 30,
-      "total": 144790
+      "yesterday": 42,
+      "today": 1,
+      "total": 144803
     },
     {
       "operatorId": "char_1030_noirc2",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%AC%E3%82%A6%E3%82%B9S%E3%83%8E%E3%82%A4%E3%83%AB%E3%83%9B%E3%83%BC%E3%83%B3",
-      "yesterday": 300,
-      "today": 191,
-      "total": 223294
+      "yesterday": 287,
+      "today": 8,
+      "total": 223398
     },
     {
       "operatorId": "char_421_crow",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%A9%E3%83%BB%E3%83%97%E3%83%AB%E3%83%9E",
-      "yesterday": 81,
-      "today": 53,
-      "total": 312303
+      "yesterday": 71,
+      "today": 4,
+      "total": 312325
     },
     {
       "operatorId": "char_4066_highmo",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%8F%E3%82%A4%E3%83%A2%E3%82%A2",
-      "yesterday": 54,
-      "today": 32,
-      "total": 348320
+      "yesterday": 53,
+      "today": 4,
+      "total": 348345
     },
     {
       "operatorId": "char_486_takila",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%86%E3%82%AD%E3%83%BC%E3%83%A9",
-      "yesterday": 83,
-      "today": 56,
-      "total": 280873
+      "yesterday": 96,
+      "today": 8,
+      "total": 280921
     },
     {
       "operatorId": "char_4131_odda",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%AA%E3%83%83%E3%83%80",
-      "yesterday": 30,
-      "today": 15,
-      "total": 118072
+      "yesterday": 36,
+      "today": 4,
+      "total": 118097
     },
     {
       "operatorId": "char_4187_graceb",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B0%E3%83%AC%E3%83%BC%E3%82%B9%E3%83%99%E3%82%A2%E3%83%A9%E3%83%BC",
       "yesterday": 89,
-      "today": 53,
-      "total": 146438
+      "today": 4,
+      "total": 146478
     },
     {
       "operatorId": "char_4185_amoris",
       "wikiUrl": "https://arknights.wikiru.jp/?%E7%A5%90%E5%A4%A9%E5%AF%BA%E3%81%AB%E3%82%83%E3%82%80",
-      "yesterday": 36,
-      "today": 25,
-      "total": 96178
+      "yesterday": 39,
+      "today": 1,
+      "total": 96193
     },
     {
       "operatorId": "char_394_hadiya",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%8F%E3%83%87%E3%82%A3%E3%83%A4",
-      "yesterday": 39,
-      "today": 21,
-      "total": 65406
+      "yesterday": 42,
+      "today": 6,
+      "total": 65433
     },
     {
       "operatorId": "char_129_bluep",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A2%E3%82%BA%E3%83%AA%E3%82%A6%E3%82%B9",
-      "yesterday": 67,
-      "today": 46,
-      "total": 208478
+      "yesterday": 74,
+      "today": 7,
+      "total": 208513
     },
     {
       "operatorId": "char_204_platnm",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%97%E3%83%A9%E3%83%81%E3%83%8A",
-      "yesterday": 111,
-      "today": 61,
-      "total": 212802
+      "yesterday": 105,
+      "today": 5,
+      "total": 212851
     },
     {
       "operatorId": "char_367_swllow",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B0%E3%83%AC%E3%83%BC%E3%82%B9%E3%83%AD%E3%83%BC%E3%83%88",
-      "yesterday": 44,
-      "today": 28,
-      "total": 135368
+      "yesterday": 42,
+      "today": 2,
+      "total": 135384
     },
     {
       "operatorId": "char_365_aprl",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A8%E3%82%A4%E3%83%97%E3%83%AA%E3%83%AB",
-      "yesterday": 54,
-      "today": 35,
-      "total": 163923
+      "yesterday": 53,
+      "today": 2,
+      "total": 163943
     },
     {
       "operatorId": "char_1021_kroos2",
       "wikiUrl": "https://arknights.wikiru.jp/?%E5%AF%92%E8%8A%92%E3%82%AF%E3%83%AB%E3%83%BC%E3%82%B9",
-      "yesterday": 90,
-      "today": 54,
-      "total": 283728
+      "yesterday": 85,
+      "today": 6,
+      "total": 283765
     },
     {
       "operatorId": "char_498_inside",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A4%E3%83%B3%E3%82%B5%E3%82%A4%E3%83%80%E3%83%BC",
-      "yesterday": 46,
-      "today": 29,
-      "total": 226919
+      "yesterday": 45,
+      "today": 2,
+      "total": 226937
     },
     {
       "operatorId": "char_219_meteo",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%A1%E3%83%86%E3%82%AA%E3%83%AA%E3%83%BC%E3%83%86",
-      "yesterday": 45,
-      "today": 38,
-      "total": 134154
+      "yesterday": 59,
+      "today": 2,
+      "total": 134177
     },
     {
       "operatorId": "char_379_sesa",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B7%E3%82%A7%E3%83%BC%E3%82%B7%E3%83%A3",
       "yesterday": 25,
-      "today": 22,
-      "total": 101720
+      "today": 1,
+      "total": 101724
     },
     {
       "operatorId": "char_4078_bdhkgt",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B8%E3%82%A8%E3%83%A6%E3%83%B3",
-      "yesterday": 28,
-      "today": 19,
-      "total": 169786
+      "yesterday": 37,
+      "today": 5,
+      "total": 169809
     },
     {
       "operatorId": "char_279_excu",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A4%E3%82%B0%E3%82%BC%E3%82%AD%E3%83%A5%E3%82%BF%E3%83%BC",
-      "yesterday": 54,
-      "today": 26,
-      "total": 177255
+      "yesterday": 40,
+      "today": 6,
+      "total": 177275
     },
     {
       "operatorId": "char_346_aosta",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A2%E3%82%AA%E3%82%B9%E3%82%BF",
-      "yesterday": 28,
-      "today": 21,
-      "total": 90512
+      "yesterday": 27,
+      "today": 4,
+      "total": 90522
     },
     {
       "operatorId": "char_4203_kichi",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%AD%E3%83%81%E3%82%BB%E3%82%A4",
-      "yesterday": 108,
-      "today": 68,
-      "total": 91402
+      "yesterday": 105,
+      "today": 5,
+      "total": 91444
     },
     {
       "operatorId": "char_4213_skybx",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B9%E3%82%AB%E3%82%A4%E3%83%9C%E3%83%83%E3%82%AF%E3%82%B9",
-      "yesterday": 52,
-      "today": 45,
-      "total": 65029
+      "yesterday": 76,
+      "today": 6,
+      "total": 65066
     },
     {
       "operatorId": "char_002_amiya",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A2%E3%83%BC%E3%83%9F%E3%83%A4",
-      "yesterday": 178,
-      "today": 97,
-      "total": 528694
+      "yesterday": 167,
+      "today": 6,
+      "total": 528770
     },
     {
       "operatorId": "char_405_absin",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A2%E3%83%96%E3%82%B5%E3%83%B3%E3%83%88",
-      "yesterday": 39,
-      "today": 31,
-      "total": 152503
+      "yesterday": 50,
+      "today": 7,
+      "total": 152529
     },
     {
       "operatorId": "char_411_tomimi",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%88%E3%83%9F%E3%83%9F",
-      "yesterday": 42,
-      "today": 24,
-      "total": 148721
+      "yesterday": 48,
+      "today": 5,
+      "total": 148750
     },
     {
       "operatorId": "char_466_qanik",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%AB%E3%83%8B%E3%83%91%E3%83%A9%E3%83%BC%E3%83%88",
-      "yesterday": 25,
-      "today": 17,
-      "total": 140130
+      "yesterday": 29,
+      "today": 1,
+      "total": 140143
     },
     {
       "operatorId": "char_166_skfire",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B9%E3%82%AB%E3%82%A4%E3%83%95%E3%83%AC%E3%82%A2",
-      "yesterday": 38,
-      "today": 14,
-      "total": 121107
+      "yesterday": 31,
+      "today": 2,
+      "total": 121126
     },
     {
       "operatorId": "char_306_leizi",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%AC%E3%82%A4%E3%82%BA",
-      "yesterday": 75,
-      "today": 36,
-      "total": 221295
+      "yesterday": 50,
+      "today": 4,
+      "total": 221313
     },
     {
       "operatorId": "char_135_halo",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A2%E3%82%B9%E3%83%86%E3%82%B8%E3%83%BC%E3%83%8B",
-      "yesterday": 45,
-      "today": 31,
-      "total": 230121
+      "yesterday": 52,
+      "today": 4,
+      "total": 230146
     },
     {
       "operatorId": "char_344_beewax",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%93%E3%83%BC%E3%82%BA%E3%83%AF%E3%82%AF%E3%82%B9",
-      "yesterday": 36,
-      "today": 33,
-      "total": 132366
+      "yesterday": 46,
+      "today": 5,
+      "total": 132384
     },
     {
       "operatorId": "char_373_lionhd",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%AC%E3%82%AA%E3%83%B3%E3%83%8F%E3%83%AB%E3%83%88",
-      "yesterday": 33,
-      "today": 35,
-      "total": 119980
+      "yesterday": 44,
+      "today": 2,
+      "total": 119991
     },
     {
       "operatorId": "char_341_sntlla",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B5%E3%83%B3%E3%82%BF%E3%83%A9",
-      "yesterday": 50,
-      "today": 38,
-      "total": 200276
+      "yesterday": 55,
+      "today": 4,
+      "total": 200297
     },
     {
       "operatorId": "char_4031_liesel",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%AA%E3%83%97%E3%83%AC%E3%83%BC%E3%82%B6",
-      "yesterday": 75,
-      "today": 32,
-      "total": 43434
+      "yesterday": 50,
+      "today": 3,
+      "total": 43455
     },
     {
       "operatorId": "char_388_mint",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%9F%E3%83%B3%E3%83%88",
-      "yesterday": 54,
-      "today": 55,
-      "total": 173081
+      "yesterday": 77,
+      "today": 5,
+      "total": 173108
     },
     {
       "operatorId": "char_338_iris",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A2%E3%82%A4%E3%83%AA%E3%82%B9",
-      "yesterday": 108,
-      "today": 73,
-      "total": 151580
+      "yesterday": 116,
+      "today": 12,
+      "total": 151635
     },
     {
       "operatorId": "char_297_hamoni",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%8F%E3%83%BC%E3%83%A2%E3%83%8B%E3%83%BC",
-      "yesterday": 57,
-      "today": 28,
-      "total": 265843
+      "yesterday": 45,
+      "today": 2,
+      "total": 265862
     },
     {
       "operatorId": "char_4110_delphn",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%87%E3%83%AB%E3%83%95%E3%82%A3%E3%83%BC%E3%83%B3",
-      "yesterday": 59,
-      "today": 59,
-      "total": 245798
+      "yesterday": 80,
+      "today": 3,
+      "total": 245822
     },
     {
       "operatorId": "char_1011_lava2",
       "wikiUrl": "https://arknights.wikiru.jp/?%E7%82%8E%E7%8D%84%E3%83%A9%E3%83%B4%E3%82%A1",
-      "yesterday": 62,
-      "today": 51,
-      "total": 193877
+      "yesterday": 82,
+      "today": 5,
+      "total": 193913
     },
     {
       "operatorId": "char_489_serum",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B3%E3%83%AD%E3%82%BB%E3%83%A9%E3%83%A0",
-      "yesterday": 36,
-      "today": 17,
-      "total": 116693
+      "yesterday": 25,
+      "today": 7,
+      "total": 116708
     },
     {
       "operatorId": "char_446_aroma",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A2%E3%83%AD%E3%83%9E",
-      "yesterday": 59,
-      "today": 36,
-      "total": 148894
+      "yesterday": 57,
+      "today": 7,
+      "total": 148922
     },
     {
       "operatorId": "char_4013_kjera",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A4%E3%82%A7%E3%83%A9",
-      "yesterday": 48,
-      "today": 35,
-      "total": 225905
+      "yesterday": 65,
+      "today": 4,
+      "total": 225939
     },
     {
       "operatorId": "char_4040_rockr",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%AD%E3%83%83%E3%82%AF%E3%83%AD%E3%83%83%E3%82%AF",
-      "yesterday": 33,
-      "today": 26,
-      "total": 168111
+      "yesterday": 46,
+      "today": 8,
+      "total": 168139
     },
     {
       "operatorId": "char_4054_malist",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%9F%E3%83%8B%E3%83%9E%E3%83%AA%E3%82%B9%E3%83%88",
-      "yesterday": 46,
-      "today": 40,
-      "total": 168071
+      "yesterday": 56,
+      "today": 3,
+      "total": 168090
     },
     {
       "operatorId": "char_499_kaitou",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%87%E3%82%A3%E3%82%A2%E3%83%9E%E3%83%B3%E3%83%86",
-      "yesterday": 48,
-      "today": 31,
-      "total": 175396
+      "yesterday": 56,
+      "today": 2,
+      "total": 175423
     },
     {
       "operatorId": "char_4081_warmy",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A6%E3%82%A9%E3%83%BC%E3%83%9F%E3%83%BC",
-      "yesterday": 51,
-      "today": 23,
-      "total": 185913
+      "yesterday": 46,
+      "today": 7,
+      "total": 185943
     },
     {
       "operatorId": "char_4198_christ",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%9F%E3%82%B9%E3%83%BB%E3%82%AF%E3%83%AA%E3%82%B9%E3%83%86%E3%82%A3%E3%83%BC%E3%83%B3",
-      "yesterday": 61,
-      "today": 52,
-      "total": 143258
+      "yesterday": 87,
+      "today": 1,
+      "total": 143294
     },
     {
       "operatorId": "char_4164_tecno",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%86%E3%82%AF%E3%83%8E",
-      "yesterday": 78,
-      "today": 72,
-      "total": 132933
+      "yesterday": 114,
+      "today": 11,
+      "total": 132986
     },
     {
       "operatorId": "char_242_otter",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%A1%E3%82%A4%E3%83%A4%E3%83%BC",
-      "yesterday": 32,
-      "today": 36,
-      "total": 158164
+      "yesterday": 54,
+      "today": 3,
+      "total": 158185
     },
     {
       "operatorId": "char_336_folivo",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B7%E3%83%BC%E3%83%B3",
-      "yesterday": 85,
-      "today": 82,
-      "total": 225407
+      "yesterday": 131,
+      "today": 6,
+      "total": 225462
     },
     {
       "operatorId": "char_4140_lasher",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B5%E3%83%B3%E3%83%89%E3%83%AC%E3%82%B3%E3%83%8A%E3%83%BC",
-      "yesterday": 34,
-      "today": 15,
-      "total": 100421
+      "yesterday": 25,
+      "today": 1,
+      "total": 100432
     },
     {
       "operatorId": "char_108_silent",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B5%E3%82%A4%E3%83%AC%E3%83%B3%E3%82%B9",
-      "yesterday": 56,
-      "today": 33,
-      "total": 206682
+      "yesterday": 52,
+      "today": 3,
+      "total": 206704
     },
     {
       "operatorId": "char_171_bldsk",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%AF%E3%83%AB%E3%83%95%E3%82%A1%E3%83%AA%E3%83%B3",
-      "yesterday": 163,
-      "today": 99,
-      "total": 331502
+      "yesterday": 148,
+      "today": 7,
+      "total": 331558
     },
     {
       "operatorId": "char_345_folnic",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%95%E3%82%A9%E3%83%AA%E3%83%8B%E3%83%83%E3%82%AF",
-      "yesterday": 39,
-      "today": 31,
-      "total": 134609
+      "yesterday": 52,
+      "today": 6,
+      "total": 134636
     },
     {
       "operatorId": "char_4196_reckpr",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%AC%E3%82%B3%E3%83%BC%E3%83%89%E3%82%AD%E3%83%BC%E3%83%91%E3%83%BC",
-      "yesterday": 41,
-      "today": 19,
-      "total": 55740
+      "yesterday": 35,
+      "today": 1,
+      "total": 55757
     },
     {
       "operatorId": "char_348_ceylon",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%BB%E3%82%A4%E3%83%AD%E3%83%B3",
-      "yesterday": 35,
-      "today": 17,
-      "total": 130992
+      "yesterday": 24,
+      "today": 4,
+      "total": 131003
     },
     {
       "operatorId": "char_436_whispr",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A6%E3%82%A3%E3%82%B9%E3%83%91%E3%83%BC%E3%83%AC%E3%82%A4%E3%83%B3",
-      "yesterday": 66,
-      "today": 63,
-      "total": 253554
+      "yesterday": 85,
+      "today": 7,
+      "total": 253583
     },
     {
       "operatorId": "char_4173_nowell",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%8E%E3%82%A6%E3%82%A8%E3%83%AB",
-      "yesterday": 48,
-      "today": 24,
-      "total": 91437
+      "yesterday": 83,
+      "today": 4,
+      "total": 91500
     },
     {
       "operatorId": "char_402_tuye",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%88%E3%82%A5%E3%82%A4%E3%82%A8",
-      "yesterday": 37,
-      "today": 20,
-      "total": 149225
+      "yesterday": 40,
+      "today": 1,
+      "total": 149246
     },
     {
       "operatorId": "char_473_mberry",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%9E%E3%83%AB%E3%83%99%E3%83%AA%E3%83%BC",
-      "yesterday": 53,
-      "today": 30,
-      "total": 191388
+      "yesterday": 41,
+      "today": 4,
+      "total": 191403
     },
     {
       "operatorId": "char_449_glider",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%8F%E3%83%8B%E3%83%BC%E3%83%99%E3%83%AA%E3%83%BC",
-      "yesterday": 50,
-      "today": 18,
-      "total": 199654
+      "yesterday": 38,
+      "today": 4,
+      "total": 199678
     },
     {
       "operatorId": "char_4114_harold",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%8F%E3%83%AD%E3%83%AB%E3%83%89",
-      "yesterday": 40,
-      "today": 18,
-      "total": 162456
+      "yesterday": 47,
+      "today": 2,
+      "total": 162487
     },
     {
       "operatorId": "char_1024_hbisc2",
       "wikiUrl": "https://arknights.wikiru.jp/?%E6%BF%AF%E5%A1%B5%E3%83%8F%E3%82%A4%E3%83%93%E3%82%B9%E3%82%AB%E3%82%B9",
-      "yesterday": 57,
-      "today": 43,
-      "total": 221833
+      "yesterday": 64,
+      "today": 1,
+      "total": 221855
     },
     {
       "operatorId": "char_494_vendla",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%B4%E3%82%A1%E3%83%B3%E3%83%87%E3%83%A9",
-      "yesterday": 74,
-      "today": 69,
-      "total": 217119
+      "yesterday": 114,
+      "today": 4,
+      "total": 217168
     },
     {
       "operatorId": "char_4071_peper",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%91%E3%83%97%E3%83%AA%E3%82%AB",
-      "yesterday": 41,
-      "today": 44,
-      "total": 193553
+      "yesterday": 57,
+      "today": 5,
+      "total": 193571
     },
     {
       "operatorId": "char_4139_papyrs",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%91%E3%83%94%E3%83%AB%E3%82%B9",
-      "yesterday": 54,
-      "today": 29,
-      "total": 164719
+      "yesterday": 52,
+      "today": 3,
+      "total": 164745
     },
     {
       "operatorId": "char_4224_turdus",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A6%E3%82%AF%E3%82%B7%E3%82%AF",
-      "yesterday": 120,
-      "today": 88,
-      "total": 91364
+      "yesterday": 128,
+      "today": 6,
+      "total": 91410
     },
     {
       "operatorId": "char_4222_taraxa",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%BF%E3%83%A9%E3%82%AF%E3%82%B5%E3%82%AB%E3%83%A0",
-      "yesterday": 33,
-      "today": 19,
-      "total": 44338
+      "yesterday": 36,
+      "today": 1,
+      "total": 44356
     },
     {
       "operatorId": "char_148_nearl",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%8B%E3%82%A2%E3%83%BC%E3%83%AB",
-      "yesterday": 147,
-      "today": 58,
-      "total": 198707
+      "yesterday": 93,
+      "today": 13,
+      "total": 198755
     },
     {
       "operatorId": "char_226_hmau",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A6%E3%83%B3",
-      "yesterday": 60,
-      "today": 17,
-      "total": 107511
+      "yesterday": 25,
+      "today": 4,
+      "total": 107523
     },
     {
       "operatorId": "char_4109_baslin",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%99%E3%83%BC%E3%82%B9%E3%83%A9%E3%82%A4%E3%83%B3",
-      "yesterday": 49,
-      "today": 35,
-      "total": 168984
+      "yesterday": 55,
+      "today": 4,
+      "total": 169008
     },
     {
       "operatorId": "char_4143_sensi",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%BB%E3%83%B3%E3%82%B7",
       "yesterday": 16,
-      "today": 16,
-      "total": 104987
+      "today": 3,
+      "total": 104990
     },
     {
       "operatorId": "char_144_red",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%AC%E3%83%83%E3%83%89",
-      "yesterday": 69,
-      "today": 44,
-      "total": 230293
+      "yesterday": 71,
+      "today": 9,
+      "total": 230329
     },
     {
       "operatorId": "char_243_waaifu",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%AF%E3%82%A4%E3%83%95%E3%83%BC",
-      "yesterday": 64,
-      "today": 39,
-      "total": 185505
+      "yesterday": 60,
+      "today": 7,
+      "total": 185533
     },
     {
       "operatorId": "char_214_kafka",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%AB%E3%83%95%E3%82%AB",
-      "yesterday": 80,
-      "today": 51,
-      "total": 169665
+      "yesterday": 81,
+      "today": 6,
+      "total": 169701
     },
     {
       "operatorId": "char_455_nothin",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A6%E3%83%A6%E3%82%A6",
-      "yesterday": 65,
-      "today": 43,
-      "total": 213996
+      "yesterday": 70,
+      "today": 9,
+      "total": 214032
     },
     {
       "operatorId": "char_4155_talr",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%95%E3%82%A3%E3%82%B0%E3%83%AA%E3%83%BC%E3%83%8E",
-      "yesterday": 75,
-      "today": 34,
-      "total": 87805
+      "yesterday": 54,
+      "today": 2,
+      "total": 87827
     },
     {
       "operatorId": "char_107_liskam",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%AA%E3%82%B9%E3%82%AB%E3%83%A0",
-      "yesterday": 65,
-      "today": 36,
-      "total": 234308
+      "yesterday": 67,
+      "today": 4,
+      "total": 234343
     },
     {
       "operatorId": "char_4137_udflow",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A2%E3%83%B3%E3%83%80%E3%83%BC%E3%83%95%E3%83%AD%E3%83%BC",
-      "yesterday": 41,
-      "today": 33,
-      "total": 154864
+      "yesterday": 54,
+      "today": 2,
+      "total": 154887
     },
     {
       "operatorId": "char_201_moeshd",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%AF%E3%83%AD%E3%83%AF%E3%83%83%E3%82%B5%E3%83%B3",
-      "yesterday": 39,
-      "today": 32,
-      "total": 127037
+      "yesterday": 40,
+      "today": 3,
+      "total": 127048
     },
     {
       "operatorId": "char_325_bison",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%90%E3%82%A4%E3%82%BD%E3%83%B3",
-      "yesterday": 33,
-      "today": 19,
-      "total": 100957
+      "yesterday": 39,
+      "today": 2,
+      "total": 100979
     },
     {
       "operatorId": "char_163_hpsts",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%B4%E3%82%A1%E3%83%AB%E3%82%AB%E3%83%B3",
-      "yesterday": 83,
-      "today": 38,
-      "total": 170907
+      "yesterday": 61,
+      "today": 4,
+      "total": 170934
     },
     {
       "operatorId": "char_4207_branch",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%B4%E3%82%A7%E3%83%88%E3%83%81%E3%82%AD",
-      "yesterday": 123,
-      "today": 64,
-      "total": 68826
+      "yesterday": 109,
+      "today": 5,
+      "total": 68876
     },
     {
       "operatorId": "char_378_asbest",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A2%E3%82%B9%E3%83%99%E3%82%B9%E3%83%88%E3%82%B9",
-      "yesterday": 53,
-      "today": 29,
-      "total": 146183
+      "yesterday": 40,
+      "today": 4,
+      "total": 146198
     },
     {
       "operatorId": "char_4025_aprot2",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B7%E3%83%A3%E3%83%AC%E3%83%A0",
-      "yesterday": 51,
-      "today": 22,
-      "total": 142829
+      "yesterday": 35,
+      "today": 5,
+      "total": 142847
     },
     {
       "operatorId": "char_4047_pianst",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%84%E3%82%A7%E3%83%AB%E3%83%8B%E3%83%BC",
-      "yesterday": 34,
-      "today": 28,
-      "total": 122956
+      "yesterday": 45,
+      "today": 2,
+      "total": 122975
     },
     {
       "operatorId": "char_457_blitz",
       "wikiUrl": "https://arknights.wikiru.jp/?Blitz",
-      "yesterday": 22,
-      "today": 15,
-      "total": 107882
+      "yesterday": 24,
+      "today": 4,
+      "total": 107895
     },
     {
       "operatorId": "char_304_zebra",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%98%E3%83%93%E3%83%BC%E3%83%AC%E3%82%A4%E3%83%B3",
-      "yesterday": 60,
-      "today": 30,
-      "total": 162555
+      "yesterday": 48,
+      "today": 6,
+      "total": 162579
     },
     {
       "operatorId": "char_431_ashlok",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A2%E3%83%83%E3%82%B7%E3%83%A5%E3%83%AD%E3%83%83%E3%82%AF",
       "yesterday": 35,
-      "today": 24,
-      "total": 169246
+      "today": 9,
+      "total": 169266
     },
     {
       "operatorId": "char_493_firwhl",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%95%E3%82%A1%E3%82%A4%E3%83%A4%E3%83%BC%E3%83%9B%E3%82%A4%E3%83%83%E3%82%B9%E3%83%AB",
-      "yesterday": 38,
-      "today": 38,
-      "total": 270741
+      "yesterday": 60,
+      "today": 5,
+      "total": 270768
     },
     {
       "operatorId": "char_422_aurora",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%AA%E3%83%BC%E3%83%AD%E3%83%A9",
-      "yesterday": 56,
-      "today": 39,
-      "total": 228510
+      "yesterday": 58,
+      "today": 9,
+      "total": 228538
     },
     {
       "operatorId": "char_464_cement",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%BB%E3%83%A1%E3%83%B3%E3%83%88",
-      "yesterday": 35,
-      "today": 17,
-      "total": 161426
+      "yesterday": 32,
+      "today": 1,
+      "total": 161442
     },
     {
       "operatorId": "char_4148_philae",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%95%E3%82%A3%E3%83%A9%E3%82%A8",
-      "yesterday": 42,
-      "today": 39,
-      "total": 129410
+      "yesterday": 67,
+      "today": 5,
+      "total": 129443
     },
     {
       "operatorId": "char_4225_tanya",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%AF%E3%83%A9%E3%83%83%E3%82%AF%E3%83%9C%E3%83%BC%E3%83%B3",
-      "yesterday": 83,
-      "today": 52,
-      "total": 53870
+      "yesterday": 95,
+      "today": 6,
+      "total": 53919
     },
     {
       "operatorId": "char_145_prove",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%97%E3%83%AD%E3%83%B4%E3%82%A1%E3%83%B3%E3%82%B9",
-      "yesterday": 45,
-      "today": 25,
-      "total": 123871
+      "yesterday": 31,
+      "today": 1,
+      "total": 123878
     },
     {
       "operatorId": "char_4006_melnte",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%A1%E3%83%A9%E3%83%8A%E3%82%A4%E3%83%88",
       "yesterday": 32,
-      "today": 17,
-      "total": 151579
+      "today": 4,
+      "total": 151598
     },
     {
       "operatorId": "char_158_milu",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%95%E3%82%A1%E3%82%A4%E3%83%A4%E3%83%BC%E3%82%A6%E3%82%A9%E3%83%83%E3%83%81",
-      "yesterday": 42,
-      "today": 40,
-      "total": 169131
+      "yesterday": 52,
+      "today": 3,
+      "total": 169146
     },
     {
       "operatorId": "char_218_cuttle",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A2%E3%83%B3%E3%83%89%E3%83%AC%E3%82%A2%E3%83%8A",
-      "yesterday": 41,
-      "today": 29,
-      "total": 292205
+      "yesterday": 42,
+      "today": 5,
+      "total": 292223
     },
     {
       "operatorId": "char_4014_lunacu",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%AB%E3%83%8A%E3%82%AB%E3%83%96",
-      "yesterday": 58,
-      "today": 29,
-      "total": 280774
+      "yesterday": 46,
+      "today": 2,
+      "total": 280793
     },
     {
       "operatorId": "char_363_toddi",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%88%E3%82%AE%E3%83%95%E3%82%A9%E3%83%B3%E3%82%B9",
-      "yesterday": 32,
-      "today": 32,
-      "total": 133771
+      "yesterday": 38,
+      "today": 4,
+      "total": 133781
     },
     {
       "operatorId": "char_4043_erato",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A8%E3%83%A9%E3%83%88",
-      "yesterday": 43,
-      "today": 19,
-      "total": 186839
+      "yesterday": 36,
+      "today": 4,
+      "total": 186860
     },
     {
       "operatorId": "char_4221_ju",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B8%E3%83%A5%E3%83%BC",
-      "yesterday": 51,
-      "today": 33,
-      "total": 50214
+      "yesterday": 50,
+      "today": 3,
+      "total": 50234
     },
     {
       "operatorId": "char_1027_greyy2",
       "wikiUrl": "https://arknights.wikiru.jp/?%E6%89%BF%E6%9B%A6%E3%82%B0%E3%83%AC%E3%82%A4",
-      "yesterday": 56,
-      "today": 42,
-      "total": 264303
+      "yesterday": 61,
+      "today": 3,
+      "total": 264325
     },
     {
       "operatorId": "char_4104_coldst",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B3%E3%83%BC%E3%83%AB%E3%83%89%E3%82%B7%E3%83%A7%E3%83%83%E3%83%88",
       "yesterday": 24,
-      "today": 16,
-      "total": 149919
+      "today": 2,
+      "total": 149929
     },
     {
       "operatorId": "char_4211_snhunt",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B9%E3%83%8E%E3%83%BC%E3%83%8F%E3%83%B3%E3%82%BF%E3%83%BC",
-      "yesterday": 121,
-      "today": 70,
-      "total": 70010
+      "yesterday": 100,
+      "today": 7,
+      "total": 70047
     },
     {
       "operatorId": "char_4177_brigid",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%96%E3%83%AA%E3%82%AE%E3%83%83%E3%83%89",
-      "yesterday": 42,
-      "today": 24,
-      "total": 100058
+      "yesterday": 39,
+      "today": 3,
+      "total": 100076
     },
     {
       "operatorId": "char_4015_spuria",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B9%E3%83%97%E3%83%AA%E3%82%A2",
-      "yesterday": 65,
-      "today": 50,
-      "total": 230947
+      "yesterday": 69,
+      "today": 8,
+      "total": 230974
     },
     {
       "operatorId": "char_173_slchan",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%AF%E3%83%AA%E3%83%95%E3%83%8F%E3%83%BC%E3%83%88",
       "yesterday": 57,
-      "today": 40,
-      "total": 179273
+      "today": 2,
+      "total": 179292
     },
     {
       "operatorId": "char_383_snsant",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B9%E3%83%8E%E3%83%BC%E3%82%BA%E3%83%B3%E3%83%88",
-      "yesterday": 32,
-      "today": 20,
-      "total": 112078
+      "yesterday": 30,
+      "today": 2,
+      "total": 112090
     },
     {
       "operatorId": "char_4105_almond",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A2%E3%83%BC%E3%83%A2%E3%83%B3%E3%83%89",
-      "yesterday": 43,
-      "today": 34,
-      "total": 167069
+      "yesterday": 51,
+      "today": 1,
+      "total": 167087
     },
     {
       "operatorId": "char_174_slbell",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%97%E3%83%A9%E3%83%9E%E3%83%8B%E3%82%AF%E3%82%B9",
-      "yesterday": 96,
-      "today": 37,
-      "total": 246570
+      "yesterday": 75,
+      "today": 6,
+      "total": 246614
     },
     {
       "operatorId": "char_254_vodfox",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B7%E3%83%A3%E3%83%9E%E3%83%AC",
-      "yesterday": 98,
-      "today": 68,
-      "total": 289716
+      "yesterday": 120,
+      "today": 8,
+      "total": 289776
     },
     {
       "operatorId": "char_4079_haini",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%AB%E3%82%B7%E3%83%BC%E3%83%A9",
-      "yesterday": 60,
-      "today": 40,
-      "total": 179148
+      "yesterday": 61,
+      "today": 2,
+      "total": 179171
     },
     {
       "operatorId": "char_195_glassb",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A4%E3%83%BC%E3%82%B9%E3%83%81%E3%83%8A",
-      "yesterday": 45,
-      "today": 29,
-      "total": 135709
+      "yesterday": 51,
+      "today": 4,
+      "total": 135735
     },
     {
       "operatorId": "char_326_glacus",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B0%E3%83%A9%E3%82%A6%E3%82%B3%E3%82%B9",
-      "yesterday": 35,
-      "today": 24,
-      "total": 123224
+      "yesterday": 48,
+      "today": 2,
+      "total": 123250
     },
     {
       "operatorId": "char_4032_provs",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%97%E3%83%AD%E3%83%B4%E3%82%A1%E3%82%A4%E3%82%BE",
-      "yesterday": 66,
-      "today": 52,
-      "total": 346160
+      "yesterday": 81,
+      "today": 4,
+      "total": 346193
     },
     {
       "operatorId": "char_4122_grabds",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B0%E3%83%AC%E3%82%A4%E3%83%B3%E3%83%90%E3%83%83%E3%82%BA",
-      "yesterday": 33,
-      "today": 21,
-      "total": 2281
+      "yesterday": 31,
+      "today": 1,
+      "total": 2292
     },
     {
       "operatorId": "char_433_windft",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A6%E3%82%A4%E3%83%B3%E3%83%89%E3%83%95%E3%83%AA%E3%83%83%E3%83%88",
-      "yesterday": 41,
-      "today": 21,
-      "total": 114085
+      "yesterday": 39,
+      "today": 5,
+      "total": 114108
     },
     {
       "operatorId": "char_4162_cathy",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%AD%E3%83%A3%E3%82%B5%E3%83%AA%E3%83%B3",
-      "yesterday": 46,
-      "today": 23,
-      "total": 118421
+      "yesterday": 43,
+      "today": 3,
+      "total": 118444
     },
     {
       "operatorId": "char_4178_alanna",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A2%E3%83%A9%E3%83%B3%E3%83%8A",
-      "yesterday": 36,
-      "today": 22,
-      "total": 86532
+      "yesterday": 37,
+      "today": 4,
+      "total": 86551
     },
     {
       "operatorId": "char_101_sora",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%BD%E3%83%A9",
-      "yesterday": 57,
-      "today": 30,
-      "total": 156936
+      "yesterday": 38,
+      "today": 2,
+      "total": 156946
     },
     {
       "operatorId": "char_4045_heidi",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%8F%E3%82%A4%E3%83%87%E3%82%A3",
-      "yesterday": 49,
-      "today": 27,
-      "total": 219630
+      "yesterday": 39,
+      "today": 5,
+      "total": 219647
     },
     {
       "operatorId": "char_4184_dolris",
       "wikiUrl": "https://arknights.wikiru.jp/?%E4%B8%89%E8%A7%92%E5%88%9D%E8%8F%AF",
-      "yesterday": 53,
-      "today": 29,
-      "total": 128309
+      "yesterday": 43,
+      "today": 3,
+      "total": 128326
     },
     {
       "operatorId": "char_343_tknogi",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%84%E3%82%AD%E3%83%8E%E3%82%AE",
-      "yesterday": 35,
-      "today": 18,
-      "total": 130496
+      "yesterday": 24,
+      "today": 2,
+      "total": 130504
     },
     {
       "operatorId": "char_4019_ncdeer",
       "wikiUrl": "https://arknights.wikiru.jp/?%E4%B9%9D%E8%89%B2%E9%B9%BF",
-      "yesterday": 41,
-      "today": 38,
-      "total": 136049
+      "yesterday": 70,
+      "today": 9,
+      "total": 136090
     },
     {
       "operatorId": "char_492_quercu",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%AF%E3%82%A8%E3%83%AB%E3%82%AF%E3%82%B9",
-      "yesterday": 26,
-      "today": 42,
-      "total": 229938
+      "yesterday": 48,
+      "today": 3,
+      "total": 229947
     },
     {
       "operatorId": "char_4172_xingzh",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B7%E3%82%A3%E3%83%B3%E3%82%BA%E3%82%A5",
-      "yesterday": 38,
-      "today": 24,
-      "total": 114465
+      "yesterday": 35,
+      "today": 1,
+      "total": 114477
     },
     {
       "operatorId": "char_1022_flwr2",
       "wikiUrl": "https://arknights.wikiru.jp/?%E8%90%83%E9%A6%99%E3%83%91%E3%83%95%E3%83%A5%E3%83%BC%E3%83%9E%E3%83%BC",
-      "yesterday": 66,
-      "today": 46,
-      "total": 75558
+      "yesterday": 68,
+      "today": 6,
+      "total": 75586
     },
     {
       "operatorId": "char_4102_threye",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%B4%E3%82%A1%E3%83%A9%E3%83%AB%E3%82%AF%E3%83%93%E3%83%B3",
-      "yesterday": 70,
-      "today": 50,
-      "total": 290481
+      "yesterday": 78,
+      "today": 5,
+      "total": 290514
     },
     {
       "operatorId": "char_487_bobb",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%9C%E3%83%93%E3%83%B3%E3%82%B0",
-      "yesterday": 38,
-      "today": 23,
-      "total": 99164
+      "yesterday": 42,
+      "today": 3,
+      "total": 99186
     },
     {
       "operatorId": "char_4223_botany",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%9C%E3%82%BF%E3%83%8B",
-      "yesterday": 92,
-      "today": 58,
-      "total": 58210
+      "yesterday": 97,
+      "today": 10,
+      "total": 58259
     },
     {
       "operatorId": "char_215_mantic",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%9E%E3%83%B3%E3%83%86%E3%82%A3%E3%82%B3%E3%82%A2",
-      "yesterday": 75,
-      "today": 51,
-      "total": 232430
+      "yesterday": 71,
+      "today": 9,
+      "total": 232459
     },
     {
       "operatorId": "char_478_kirara",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%AD%E3%83%A9%E3%83%A9",
       "yesterday": 39,
-      "today": 24,
-      "total": 150982
+      "today": 2,
+      "total": 150999
     },
     {
       "operatorId": "char_4186_tmoris",
       "wikiUrl": "https://arknights.wikiru.jp/?%E5%85%AB%E5%B9%A1%E6%B5%B7%E9%88%B4",
-      "yesterday": 61,
-      "today": 36,
-      "total": 124099
+      "yesterday": 50,
+      "today": 8,
+      "total": 124121
     },
     {
       "operatorId": "char_241_panda",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A8%E3%83%95%E3%82%A4%E3%83%BC%E3%82%BF%E3%83%BC",
-      "yesterday": 75,
-      "today": 37,
-      "total": 229625
+      "yesterday": 68,
+      "today": 6,
+      "total": 229662
     },
     {
       "operatorId": "char_4036_forcer",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A8%E3%83%B3%E3%83%95%E3%82%A9%E3%83%BC%E3%82%B5%E3%83%BC",
-      "yesterday": 107,
-      "today": 46,
-      "total": 219662
+      "yesterday": 82,
+      "today": 9,
+      "total": 219707
     },
     {
       "operatorId": "char_451_robin",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%AD%E3%83%93%E3%83%B3",
-      "yesterday": 30,
-      "today": 24,
-      "total": 158488
+      "yesterday": 41,
+      "today": 6,
+      "total": 158511
     },
     {
       "operatorId": "char_458_rfrost",
       "wikiUrl": "https://arknights.wikiru.jp/?Frost",
-      "yesterday": 12,
-      "today": 16,
-      "total": 88996
+      "yesterday": 29,
+      "today": 3,
+      "total": 89012
     },
     {
       "operatorId": "char_4171_wulfen",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A6%E3%83%AB%E3%83%95%E3%82%A7%E3%83%8A%E3%82%A4%E3%83%88",
-      "yesterday": 412,
-      "today": 308,
-      "total": 103495
+      "yesterday": 510,
+      "today": 30,
+      "total": 103727
     },
     {
       "operatorId": "char_369_bena",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%99%E3%83%8A",
-      "yesterday": 59,
-      "today": 51,
-      "total": 136114
+      "yesterday": 77,
+      "today": 9,
+      "total": 136149
     },
     {
       "operatorId": "char_4016_kazema",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%AB%E3%82%BC%E3%83%9E%E3%83%AB",
-      "yesterday": 32,
-      "today": 32,
-      "total": 203418
+      "yesterday": 45,
+      "today": 4,
+      "total": 203435
     },
     {
       "operatorId": "char_4124_iana",
       "wikiUrl": "https://arknights.wikiru.jp/?Iana",
-      "yesterday": 29,
-      "today": 17,
-      "total": 180266
+      "yesterday": 26,
+      "today": 4,
+      "total": 180279
     },
     {
       "operatorId": "char_4183_mortis",
       "wikiUrl": "https://arknights.wikiru.jp/?%E8%8B%A5%E8%91%89%E7%9D%A6",
-      "yesterday": 54,
-      "today": 44,
-      "total": 154074
+      "yesterday": 62,
+      "today": 2,
+      "total": 154094
     },
     {
       "operatorId": "char_4151_tinman",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%96%E3%83%AA%E3%82%AD",
-      "yesterday": 41,
-      "today": 26,
-      "total": 282435
+      "yesterday": 51,
+      "today": 4,
+      "total": 282464
     },
     {
       "operatorId": "char_4191_tippi",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%86%E3%82%A3%E3%83%83%E3%83%94",
-      "yesterday": 37,
-      "today": 26,
-      "total": 75365
+      "yesterday": 40,
+      "today": 2,
+      "total": 75381
     },
     {
       "operatorId": "char_103_angel",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A8%E3%82%AF%E3%82%B7%E3%82%A2",
-      "yesterday": 142,
-      "today": 98,
-      "total": 71777
+      "yesterday": 137,
+      "today": 8,
+      "total": 71824
     },
     {
       "operatorId": "char_332_archet",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A2%E3%83%AB%E3%82%B1%E3%83%83%E3%83%88",
-      "yesterday": 116,
-      "today": 70,
-      "total": 455364
+      "yesterday": 120,
+      "today": 7,
+      "total": 455421
     },
     {
       "operatorId": "char_456_ash",
       "wikiUrl": "https://arknights.wikiru.jp/?Ash",
-      "yesterday": 38,
-      "today": 36,
-      "total": 272348
+      "yesterday": 46,
+      "today": 10,
+      "total": 272368
     },
     {
       "operatorId": "char_340_shwaz",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B7%E3%83%A5%E3%83%B4%E3%82%A1%E3%83%AB%E3%83%84",
-      "yesterday": 78,
-      "today": 43,
-      "total": 314070
+      "yesterday": 62,
+      "today": 6,
+      "total": 314095
     },
     {
       "operatorId": "char_4055_bgsnow",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%91%E3%82%BC%E3%82%AA%E3%83%B3%E3%82%AB",
-      "yesterday": 143,
-      "today": 82,
-      "total": 526864
+      "yesterday": 127,
+      "today": 6,
+      "total": 526915
     },
     {
       "operatorId": "char_430_fartth",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%95%E3%82%A1%E3%83%BC%E3%83%88%E3%82%A5%E3%83%BC%E3%82%B9",
-      "yesterday": 52,
-      "today": 38,
-      "total": 267937
+      "yesterday": 47,
+      "today": 1,
+      "total": 267947
     },
     {
       "operatorId": "char_4193_lemuen",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%AC%E3%83%9F%E3%83%A5%E3%82%A2%E3%83%B3",
-      "yesterday": 312,
-      "today": 267,
-      "total": 592201
+      "yesterday": 399,
+      "today": 17,
+      "total": 592350
     },
     {
       "operatorId": "char_113_cqbw",
       "wikiUrl": "https://arknights.wikiru.jp/?W(%E3%83%97%E3%83%AC%E3%82%A4%E3%82%A2%E3%83%96%E3%83%AB)",
-      "yesterday": 107,
-      "today": 49,
-      "total": 414618
+      "yesterday": 92,
+      "today": 8,
+      "total": 414669
     },
     {
       "operatorId": "char_300_phenxi",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%95%E3%82%A3%E3%82%A2%E3%83%A1%E3%83%83%E3%82%BF",
-      "yesterday": 108,
-      "today": 63,
-      "total": 520438
+      "yesterday": 107,
+      "today": 10,
+      "total": 520492
     },
     {
       "operatorId": "char_197_poca",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%AD%E3%82%B5",
-      "yesterday": 82,
-      "today": 62,
-      "total": 308685
+      "yesterday": 89,
+      "today": 6,
+      "total": 308718
     },
     {
       "operatorId": "char_2012_typhon",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%86%E3%82%A3%E3%83%95%E3%82%A9%E3%83%B3",
-      "yesterday": 138,
-      "today": 101,
-      "total": 878610
+      "yesterday": 165,
+      "today": 16,
+      "total": 878690
     },
     {
       "operatorId": "char_391_rosmon",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%AD%E3%82%B9%E3%83%A2%E3%83%B3%E3%83%86%E3%82%A3%E3%82%B9",
-      "yesterday": 161,
-      "today": 84,
-      "total": 602238
+      "yesterday": 140,
+      "today": 15,
+      "total": 602309
     },
     {
       "operatorId": "char_1035_wisdel",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A6%E3%82%A3%E3%82%B7%E3%83%A3%E3%83%87%E3%83%AB",
-      "yesterday": 191,
-      "today": 108,
-      "total": 919019
+      "yesterday": 197,
+      "today": 8,
+      "total": 919116
     },
     {
       "operatorId": "char_1013_chen2",
       "wikiUrl": "https://arknights.wikiru.jp/?%E9%81%8A%E9%BE%8D%E3%83%81%E3%82%A7%E3%83%B3",
-      "yesterday": 45,
-      "today": 41,
-      "total": 306452
+      "yesterday": 59,
+      "today": 5,
+      "total": 306475
     },
     {
       "operatorId": "char_4117_ray",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%AC%E3%82%A4",
-      "yesterday": 102,
-      "today": 85,
-      "total": 539460
+      "yesterday": 125,
+      "today": 7,
+      "total": 539507
     },
     {
       "operatorId": "char_4138_narant",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%8A%E3%83%A9%E3%83%B3%E3%83%88%E3%82%A5%E3%83%A4",
-      "yesterday": 146,
-      "today": 104,
-      "total": 440117
+      "yesterday": 147,
+      "today": 8,
+      "total": 440168
     },
     {
       "operatorId": "char_112_siege",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B7%E3%83%BC%E3%82%B8",
-      "yesterday": 104,
-      "today": 68,
-      "total": 362206
+      "yesterday": 108,
+      "today": 7,
+      "total": 362253
     },
     {
       "operatorId": "char_222_bpipe",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%90%E3%82%B0%E3%83%91%E3%82%A4%E3%83%97",
-      "yesterday": 101,
-      "today": 77,
-      "total": 481348
+      "yesterday": 130,
+      "today": 17,
+      "total": 481418
     },
     {
       "operatorId": "char_362_saga",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B5%E3%82%AC",
-      "yesterday": 60,
-      "today": 46,
-      "total": 292582
+      "yesterday": 77,
+      "today": 10,
+      "total": 292623
     },
     {
       "operatorId": "char_4026_vulpis",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A6%E3%83%AB%E3%83%94%E3%82%B9%E3%83%95%E3%82%A9%E3%83%AA%E3%82%A2",
-      "yesterday": 256,
-      "today": 167,
-      "total": 529410
+      "yesterday": 304,
+      "today": 12,
+      "total": 529559
     },
     {
       "operatorId": "char_479_sleach",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B5%E3%82%A4%E3%83%A9%E3%83%83%E3%83%8F",
-      "yesterday": 92,
-      "today": 76,
-      "total": 433621
+      "yesterday": 120,
+      "today": 7,
+      "total": 433672
     },
     {
       "operatorId": "char_420_flamtl",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%95%E3%83%AC%E3%82%A4%E3%83%A0%E3%83%86%E3%82%A4%E3%83%AB",
-      "yesterday": 69,
-      "today": 45,
-      "total": 365064
+      "yesterday": 65,
+      "today": 6,
+      "total": 365090
     },
     {
       "operatorId": "char_427_vigil",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%B4%E3%82%A3%E3%82%B8%E3%82%A7%E3%83%AB",
-      "yesterday": 104,
-      "today": 70,
-      "total": 521368
+      "yesterday": 117,
+      "today": 13,
+      "total": 521428
     },
     {
       "operatorId": "char_249_mlyss",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%9F%E3%83%A5%E3%83%AB%E3%82%B8%E3%82%B9",
-      "yesterday": 141,
-      "today": 100,
-      "total": 936419
+      "yesterday": 145,
+      "today": 6,
+      "total": 936470
     },
     {
       "operatorId": "char_4228_closur",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%AF%E3%83%AD%E3%83%BC%E3%82%B8%E3%83%A3",
-      "yesterday": 500,
-      "today": 327,
-      "total": 357450
+      "yesterday": 484,
+      "today": 21,
+      "total": 357628
     },
     {
       "operatorId": "char_1045_svash2",
       "wikiUrl": "https://arknights.wikiru.jp/?%E5%87%9B%E5%BE%A1%E3%82%B7%E3%83%AB%E3%83%90%E3%83%BC%E3%82%A2%E3%83%83%E3%82%B7%E3%83%A5",
-      "yesterday": 352,
-      "today": 184,
-      "total": 397277
+      "yesterday": 292,
+      "today": 20,
+      "total": 397405
     },
     {
       "operatorId": "char_4087_ines",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A4%E3%83%8D%E3%82%B9",
-      "yesterday": 150,
-      "today": 113,
-      "total": 1004139
+      "yesterday": 182,
+      "today": 11,
+      "total": 1004219
     },
     {
       "operatorId": "char_134_ifrit",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A4%E3%83%95%E3%83%AA%E3%83%BC%E3%82%BF",
-      "yesterday": 82,
-      "today": 62,
-      "total": 421521
+      "yesterday": 88,
+      "today": 4,
+      "total": 421551
     },
     {
       "operatorId": "char_213_mostma",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%A2%E3%82%B9%E3%83%86%E3%82%A3%E3%83%9E",
-      "yesterday": 128,
-      "today": 89,
-      "total": 492017
+      "yesterday": 139,
+      "today": 9,
+      "total": 492076
     },
     {
       "operatorId": "char_180_amgoat",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A8%E3%82%A4%E3%83%A4%E3%83%95%E3%82%A3%E3%83%A4%E3%83%88%E3%83%A9",
-      "yesterday": 97,
-      "today": 63,
-      "total": 523528
+      "yesterday": 101,
+      "today": 3,
+      "total": 523569
     },
     {
       "operatorId": "char_2013_cerber",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B1%E3%82%AA%E3%83%99",
-      "yesterday": 272,
-      "today": 159,
-      "total": 54355
+      "yesterday": 244,
+      "today": 13,
+      "total": 54453
     },
     {
       "operatorId": "char_4027_heyak",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%9B%E3%83%AB%E3%83%8F%E3%82%A4%E3%83%A4",
-      "yesterday": 119,
-      "today": 59,
-      "total": 660473
+      "yesterday": 105,
+      "today": 12,
+      "total": 660531
     },
     {
       "operatorId": "char_4133_logos",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%AD%E3%82%B4%E3%82%B9",
-      "yesterday": 218,
-      "today": 162,
-      "total": 782922
+      "yesterday": 276,
+      "today": 22,
+      "total": 783058
     },
     {
       "operatorId": "char_2015_dusk",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B7%E3%83%BC",
-      "yesterday": 148,
-      "today": 84,
-      "total": 442245
+      "yesterday": 137,
+      "today": 8,
+      "total": 442306
     },
     {
       "operatorId": "char_4141_marcil",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%9E%E3%83%AB%E3%82%B7%E3%83%AB",
-      "yesterday": 24,
-      "today": 21,
-      "total": 331524
+      "yesterday": 28,
+      "today": 2,
+      "total": 331533
     },
     {
       "operatorId": "char_472_pasngr",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%91%E3%83%83%E3%82%BB%E3%83%B3%E3%82%B8%E3%83%A3%E3%83%BC",
-      "yesterday": 77,
-      "today": 42,
-      "total": 331370
+      "yesterday": 73,
+      "today": 6,
+      "total": 331407
     },
     {
       "operatorId": "char_426_billro",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%AB%E3%83%BC%E3%83%8D%E3%83%AA%E3%82%A2%E3%83%B3",
-      "yesterday": 72,
-      "today": 46,
-      "total": 275953
+      "yesterday": 70,
+      "today": 2,
+      "total": 275979
     },
     {
       "operatorId": "char_4080_lin",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%AA%E3%83%B3",
-      "yesterday": 110,
-      "today": 67,
-      "total": 663774
+      "yesterday": 94,
+      "today": 7,
+      "total": 663808
     },
     {
       "operatorId": "char_1046_sbell2",
       "wikiUrl": "https://arknights.wikiru.jp/?%E8%81%96%E8%81%86%E3%83%97%E3%83%A9%E3%83%9E%E3%83%8B%E3%82%AF%E3%82%B9",
-      "yesterday": 280,
-      "today": 157,
-      "total": 49615
+      "yesterday": 254,
+      "today": 11,
+      "total": 49723
     },
     {
       "operatorId": "char_377_gdglow",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B4%E3%83%BC%E3%83%AB%E3%83%87%E3%83%B3%E3%82%B0%E3%83%AD%E3%83%BC",
-      "yesterday": 113,
-      "today": 57,
-      "total": 623065
+      "yesterday": 104,
+      "today": 9,
+      "total": 623121
     },
     {
       "operatorId": "char_1038_whitw2",
       "wikiUrl": "https://arknights.wikiru.jp/?%E8%8D%92%E8%95%AA%E3%83%A9%E3%83%83%E3%83%97%E3%83%A9%E3%83%B3%E3%83%89",
-      "yesterday": 158,
-      "today": 100,
-      "total": 539444
+      "yesterday": 152,
+      "today": 21,
+      "total": 539517
     },
     {
       "operatorId": "char_4046_ebnhlz",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A8%E3%83%BC%E3%83%99%E3%83%B3%E3%83%9B%E3%83%AB%E3%83%84",
-      "yesterday": 77,
-      "today": 45,
-      "total": 465846
+      "yesterday": 87,
+      "today": 4,
+      "total": 465892
     },
     {
       "operatorId": "char_4226_veen",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%B4%E3%82%A3%E3%82%A4",
-      "yesterday": 103,
-      "today": 66,
-      "total": 82133
+      "yesterday": 107,
+      "today": 10,
+      "total": 82184
     },
     {
       "operatorId": "char_4146_nymph",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%8B%E3%83%B3%E3%83%95",
-      "yesterday": 107,
-      "today": 79,
-      "total": 477837
+      "yesterday": 134,
+      "today": 7,
+      "total": 477899
     },
     {
       "operatorId": "char_1040_blaze2",
       "wikiUrl": "https://arknights.wikiru.jp/?%E7%86%BE%E7%82%8E%E3%83%96%E3%83%AC%E3%82%A4%E3%82%BA",
-      "yesterday": 112,
-      "today": 84,
-      "total": 369292
+      "yesterday": 129,
+      "today": 8,
+      "total": 369345
     },
     {
       "operatorId": "char_4204_mantra",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%9E%E3%83%B3%E3%83%88%E3%83%A9",
-      "yesterday": 124,
-      "today": 85,
-      "total": 185754
+      "yesterday": 138,
+      "today": 16,
+      "total": 185823
     },
     {
       "operatorId": "char_450_necras",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%8D%E3%82%AF%E3%83%A9%E3%82%B9",
-      "yesterday": 272,
-      "today": 132,
-      "total": 392761
+      "yesterday": 195,
+      "today": 11,
+      "total": 392835
     },
     {
       "operatorId": "char_206_gnosis",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%8E%E3%83%BC%E3%82%B7%E3%82%B9",
-      "yesterday": 92,
-      "today": 70,
-      "total": 420568
+      "yesterday": 118,
+      "today": 10,
+      "total": 420626
     },
     {
       "operatorId": "char_291_aglina",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A2%E3%83%B3%E3%82%B8%E3%82%A7%E3%83%AA%E3%83%BC%E3%83%8A",
-      "yesterday": 224,
-      "today": 136,
-      "total": 437286
+      "yesterday": 226,
+      "today": 10,
+      "total": 437386
     },
     {
       "operatorId": "char_358_lisa",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B9%E3%82%BA%E3%83%A9%E3%83%B3",
       "yesterday": 172,
-      "today": 96,
-      "total": 623829
+      "today": 11,
+      "total": 623916
     },
     {
       "operatorId": "char_1047_halo2",
       "wikiUrl": "https://arknights.wikiru.jp/?%E6%BA%AF%E5%85%89%E3%82%A2%E3%82%B9%E3%83%86%E3%82%B8%E3%83%BC%E3%83%8B",
-      "yesterday": 99,
-      "today": 58,
-      "total": 110792
+      "yesterday": 96,
+      "today": 8,
+      "total": 110838
     },
     {
       "operatorId": "char_248_mgllan",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%9E%E3%82%BC%E3%83%A9%E3%83%B3",
-      "yesterday": 63,
-      "today": 48,
-      "total": 240912
+      "yesterday": 73,
+      "today": 12,
+      "total": 240949
     },
     {
       "operatorId": "char_4195_radian",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%AC%E3%82%A4%E3%83%87%E3%82%A3%E3%82%A2%E3%83%B3",
-      "yesterday": 161,
-      "today": 97,
-      "total": 370425
+      "yesterday": 164,
+      "today": 9,
+      "total": 370501
     },
     {
       "operatorId": "char_1012_skadi2",
       "wikiUrl": "https://arknights.wikiru.jp/?%E6%BF%81%E5%BF%83%E3%82%B9%E3%82%AB%E3%82%B8",
-      "yesterday": 138,
-      "today": 82,
-      "total": 622650
+      "yesterday": 133,
+      "today": 8,
+      "total": 622709
     },
     {
       "operatorId": "char_4134_cetsyr",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B7%E3%83%B4%E3%82%A3%E3%83%A9%E3%82%A4%E3%83%88%E3%83%BB%E3%82%A8%E3%83%86%E3%83%AB%E3%83%8A",
-      "yesterday": 160,
-      "today": 88,
-      "total": 562942
+      "yesterday": 130,
+      "today": 6,
+      "total": 562990
     },
     {
       "operatorId": "char_1031_slent2",
       "wikiUrl": "https://arknights.wikiru.jp/?%E6%B7%AC%E7%BE%BD%E3%82%B5%E3%82%A4%E3%83%AC%E3%83%B3%E3%82%B9",
-      "yesterday": 77,
-      "today": 49,
-      "total": 391707
+      "yesterday": 81,
+      "today": 3,
+      "total": 391742
     },
     {
       "operatorId": "char_4202_haruka",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%8F%E3%83%AB%E3%82%AB",
-      "yesterday": 227,
-      "today": 174,
-      "total": 372724
+      "yesterday": 246,
+      "today": 6,
+      "total": 372802
     },
     {
       "operatorId": "char_2023_ling",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%AA%E3%82%A3%E3%83%B3",
-      "yesterday": 80,
-      "today": 62,
-      "total": 446087
+      "yesterday": 92,
+      "today": 4,
+      "total": 446121
     },
     {
       "operatorId": "char_4072_ironmn",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B9%E3%83%86%E3%82%A4%E3%83%B3%E3%83%AC%E3%82%B9",
-      "yesterday": 111,
-      "today": 72,
-      "total": 75930
+      "yesterday": 115,
+      "today": 13,
+      "total": 75986
     },
     {
       "operatorId": "char_4212_nasti",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%8A%E3%82%B9%E3%83%86%E3%82%A3",
-      "yesterday": 136,
-      "today": 93,
-      "total": 226324
+      "yesterday": 138,
+      "today": 10,
+      "total": 226379
     },
     {
       "operatorId": "char_245_cello",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%B4%E3%82%A3%E3%83%AB%E3%83%88%E3%82%A5%E3%82%AA%E3%83%BC%E3%82%B5",
-      "yesterday": 157,
-      "today": 97,
-      "total": 1021189
+      "yesterday": 161,
+      "today": 16,
+      "total": 1021269
     },
     {
       "operatorId": "char_1042_phatm2",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%88%E3%83%A9%E3%82%B4%E3%83%BC%E3%83%87%E3%82%A3%E3%82%A2",
-      "yesterday": 204,
-      "today": 117,
-      "total": 441251
+      "yesterday": 211,
+      "today": 14,
+      "total": 441359
     },
     {
       "operatorId": "char_250_phatom",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%95%E3%82%A1%E3%83%B3%E3%83%88%E3%83%A0",
-      "yesterday": 87,
-      "today": 71,
-      "total": 364251
+      "yesterday": 112,
+      "today": 8,
+      "total": 364300
     },
     {
       "operatorId": "char_1028_texas2",
       "wikiUrl": "https://arknights.wikiru.jp/?%E8%A1%80%E6%8E%9F%E3%83%86%E3%82%AD%E3%82%B5%E3%82%B9",
-      "yesterday": 151,
-      "today": 87,
-      "total": 993414
+      "yesterday": 143,
+      "today": 9,
+      "total": 993479
     },
     {
       "operatorId": "char_1029_yato2",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%AD%E3%83%AA%E3%83%B3R%E3%83%A4%E3%83%88%E3%82%A6",
-      "yesterday": 1358,
-      "today": 885,
-      "total": 719445
+      "yesterday": 1315,
+      "today": 79,
+      "total": 719954
     },
     {
       "operatorId": "char_1502_crosly",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%AF%E3%83%A9%E3%82%A6%E3%83%B3%E3%82%B9%E3%83%AC%E3%82%A4%E3%83%A4%E3%83%BC",
-      "yesterday": 114,
-      "today": 80,
-      "total": 308154
+      "yesterday": 141,
+      "today": 18,
+      "total": 308233
     },
     {
       "operatorId": "char_322_lmlee",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%AA%E3%83%BC",
-      "yesterday": 78,
-      "today": 45,
-      "total": 332762
+      "yesterday": 70,
+      "today": 7,
+      "total": 332794
     },
     {
       "operatorId": "char_1033_swire2",
       "wikiUrl": "https://arknights.wikiru.jp/?%E7%90%B3%E7%90%85%E3%82%B9%E3%83%AF%E3%82%A4%E3%83%A4%E3%83%BC",
-      "yesterday": 101,
-      "today": 69,
-      "total": 433251
+      "yesterday": 102,
+      "today": 5,
+      "total": 433289
     },
     {
       "operatorId": "char_400_weedy",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A6%E3%82%A3%E3%83%BC%E3%83%87%E3%82%A3",
-      "yesterday": 166,
-      "today": 110,
-      "total": 486714
+      "yesterday": 172,
+      "today": 33,
+      "total": 486809
     },
     {
       "operatorId": "char_225_haak",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A2",
-      "yesterday": 68,
-      "today": 60,
-      "total": 301438
+      "yesterday": 76,
+      "today": 7,
+      "total": 301461
     },
     {
       "operatorId": "char_1041_angel2",
       "wikiUrl": "https://arknights.wikiru.jp/?%E6%96%B0%E7%B4%84%E3%82%A8%E3%82%AF%E3%82%B7%E3%82%A2",
-      "yesterday": 169,
-      "today": 111,
-      "total": 580340
+      "yesterday": 174,
+      "today": 13,
+      "total": 580416
     },
     {
       "operatorId": "char_474_glady",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B0%E3%83%AC%E3%82%A4%E3%83%87%E3%82%A3%E3%83%BC%E3%82%A2",
-      "yesterday": 177,
-      "today": 130,
-      "total": 735114
+      "yesterday": 199,
+      "today": 22,
+      "total": 735205
     },
     {
       "operatorId": "char_437_mizuki",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%9F%E3%83%85%E3%82%AD",
-      "yesterday": 159,
-      "today": 104,
-      "total": 526751
+      "yesterday": 182,
+      "today": 19,
+      "total": 526848
     },
     {
       "operatorId": "char_4132_ascln",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A2%E3%82%B9%E3%82%AB%E3%83%AD%E3%83%B3",
-      "yesterday": 2303,
-      "today": 919,
-      "total": 769120
+      "yesterday": 1320,
+      "today": 62,
+      "total": 769583
     },
     {
       "operatorId": "char_1023_ghost2",
       "wikiUrl": "https://arknights.wikiru.jp/?%E5%B8%B0%E6%BA%9F%E3%82%B9%E3%83%9A%E3%82%AF%E3%82%BF%E3%83%BC",
-      "yesterday": 101,
-      "today": 89,
-      "total": 595136
+      "yesterday": 131,
+      "today": 10,
+      "total": 595188
     },
     {
       "operatorId": "char_4048_doroth",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%89%E3%83%AD%E3%82%B7%E3%83%BC",
-      "yesterday": 87,
-      "today": 63,
-      "total": 675392
+      "yesterday": 88,
+      "today": 7,
+      "total": 675424
     },
     {
       "operatorId": "char_4123_ela",
       "wikiUrl": "https://arknights.wikiru.jp/?Ela",
-      "yesterday": 60,
-      "today": 28,
-      "total": 452567
+      "yesterday": 47,
+      "today": 7,
+      "total": 452593
     },
     {
       "operatorId": "char_2027_wang",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A6%E3%82%A1%E3%83%B3",
-      "yesterday": 280,
-      "today": 156,
-      "total": 355924
+      "yesterday": 241,
+      "today": 19,
+      "total": 356028
     },
     {
       "operatorId": "char_1039_thorn2",
       "wikiUrl": "https://arknights.wikiru.jp/?%E5%BC%95%E6%98%9F%E3%82%BD%E3%83%BC%E3%83%B3%E3%82%BA",
-      "yesterday": 260,
-      "today": 176,
-      "total": 357523
+      "yesterday": 257,
+      "today": 10,
+      "total": 357614
     },
     {
       "operatorId": "char_147_shining",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B7%E3%83%A3%E3%82%A4%E3%83%8B%E3%83%B3%E3%82%B0",
-      "yesterday": 66,
-      "today": 41,
-      "total": 398833
+      "yesterday": 60,
+      "today": 6,
+      "total": 398858
     },
     {
       "operatorId": "char_179_cgbird",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%8A%E3%82%A4%E3%83%81%E3%83%B3%E3%82%B2%E3%83%BC%E3%83%AB",
-      "yesterday": 65,
-      "today": 36,
-      "total": 349943
+      "yesterday": 77,
+      "today": 4,
+      "total": 349988
     },
     {
       "operatorId": "char_003_kalts",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B1%E3%83%AB%E3%82%B7%E3%83%BC",
-      "yesterday": 174,
-      "today": 119,
-      "total": 3862
+      "yesterday": 196,
+      "today": 9,
+      "total": 3948
     },
     {
       "operatorId": "char_4042_lumen",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%AB%E3%83%BC%E3%83%A1%E3%83%B3",
-      "yesterday": 77,
-      "today": 38,
-      "total": 391455
+      "yesterday": 71,
+      "today": 5,
+      "total": 391493
     },
     {
       "operatorId": "char_1016_agoat2",
       "wikiUrl": "https://arknights.wikiru.jp/?%E7%B4%94%E7%87%BC%E3%82%A8%E3%82%A4%E3%83%A4%E3%83%95%E3%82%A3%E3%83%A4%E3%83%88%E3%83%A9",
-      "yesterday": 101,
-      "today": 54,
-      "total": 704354
+      "yesterday": 85,
+      "today": 10,
+      "total": 704395
     },
     {
       "operatorId": "char_1020_reed2",
       "wikiUrl": "https://arknights.wikiru.jp/?%E7%84%94%E5%BD%B1%E3%83%AA%E3%83%BC%E3%83%89",
-      "yesterday": 162,
-      "today": 89,
-      "total": 796090
+      "yesterday": 156,
+      "today": 8,
+      "total": 796165
     },
     {
       "operatorId": "char_4056_titi",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%86%E3%82%A3%E3%83%86%E3%82%A3",
-      "yesterday": 139,
-      "today": 87,
-      "total": 186746
+      "yesterday": 135,
+      "today": 11,
+      "total": 186805
     },
     {
       "operatorId": "char_4179_monstr",
       "wikiUrl": "https://arknights.wikiru.jp/?Mon3tr",
-      "yesterday": 299,
-      "today": 162,
-      "total": 556566
+      "yesterday": 252,
+      "today": 7,
+      "total": 556663
     },
     {
       "operatorId": "char_1052_kalts2",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B1%E3%83%AB%E3%82%B7%E3%83%BC%E3%83%BB%E3%82%A8%E3%82%B9%E3%83%9A%E3%83%A9%E3%83%B3%E3%82%BF",
-      "yesterday": 362,
-      "today": 232,
-      "total": 289575
+      "yesterday": 381,
+      "today": 14,
+      "total": 289738
     },
     {
       "operatorId": "char_136_hsguma",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%9B%E3%82%B7%E3%82%B0%E3%83%9E",
-      "yesterday": 64,
-      "today": 59,
-      "total": 448462
+      "yesterday": 94,
+      "today": 6,
+      "total": 448503
     },
     {
       "operatorId": "char_202_demkni",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B5%E3%83%AA%E3%82%A2",
-      "yesterday": 123,
-      "today": 94,
-      "total": 617809
+      "yesterday": 150,
+      "today": 11,
+      "total": 617876
     },
     {
       "operatorId": "char_423_blemsh",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%96%E3%83%AC%E3%83%9F%E3%82%B7%E3%83%A3%E3%82%A4%E3%83%B3",
-      "yesterday": 99,
-      "today": 79,
-      "total": 389372
+      "yesterday": 123,
+      "today": 10,
+      "total": 389426
     },
     {
       "operatorId": "char_2025_shu",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B7%E3%83%A5%E3%82%A6",
       "yesterday": 203,
-      "today": 129,
-      "total": 922083
+      "today": 13,
+      "total": 922170
     },
     {
       "operatorId": "char_2014_nian",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%8B%E3%82%A7%E3%83%B3",
       "yesterday": 109,
-      "today": 73,
-      "total": 506065
+      "today": 14,
+      "total": 506115
     },
     {
       "operatorId": "char_311_mudrok",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%9E%E3%83%89%E3%83%AD%E3%83%83%E3%82%AF",
-      "yesterday": 145,
-      "today": 96,
-      "total": 587098
+      "yesterday": 152,
+      "today": 13,
+      "total": 587167
     },
     {
       "operatorId": "char_4065_judge",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%9A%E3%83%8A%E3%83%B3%E3%82%B9",
-      "yesterday": 87,
-      "today": 74,
-      "total": 712680
+      "yesterday": 125,
+      "today": 7,
+      "total": 712738
     },
     {
       "operatorId": "char_416_zumama",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%A6%E3%83%BC%E3%83%8D%E3%82%AF%E3%83%86%E3%82%B9",
       "yesterday": 118,
-      "today": 78,
-      "total": 372132
+      "today": 11,
+      "total": 372183
     },
     {
       "operatorId": "char_4039_horn",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%9B%E3%83%AB%E3%83%B3",
-      "yesterday": 91,
-      "today": 63,
-      "total": 516933
+      "yesterday": 103,
+      "today": 9,
+      "total": 516982
     },
     {
       "operatorId": "char_1034_jesca2",
       "wikiUrl": "https://arknights.wikiru.jp/?%E6%BB%8C%E7%81%AB%E3%82%B8%E3%82%A7%E3%82%B7%E3%82%AB",
-      "yesterday": 133,
-      "today": 80,
-      "total": 578789
+      "yesterday": 116,
+      "today": 8,
+      "total": 578833
     },
     {
       "operatorId": "char_4194_rmixer",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B5%E3%83%B3%E3%82%AF%E3%82%BF%E3%83%BB%E3%83%9F%E3%82%AD%E3%82%B5%E3%83%BC",
-      "yesterday": 103,
-      "today": 84,
-      "total": 208981
+      "yesterday": 139,
+      "today": 10,
+      "total": 209046
     },
     {
       "operatorId": "char_2026_yu",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%A6%E3%83%BC",
-      "yesterday": 124,
-      "today": 70,
-      "total": 453698
+      "yesterday": 106,
+      "today": 6,
+      "total": 453740
     },
     {
       "operatorId": "char_1044_hsgma2",
       "wikiUrl": "https://arknights.wikiru.jp/?%E6%96%AC%E6%A5%AD%E3%83%9B%E3%82%B7%E3%82%B0%E3%83%9E",
-      "yesterday": 181,
-      "today": 108,
-      "total": 394181
+      "yesterday": 168,
+      "today": 3,
+      "total": 394244
     },
     {
       "operatorId": "char_264_f12yin",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%9E%E3%82%A6%E3%83%B3%E3%83%86%E3%83%B3",
-      "yesterday": 88,
-      "today": 47,
-      "total": 403776
+      "yesterday": 81,
+      "today": 5,
+      "total": 403815
     },
     {
       "operatorId": "char_2024_chyue",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%81%E3%83%A7%E3%83%B3%E3%83%A6%E3%82%A8",
-      "yesterday": 147,
-      "today": 81,
-      "total": 825430
+      "yesterday": 140,
+      "today": 9,
+      "total": 825498
     },
     {
       "operatorId": "char_4037_demetr",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%99%E3%83%83%E3%83%AD%E3%83%BC%E3%83%8D",
-      "yesterday": 126,
-      "today": 97,
-      "total": 206216
+      "yesterday": 161,
+      "today": 12,
+      "total": 206292
     },
     {
       "operatorId": "char_172_svrash",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B7%E3%83%AB%E3%83%90%E3%83%BC%E3%82%A2%E3%83%83%E3%82%B7%E3%83%A5",
-      "yesterday": 150,
-      "today": 85,
-      "total": 576347
+      "yesterday": 155,
+      "today": 14,
+      "total": 576431
     },
     {
       "operatorId": "char_293_thorns",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%BD%E3%83%BC%E3%83%B3%E3%82%BA",
-      "yesterday": 174,
-      "today": 94,
-      "total": 559958
+      "yesterday": 145,
+      "today": 5,
+      "total": 560014
     },
     {
       "operatorId": "char_4082_qiubai",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%81%E3%83%A5%E3%83%BC%E3%83%90%E3%82%A4",
-      "yesterday": 79,
-      "today": 67,
-      "total": 661104
+      "yesterday": 89,
+      "today": 6,
+      "total": 661132
     },
     {
       "operatorId": "char_4182_oblvns",
       "wikiUrl": "https://arknights.wikiru.jp/?%E8%B1%8A%E5%B7%9D%E7%A5%A5%E5%AD%90",
-      "yesterday": 157,
-      "today": 119,
-      "total": 467840
+      "yesterday": 178,
+      "today": 3,
+      "total": 467902
     },
     {
       "operatorId": "char_4088_hodrer",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%98%E3%83%89%E3%83%AA%E3%83%BC",
       "yesterday": 110,
-      "today": 76,
-      "total": 512073
+      "today": 20,
+      "total": 512127
     },
     {
       "operatorId": "char_4145_ulpia",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A6%E3%83%AB%E3%83%94%E3%82%A2%E3%83%8C%E3%82%B9",
-      "yesterday": 216,
-      "today": 128,
-      "total": 784760
+      "yesterday": 197,
+      "today": 23,
+      "total": 784852
     },
     {
       "operatorId": "char_4058_pepe",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%9A%E3%83%9A",
-      "yesterday": 119,
-      "today": 53,
-      "total": 550139
+      "yesterday": 91,
+      "today": 6,
+      "total": 550183
     },
     {
       "operatorId": "char_1051_headb2",
       "wikiUrl": "https://arknights.wikiru.jp/?%E6%80%92%E6%BD%AE%E3%82%BA%E3%82%A3%E3%83%9E%E3%83%BC",
-      "yesterday": 129,
-      "today": 91,
-      "total": 142784
+      "yesterday": 175,
+      "today": 5,
+      "total": 142873
     },
     {
       "operatorId": "char_010_chen",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%81%E3%82%A7%E3%83%B3",
-      "yesterday": 126,
-      "today": 75,
-      "total": 494067
+      "yesterday": 135,
+      "today": 5,
+      "total": 494132
     },
     {
       "operatorId": "char_4009_irene",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A2%E3%82%A4%E3%83%AA%E3%83%BC%E3%83%8B",
-      "yesterday": 98,
-      "today": 47,
-      "total": 464724
+      "yesterday": 92,
+      "today": 6,
+      "total": 464775
     },
     {
       "operatorId": "char_4116_blkkgt",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%87%E3%83%BC%E3%82%B2%E3%83%B3%E3%83%96%E3%83%AC%E3%83%92%E3%83%A3%E3%83%BC",
-      "yesterday": 138,
-      "today": 75,
-      "total": 690118
+      "yesterday": 129,
+      "today": 10,
+      "total": 690182
     },
     {
       "operatorId": "char_017_huang",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%96%E3%83%AC%E3%82%A4%E3%82%BA",
-      "yesterday": 100,
-      "today": 61,
-      "total": 458488
+      "yesterday": 93,
+      "today": 9,
+      "total": 458529
     },
     {
       "operatorId": "char_1026_gvial2",
       "wikiUrl": "https://arknights.wikiru.jp/?%E7%99%BE%E9%8C%AC%E3%82%AC%E3%83%B4%E3%82%A3%E3%83%AB",
-      "yesterday": 52,
-      "today": 27,
-      "total": 360207
+      "yesterday": 43,
+      "today": 5,
+      "total": 360228
     },
     {
       "operatorId": "char_350_surtr",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B9%E3%83%AB%E3%83%88",
-      "yesterday": 130,
-      "today": 112,
-      "total": 534596
+      "yesterday": 172,
+      "today": 8,
+      "total": 534664
     },
     {
       "operatorId": "char_4098_vvana",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%B4%E3%82%A3%E3%83%B4%E3%82%A3%E3%82%A2%E3%83%8A",
-      "yesterday": 127,
-      "today": 90,
-      "total": 44031
+      "yesterday": 146,
+      "today": 7,
+      "total": 44094
     },
     {
       "operatorId": "char_1019_siege2",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%B4%E3%82%A3%E3%83%BC%E3%83%8A%E3%83%BB%E3%83%B4%E3%82%A3%E3%82%AF%E3%83%88%E3%83%AA%E3%82%A2",
-      "yesterday": 487,
-      "today": 199,
-      "total": 340057
+      "yesterday": 309,
+      "today": 19,
+      "total": 340186
     },
     {
       "operatorId": "char_1050_chen3",
       "wikiUrl": "https://arknights.wikiru.jp/?%E8%B5%A4%E5%88%83%E6%98%8E%E9%9C%84%E3%83%81%E3%82%A7%E3%83%B3",
-      "yesterday": 243,
-      "today": 140,
-      "total": 238570
+      "yesterday": 232,
+      "today": 17,
+      "total": 238679
     },
     {
       "operatorId": "char_188_helage",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%98%E3%83%A9%E3%82%B0",
-      "yesterday": 94,
-      "today": 68,
-      "total": 301167
+      "yesterday": 98,
+      "today": 8,
+      "total": 301205
     },
     {
       "operatorId": "char_4121_zuole",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%BA%E3%82%AA%E3%83%BB%E3%83%A9%E3%82%A6",
-      "yesterday": 91,
-      "today": 68,
-      "total": 465258
+      "yesterday": 117,
+      "today": 14,
+      "total": 465321
     },
     {
       "operatorId": "char_485_pallas",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%91%E3%83%A9%E3%82%B9",
-      "yesterday": 91,
-      "today": 48,
-      "total": 361717
+      "yesterday": 90,
+      "today": 7,
+      "total": 361766
     },
     {
       "operatorId": "char_1014_nearl2",
       "wikiUrl": "https://arknights.wikiru.jp/?%E8%80%80%E9%A8%8E%E5%A3%AB%E3%83%8B%E3%82%A2%E3%83%BC%E3%83%AB",
-      "yesterday": 86,
-      "today": 56,
-      "total": 414430
+      "yesterday": 80,
+      "today": 9,
+      "total": 414463
     },
     {
       "operatorId": "char_4011_lessng",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%AC%E3%83%83%E3%82%B7%E3%83%B3%E3%82%B0",
-      "yesterday": 60,
-      "today": 34,
-      "total": 282726
+      "yesterday": 52,
+      "today": 6,
+      "total": 282750
     },
     {
       "operatorId": "char_1032_excu2",
       "wikiUrl": "https://arknights.wikiru.jp/?%E8%81%96%E7%B4%84%E3%82%A4%E3%82%B0%E3%82%BC%E3%82%AD%E3%83%A5%E3%82%BF%E3%83%BC",
-      "yesterday": 115,
-      "today": 86,
-      "total": 633615
+      "yesterday": 128,
+      "today": 9,
+      "total": 633666
     },
     {
       "operatorId": "char_4010_etlchi",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A8%E3%83%B3%E3%83%86%E3%83%AC%E3%82%B1%E3%82%A4%E3%82%A2",
-      "yesterday": 150,
-      "today": 81,
-      "total": 325730
+      "yesterday": 145,
+      "today": 13,
+      "total": 325807
     },
     {
       "operatorId": "char_4064_mlynar",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%A0%E3%83%AA%E3%83%8A%E3%83%BC%E3%83%AB",
-      "yesterday": 156,
-      "today": 94,
-      "total": 993550
+      "yesterday": 153,
+      "today": 7,
+      "total": 993616
     },
     {
       "operatorId": "char_1043_leizi2",
       "wikiUrl": "https://arknights.wikiru.jp/?%E5%8F%B8%E9%9C%86%E3%83%AC%E3%82%A4%E3%82%BA",
-      "yesterday": 180,
-      "today": 121,
-      "total": 317308
+      "yesterday": 185,
+      "today": 15,
+      "total": 317387
     },
     {
       "operatorId": "char_4214_cairn",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B1%E3%83%AB%E3%83%B3",
-      "yesterday": 90,
-      "today": 46,
-      "total": 62028
+      "yesterday": 86,
+      "today": 3,
+      "total": 62071
     },
     {
       "operatorId": "char_230_savage",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B5%E3%83%99%E3%83%BC%E3%82%B8",
       "yesterday": 53,
-      "today": 30,
-      "total": 141406
+      "today": 3,
+      "total": 141432
     },
     {
       "operatorId": "char_282_catap",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%AB%E3%82%BF%E3%83%91%E3%83%AB%E3%83%88",
-      "yesterday": 24,
-      "today": 24,
-      "total": 80685
+      "yesterday": 31,
+      "today": 2,
+      "total": 80694
     },
     {
       "operatorId": "char_283_midn",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%9F%E3%83%83%E3%83%89%E3%83%8A%E3%82%A4%E3%83%88",
-      "yesterday": 25,
-      "today": 25,
-      "total": 98572
+      "yesterday": 35,
+      "today": 3,
+      "total": 98585
     },
     {
       "operatorId": "char_137_brownb",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%93%E3%83%BC%E3%83%8F%E3%83%B3%E3%82%BF%E3%83%BC",
-      "yesterday": 19,
-      "today": 12,
-      "total": 64283
+      "yesterday": 21,
+      "today": 2,
+      "total": 64294
     },
     {
       "operatorId": "char_347_jaksel",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B8%E3%83%A3%E3%83%83%E3%82%AD%E3%83%BC",
-      "yesterday": 24,
-      "today": 18,
-      "total": 68593
+      "yesterday": 28,
+      "today": 2,
+      "total": 68605
     },
     {
       "operatorId": "char_164_nightm",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%8A%E3%82%A4%E3%83%88%E3%83%A1%E3%82%A2",
-      "yesterday": 65,
-      "today": 27,
-      "total": 160818
+      "yesterday": 36,
+      "today": 2,
+      "total": 160829
     },
     {
       "operatorId": "char_220_grani",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B0%E3%83%A9%E3%83%8B",
-      "yesterday": 44,
-      "today": 28,
-      "total": 128166
+      "yesterday": 47,
+      "today": 3,
+      "total": 128188
     },
     {
       "operatorId": "char_263_skadi",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B9%E3%82%AB%E3%82%B8",
-      "yesterday": 151,
-      "today": 113,
-      "total": 630051
+      "yesterday": 167,
+      "today": 15,
+      "total": 630120
     },
     {
       "operatorId": "wiki:%E7%84%94%E7%8B%90%E7%AB%9C%E3%82%AA%E3%83%BC%E3%82%AD%E3%83%83%E3%83%89",
       "wikiUrl": "https://arknights.wikiru.jp/?%E7%84%94%E7%8B%90%E7%AB%9C%E3%82%AA%E3%83%BC%E3%82%AD%E3%83%83%E3%83%89",
-      "yesterday": 910,
-      "today": 561,
-      "total": 175893
+      "yesterday": 879,
+      "today": 52,
+      "total": 176263
     },
     {
       "operatorId": "wiki:%E3%82%A2%E3%83%BC%E3%83%9F%E3%83%A4(%E5%89%8D%E8%A1%9B)",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A2%E3%83%BC%E3%83%9F%E3%83%A4(%E5%89%8D%E8%A1%9B)",
-      "yesterday": 73,
-      "today": 73,
-      "total": 338229
+      "yesterday": 113,
+      "today": 4,
+      "total": 338273
     },
     {
       "operatorId": "wiki:%E3%82%B8%E3%83%B3%E3%82%AA%E3%82%A6S%E3%82%AB%E3%82%BF%E3%83%91%E3%83%AB%E3%83%88",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B8%E3%83%B3%E3%82%AA%E3%82%A6S%E3%82%AB%E3%82%BF%E3%83%91%E3%83%AB%E3%83%88",
-      "yesterday": 203,
-      "today": 129,
-      "total": 58169
+      "yesterday": 214,
+      "today": 17,
+      "total": 58271
     },
     {
       "operatorId": "wiki:%E3%82%A2%E3%83%BC%E3%83%9F%E3%83%A4(%E5%8C%BB%E7%99%82)",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%A2%E3%83%BC%E3%83%9F%E3%83%A4(%E5%8C%BB%E7%99%82)",
-      "yesterday": 109,
-      "today": 70,
-      "total": 311180
+      "yesterday": 112,
+      "today": 3,
+      "total": 311225
     },
     {
       "operatorId": "wiki:%E3%83%AD%E3%83%89%E3%82%B9%E9%9A%A0%E5%AF%86%E9%9A%8A",
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%83%AD%E3%83%89%E3%82%B9%E9%9A%A0%E5%AF%86%E9%9A%8A",
-      "yesterday": 146,
-      "today": 108,
-      "total": 24626
+      "yesterday": 157,
+      "today": 8,
+      "total": 24683
     }
   ]
 }
