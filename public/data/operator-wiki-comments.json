@@ -1,5 +1,5 @@
 {
-  "observedAt": "2026-12-06T16:03:39.841Z",
+  "observedAt": "2026-12-07T08:25:11.598Z",
   "throughDate": "2026-12-06",
   "entries": [
     {
@@ -7,7 +7,7 @@
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B3%E3%83%A1%E3%83%B3%E3%83%88%2FLancet-2",
       "coveredFrom": "2026-11-07",
       "counts": {},
-      "total": 390
+      "total": 391
     },
     {
       "operatorId": "char_286_cast3",
@@ -634,7 +634,7 @@
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B3%E3%83%A1%E3%83%B3%E3%83%88%2F%E3%83%87%E3%82%A3%E3%83%94%E3%82%AB",
       "coveredFrom": "2026-11-07",
       "counts": {},
-      "total": 485
+      "total": 487
     },
     {
       "operatorId": "char_183_skgoat",
@@ -662,7 +662,7 @@
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B3%E3%83%A1%E3%83%B3%E3%83%88%2F%E3%82%A4%E3%83%BC%E3%82%B5%E3%83%B3",
       "coveredFrom": "2026-11-07",
       "counts": {},
-      "total": 885
+      "total": 886
     },
     {
       "operatorId": "char_277_sqrrel",
@@ -1651,7 +1651,7 @@
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B3%E3%83%A1%E3%83%B3%E3%83%88%2F%E3%82%A2%E3%82%B9%E3%83%99%E3%82%B9%E3%83%88%E3%82%B9",
       "coveredFrom": "2026-11-07",
       "counts": {},
-      "total": 573
+      "total": 574
     },
     {
       "operatorId": "char_4025_aprot2",
@@ -1964,7 +1964,7 @@
         "2026-12-05": 1,
         "2026-12-06": 2
       },
-      "total": 394
+      "total": 395
     },
     {
       "operatorId": "char_492_quercu",
@@ -2085,7 +2085,7 @@
         "2026-12-04": 1,
         "2026-12-06": 1
       },
-      "total": 166
+      "total": 167
     },
     {
       "operatorId": "char_369_bena",
@@ -2427,7 +2427,7 @@
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B3%E3%83%A1%E3%83%B3%E3%83%88%2F%E3%83%A2%E3%82%B9%E3%83%86%E3%82%A3%E3%83%9E",
       "coveredFrom": null,
       "counts": {},
-      "total": 3839
+      "total": 3841
     },
     {
       "operatorId": "char_180_amgoat",
@@ -2782,7 +2782,7 @@
         "2026-12-05": 7,
         "2026-12-06": 6
       },
-      "total": 1456
+      "total": 1459
     },
     {
       "operatorId": "char_1502_crosly",
@@ -3326,7 +3326,7 @@
         "2026-12-03": 1,
         "2026-12-04": 1
       },
-      "total": 484
+      "total": 485
     },
     {
       "operatorId": "char_188_helage",
@@ -3514,7 +3514,7 @@
         "2026-12-04": 2,
         "2026-12-06": 1
       },
-      "total": 359
+      "total": 360
     },
     {
       "operatorId": "wiki:%E3%82%A2%E3%83%BC%E3%83%9F%E3%83%A4(%E5%89%8D%E8%A1%9B)",
