@@ -1,5 +1,5 @@
 {
-  "observedAt": "2026-12-08T02:45:25.938Z",
+  "observedAt": "2026-12-08T11:05:13.674Z",
   "throughDate": "2026-12-07",
   "entries": [
     {
@@ -112,7 +112,7 @@
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B3%E3%83%A1%E3%83%B3%E3%83%88%2F%E3%83%89%E3%82%A5%E3%83%AA%E3%83%B3",
       "coveredFrom": "2026-11-08",
       "counts": {},
-      "total": 243
+      "total": 244
     },
     {
       "operatorId": "char_009_12fce",
@@ -820,7 +820,7 @@
       "counts": {
         "2026-12-04": 3
       },
-      "total": 787
+      "total": 795
     },
     {
       "operatorId": "char_4017_puzzle",
@@ -2292,7 +2292,7 @@
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B3%E3%83%A1%E3%83%B3%E3%83%88%2F%E3%82%B7%E3%83%BC%E3%82%B8",
       "coveredFrom": "2026-11-08",
       "counts": {},
-      "total": 2588
+      "total": 2589
     },
     {
       "operatorId": "char_222_bpipe",
@@ -2784,7 +2784,7 @@
         "2026-12-06": 6,
         "2026-12-07": 5
       },
-      "total": 1462
+      "total": 1469
     },
     {
       "operatorId": "char_1502_crosly",
@@ -3415,7 +3415,7 @@
       "counts": {
         "2026-11-13": 1
       },
-      "total": 98
+      "total": 100
     },
     {
       "operatorId": "char_230_savage",
