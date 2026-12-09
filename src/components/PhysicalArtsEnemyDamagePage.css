@@ -5,7 +5,17 @@
   gap: 8px;
 }
 .physical-arts-damage-section h2 { margin: 0; font-size: 14px; font-weight: 600; }
-.physical-arts-damage-section .page-output-header { min-height: 32px; align-items: center; }
+.physical-arts-enemy-damage > .standard-page-settings > .page-output-header,
+.physical-arts-damage-section > .page-output-header {
+  min-height: 36px;
+  align-items: center;
+  padding-inline: 10px 8px;
+}
+.physical-arts-enemy-damage > .standard-page-settings > .page-output-header {
+  padding-inline-start: 6px;
+  background: var(--surface-soft);
+}
+.physical-arts-damage-section > .page-output-header { background: #e8edf3; }
 .physical-arts-damage-conditions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 24px; }
 .physical-arts-damage-selection { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 35px; }
 .physical-arts-damage-selection strong { min-width: 0; overflow-wrap: anywhere; }
@@ -29,19 +39,33 @@
   width: 100%; min-width: 0; min-height: 36px; padding: 4px 8px;
   font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border-strong);
 }
-.physical-arts-damage-candidates { display: grid; gap: 4px; padding: 0; margin: 10px 0; list-style: none; }
-.physical-arts-damage-candidates button {
-  display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: 0 10px;
-  width: 100%; min-height: 36px; padding: 6px 8px; text-align: start; overflow-wrap: anywhere;
+.physical-arts-damage-enemy-table {
+  width: 100%; margin: 10px 0; border-collapse: collapse; table-layout: fixed; font-size: 12px;
 }
-.physical-arts-damage-candidates button[aria-current="true"] { border-color: var(--text); background: var(--surface-soft); }
-.physical-arts-damage-candidates small, .physical-arts-damage-picker-reason { color: var(--text-muted); }
-.physical-arts-damage-picker-reason { display: block; padding: 2px 8px; }
+.physical-arts-damage-enemy-value-column { width: clamp(59px, 17%, 104px); }
+.physical-arts-damage-enemy-table th, .physical-arts-damage-enemy-table td {
+  border: 1px solid var(--border); padding: 6px 8px; text-align: start; overflow-wrap: anywhere;
+}
+.physical-arts-damage-enemy-table thead th { background: var(--surface-soft); color: var(--text-soft); font-weight: 500; }
+.physical-arts-damage-enemy-table .physical-arts-damage-enemy-number { text-align: end; font-variant-numeric: tabular-nums; }
+.physical-arts-damage-enemy-table .is-selected { background: var(--surface-hover); }
+.physical-arts-damage-enemy-table .physical-arts-damage-enemy-name { padding: 0; font-size: 13px; font-weight: 500; }
+.physical-arts-damage-enemy-name button {
+  display: block; width: 100%; min-height: 36px; padding: 6px 8px; border: 0; background: transparent;
+  font: inherit; text-align: start; overflow-wrap: anywhere; text-decoration: underline; text-underline-offset: 3px;
+}
+.physical-arts-damage-enemy-name button:not(:disabled):hover { background: var(--surface-hover); }
+.physical-arts-damage-enemy-name button:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
+.physical-arts-damage-enemy-name button:disabled { color: var(--text-muted); text-decoration: none; }
+.physical-arts-damage-enemy-table .physical-arts-damage-enemy-empty { padding: 18px 8px; text-align: center; color: var(--text-muted); }
 @media (max-width: 520px) {
   .physical-arts-damage-conditions { grid-template-columns: minmax(0, 1fr); }
   .physical-arts-damage-choice-row { grid-template-columns: minmax(0, 1fr); }
+  .physical-arts-damage-enemy-table th, .physical-arts-damage-enemy-table td,
+  .physical-arts-damage-enemy-name button { padding-inline: 5px; }
+  .physical-arts-damage-enemy-table .physical-arts-damage-enemy-name { padding-inline: 0; }
 }
 @media (pointer: coarse) {
-  .physical-arts-damage-selection > button, .physical-arts-damage-search input, .physical-arts-damage-candidates button,
+  .physical-arts-damage-selection > button, .physical-arts-damage-search input, .physical-arts-damage-enemy-name button,
   .physical-arts-damage-choice button { min-height: 44px; }
 }

@@ -36,10 +36,9 @@ const EMPTY_ENEMIES: readonly EnemyRecord[] = []
 const PICKER_PAGE_SIZE = 15
 type PickerKind = 'operator' | 'enemy'
 
-interface PickerOption {
+interface DamageChoiceOption {
   id: string
   label: string
-  details: string
   disabledReason?: string | null
 }
 
@@ -69,7 +68,7 @@ function statLabel(value: number | null) {
 
 function EnemySelectionDialog({ selectedId, findOptions, onSelect, onClose }: {
   selectedId?: string
-  findOptions: (query: string) => PickerOption[]
+  findOptions: (query: string) => EnemyRecord[]
   onSelect: (id: string) => void
   onClose: () => void
 }) {
@@ -86,15 +85,34 @@ function EnemySelectionDialog({ selectedId, findOptions, onSelect, onClose }: {
         setLimit(PICKER_PAGE_SIZE)
       }} />
     </label>
-    {visible.length ? <ul className="physical-arts-damage-candidates" aria-label="候補">
-      {visible.map(option => <li key={option.id}>
-        <button type="button" aria-current={option.id === selectedId ? 'true' : undefined} disabled={!!option.disabledReason}
-          onClick={() => onSelect(option.id)}>
-          <strong>{option.label}</strong><small>{option.details}</small>
-        </button>
-        {option.disabledReason && <small className="physical-arts-damage-picker-reason">{option.disabledReason}</small>}
-      </li>)}
-    </ul> : <p role="status">該当する候補はありません。</p>}
+    <table className="physical-arts-damage-enemy-table" aria-label="敵の候補">
+      <colgroup><col /><col className="physical-arts-damage-enemy-value-column" span={3} /></colgroup>
+      <thead><tr>
+        <th scope="col">敵名</th>
+        <th scope="col">図鑑番号</th>
+        <th scope="col" className="physical-arts-damage-enemy-number">防御力</th>
+        <th scope="col" className="physical-arts-damage-enemy-number">術耐性</th>
+      </tr></thead>
+      <tbody>
+        {visible.length ? visible.map(candidate => {
+          const isCurrent = candidate.id === selectedId
+          const canSelect = hasPhysicalArtsEnemyDamageStats(candidate.stats)
+          const selectionLabel = `${enemyLabel(candidate)}を選択`
+          return <tr key={candidate.id} className={isCurrent ? 'is-selected' : undefined}>
+            <th scope="row" className="physical-arts-damage-enemy-name">
+              <button type="button" aria-current={isCurrent ? 'true' : undefined} disabled={!canSelect}
+                aria-label={canSelect ? selectionLabel : `${selectionLabel}（防御力または術耐性を比較に使用できません）`}
+                onClick={() => onSelect(candidate.id)}>{candidate.name}</button>
+            </th>
+            <td>{candidate.index || '—'}</td>
+            <td className="physical-arts-damage-enemy-number">{statLabel(candidate.stats.defense)}</td>
+            <td className="physical-arts-damage-enemy-number">{statLabel(candidate.stats.magicResistance)}</td>
+          </tr>
+        }) : <tr><td className="physical-arts-damage-enemy-empty" colSpan={4}>
+          <span role="status">該当する敵はいません。</span>
+        </td></tr>}
+      </tbody>
+    </table>
     {limit < options.length && <button type="button" className="button secondary" onClick={() => setLimit(limit + PICKER_PAGE_SIZE)}>
       さらに表示
     </button>}
@@ -103,7 +121,7 @@ function EnemySelectionDialog({ selectedId, findOptions, onSelect, onClose }: {
 
 function DamageChoiceButtons({ title, options, selectedId, onSelect }: {
   title: string
-  options: readonly Omit<PickerOption, 'details'>[]
+  options: readonly DamageChoiceOption[]
   selectedId?: string | null
   onSelect: (id: string) => void
 }) {
@@ -173,18 +191,13 @@ export default function PhysicalArtsEnemyDamagePage({ rows, operatorAppellations
     setExportFailed(false)
   }
 
-  function enemyOptions(query: string): PickerOption[] {
+  function enemyOptions(query: string): EnemyRecord[] {
     const candidates = filterEnemyPickerRows(enemies, {
       variant: 'stats', levelType: 'ALL', ranges: EMPTY_ENEMY_PICKER_RANGES, damageType: 'ALL', query, searchOpen: true,
     })
     const normalized = query.normalize('NFKC').trim()
     const priority = (row: EnemyRecord) => normalized ? Number(row.name.normalize('NFKC') === normalized) : Number(row.id === enemy?.id)
-    candidates.sort((left, right) => priority(right) - priority(left))
-    return candidates.map(candidate => ({
-      id: candidate.id, label: enemyLabel(candidate),
-      details: `防御力 ${statLabel(candidate.stats.defense)} · 術耐性 ${statLabel(candidate.stats.magicResistance)}`,
-      disabledReason: hasPhysicalArtsEnemyDamageStats(candidate.stats) ? null : '防御力または術耐性の値がありません。',
-    }))
+    return candidates.sort((left, right) => priority(right) - priority(left))
   }
 
   function openOutput() {
