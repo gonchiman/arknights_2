@@ -44,7 +44,10 @@
   background: var(--surface-soft);
 }
 
-.page-output-header[data-band='section'] { background: #e8edf3; }
+.page-output-header[data-band='section'],
+.page-output-header[data-band='tabs'] { background: #e8edf3; }
+
+.page-output-header[data-band='tabs'] { display: grid; }
 
 .page-output-header[data-band='section'] .page-output-heading > h2 {
   margin: 0;

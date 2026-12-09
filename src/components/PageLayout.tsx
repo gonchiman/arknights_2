@@ -23,7 +23,7 @@ export function PageLayout({ page, addressParents = [], settings, children, clas
 }
 
 export function PageOutputHeader({ band, segments = [], actions, children, showAddressCopy = true }: {
-  band?: 'breadcrumb' | 'section'
+  band?: 'breadcrumb' | 'section' | 'tabs'
   segments?: readonly string[]
   actions?: ReactNode
   children?: ReactNode
@@ -38,13 +38,14 @@ export function PageOutputHeader({ band, segments = [], actions, children, showA
   </div>
 }
 
-export function PageOutputTabs<T extends string>({ format, actions, ...tabProps }: Omit<AnalysisTabsProps<T>, 'appearance'> & {
+export function PageOutputTabs<T extends string>({ withBand, format, actions, ...tabProps }: Omit<AnalysisTabsProps<T>, 'appearance'> & {
+  withBand?: boolean
   format?: string | readonly string[] | null
   actions?: ReactNode
 }) {
   const segments = [viewLabel(tabProps.tabs, tabProps.activeTab)]
   if (format) segments.push(...(typeof format === 'string' ? [format] : format))
-  return <PageOutputHeader segments={segments} actions={actions}>
+  return <PageOutputHeader band={withBand ? 'tabs' : undefined} segments={segments} actions={actions}>
     <AnalysisTabs {...tabProps} appearance="underline" />
   </PageOutputHeader>
 }
