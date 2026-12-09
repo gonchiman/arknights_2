@@ -33,6 +33,25 @@
   align-items: center;
 }
 
+.page-output-header[data-band] {
+  min-height: 36px;
+  align-items: center;
+  padding-inline: 10px 8px;
+}
+
+.page-output-header[data-band='breadcrumb'] {
+  padding-inline-start: 6px;
+  background: var(--surface-soft);
+}
+
+.page-output-header[data-band='section'] { background: #e8edf3; }
+
+.page-output-header[data-band='section'] .page-output-heading > h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
 .page-output-actions {
   display: flex;
   align-items: center;
