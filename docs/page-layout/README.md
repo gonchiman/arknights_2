@@ -26,7 +26,7 @@
 
 | 表示する行 | 使う部品 |
 | --- | --- |
-| パンくずとページ全体のコピー | `<PageOutputHeader band="breadcrumb">` で [PageBreadcrumbs](../../src/components/PageBreadcrumbs.tsx) を囲む。 |
+| パンくずとページ全体のコピー | `<PageOutputHeader band="breadcrumb">` で [PageBreadcrumbs](../../src/components/PageBreadcrumbs.tsx) を囲む。既存のパンくずに帯の見た目だけを適用する場合は `showAddressCopy={false}` を渡す。 |
 | 設定セクションや結果の見出し | `<PageOutputHeader band="section">` に `h2` を置き、見出し名を `segments` に渡す。操作がある場合は `actions` に渡す。 |
 | タブ行、操作行、ダイアログの見出し、コピーだけの行 | タブ行は `PageOutputTabs` を使う。`PageOutputHeader` を使う行は `band` を省略する。 |
 

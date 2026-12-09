@@ -7,7 +7,7 @@ const researchTheme = '物理属性と術属性はどちらのほうが強いの
 
 export function PhysicalArtsLabPage() {
   return <PageLayout page="physical-arts-lab" className="physical-arts-lab">
-    <PageOutputHeader>
+    <PageOutputHeader band="breadcrumb">
       <PageBreadcrumbs parents={[HOME_LINK]} current={PHYSICAL_ARTS_LAB_ITEM.label} />
     </PageOutputHeader>
     <NavigationDirectory groups={[{ label: researchTheme, items: PHYSICAL_ARTS_LAB_ITEMS }]} label="物理・術比較ラボのページ一覧" />

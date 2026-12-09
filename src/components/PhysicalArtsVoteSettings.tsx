@@ -71,7 +71,7 @@ export function usePhysicalArtsVotes(rows: readonly SkillRecord[], loading: bool
 
 export function PhysicalArtsVoteSettings({ state }: { state: ReturnType<typeof usePhysicalArtsVotes> }) {
   return <section className="physical-arts-vote-settings" aria-label={TITLE}>
-    <PageOutputHeader segments={[TITLE]}><h2>{TITLE}</h2></PageOutputHeader>
+    <PageOutputHeader band="section" segments={[TITLE]}><h2>{TITLE}</h2></PageOutputHeader>
     <div className="physical-arts-vote-controls">
       <EnemyAggregationSelector state={state.aggregation} />
       <EnemyAggregationScopeSelector scope={state.scope} onChange={state.setScope} disabled={!state.aggregation.data} />

@@ -1,5 +1,5 @@
 .dc3-skill-filters { width: 100%; min-width: 0; }
-.dc3-skill-filters .page-output-header { align-items: center; column-gap: 12px; border-bottom: 0; }
+.dc3-skill-filters .page-output-header:not([data-band]) { align-items: center; column-gap: 12px; border-bottom: 0; }
 .dc3-skill-filters-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .dc3-skill-filters-heading h2 { margin: 0; color: var(--text); font-size: 14px; }
 .dc3-skill-filters .skill-directory-filter-grid {

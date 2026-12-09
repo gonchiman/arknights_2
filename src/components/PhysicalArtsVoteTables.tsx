@@ -143,7 +143,7 @@ export function VoteListFilters({ tabLabel, filters, changeFilters, searchLabel,
   searchPlaceholder: string
 }) {
   return <section className="physical-arts-vote-filters" aria-label={FILTER_TITLE}>
-    <PageOutputHeader segments={[tabLabel, FILTER_TITLE]}
+    <PageOutputHeader band="section" segments={[tabLabel, FILTER_TITLE]}
       actions={<FilterResetButton value={filters} onReset={() => changeFilters(EMPTY_OPERATOR_FILTERS)} />}>
       <h2>{FILTER_TITLE}</h2>
     </PageOutputHeader>
