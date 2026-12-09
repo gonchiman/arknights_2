@@ -17,6 +17,7 @@ import {
   ChartFrameImagePreview, prepareChartImage, savePreparedChartImage,
   type DamageCalculatorThreeAttributeChartImageSnapshot,
 } from './DamageCalculatorThreeAttributeChartImageDialog'
+import { GraphExportEnemyDamage } from './GraphExportEnemyDamage'
 import { GraphExportVoteBreakdown } from './GraphExportVoteBreakdown'
 import {
   getTableExportRanges, initialTableExportRange, prepareVoteTableImage,
@@ -25,7 +26,6 @@ import {
 import { OutputImageSaveButton } from './OutputImageSaveButton'
 import { PageBreadcrumbs } from './PageBreadcrumbs'
 import { PageLayout, PageOutputHeader } from './PageLayout'
-import { PhysicalArtsEnemyDamageChart } from './PhysicalArtsEnemyDamageChart'
 import { generatePreparedTableImagePng, savePreparedTableImage } from './prepareComparisonTableImage'
 import { useImageBatchSave } from './useChartImageBatchSave'
 import './GraphExportPage.css'
@@ -46,16 +46,18 @@ const SAMPLE: GraphExportDocument = {
 
 function createGraphExportImage(document: Exclude<GraphExportDocument, GraphExportTableDocument>): DamageCalculatorThreeAttributeChartImageSnapshot {
   if (document.kind === 'enemy-damage-comparison') {
+    const footerConditions = document.footerConditions ?? []
     return {
       title: document.title,
       conditions: document.conditions,
-      filenameParts: document.conditions,
+      footerNote: footerConditions.join('・'),
+      filenameParts: [...document.conditions, ...footerConditions],
       outputWidth: VOTE_EXPORT_WIDTH,
-      naturalChartHeight: 244,
-      axisTitle: document.unitLabel,
+      naturalChartHeight: 360,
+      axisTitle: '',
       className: 'graph-export-enemy-damage-image',
       legend: null,
-      chart: () => <PhysicalArtsEnemyDamageChart physical={document.physical} arts={document.arts} unitLabel={document.unitLabel} />,
+      chart: () => <GraphExportEnemyDamage physical={document.physical} arts={document.arts} unitLabel={document.unitLabel} />,
     }
   }
   return {
@@ -108,7 +110,7 @@ function GraphExportEditor({ document, returnView, labDirectory }: {
   const totalRows = table && 'rows' in table.table ? table.table.rows.length : 0
   const defaultFilename = archive && table ? createChartImageFilename(table.title, [
     `全${totalRows}行`, ...(table.filenameConditions ?? table.conditions), `幅${VOTE_EXPORT_WIDTH}px`,
-  ]) : preparedTable?.filename ?? createChartImageFilename(document.title, document.conditions)
+  ]) : preparedTable?.filename ?? createChartImageFilename(document.title, chart?.filenameParts ?? document.conditions)
   const autoFilename = withChartImageAspect(defaultFilename, ASPECT_RATIO)
   const customFilename = customFilenames[format]
   const filename = customFilename ?? (archive ? autoFilename.replace(/\.png$/i, '.zip') : autoFilename)
@@ -287,7 +289,7 @@ export default function GraphExportPage({ draftId }: { draftId: string | null })
     : tableView === 'operator-list' || tableView === 'operator-detail' ? 'オペレーター別の得票' : 'スキル別の得票'
   const sourceLabel = output.kind === 'enemy-damage-comparison' ? PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM.label : `${PHYSICAL_ARTS_VOTES_ITEM.label} / ${source}`
   const returnView = draft?.returnView
-  const composition = output.kind === 'vote-table' ? 'テーブル' : output.kind === 'vote-breakdown' ? '棒グラフ＋テーブル' : '棒グラフ'
+  const composition = output.kind === 'vote-table' ? 'テーブル' : '棒グラフ＋テーブル'
   return <PageLayout className="graph-export-page" page="graph-export"
     settings={<PageBreadcrumbs parents={[HOME_LINK]} current={PAGE} />}>
     {draftId !== null && !draft ? <div className="graph-export-unavailable">
