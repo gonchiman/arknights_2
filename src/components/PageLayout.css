@@ -49,6 +49,43 @@
 
 .page-output-header[data-band='tabs'] { display: grid; }
 
+.page-output-header[data-band='tabs'] .analysis-tabs-underline {
+  flex-wrap: nowrap;
+  gap: 0;
+}
+
+.page-output-header[data-band='tabs'] .detail-tab {
+  flex: 0 1 auto;
+  position: relative;
+  min-width: 0;
+  padding-inline: 13px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.page-output-header[data-band='tabs'] .detail-tab + .detail-tab::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block: 10px;
+  border-inline-start: 1px solid #bdc8d5;
+  pointer-events: none;
+}
+
+@media (max-width: 560px) {
+  .page-output-header[data-band='tabs'] .detail-tab {
+    flex: 1 1 0;
+    padding-inline: 5px;
+  }
+}
+
+@media (max-width: 400px) {
+  .page-output-header[data-band='tabs'].page-output-header-with-actions {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+  }
+}
+
 .page-output-header[data-band='section'] .page-output-heading > h2 {
   margin: 0;
   font-size: 14px;
