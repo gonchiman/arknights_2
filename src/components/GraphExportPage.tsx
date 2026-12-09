@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { ChartImageFileDestination } from '../lib/chartImageDestination'
 import { createChartImageFilename, withChartImageAspect } from '../lib/chartImageFilename'
 import { validateChartFilename } from '../lib/chartImageFilenameValidation'
+import { ADVANTAGE_LEGEND, ADVANTAGE_OUTCOMES } from '../lib/damageThreeAdvantageChart'
 import {
   getGraphExportDirectoryDestination, getGraphExportDirectoryPicker, GRAPH_EXPORT_DIRECTORY_NAME, GraphExportDirectoryError,
   readGraphExportDirectory, selectGraphExportDirectory, type GraphExportDirectory,
@@ -12,13 +13,15 @@ import {
 import { HOME_LINK, PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM, PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM, PHYSICAL_ARTS_LAB_ITEM, PHYSICAL_ARTS_VOTES_ITEM, STANDARD_PAGE_TITLES } from '../lib/navigation'
 import { GRAPH_EXPORT_HASH } from '../lib/routes'
 import { ComparisonTableImagePreview } from './ComparisonTableImageFrame'
-import { VOTE_NUMBER } from './DamageThreeOperatorVoteTables'
+import { VOTE_DISPLAY_UNITS, VOTE_NUMBER } from './DamageThreeOperatorVoteTables'
+import { DamageThreeStatisticsImageLegend } from './DamageThreeStatisticsImageLegend'
 import {
   ChartFrameImagePreview, prepareChartImage, savePreparedChartImage,
   type DamageCalculatorThreeAttributeChartImageSnapshot,
 } from './DamageCalculatorThreeAttributeChartImageDialog'
 import { EnemyStatLevelLegend, EnemyStatLevelResult, enemyStatLevelCountLabel } from './EnemyStatLevelResult'
 import { GraphExportEnemyDamage } from './GraphExportEnemyDamage'
+import { GraphExportOperatorVotes, getGraphExportOperatorVotesHeight } from './GraphExportOperatorVotes'
 import { GraphExportVoteBreakdown } from './GraphExportVoteBreakdown'
 import {
   getTableExportRanges, initialTableExportRange, prepareVoteTableImage,
@@ -27,8 +30,10 @@ import {
 import { OutputImageSaveButton } from './OutputImageSaveButton'
 import { PageBreadcrumbs } from './PageBreadcrumbs'
 import { PageLayout, PageOutputHeader } from './PageLayout'
+import { viewLabel } from './PageViewSwitch'
 import { generatePreparedTableImagePng, savePreparedTableImage } from './prepareComparisonTableImage'
 import { useImageBatchSave } from './useChartImageBatchSave'
+import './DamageThreeSkillRankStatisticsChart.css'
 import './GraphExportPage.css'
 
 const PAGE = STANDARD_PAGE_TITLES['graph-export']
@@ -74,6 +79,21 @@ function createGraphExportImage(document: Exclude<GraphExportDocument, GraphExpo
       className: 'graph-export-enemy-damage-image',
       legend: null,
       chart: () => <GraphExportEnemyDamage physical={document.physical} arts={document.arts} unitLabel={document.unitLabel} />,
+    }
+  }
+  if (document.kind === 'operator-vote-breakdown') {
+    const footerConditions = document.footerConditions ?? []
+    return {
+      title: document.title,
+      conditions: document.conditions,
+      footerNote: footerConditions.join('・'),
+      filenameParts: [...document.conditions, ...footerConditions, viewLabel(VOTE_DISPLAY_UNITS, document.unit)],
+      outputWidth: VOTE_EXPORT_WIDTH,
+      naturalChartHeight: getGraphExportOperatorVotesHeight(document.operator),
+      axisTitle: '',
+      className: 'graph-export-operator-votes-image',
+      legend: <DamageThreeStatisticsImageLegend items={ADVANTAGE_OUTCOMES} label={ADVANTAGE_LEGEND} />,
+      chart: ({ width }) => <GraphExportOperatorVotes operator={document.operator} unit={document.unit} width={width} />,
     }
   }
   return {
@@ -302,7 +322,8 @@ export default function GraphExportPage({ draftId }: { draftId: string | null })
   const output = draft?.document ?? SAMPLE
   const tableView = draft?.document.kind === 'vote-table' ? draft.document.table.view : undefined
   const source = tableView === 'overall' ? '全体の優勢率'
-    : tableView === 'operator-list' || tableView === 'operator-detail' ? 'オペレーター別の得票' : 'スキル別の得票'
+    : tableView === 'operator-list' || tableView === 'operator-detail' || output.kind === 'operator-vote-breakdown'
+      ? 'オペレーター別の得票' : 'スキル別の得票'
   const sourceLabel = output.kind === 'enemy-damage-comparison' ? PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM.label
     : output.kind === 'enemy-stat-level' ? PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM.label
       : `${PHYSICAL_ARTS_VOTES_ITEM.label} / ${source}`
