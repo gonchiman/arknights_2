@@ -113,7 +113,7 @@ export function AttributeEffectCatalogPage({ rows, operators, loading }: { rows:
       </div>
     </section>
   </>}>
-    <PageOutputTabs {...tabs} tabs={TABS} label="一覧の切り替え" onChange={next => {
+    <PageOutputTabs {...tabs} withBand tabs={TABS} label="一覧の切り替え" onChange={next => {
       if (next !== tab) {
         setSelection(null)
         setTab(next)
