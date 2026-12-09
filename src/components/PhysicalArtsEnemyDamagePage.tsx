@@ -119,14 +119,14 @@ function EnemySelectionDialog({ selectedId, counts, findOptions, onSelect, onClo
         setLimit(PICKER_PAGE_SIZE)
       }} />
     </label>
-    <table className="physical-arts-damage-enemy-table" aria-label="敵の候補">
+    <table className="physical-arts-damage-picker-table" aria-label="敵の候補">
       <colgroup>
-        <col /><col className="physical-arts-damage-enemy-wide-column" />
-        <col className="physical-arts-damage-enemy-stat-column" span={2} /><col className="physical-arts-damage-enemy-wide-column" />
+        <col /><col className="physical-arts-damage-picker-value-column" />
+        <col className="physical-arts-damage-enemy-stat-column" span={2} /><col className="physical-arts-damage-picker-value-column" />
       </colgroup>
       <thead><tr>{ENEMY_PICKER_COLUMNS.map(([key, label]) => <TableSortHeader key={key} label={label}
         sortKey={key} sort={sort} onSort={changeSort}
-        className={key === 'name' || key === 'index' ? undefined : 'physical-arts-damage-enemy-number'} />)}</tr></thead>
+        className={key === 'name' || key === 'index' ? undefined : 'physical-arts-damage-picker-number'} />)}</tr></thead>
       <tbody>
         {visible.length ? visible.map(candidate => {
           const isCurrent = candidate.id === selectedId
@@ -134,18 +134,18 @@ function EnemySelectionDialog({ selectedId, counts, findOptions, onSelect, onClo
           const selectionLabel = `${enemyLabel(candidate)}を選択`
           return <tr key={candidate.id} className={isCurrent ? 'is-selected' : undefined} aria-disabled={!canSelect}
             onClick={canSelect ? () => onSelect(candidate.id) : undefined}>
-            <th scope="row" className="physical-arts-damage-enemy-name">
+            <th scope="row" className="physical-arts-damage-picker-name">
               <button type="button" aria-current={isCurrent ? 'true' : undefined} disabled={!canSelect}
                 aria-label={canSelect ? selectionLabel : `${selectionLabel}（防御力または術耐性を比較に使用できません）`}>
                 {candidate.name}
               </button>
             </th>
             <td>{candidate.index || '—'}</td>
-            <td className="physical-arts-damage-enemy-number">{statLabel(candidate.stats.defense)}</td>
-            <td className="physical-arts-damage-enemy-number">{statLabel(candidate.stats.magicResistance)}</td>
-            <td className="physical-arts-damage-enemy-number">{statLabel(getEnemyCountWeight(candidate.id, 'SPAWNS', counts))}</td>
+            <td className="physical-arts-damage-picker-number">{statLabel(candidate.stats.defense)}</td>
+            <td className="physical-arts-damage-picker-number">{statLabel(candidate.stats.magicResistance)}</td>
+            <td className="physical-arts-damage-picker-number">{statLabel(getEnemyCountWeight(candidate.id, 'SPAWNS', counts))}</td>
           </tr>
-        }) : <tr><td className="physical-arts-damage-enemy-empty" colSpan={ENEMY_PICKER_COLUMNS.length}>
+        }) : <tr><td className="physical-arts-damage-picker-empty" colSpan={ENEMY_PICKER_COLUMNS.length}>
           <span role="status">該当する敵はいません。</span>
         </td></tr>}
       </tbody>

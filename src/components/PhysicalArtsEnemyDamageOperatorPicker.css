@@ -6,6 +6,7 @@
 .physical-arts-damage-operator-search .physical-arts-damage-search { flex: 1; min-width: 0; }
 .physical-arts-damage-operator-search .filter-reset-button { flex: 0 0 auto; }
 .physical-arts-damage-operator-picker .initial-filter { padding-inline: 0; }
+.physical-arts-damage-operator-picker .physical-arts-damage-picker-value-column { width: clamp(70px, 20%, 108px); }
 @media (pointer: coarse) {
   .physical-arts-damage-operator-picker :is(.initial-button, .filter-reset-button) { min-height: 44px; }
 }
