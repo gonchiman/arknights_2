@@ -1,5 +1,7 @@
 import { Fragment } from 'react'
-import type { EnemyStatLevelResult as StatLevelResult } from '../lib/enemyStatLevel'
+import {
+  ENEMY_STAT_LEVEL_AT_OR_BELOW_LABEL, type EnemyStatLevelChartMode, type EnemyStatLevelResult as StatLevelResult,
+} from '../lib/enemyStatLevel'
 import './EnemyStatLevelResult.css'
 
 const comparisons = [
@@ -8,6 +10,7 @@ const comparisons = [
   { key: 'higher', label: '高い' },
 ] as const
 const axisTicks = [0, 25, 50, 75, 100] as const
+const atOrBelowTicks = [0, 50, 100] as const
 const number = new Intl.NumberFormat('ja-JP', { maximumFractionDigits: 3 })
 const percent = new Intl.NumberFormat('ja-JP', { style: 'percent', maximumFractionDigits: 1 })
 
@@ -30,16 +33,46 @@ export function EnemyStatLevelLegend({ image = false }: { image?: boolean }) {
   </ul>
 }
 
-export function EnemyStatLevelResult({ result, aggregationVersion }: {
+function EnemyStatLevelAtOrBelowChart({ result }: { result: StatLevelResult }) {
+  return <div className="enemy-stat-level-at-or-below">
+    <h3>{ENEMY_STAT_LEVEL_AT_OR_BELOW_LABEL}</h3>
+    <div className="enemy-stat-level-chart">
+      {result.rows.map(({ key, label, value, distribution }) => {
+        const baseValue = value === null ? '—' : number.format(value)
+        const share = distribution ? Math.min(1, (distribution.lower.count + distribution.equal.count) / result.total) : undefined
+        const percentage = formatShare(share)
+        return <Fragment key={key}>
+          <span className="enemy-stat-level-at-or-below-label" aria-hidden={share !== undefined}>
+            <strong>{label}</strong>
+            <span>{baseValue}</span>
+          </span>
+          {share === undefined ? <span className="enemy-stat-level-missing">基礎値なし</span>
+            : <div className="enemy-stat-level-bar enemy-stat-level-at-or-below-track" role="img"
+              aria-label={`${label} ${baseValue} 以下の出現割合 ${percentage}`}>
+              <span className="enemy-stat-level-segment" style={{ width: `${share * 100}%` }} />
+            </div>}
+          <strong className="enemy-stat-level-at-or-below-percent" aria-hidden="true">{percentage}</strong>
+        </Fragment>
+      })}
+      <div className="enemy-stat-level-axis" aria-hidden="true">
+        {atOrBelowTicks.map(value => <span key={value}>{value}%</span>)}
+      </div>
+    </div>
+  </div>
+}
+
+export function EnemyStatLevelResult({ result, aggregationVersion, chartMode = 'breakdown' }: {
   result: StatLevelResult
   aggregationVersion?: string
+  chartMode?: EnemyStatLevelChartMode
 }) {
+  const atOrBelow = chartMode === 'atOrBelow'
   return <div className="enemy-stat-level-result">
     {aggregationVersion && <div className="enemy-stat-level-keyline">
-      <EnemyStatLevelLegend />
+      {!atOrBelow && <EnemyStatLevelLegend />}
       <span>敵集計 {aggregationVersion} · {enemyStatLevelCountLabel(result.total)}</span>
     </div>}
-    <div className="enemy-stat-level-chart">
+    {atOrBelow ? <EnemyStatLevelAtOrBelowChart result={result} /> : <div className="enemy-stat-level-chart">
       {result.rows.map(({ key, label, distribution }) => <Fragment key={key}>
         <span className="enemy-stat-level-label" aria-hidden={distribution ? true : undefined}>{label}</span>
         {distribution ? <div className="enemy-stat-level-bar" role="img"
@@ -51,7 +84,7 @@ export function EnemyStatLevelResult({ result, aggregationVersion }: {
       <div className="enemy-stat-level-axis" aria-hidden="true">
         {axisTicks.map(value => <span key={value}>{value}%</span>)}
       </div>
-    </div>
+    </div>}
     <table className="enemy-stat-level-table" aria-label="基礎値、評価、選択した値より低い・同じ・高い敵の出現割合">
       <colgroup><col className="enemy-stat-level-metric-column" /><col className="enemy-stat-level-value-column" />
         <col className="enemy-stat-level-rating-column" />

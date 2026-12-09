@@ -4,7 +4,7 @@ import type { ADVANTAGE_POLICIES } from './damageThreeAdvantageChart'
 import type { EnemyOperatorVoteSummary, EnemySkillVoteSummary, WeightedVotes } from './damageThreeEnemySpawnAdvantage'
 import type { DamageThreeSkillFilterValues } from './damageThreeSkillFilters'
 import type { VoteSort } from './damageThreeVoteList'
-import type { EnemyStatLevelResult } from './enemyStatLevel.ts'
+import type { EnemyStatLevelChartMode, EnemyStatLevelResult } from './enemyStatLevel.ts'
 import { PROFESSION_ORDER, type ProfessionId } from './operatorFilters.ts'
 import { GRAPH_EXPORT_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH, PHYSICAL_ARTS_VOTES_HASH } from './routes.ts'
 
@@ -48,6 +48,7 @@ export interface GraphExportEnemyStatLevelDocument extends ImageDocument {
   kind: 'enemy-stat-level'
   result: EnemyStatLevelResult
   aggregationVersion: string
+  chartMode?: EnemyStatLevelChartMode
 }
 
 export type GraphExportVoteDocument = GraphExportBreakdownDocument | GraphExportTableDocument
@@ -198,7 +199,10 @@ function validDocument(value: unknown): value is GraphExportDocument {
     return nonnegative(value.physical) && nonnegative(value.arts) && nonempty(value.unitLabel)
       && (value.footerConditions === undefined || strings(value.footerConditions))
   }
-  if (value.kind === 'enemy-stat-level') return nonempty(value.aggregationVersion) && validStatLevelResult(value.result)
+  if (value.kind === 'enemy-stat-level') {
+    return nonempty(value.aggregationVersion) && validStatLevelResult(value.result)
+      && (value.chartMode === undefined || value.chartMode === 'breakdown' || value.chartMode === 'atOrBelow')
+  }
   return value.kind === 'vote-breakdown' ? validVotes(value.votes)
     : value.kind === 'vote-table' && validTable(value.table) && (value.filenameConditions === undefined || strings(value.filenameConditions))
 }

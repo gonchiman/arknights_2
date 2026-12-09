@@ -5,6 +5,9 @@ import type { WeightedHistogramObservation } from './enemyWeightedHistogram.ts'
 export const ENEMY_STAT_LEVEL_VERSION = 'v1'
 export const ENEMY_STAT_LEVEL_AGGREGATION_VERSION = 'v12'
 export const ENEMY_STAT_LEVEL_DEFAULT_SCOPE = 'main'
+export const ENEMY_STAT_LEVEL_AT_OR_BELOW_LABEL = '選択値以下の出現割合'
+
+export type EnemyStatLevelChartMode = 'breakdown' | 'atOrBelow'
 
 export const ENEMY_STAT_LEVEL_METRICS = [
   { key: 'defense', label: '防御力' },
