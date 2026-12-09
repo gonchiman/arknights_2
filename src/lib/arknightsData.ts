@@ -26,6 +26,7 @@ export const DATA_URLS = {
 
 type CharacterTable = Record<string, OperatorAffiliationIds & {
   name?: string
+  appellation?: string
   description?: string
   displayNumber?: string | null
   rarity?: number | string
@@ -60,6 +61,7 @@ type BattleEquipTable = Record<string, Pick<RawOperatorModule, 'phases'>>
 export interface OperatorAndSkillRecords {
   operators: OperatorTalentRecord[]
   rows: SkillRecord[]
+  operatorAppellations: ReadonlyMap<string, string>
 }
 
 export async function loadOperatorAndSkillRecords(client: GameDataClient = gameDataClient): Promise<OperatorAndSkillRecords> {
@@ -76,11 +78,14 @@ export async function loadOperatorAndSkillRecords(client: GameDataClient = gameD
   const modulesByOperator = buildModulesByOperator(uniequip.equipDict ?? {}, battleEquips)
   const rows: SkillRecord[] = []
   const operators: OperatorTalentRecord[] = []
+  const operatorAppellations = new Map<string, string>()
 
   for (const [operatorId, operator] of Object.entries(characters)) {
     // 召喚物やステージギミックも character_table に含まれる。
     // displayNumber を持つプレイアブルなオペレーターだけを対象にする。
     if (!operator.name || !operator.displayNumber) continue
+    const appellation = typeof operator.appellation === 'string' ? operator.appellation.trim() : ''
+    if (appellation) operatorAppellations.set(operatorId, appellation)
     const passives = {
       phases: Array.isArray(operator.phases) ? operator.phases : [],
       talents: Array.isArray(operator.talents) ? operator.talents : [],
@@ -140,7 +145,7 @@ export async function loadOperatorAndSkillRecords(client: GameDataClient = gameD
   }
 
   rows.sort((a, b) => b.rarity - a.rarity || a.operatorName.localeCompare(b.operatorName, 'ja') || a.skillIndex - b.skillIndex)
-  return { operators, rows }
+  return { operators, rows, operatorAppellations }
 }
 
 export async function loadSkillRecords(client: GameDataClient = gameDataClient): Promise<SkillRecord[]> {

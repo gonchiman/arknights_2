@@ -20,6 +20,7 @@ interface Props {
   onReset?: () => void
   searchPlaceholder?: string
   searchLabel?: string
+  searchType?: 'text' | 'search'
   searchFirst?: boolean
   showNameInitial?: boolean
   showSearch?: boolean
@@ -40,6 +41,7 @@ export function Filters({
   onReset,
   searchPlaceholder = 'オペレーター名・スキル名・説明文で検索',
   searchLabel = '文字検索',
+  searchType = 'text',
   searchFirst = false,
   showNameInitial = true,
   showSearch = true,
@@ -50,6 +52,7 @@ export function Filters({
     <label className="search-filter">
       <span className="initial-filter-label">{searchLabel}</span>
       <input
+        type={searchType}
         className="search"
         value={value.query}
         onChange={(event) => onChange({ ...value, query: event.target.value })}

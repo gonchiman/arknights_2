@@ -5,8 +5,13 @@
   flex-wrap: wrap;
   gap: 8px 16px;
 }
-.physical-arts-vote-toolbar input { width: 15rem; max-width: 100%; }
-.physical-arts-vote-toolbar .physical-arts-skill-search { width: 19rem; }
+.physical-arts-vote-filters .filters { border: 0; }
+.physical-arts-vote-filters :is(.filters-search-first, .initial-filter) {
+  padding-inline: 0;
+  border: 0;
+}
+.physical-arts-vote-filters .initial-filter-label { width: 7em; font-size: 12px; }
+.physical-arts-vote-filters .search-filter { max-width: 26rem; }
 .physical-arts-vote-pages { justify-content: flex-end; }
 .damage-two-table.physical-arts-overall-table { min-width: 0; }
 .physical-arts-overall-table th:first-child { width: auto; }

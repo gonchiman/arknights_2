@@ -74,7 +74,27 @@ export function getRecentOperatorRows<Row extends { operatorId: string }>(
 }
 
 export function matchesOperatorName(name: string, query: string): boolean {
-  return toHiragana(normalizeSearchText(name)).includes(toHiragana(normalizeSearchText(query)))
+  return normalizeOperatorName(name).includes(normalizeOperatorName(query))
+}
+
+export function createOperatorNameMatcher(query: string): (name: string, appellation?: string) => boolean {
+  const normalized = normalizeOperatorName(query)
+  if (!normalized) return () => true
+  const tokens = normalized.split(/\s+/u).map(removeNameSeparators).filter(Boolean)
+  return (name, appellation) => {
+    const names = (appellation ? [name, appellation] : [name]).map(normalizeOperatorName)
+    if (!tokens.length) return names.some(value => value.includes(normalized))
+    const compactNames = names.map(removeNameSeparators)
+    return tokens.every(token => compactNames.some(value => value.includes(token)))
+  }
+}
+
+function normalizeOperatorName(value: string) {
+  return toHiragana(normalizeSearchText(value))
+}
+
+function removeNameSeparators(value: string) {
+  return value.replace(/[\s\p{P}]/gu, '')
 }
 
 export function matchesOperatorFilters(row: SkillRecord, filters: FilterState): boolean {

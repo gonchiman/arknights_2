@@ -2,21 +2,22 @@ import { useMemo, useState, type Ref } from 'react'
 import type { EnemyOperatorVoteSummary } from '../lib/damageThreeEnemySpawnAdvantage'
 import type { SkillVoteTableRow, VoteReturnView } from '../lib/graphExportDraft'
 import { getVoteListRows, nextVoteSort, VOTE_PAGE_SIZE, voteSortLabel, type VoteColumn, type VoteSort } from '../lib/damageThreeVoteList'
+import type { FilterState } from '../lib/operatorSearchFilters'
+import type { SkillRecord } from '../types/skill'
 import { VOTE_DISPLAY_UNITS, type VoteDisplayUnit } from './DamageThreeOperatorVoteTables'
 import { VoteTable } from './DamageThreeVoteTable'
 import { PageViewSwitch } from './PageViewSwitch'
-import { VoteListPagination } from './PhysicalArtsVoteTables'
+import { useVoteListFilters, VoteListFilters, VoteListPagination } from './PhysicalArtsVoteTables'
 
-const TITLE = 'スキル別の得票'
-const SEARCH_LABEL = 'オペレーター名・スキル名・S番号で検索'
-
-export function useSkillVoteBrowser(operators: readonly EnemyOperatorVoteSummary[], initial?: Extract<VoteReturnView, { tab: 'skills' }>) {
-  const [query, setQuery] = useState(initial?.query ?? '')
+export function useSkillVoteBrowser(operators: readonly EnemyOperatorVoteSummary[], skills: readonly SkillRecord[],
+  initial?: Extract<VoteReturnView, { tab: 'skills' }>) {
+  const { filters, setFilters, filteredOperators } = useVoteListFilters(operators, skills, initial)
   const [unit, setUnit] = useState<VoteDisplayUnit>(initial?.unit ?? 'rate')
   const [sort, setSort] = useState<VoteSort>(initial?.sort ?? { key: 'physicalWins', direction: 'desc' })
   const [requestedPage, setRequestedPage] = useState(initial?.page ?? 0)
   const [selectedId, select] = useState<string | null>(initial?.selectedId ?? null)
-  const matches = useMemo(() => getVoteListRows(operators, 'skill', unit, sort, query), [operators, unit, sort, query])
+  const matches = useMemo(() => getVoteListRows(filteredOperators, 'skill', unit, sort, filters.query),
+    [filteredOperators, unit, sort, filters.query])
   const pageCount = Math.ceil(matches.length / VOTE_PAGE_SIZE)
   const page = Math.max(0, Math.min(requestedPage, pageCount - 1))
 
@@ -33,8 +34,8 @@ export function useSkillVoteBrowser(operators: readonly EnemyOperatorVoteSummary
     setRequestedPage(value)
     select(null)
   }
-  function changeQuery(value: string) {
-    setQuery(value)
+  function changeFilters(value: FilterState) {
+    setFilters(value)
     setPage(0)
   }
   function changeUnit(value: VoteDisplayUnit) {
@@ -50,26 +51,27 @@ export function useSkillVoteBrowser(operators: readonly EnemyOperatorVoteSummary
       id, operator: { operatorName: operator.operatorName }, skill: { skillIndex: skill.skillIndex, skillName: skill.skillName }, votes,
     }] : [])
   }
-  return { query, changeQuery, unit, changeUnit, sort, onSort, sortLabel: voteSortLabel('skill', unit, sort),
+  return { filters, changeFilters, unit, changeUnit, sort, onSort, sortLabel: voteSortLabel('skill', unit, sort),
     page, setPage, pageCount, totalMatches: matches.length, visible, selected, select, rangeLabel, getExportRows }
 }
 
-export function SkillVoteBrowser({ browser, tableRef }: {
+export function SkillVoteBrowser({ browser, tabLabel, tableRef }: {
   browser: ReturnType<typeof useSkillVoteBrowser>
+  tabLabel: string
   tableRef?: Ref<HTMLDivElement>
 }) {
-  const { query, changeQuery, unit, changeUnit, sort, onSort } = browser
+  const { filters, changeFilters, unit, changeUnit, sort, onSort } = browser
   return <div className="dc3-operator-votes dc3-vote-list physical-arts-vote-browser">
+    <VoteListFilters tabLabel={tabLabel} filters={filters} changeFilters={changeFilters}
+      searchLabel="スキル検索" searchPlaceholder="オペレーター名・スキル名・S番号で検索" />
     <div className="physical-arts-vote-toolbar">
-      <input className="physical-arts-skill-search" type="search" aria-label={SEARCH_LABEL} placeholder={SEARCH_LABEL}
-        value={query} onChange={event => changeQuery(event.target.value)} />
       <PageViewSwitch label="表示する値" views={VOTE_DISPLAY_UNITS} selected={unit} onChange={changeUnit} />
+      <VoteListPagination title={tabLabel} browser={browser} />
     </div>
-    <div ref={tableRef} className="damage-two-table-wrap" role="region" tabIndex={0} aria-label={TITLE}>
-      <VoteTable rows={browser.visible} group="skill" title={TITLE} unit={unit} sorting={{ sort, onSort }}
+    <div ref={tableRef} className="damage-two-table-wrap" role="region" tabIndex={0} aria-label={tabLabel}>
+      <VoteTable rows={browser.visible} group="skill" title={tabLabel} unit={unit} sorting={{ sort, onSort }}
         onOpenSkillDetail={row => browser.select(row.id)}
         emptyMessage="該当するスキルはありません。" />
     </div>
-    <VoteListPagination title={TITLE} browser={browser} />
   </div>
 }

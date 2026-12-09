@@ -4,6 +4,7 @@ import type { ADVANTAGE_POLICIES } from './damageThreeAdvantageChart'
 import type { EnemyOperatorVoteSummary, EnemySkillVoteSummary, WeightedVotes } from './damageThreeEnemySpawnAdvantage'
 import type { DamageThreeSkillFilterValues } from './damageThreeSkillFilters'
 import type { VoteSort } from './damageThreeVoteList'
+import { PROFESSION_ORDER, type ProfessionId } from './operatorFilters.ts'
 import { GRAPH_EXPORT_HASH, PHYSICAL_ARTS_VOTES_HASH } from './routes.ts'
 
 interface VoteDocument {
@@ -51,6 +52,8 @@ interface VoteListReturnView {
   unit: VoteDisplayUnit
   page: number
   selectedId: string | null
+  profession?: ProfessionId
+  rarity?: number
 }
 
 export type VoteReturnView = VoteReturnConditions & (
@@ -136,8 +139,11 @@ function validView(value: unknown): value is VoteReturnView {
     || typeof value.kind !== 'string' || !['ALL', 'NORMAL', 'NEXT_ATTACK', 'COUNTER', 'SKILL_ACTION'].includes(value.kind)
     || !nonnegative(value.scrollY) || !nonnegative(value.scrollLeft)) return false
   if (value.tab === 'overall') return true
+  const { profession, rarity } = value
   if (typeof value.query !== 'string' || !isUnit(value.unit) || !isIndex(value.page)
-    || (value.selectedId !== null && (typeof value.selectedId !== 'string' || !value.selectedId))) return false
+    || (value.selectedId !== null && (typeof value.selectedId !== 'string' || !value.selectedId))
+    || (profession !== undefined && !PROFESSION_ORDER.some(id => id === profession))
+    || (rarity !== undefined && (!isIndex(rarity) || rarity < 1 || rarity > 6))) return false
   return value.tab === 'operators' || (value.tab === 'skills' && record(value.sort)
     && typeof value.sort.key === 'string' && skillSortKeys.includes(value.sort.key)
     && (value.sort.direction === 'asc' || value.sort.direction === 'desc'))

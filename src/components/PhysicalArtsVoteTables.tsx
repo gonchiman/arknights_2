@@ -3,8 +3,12 @@ import { ADVANTAGE_OUTCOMES, DAMAGE_THREE_STATISTIC_COLORS } from '../lib/damage
 import type { EnemyOperatorVoteSummary, WeightedVotes } from '../lib/damageThreeEnemySpawnAdvantage'
 import { VOTE_PAGE_SIZE } from '../lib/damageThreeVoteList'
 import type { OperatorVoteTableRow, VoteReturnView } from '../lib/graphExportDraft'
-import { matchesOperatorName } from '../lib/operatorSearchFilters'
+import { getProfessionLabel, PROFESSION_ORDER } from '../lib/operatorFilters'
+import { createOperatorNameMatcher, EMPTY_OPERATOR_FILTERS, matchesOperatorAttributes, type FilterState } from '../lib/operatorSearchFilters'
+import type { SkillRecord } from '../types/skill'
 import { VoteCells, VOTE_DISPLAY_UNITS, VOTE_NUMBER, votePercentage, type VoteDisplayUnit } from './DamageThreeOperatorVoteTables'
+import { FilterResetButton, Filters } from './Filters'
+import { PageOutputHeader } from './PageLayout'
 import { PageViewSwitch } from './PageViewSwitch'
 import './DamageCalculatorTwo.css'
 import './DamageThreeSkillAttributeMatrixPage.css'
@@ -13,6 +17,8 @@ import './PhysicalArtsVoteTables.css'
 
 export { VOTE_PAGE_SIZE }
 const names = new Intl.Collator('ja', { numeric: true })
+const professionOptions = PROFESSION_ORDER.map(value => ({ value, label: getProfessionLabel(value) }))
+const FILTER_TITLE = '絞り込み'
 
 export function VoteOutcomeRows({ votes, showSwatches = false, shortLabels = showSwatches }: {
   votes: WeightedVotes
@@ -63,13 +69,36 @@ export function OperatorListTable({ rows, unit, onSelect }: {
   </table>
 }
 
-export function useOperatorVoteBrowser(operators: readonly EnemyOperatorVoteSummary[], initial?: Extract<VoteReturnView, { tab: 'operators' }>) {
-  const [query, setQuery] = useState(initial?.query ?? '')
+export function useVoteListFilters(operators: readonly EnemyOperatorVoteSummary[], skills: readonly SkillRecord[],
+  initial?: Extract<VoteReturnView, { tab: 'operators' | 'skills' }>) {
+  const [filters, setFilters] = useState<FilterState>(() => ({
+    ...EMPTY_OPERATOR_FILTERS,
+    query: initial?.query ?? '',
+    profession: initial?.profession ?? 'ALL',
+    rarity: initial?.rarity ?? 'ALL',
+  }))
+  const { profession, rarity } = filters
+  const filteredOperators = useMemo(() => {
+    if (profession === 'ALL' && rarity === 'ALL') return operators
+    const attributes = { ...EMPTY_OPERATOR_FILTERS, profession, rarity }
+    const ids = new Set(skills.filter(skill => matchesOperatorAttributes(skill, attributes)).map(skill => skill.operatorId))
+    return operators.filter(operator => ids.has(operator.operatorId))
+  }, [operators, skills, profession, rarity])
+  return { filters, setFilters, filteredOperators }
+}
+
+export function useOperatorVoteBrowser(operators: readonly EnemyOperatorVoteSummary[], skills: readonly SkillRecord[],
+  operatorAppellations: ReadonlyMap<string, string>,
+  initial?: Extract<VoteReturnView, { tab: 'operators' }>) {
+  const { filters, setFilters, filteredOperators } = useVoteListFilters(operators, skills, initial)
   const [requestedPage, setRequestedPage] = useState(initial?.page ?? 0)
   const [unit, setUnit] = useState<VoteDisplayUnit>(initial?.unit ?? 'votes')
   const [selectedId, select] = useState<string | null>(initial?.selectedId ?? null)
-  const matches = useMemo(() => operators.filter(row => matchesOperatorName(row.operatorName, query))
-    .sort((a, b) => names.compare(a.operatorName, b.operatorName) || names.compare(a.operatorId, b.operatorId)), [operators, query])
+  const matches = useMemo(() => {
+    const matchesName = createOperatorNameMatcher(filters.query)
+    return filteredOperators.filter(row => matchesName(row.operatorName, operatorAppellations.get(row.operatorId)))
+      .sort((a, b) => names.compare(a.operatorName, b.operatorName) || names.compare(a.operatorId, b.operatorId))
+  }, [filteredOperators, operatorAppellations, filters.query])
   const pageCount = Math.ceil(matches.length / VOTE_PAGE_SIZE)
   const page = Math.min(requestedPage, Math.max(0, pageCount - 1))
   const start = page * VOTE_PAGE_SIZE
@@ -82,11 +111,11 @@ export function useOperatorVoteBrowser(operators: readonly EnemyOperatorVoteSumm
     select(null)
   }
 
-  function changeQuery(value: string) {
-    setQuery(value)
+  function changeFilters(value: FilterState) {
+    setFilters(value)
     setPage(0)
   }
-  return { selectedOperator, query, changeQuery, unit, setUnit, select, page, setPage, pageCount,
+  return { selectedOperator, filters, changeFilters, unit, setUnit, select, page, setPage, pageCount,
     totalMatches: matches.length, visible, visibleCount: visible.length, rangeLabel, matches }
 }
 
@@ -106,17 +135,38 @@ export function VoteListPagination({ title, browser }: {
   </div>
 }
 
-export function OperatorVoteBrowser({ browser, tableRef }: { browser: ReturnType<typeof useOperatorVoteBrowser>; tableRef?: Ref<HTMLDivElement> }) {
-  const { unit, setUnit, select, query, changeQuery } = browser
+export function VoteListFilters({ tabLabel, filters, changeFilters, searchLabel, searchPlaceholder }: {
+  tabLabel: string
+  filters: FilterState
+  changeFilters: (value: FilterState) => void
+  searchLabel: string
+  searchPlaceholder: string
+}) {
+  return <section className="physical-arts-vote-filters" aria-label={FILTER_TITLE}>
+    <PageOutputHeader segments={[tabLabel, FILTER_TITLE]}
+      actions={<FilterResetButton value={filters} onReset={() => changeFilters(EMPTY_OPERATOR_FILTERS)} />}>
+      <h2>{FILTER_TITLE}</h2>
+    </PageOutputHeader>
+    <Filters value={filters} professionOptions={professionOptions} onChange={changeFilters}
+      showNameInitial={false} searchFirst searchType="search" searchLabel={searchLabel} searchPlaceholder={searchPlaceholder} />
+  </section>
+}
+
+export function OperatorVoteBrowser({ browser, tabLabel, tableRef }: {
+  browser: ReturnType<typeof useOperatorVoteBrowser>
+  tabLabel: string
+  tableRef?: Ref<HTMLDivElement>
+}) {
+  const { unit, setUnit, select, filters, changeFilters } = browser
   return <div className="dc3-operator-votes physical-arts-vote-browser">
+    <VoteListFilters tabLabel={tabLabel} filters={filters} changeFilters={changeFilters}
+      searchLabel="オペレーター名" searchPlaceholder="オペレーター名で検索" />
     <div className="physical-arts-vote-toolbar">
-      <input type="search" aria-label="オペレーター名で検索" placeholder="オペレーター名で検索"
-        value={query} onChange={event => changeQuery(event.target.value)} />
       <PageViewSwitch label="表示する値" views={VOTE_DISPLAY_UNITS} selected={unit} onChange={setUnit} />
+      <VoteListPagination title={tabLabel} browser={browser} />
     </div>
     <div className="damage-two-table-wrap" ref={tableRef} role="region" tabIndex={0} aria-label="オペレーター別の得票">
       <OperatorListTable rows={browser.visible} unit={unit} onSelect={select} />
     </div>
-    <VoteListPagination title="オペレーター別の得票" browser={browser} />
   </div>
 }
