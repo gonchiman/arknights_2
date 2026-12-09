@@ -48,16 +48,17 @@ const SAMPLE: GraphExportDocument = {
 function createGraphExportImage(document: Exclude<GraphExportDocument, GraphExportTableDocument>): DamageCalculatorThreeAttributeChartImageSnapshot {
   if (document.kind === 'enemy-stat-level') {
     const conditions = [...document.conditions, `敵集計 ${document.aggregationVersion}`]
+    const atOrBelow = document.chartMode === 'atOrBelow'
     return {
       title: document.title,
       conditions: [...conditions, enemyStatLevelCountLabel(document.result.total)],
-      filenameParts: conditions,
+      filenameParts: atOrBelow ? [...conditions, '選択値以下'] : conditions,
       outputWidth: VOTE_EXPORT_WIDTH,
       naturalChartHeight: 360,
       axisTitle: '',
       className: 'graph-export-enemy-stat-level-image',
-      legend: <EnemyStatLevelLegend image />,
-      chart: () => <EnemyStatLevelResult result={document.result} />,
+      legend: atOrBelow ? null : <EnemyStatLevelLegend image />,
+      chart: () => <EnemyStatLevelResult result={document.result} chartMode={document.chartMode} />,
     }
   }
   if (document.kind === 'enemy-damage-comparison') {

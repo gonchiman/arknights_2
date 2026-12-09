@@ -3,7 +3,7 @@ import { getEnemyMainStoryScope } from '../lib/enemyAggregationData'
 import { EMPTY_ENEMY_PICKER_RANGES, filterEnemyPickerRows } from '../lib/enemyPicker'
 import {
   buildEnemyStatLevels, ENEMY_STAT_LEVEL_AGGREGATION_VERSION, ENEMY_STAT_LEVEL_DEFAULT_SCOPE,
-  ENEMY_STAT_LEVEL_VERSION, hasEnemyStatLevelStats,
+  ENEMY_STAT_LEVEL_VERSION, hasEnemyStatLevelStats, type EnemyStatLevelChartMode,
 } from '../lib/enemyStatLevel'
 import { openGraphExport, readGraphExportDraft } from '../lib/graphExportDraft'
 import { HOME_LINK, PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM, PHYSICAL_ARTS_LAB_ITEM } from '../lib/navigation'
@@ -16,10 +16,12 @@ import { EnemyStatLevelResult } from './EnemyStatLevelResult'
 import { OpenImageOutputButton } from './OutputImageSaveButton'
 import { PageBreadcrumbs } from './PageBreadcrumbs'
 import { PageLayout, PageOutputHeader } from './PageLayout'
+import { PageViewSwitch, viewLabel } from './PageViewSwitch'
 import './PhysicalArtsEnemyStatLevelPage.css'
 
 const CONDITIONS = '比較条件'
 const RESULT = '分布内の位置'
+const CHART_VIEWS = [['breakdown', '内訳'], ['atOrBelow', '選択値以下']] as const
 const PARENTS = [HOME_LINK, PHYSICAL_ARTS_LAB_ITEM]
 const ADDRESS_PARENTS = PARENTS.map(parent => parent.label)
 const PAGE_TITLE = PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM.label
@@ -36,11 +38,13 @@ export default function PhysicalArtsEnemyStatLevelPage({ initialEnemyId, exportR
   exportReturn?: string
 }) {
   const [initial] = useState(() => {
-    const state = exportReturn ? readGraphExportDraft(exportReturn)?.returnView : undefined
-    return state?.tab === 'enemy-stat-level' ? state : undefined
+    const draft = exportReturn ? readGraphExportDraft(exportReturn) : null
+    if (draft?.document.kind !== 'enemy-stat-level' || draft.returnView.tab !== 'enemy-stat-level') return undefined
+    return { ...draft.returnView, chartMode: draft.document.chartMode }
   })
   const [enemyId, setEnemyId] = useState(initial?.enemyId ?? initialEnemyId)
   const [scope, setScope] = useState<EnemyAggregationScope>(initial?.scope ?? ENEMY_STAT_LEVEL_DEFAULT_SCOPE)
+  const [chartMode, setChartMode] = useState<EnemyStatLevelChartMode>(initial?.chartMode ?? 'breakdown')
   const [pickerOpen, setPickerOpen] = useState(false)
   const [exportFailed, setExportFailed] = useState(false)
   const exportButton = useRef<HTMLButtonElement>(null)
@@ -84,6 +88,7 @@ export default function PhysicalArtsEnemyStatLevelPage({ initialEnemyId, exportR
         title: `${enemySelectionLabel(enemy)}の防御力・術耐性の水準`,
         conditions: [scope === 'main' ? ENEMY_MAIN_STORY_LABEL : '全体', VERSION_LABEL],
         result,
+        chartMode,
         aggregationVersion: ENEMY_STAT_LEVEL_AGGREGATION_VERSION,
       }, returnView: {
         tab: 'enemy-stat-level', aggregationVersion: ENEMY_STAT_LEVEL_AGGREGATION_VERSION, enemyId: enemy.id, scope,
@@ -115,12 +120,18 @@ export default function PhysicalArtsEnemyStatLevelPage({ initialEnemyId, exportR
       </section>
     </>}>
     <section className="enemy-stat-level-section" aria-label={RESULT}>
-      <PageOutputHeader band="section" segments={[RESULT]} actions={result &&
+      <PageOutputHeader band="section" segments={result ? [RESULT, viewLabel(CHART_VIEWS, chartMode)] : [RESULT]} actions={result &&
         <OpenImageOutputButton label="グラフ出力へ" onClick={openOutput} ref={exportButton} />}>
         <h2>{RESULT}</h2>
       </PageOutputHeader>
       {aggregation.loading || aggregation.error ? <EnemyAggregationStatus state={aggregation} />
-        : result ? <EnemyStatLevelResult result={result} aggregationVersion={ENEMY_STAT_LEVEL_AGGREGATION_VERSION} />
+        : result ? <>
+          <PageViewSwitch label="グラフの表示形式" views={CHART_VIEWS} selected={chartMode} onChange={next => {
+            setChartMode(next)
+            setExportFailed(false)
+          }} />
+          <EnemyStatLevelResult result={result} aggregationVersion={ENEMY_STAT_LEVEL_AGGREGATION_VERSION} chartMode={chartMode} />
+        </>
         : <p role="status">{!enemy ? '比較できる敵がありません。' : !cohort
           ? 'メインストーリーの出現回数を取得できませんでした。' : '比較に使える出現データがありません。'}</p>}
       {exportFailed && <p role="alert">比較結果をグラフ出力に引き継げませんでした。</p>}

@@ -42,6 +42,24 @@
 }
 .enemy-stat-level-axis > :first-child { text-align: start; }
 .enemy-stat-level-axis > :last-child { text-align: end; }
+.enemy-stat-level-at-or-below {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 8px;
+}
+.enemy-stat-level-at-or-below h3 { margin: 0; font-size: 14px; font-weight: 600; }
+.enemy-stat-level-at-or-below .enemy-stat-level-chart {
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  gap: 6px 10px;
+}
+.enemy-stat-level-at-or-below-label { display: grid; }
+.enemy-stat-level-at-or-below-label span { color: var(--text-muted); font-size: .85em; }
+.enemy-stat-level-at-or-below-track { background: light-dark(#edf0f3, #303943); }
+.enemy-stat-level-at-or-below-track .enemy-stat-level-segment { background: light-dark(#3c708b, #76a9c4); }
+.enemy-stat-level-at-or-below .enemy-stat-level-bar,
+.enemy-stat-level-at-or-below .enemy-stat-level-missing { min-height: 18px; height: auto; align-self: stretch; margin-block: 4px; }
+.enemy-stat-level-at-or-below-percent { text-align: end; }
+.enemy-stat-level-at-or-below .enemy-stat-level-axis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .enemy-stat-level-table { width: 100%; min-width: 0; table-layout: fixed; border-collapse: collapse; font-size: 13px; }
 .enemy-stat-level-metric-column { width: 19%; }
 .enemy-stat-level-value-column { width: 17%; }
@@ -79,6 +97,13 @@
 }
 .graph-export-enemy-stat-level-image .enemy-stat-level-bar,
 .graph-export-enemy-stat-level-image .enemy-stat-level-missing { height: 62px; }
+.graph-export-enemy-stat-level-image .enemy-stat-level-at-or-below h3 { font-size: 16px; }
+.graph-export-enemy-stat-level-image .enemy-stat-level-at-or-below .enemy-stat-level-bar,
+.graph-export-enemy-stat-level-image .enemy-stat-level-at-or-below .enemy-stat-level-missing {
+  align-self: center;
+  height: 48px;
+  margin: 0;
+}
 .graph-export-enemy-stat-level-image .enemy-stat-level-table { font-size: 16px; }
 .graph-export-enemy-stat-level-image .enemy-stat-level-table :is(th, td) { padding: 7px 14px; }
 .graph-export-enemy-stat-level-image .enemy-stat-level-table tbody th { font-size: inherit; }
