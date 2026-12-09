@@ -9,7 +9,7 @@ import {
 import {
   graphExportReturnHash, readGraphExportDraft, type GraphExportDocument, type GraphExportLabId, type GraphExportTableDocument, type VoteReturnView,
 } from '../lib/graphExportDraft'
-import { HOME_LINK, PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM, PHYSICAL_ARTS_LAB_ITEM, PHYSICAL_ARTS_VOTES_ITEM, STANDARD_PAGE_TITLES } from '../lib/navigation'
+import { HOME_LINK, PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM, PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM, PHYSICAL_ARTS_LAB_ITEM, PHYSICAL_ARTS_VOTES_ITEM, STANDARD_PAGE_TITLES } from '../lib/navigation'
 import { GRAPH_EXPORT_HASH } from '../lib/routes'
 import { ComparisonTableImagePreview } from './ComparisonTableImageFrame'
 import { VOTE_NUMBER } from './DamageThreeOperatorVoteTables'
@@ -17,6 +17,7 @@ import {
   ChartFrameImagePreview, prepareChartImage, savePreparedChartImage,
   type DamageCalculatorThreeAttributeChartImageSnapshot,
 } from './DamageCalculatorThreeAttributeChartImageDialog'
+import { EnemyStatLevelLegend, EnemyStatLevelResult, enemyStatLevelCountLabel } from './EnemyStatLevelResult'
 import { GraphExportEnemyDamage } from './GraphExportEnemyDamage'
 import { GraphExportVoteBreakdown } from './GraphExportVoteBreakdown'
 import {
@@ -45,6 +46,20 @@ const SAMPLE: GraphExportDocument = {
 }
 
 function createGraphExportImage(document: Exclude<GraphExportDocument, GraphExportTableDocument>): DamageCalculatorThreeAttributeChartImageSnapshot {
+  if (document.kind === 'enemy-stat-level') {
+    const conditions = [...document.conditions, `敵集計 ${document.aggregationVersion}`]
+    return {
+      title: document.title,
+      conditions: [...conditions, enemyStatLevelCountLabel(document.result.total)],
+      filenameParts: conditions,
+      outputWidth: VOTE_EXPORT_WIDTH,
+      naturalChartHeight: 360,
+      axisTitle: '',
+      className: 'graph-export-enemy-stat-level-image',
+      legend: <EnemyStatLevelLegend image />,
+      chart: () => <EnemyStatLevelResult result={document.result} />,
+    }
+  }
   if (document.kind === 'enemy-damage-comparison') {
     const footerConditions = document.footerConditions ?? []
     return {
@@ -287,8 +302,12 @@ export default function GraphExportPage({ draftId }: { draftId: string | null })
   const tableView = draft?.document.kind === 'vote-table' ? draft.document.table.view : undefined
   const source = tableView === 'overall' ? '全体の優勢率'
     : tableView === 'operator-list' || tableView === 'operator-detail' ? 'オペレーター別の得票' : 'スキル別の得票'
-  const sourceLabel = output.kind === 'enemy-damage-comparison' ? PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM.label : `${PHYSICAL_ARTS_VOTES_ITEM.label} / ${source}`
+  const sourceLabel = output.kind === 'enemy-damage-comparison' ? PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM.label
+    : output.kind === 'enemy-stat-level' ? PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM.label
+      : `${PHYSICAL_ARTS_VOTES_ITEM.label} / ${source}`
   const returnView = draft?.returnView
+  const voteView = returnView?.tab === 'enemy-damage-comparison' || returnView?.tab === 'enemy-stat-level'
+    ? undefined : returnView
   const composition = output.kind === 'vote-table' ? 'テーブル' : '棒グラフ＋テーブル'
   return <PageLayout className="graph-export-page" page="graph-export"
     settings={<PageBreadcrumbs parents={[HOME_LINK]} current={PAGE} />}>
@@ -306,7 +325,7 @@ export default function GraphExportPage({ draftId }: { draftId: string | null })
         </div>
         {returnView && draftId !== null && <a href={graphExportReturnHash(draftId, returnView.aggregationVersion, returnView.tab)}>分析結果に戻る</a>}
       </div>
-      <GraphExportEditor key={draftId} document={output} returnView={returnView?.tab === 'enemy-damage-comparison' ? undefined : returnView}
+      <GraphExportEditor key={draftId} document={output} returnView={voteView}
         labDirectory={draft ? LAB_DIRECTORIES[draft.sourceLab] : undefined} />
     </>}
   </PageLayout>

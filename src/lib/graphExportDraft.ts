@@ -4,8 +4,9 @@ import type { ADVANTAGE_POLICIES } from './damageThreeAdvantageChart'
 import type { EnemyOperatorVoteSummary, EnemySkillVoteSummary, WeightedVotes } from './damageThreeEnemySpawnAdvantage'
 import type { DamageThreeSkillFilterValues } from './damageThreeSkillFilters'
 import type { VoteSort } from './damageThreeVoteList'
+import type { EnemyStatLevelResult } from './enemyStatLevel.ts'
 import { PROFESSION_ORDER, type ProfessionId } from './operatorFilters.ts'
-import { GRAPH_EXPORT_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, PHYSICAL_ARTS_VOTES_HASH } from './routes.ts'
+import { GRAPH_EXPORT_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH, PHYSICAL_ARTS_VOTES_HASH } from './routes.ts'
 
 interface ImageDocument {
   title: string
@@ -43,8 +44,14 @@ export interface GraphExportEnemyDamageDocument extends ImageDocument {
   unitLabel: string
 }
 
+export interface GraphExportEnemyStatLevelDocument extends ImageDocument {
+  kind: 'enemy-stat-level'
+  result: EnemyStatLevelResult
+  aggregationVersion: string
+}
+
 export type GraphExportVoteDocument = GraphExportBreakdownDocument | GraphExportTableDocument
-export type GraphExportDocument = GraphExportVoteDocument | GraphExportEnemyDamageDocument
+export type GraphExportDocument = GraphExportVoteDocument | GraphExportEnemyDamageDocument | GraphExportEnemyStatLevelDocument
 export type GraphExportLabId = 'physical-arts'
 
 interface VoteReturnConditions {
@@ -78,6 +85,13 @@ export interface EnemyDamageReturnView {
   enemyId: string
 }
 
+export interface EnemyStatLevelReturnView {
+  tab: 'enemy-stat-level'
+  aggregationVersion: string
+  enemyId: string
+  scope: EnemyAggregationScope
+}
+
 type GraphExportDraftSource = {
   sourceLab: GraphExportLabId
 }
@@ -85,6 +99,7 @@ type GraphExportDraftSource = {
 export type GraphExportDraft = GraphExportDraftSource & (
   | { document: GraphExportVoteDocument; returnView: VoteReturnView }
   | { document: GraphExportEnemyDamageDocument; returnView: EnemyDamageReturnView }
+  | { document: GraphExportEnemyStatLevelDocument; returnView: EnemyStatLevelReturnView }
 )
 
 const STORAGE_PREFIX = 'arknights-graph-export:v1:'
@@ -150,12 +165,40 @@ function validTable(value: unknown): boolean {
   }
 }
 
+function validStatLevelDistribution(value: unknown, total: number): boolean {
+  if (!record(value)) return false
+  let count = 0
+  for (const split of [value.lower, value.equal, value.higher]) {
+    if (!record(split) || !nonnegative(split.count) || !nonnegative(split.share)
+      || split.share > 1 + 1e-8 || Math.abs(split.share - split.count / total) > 1e-8) return false
+    count += split.count
+  }
+  return Math.abs(count - total) <= 1e-8 * Math.max(1, total)
+}
+
+function validStatLevelRow(value: unknown, key: string, label: string, total: number): value is Record<string, unknown> {
+  if (!record(value) || value.key !== key || value.label !== label) return false
+  if (value.value === null) return value.rating === null && value.distribution === null
+  return typeof value.value === 'number' && Number.isFinite(value.value)
+    && (value.rating === null || nonempty(value.rating)) && validStatLevelDistribution(value.distribution, total)
+}
+
+function validStatLevelResult(value: unknown): boolean {
+  if (!record(value) || !nonnegative(value.total) || value.total === 0
+    || !Array.isArray(value.rows) || value.rows.length !== 2) return false
+  const [defense, resistance] = value.rows
+  return validStatLevelRow(defense, 'defense', '防御力', value.total)
+    && validStatLevelRow(resistance, 'magicResistance', '術耐性', value.total)
+    && (defense.value !== null || resistance.value !== null)
+}
+
 function validDocument(value: unknown): value is GraphExportDocument {
   if (!record(value) || !nonempty(value.title) || !strings(value.conditions)) return false
   if (value.kind === 'enemy-damage-comparison') {
     return nonnegative(value.physical) && nonnegative(value.arts) && nonempty(value.unitLabel)
       && (value.footerConditions === undefined || strings(value.footerConditions))
   }
+  if (value.kind === 'enemy-stat-level') return nonempty(value.aggregationVersion) && validStatLevelResult(value.result)
   return value.kind === 'vote-breakdown' ? validVotes(value.votes)
     : value.kind === 'vote-table' && validTable(value.table) && (value.filenameConditions === undefined || strings(value.filenameConditions))
 }
@@ -181,6 +224,11 @@ function validEnemyDamageView(value: Record<string, unknown>): value is Record<s
     && nonempty(value.entryId) && nonempty(value.enemyId)
 }
 
+function validEnemyStatLevelView(value: Record<string, unknown>): value is Record<string, unknown> & EnemyStatLevelReturnView {
+  return value.tab === 'enemy-stat-level' && nonempty(value.aggregationVersion)
+    && nonempty(value.enemyId) && (value.scope === 'main' || value.scope === 'all')
+}
+
 export function readGraphExportDraft(id: string): GraphExportDraft | null {
   try {
     const saved = window.sessionStorage.getItem(STORAGE_PREFIX + id)
@@ -193,6 +241,10 @@ export function readGraphExportDraft(id: string): GraphExportDraft | null {
     if (draft.document.kind === 'enemy-damage-comparison') {
       return validEnemyDamageView(view) ? { sourceLab, document: draft.document, returnView: view } : null
     }
+    if (draft.document.kind === 'enemy-stat-level') {
+      return validEnemyStatLevelView(view) && view.aggregationVersion === draft.document.aggregationVersion
+        ? { sourceLab, document: draft.document, returnView: view } : null
+    }
     // The original v1 breakdown always opened from a selected row of the skills tab.
     const returnView = view.tab === undefined && draft.document.kind === 'vote-breakdown' && typeof view.selectedId === 'string'
       ? { ...view, tab: 'skills' } : view
@@ -203,7 +255,8 @@ export function readGraphExportDraft(id: string): GraphExportDraft | null {
 }
 
 export function graphExportReturnHash(id: string, aggregationVersion: string, tab?: GraphExportDraft['returnView']['tab']) {
-  const hash = tab === 'enemy-damage-comparison' ? PHYSICAL_ARTS_ENEMY_DAMAGE_HASH : PHYSICAL_ARTS_VOTES_HASH
+  const hash = tab === 'enemy-damage-comparison' ? PHYSICAL_ARTS_ENEMY_DAMAGE_HASH
+    : tab === 'enemy-stat-level' ? PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH : PHYSICAL_ARTS_VOTES_HASH
   return hash + '?' + new URLSearchParams({ exportReturn: id, aggregationVersion })
 }
 
