@@ -5,6 +5,7 @@ import {
   createDamageCalculatorThreeHash,
   createDamageCalculatorThreeAttributeHash,
   createOperatorDetailHash,
+  createPhysicalArtsEnemyStatLevelHash,
   createSkillEffectsHash,
   createSkillSummaryHash,
   createSkillStructureHash,
@@ -25,7 +26,20 @@ test('グラフ出力の見本・受け渡し・分析結果への復帰をル�
   assert.deepEqual(parseHashRoute('#/labs/physical-arts/votes?aggregationVersion=v12'), { view: 'physical-arts-votes' })
   assert.deepEqual(parseHashRoute('#/labs/physical-arts/enemy-damage?exportReturn=example-draft&aggregationVersion=v12'),
     { view: 'physical-arts-enemy-damage', exportReturn: 'example-draft' })
+  assert.deepEqual(parseHashRoute(`${createPhysicalArtsEnemyStatLevelHash('enemy_1008_shield')}&exportReturn=example-draft`),
+    { view: 'physical-arts-enemy-stat-level', enemyId: 'enemy_1008_shield', exportReturn: 'example-draft' })
   assert.equal(getStandardPageTitle('graph-export'), 'グラフ出力')
+})
+
+test('敵の水準を開き、指定された敵IDだけを引き継ぐ', () => {
+  const path = createPhysicalArtsEnemyStatLevelHash()
+  assert.deepEqual(parseHashRoute(path), { view: 'physical-arts-enemy-stat-level' })
+  const enemyId = 'enemy/test-99'
+  assert.equal(createPhysicalArtsEnemyStatLevelHash(enemyId), `${path}?enemyId=enemy%2Ftest-99`)
+  assert.deepEqual(parseHashRoute(createPhysicalArtsEnemyStatLevelHash(enemyId)), {
+    view: 'physical-arts-enemy-stat-level', enemyId,
+  })
+  assert.deepEqual(parseHashRoute(`${path}?enemyId=a&enemyId=b`), { view: 'physical-arts-enemy-stat-level' })
 })
 
 test('スキルDPS分析を独立ページとして開き、共通ページ名とメニューの導線を揃える', () => {
@@ -100,6 +114,7 @@ test('集計版を含むURLの直接アクセスでも敵の集計ページを�
   const routes = [
     ['#/labs/physical-arts/votes', 'physical-arts-votes'],
     ['#/labs/physical-arts/enemy-damage', 'physical-arts-enemy-damage'],
+    ['#/labs/physical-arts/enemy-stat-level', 'physical-arts-enemy-stat-level'],
     ['#/analysis/enemies', 'enemy-analysis'],
     ['#/analysis/enemies/rating-pairs', 'enemy-rating-pairs'],
     ['#/analysis/enemies/defense-resistance', 'enemy-defense-resistance'],
@@ -152,6 +167,7 @@ test('主要ページと保管庫の全リンクが該当するページへ解�
       ['physical-arts-lab', 'physical-arts-lab'],
       ['physical-arts-votes', 'physical-arts-votes'],
       ['physical-arts-enemy-damage', 'physical-arts-enemy-damage'],
+      ['physical-arts-enemy-stat-level', 'physical-arts-enemy-stat-level'],
       ['dc3-home', 'dc3-home'],
       ['graph-export', 'graph-export'],
       ['archive', 'archive'],

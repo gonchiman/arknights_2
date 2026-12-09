@@ -3,6 +3,7 @@ export type OperatorDetailSource = 'goldenglow-home' | 'surtr-home' | 'damage-th
 export const GRAPH_EXPORT_HASH = '#/charts/export'
 export const PHYSICAL_ARTS_VOTES_HASH = '#/labs/physical-arts/votes'
 export const PHYSICAL_ARTS_ENEMY_DAMAGE_HASH = '#/labs/physical-arts/enemy-damage'
+export const PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH = '#/labs/physical-arts/enemy-stat-level'
 
 type PhysicalArtsAnalysisView = 'physical-arts-votes' | 'physical-arts-enemy-damage'
 
@@ -10,6 +11,7 @@ export type AppRoute =
   | { view: 'home' }
   | { view: 'physical-arts-lab' }
   | { view: PhysicalArtsAnalysisView; exportReturn?: string }
+  | { view: 'physical-arts-enemy-stat-level'; enemyId?: string; exportReturn?: string }
   | { view: 'graph-export'; draftId: string | null }
   | { view: 'dc3-home' }
   | { view: 'archive' }
@@ -191,6 +193,13 @@ function createSkillSelectionHash(route: string, selection: SkillRouteSelection)
   return `${route}?${query.toString()}`
 }
 
+export function createPhysicalArtsEnemyStatLevelHash(enemyId?: string): string {
+  if (enemyId === undefined) return PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH
+  assertRouteId(enemyId, 'enemyId')
+  const query = new URLSearchParams({ enemyId })
+  return `${PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH}?${query}`
+}
+
 export function parseHashRoute(hash: string): AppRoute {
   if (hash === '' || hash === '#' || hash === '#/') return { view: 'home' }
   if (hash === '#/labs/physical-arts') return { view: 'physical-arts-lab' }
@@ -202,6 +211,19 @@ export function parseHashRoute(hash: string): AppRoute {
   const physicalArtsAnalysis = parsePhysicalArtsAnalysisRoute(hash, PHYSICAL_ARTS_VOTES_HASH, 'physical-arts-votes')
     ?? parsePhysicalArtsAnalysisRoute(hash, PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, 'physical-arts-enemy-damage')
   if (physicalArtsAnalysis) return physicalArtsAnalysis
+  if (hash === PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH) return { view: 'physical-arts-enemy-stat-level' }
+  if (hash.startsWith(`${PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH}?`)) {
+    const params = new URLSearchParams(hash.slice(PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH.length + 1))
+    if (params.has('enemyId') || params.has('exportReturn') || params.has('aggregationVersion')) {
+      const enemyId = readRouteId(params, 'enemyId')
+      const exportReturn = readRouteId(params, 'exportReturn')
+      return {
+        view: 'physical-arts-enemy-stat-level',
+        ...(enemyId === null ? {} : { enemyId }),
+        ...(exportReturn === null ? {} : { exportReturn }),
+      }
+    }
+  }
   if (hash === '#/dc3') return { view: 'dc3-home' }
   if (hash === '#/archive') return { view: 'archive' }
   if (hash === '#/structure-coverage') return { view: 'structure-coverage' }
@@ -388,7 +410,7 @@ function parseSkillSelectionRoute(view: 'skill-json' | 'skill-effects' | 'skill-
   }
 }
 
-function readRouteId(params: URLSearchParams, key: 'operatorId' | 'skillId' | 'moduleId' | 'draft' | 'exportReturn'): string | null {
+function readRouteId(params: URLSearchParams, key: 'operatorId' | 'skillId' | 'moduleId' | 'draft' | 'exportReturn' | 'enemyId'): string | null {
   const values = params.getAll(key)
   if (values.length !== 1 || !isValidRouteId(values[0])) return null
   return values[0]

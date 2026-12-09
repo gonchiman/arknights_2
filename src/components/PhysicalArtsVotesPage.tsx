@@ -30,7 +30,7 @@ export default function PhysicalArtsVotesPage({ rows, operatorAppellations, load
 }) {
   const [initial] = useState(() => {
     const view = exportReturn ? readGraphExportDraft(exportReturn)?.returnView : undefined
-    return view?.tab === 'enemy-damage-comparison' ? undefined : view
+    return view?.tab === 'enemy-damage-comparison' || view?.tab === 'enemy-stat-level' ? undefined : view
   })
   const [activeTab, setTab] = useState<Tab>(initial?.tab ?? 'overall')
   const [failedTable, setFailedTable] = useState(false)

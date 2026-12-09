@@ -143,3 +143,39 @@ test('敵別ダメージの画像にスキル段階・敵・集計版を保存�
     assert.equal(readGraphExportDraft(id), null)
   }
 })
+
+test('敵のステータス水準を欠損値と集計範囲ごと保存して分析ページへ戻る', t => {
+  const browser = mockBrowser(t)
+  const distribution = {
+    lower: { count: 2.5, share: .25 },
+    equal: { count: 5, share: .5 },
+    higher: { count: 2.5, share: .25 },
+  }
+  const document = {
+    kind: 'enemy-stat-level', title: '術師の防御力・術耐性の水準', conditions: ['全体'], aggregationVersion: 'v12',
+    result: { total: 10, rows: [
+      { key: 'defense', label: '防御力', value: null, rating: null, distribution: null },
+      { key: 'magicResistance', label: '術耐性', value: 50, rating: 'A', distribution },
+    ] },
+  } as const
+  const returnView = { tab: 'enemy-stat-level', aggregationVersion: 'v12', enemyId: 'caster', scope: 'all' } as const
+  const draft: GraphExportDraft = { sourceLab, document, returnView }
+  openGraphExport(draft)
+  const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
+  assert.equal(browser.history.replacedUrl, `#/labs/physical-arts/enemy-stat-level?exportReturn=${id}&aggregationVersion=v12`)
+  assert.deepEqual(readGraphExportDraft(id), draft)
+
+  const [defense, resistance] = document.result.rows
+  const invalidDrafts = [
+    { ...draft, returnView: { ...returnView, aggregationVersion: 'v11' } },
+    { ...draft, returnView: { ...returnView, scope: 'unknown' } },
+    { ...draft, document: { ...document, result: { ...document.result, total: 20 } } },
+    { ...draft, document: { ...document, result: { ...document.result, rows: [
+      defense, { ...resistance, distribution: { ...distribution, higher: { count: 2.5, share: .5 } } },
+    ] } } },
+  ]
+  for (const invalid of invalidDrafts) {
+    browser.sessionStorage.setItem('arknights-graph-export:v1:' + id, JSON.stringify(invalid))
+    assert.equal(readGraphExportDraft(id), null)
+  }
+})

@@ -8,6 +8,7 @@ import type { SkillRecord } from '../types/skill'
 import { FilterResetButton, Filters } from './Filters'
 import { GoldenglowDetailModal } from './GoldenglowDetailModal'
 import { TableSortHeader, type TableSort } from './TableSortHeader'
+import './PhysicalArtsPicker.css'
 import './PhysicalArtsEnemyDamageOperatorPicker.css'
 
 const PICKER_PAGE_SIZE = 15

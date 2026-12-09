@@ -4,7 +4,10 @@ import react from '@vitejs/plugin-react'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
-import { APP_NAV_ITEMS, ATTRIBUTE_EFFECTS_ITEM, DAMAGE_THREE_SKILL_ATTRIBUTE_MATRIX_ITEM, PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM, PHYSICAL_ARTS_VOTES_ITEM, getStandardPageTitle } from '../src/lib/navigation.ts'
+import {
+  APP_NAV_ITEMS, ATTRIBUTE_EFFECTS_ITEM, DAMAGE_THREE_SKILL_ATTRIBUTE_MATRIX_ITEM, PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM,
+  PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM, PHYSICAL_ARTS_VOTES_ITEM, getStandardPageTitle,
+} from '../src/lib/navigation.ts'
 import { parseHashRoute } from '../src/lib/routes.ts'
 
 let server, HomePage, AppSidebar, ArchivePage, PhysicalArtsLabPage, Dc3HomePage, NavigationDirectory
@@ -44,9 +47,12 @@ test('物理・術比較ラボに研究テーマとコピーがあり、得票�
   assert.match(markup, /aria-label="物理・術比較ラボの場所をコピー"/)
   assert.deepEqual(linkTargets(PhysicalArtsLabPage), [
     '#/', ATTRIBUTE_EFFECTS_ITEM.href, PHYSICAL_ARTS_VOTES_ITEM.href, PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM.href,
+    PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM.href,
   ])
   assert.match(markup, /出現敵に対する物理・術の得票<\/a><ul><li><a[^>]*>敵別の物理・術ダメージ<\/a>/)
+  assert.match(markup, /敵別の物理・術ダメージ<\/a><ul><li><a[^>]*>敵の防御力・術耐性の水準<\/a>/)
   assert.equal(getStandardPageTitle('physical-arts-enemy-damage'), PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM.label)
+  assert.equal(getStandardPageTitle('physical-arts-enemy-stat-level'), PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM.label)
 })
 
 test('関連するページは親ページと同じ項目内のリストに表示する', () => {
@@ -72,7 +78,10 @@ test('保管庫から全ての保管対象を重複なく開け、ホームに�
   assert.equal(getStandardPageTitle('archive'), '保管庫')
   const targets = linkTargets(ArchivePage)
   assert.ok(targets.includes('#/'))
-  const outsideArchive = ['physical-arts-lab', 'attribute-effects', 'physical-arts-votes', 'physical-arts-enemy-damage', 'dc3-home', 'damage-three-comparison', 'damage-three-coverage', 'graph-export', 'archive']
+  const outsideArchive = [
+    'physical-arts-lab', 'attribute-effects', 'physical-arts-votes', 'physical-arts-enemy-damage',
+    'physical-arts-enemy-stat-level', 'dc3-home', 'damage-three-comparison', 'damage-three-coverage', 'graph-export', 'archive',
+  ]
   const archived = APP_NAV_ITEMS.filter(item => !outsideArchive.includes(item.id))
   assert.deepEqual(targets.filter(href => href !== '#/').sort(), archived.map(item => item.href).sort())
   assert.match(renderToStaticMarkup(createElement(ArchivePage)), /aria-label="保管庫の場所をコピー"/)

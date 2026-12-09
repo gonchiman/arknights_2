@@ -21,46 +21,10 @@
 .physical-arts-damage-stats dd { margin: 0; color: var(--text); font-variant-numeric: tabular-nums; }
 .physical-arts-damage-result-line { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; }
 .physical-arts-damage-result-line output { font-weight: 600; font-variant-numeric: tabular-nums; }
-.gg-detail-dialog.physical-arts-damage-picker { width: min(620px, calc(100% - 16px)); }
-.physical-arts-damage-search { display: grid; gap: 4px; }
-.physical-arts-damage-search input {
-  width: 100%; min-width: 0; min-height: 36px; padding: 4px 8px;
-  font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border-strong);
-}
-.physical-arts-damage-picker-table {
-  width: 100%; margin: 10px 0; border-collapse: collapse; table-layout: fixed; font-size: 12px;
-}
-.physical-arts-damage-picker-value-column { width: clamp(59px, 17%, 104px); }
-.physical-arts-damage-enemy-stat-column { width: clamp(46px, 15%, 92px); }
-.physical-arts-damage-picker-table th, .physical-arts-damage-picker-table td {
-  border: 1px solid var(--border); padding: 6px 8px; text-align: start; overflow-wrap: anywhere;
-}
-.physical-arts-damage-picker-table thead th { padding: 0; background: var(--surface-soft); color: var(--text-soft); font-weight: 500; }
-.physical-arts-damage-picker-table .skill-sort-button { min-height: 36px; padding: 5px 8px; font-weight: inherit; }
-.physical-arts-damage-picker-table .skill-sort-button:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
-.physical-arts-damage-picker-number .skill-sort-button { justify-content: flex-end; }
-.physical-arts-damage-picker-table .physical-arts-damage-picker-number { text-align: end; font-variant-numeric: tabular-nums; }
-.physical-arts-damage-picker-table .is-selected { background: var(--surface-hover); }
-.physical-arts-damage-picker-table tbody tr:has(.physical-arts-damage-picker-name button:enabled) { cursor: pointer; }
-.physical-arts-damage-picker-table tbody tr:has(.physical-arts-damage-picker-name button:enabled):is(:hover, :focus-within) { background: var(--surface-hover); }
-.physical-arts-damage-picker-table .physical-arts-damage-picker-name { padding: 0; font-size: 13px; font-weight: 500; }
-.physical-arts-damage-picker-name button {
-  display: block; width: 100%; min-height: 36px; padding: 6px 8px; border: 0; background: transparent;
-  font: inherit; text-align: start; overflow-wrap: anywhere; cursor: inherit;
-}
-.physical-arts-damage-picker-name button:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
-.physical-arts-damage-picker-name button:disabled { color: var(--text-muted); }
-.physical-arts-damage-picker-table .physical-arts-damage-picker-empty { padding: 18px 8px; text-align: center; color: var(--text-muted); }
 @media (max-width: 520px) {
   .physical-arts-damage-conditions { grid-template-columns: minmax(0, 1fr); }
   .physical-arts-damage-choice-row { grid-template-columns: minmax(0, 1fr); }
-  .physical-arts-damage-picker-table th, .physical-arts-damage-picker-table td,
-  .physical-arts-damage-picker-name button { padding-inline: 5px; }
-  .physical-arts-damage-picker-table .physical-arts-damage-picker-name { padding-inline: 0; }
-  .physical-arts-damage-picker-table .skill-sort-button { flex-direction: column; align-items: start; justify-content: center; gap: 2px; padding-inline: 4px; }
-  .physical-arts-damage-picker-table .physical-arts-damage-picker-number .skill-sort-button { align-items: end; }
 }
 @media (pointer: coarse) {
-  .physical-arts-damage-selection > button, .physical-arts-damage-search input, .physical-arts-damage-picker-name button,
-  .physical-arts-damage-choice button, .physical-arts-damage-picker-table .skill-sort-button { min-height: 44px; }
+  .physical-arts-damage-selection > button, .physical-arts-damage-choice button { min-height: 44px; }
 }

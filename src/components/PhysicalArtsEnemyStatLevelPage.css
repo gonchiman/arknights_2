@@ -1,0 +1,25 @@
+.enemy-stat-level-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  gap: 12px;
+}
+.enemy-stat-level-conditions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 12px 28px;
+}
+.enemy-stat-level-condition { display: grid; gap: 6px; min-width: 0; }
+.enemy-stat-level-meta { color: var(--text-soft); font-size: 11px; }
+.enemy-stat-level-selection {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+}
+.enemy-stat-level-selection strong { min-width: 0; overflow-wrap: anywhere; }
+.enemy-stat-level-selection .button { flex-shrink: 0; min-height: 36px; }
+@media (pointer: coarse) {
+  .enemy-stat-level-selection .button { min-height: 44px; }
+}
