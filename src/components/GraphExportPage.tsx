@@ -2,7 +2,6 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { ChartImageFileDestination } from '../lib/chartImageDestination'
 import { createChartImageFilename, withChartImageAspect } from '../lib/chartImageFilename'
 import { validateChartFilename } from '../lib/chartImageFilenameValidation'
-import { VOTE_PAGE_SIZE } from '../lib/damageThreeVoteList'
 import {
   getGraphExportDirectoryDestination, getGraphExportDirectoryPicker, GRAPH_EXPORT_DIRECTORY_NAME, GraphExportDirectoryError,
   readGraphExportDirectory, selectGraphExportDirectory, type GraphExportDirectory,
@@ -42,19 +41,6 @@ const SAMPLE: GraphExportDocument = {
   title: 'スルト S1 レーヴァテインの得票内訳',
   votes: { physicalWins: 7229, ties: 901, artsWins: 3279, count: 11409 },
   conditions: ['集計版 v12', 'メインストーリー', 'スキル単位', '属性限定効果を除外', '全出力型', '出現回数 11,409'],
-}
-
-function getOutputCategory(output: GraphExportDocument) {
-  if (output.kind === 'vote-breakdown') return '個別の内訳'
-  switch (output.table.view) {
-    case 'overall':
-      return '集計表'
-    case 'operator-detail':
-      return '個別の内訳'
-    case 'operator-list':
-    case 'skill-list':
-      return output.table.rows.length > VOTE_PAGE_SIZE ? '一覧表の抜粋' : '一覧表'
-  }
 }
 
 function createGraphExportImage(document: Extract<GraphExportDocument, { kind: 'vote-breakdown' }>): DamageCalculatorThreeAttributeChartImageSnapshot {
@@ -294,9 +280,9 @@ export default function GraphExportPage({ draftId }: { draftId: string | null })
       <div className="graph-export-source">
         <div>
           <span>{draft ? `${PHYSICAL_ARTS_VOTES_ITEM.label} / ${source}` : '見本データ'}</span>
-          <dl className="graph-export-category">
-            <dt>出力カテゴリ</dt>
-            <dd>{getOutputCategory(output)}</dd>
+          <dl className="graph-export-composition">
+            <dt>画像の構成</dt>
+            <dd>{output.kind === 'vote-breakdown' ? '棒グラフ＋テーブル' : 'テーブル'}</dd>
           </dl>
         </div>
         {draft && draftId !== null && <a href={graphExportReturnHash(draftId, draft.returnView.aggregationVersion)}>分析結果に戻る</a>}
