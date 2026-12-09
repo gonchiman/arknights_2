@@ -6,6 +6,7 @@ import { getDamageCalculatorThreeStructures } from '../src/lib/damageCalculatorT
 import { getDamageThreeAttributeEntries } from '../src/lib/damageCalculatorThreeAttributeComparison.ts'
 import { evaluateDamageThreeSkillRankRow } from '../src/lib/damageThreeSkillRankMatrix.ts'
 import { evaluateSkillRankStageSample, evaluateSkillRankStatisticsStage, summarizeSkillRankStatistics } from '../src/lib/damageThreeSkillRankStatistics.ts'
+import { evaluatePhysicalArtsEnemyDamage, hasPhysicalArtsEnemyDamageStats } from '../src/lib/physicalArtsEnemyDamage.ts'
 import { evaluateDamageThreeComparisonEntry, type DamageThreeComparisonOverrides } from '../src/lib/damageCalculatorThreeComparison.ts'
 import {
   evaluateAttackAttributeTables,
@@ -85,6 +86,62 @@ function ordinary(value: DamageThreeAttributeTablesInput, type: 'PHYSICAL' | 'AR
 function close(actual: number | null, expected: number) {
   assert.ok(actual !== null && Math.abs(actual - expected) <= 1e-7 * Math.max(1, Math.abs(expected)), `${actual} != ${expected}`)
 }
+
+test('敵別の物理・術ダメージ v1 は選んだ敵の基礎値で同じ主攻撃を比較する', () => {
+  const surtr = input('char_350_surtr', 3).entry
+  const exusiai = input('char_103_angel', 3).entry
+  for (const [entry, defense, magicResistance, physical, arts] of [
+    [surtr, 800, 0, 2519, 3319],
+    [surtr, 50, 50, 3269, 1659.5],
+    [surtr, 0, 0, 3319, 3319],
+    [exusiai, 800, 0, 183.425, 3668.5],
+  ] as const) {
+    const result = evaluatePhysicalArtsEnemyDamage(entry, { defense, magicResistance })
+    assert.equal(result.error, null)
+    assert.equal(result.unitLabel, '主攻撃1回')
+    assert.equal(result.isExpectedValue, false)
+    close(result.physical, physical)
+    close(result.arts, arts)
+  }
+})
+
+test('敵別の物理・術ダメージ v1 はDC3の出力型と主攻撃の期待値を保持する', () => {
+  const stats = { defense: 300, magicResistance: 50 }
+  for (const [stage, unitLabel] of [
+    [input('char_350_surtr', 1).entry, '強化攻撃1回'],
+    [input('char_293_thorns', 2).entry, '反撃1回'],
+    [input('char_010_chen', 2).entry, '1発動分の主攻撃'],
+  ] as const) {
+    const result = evaluatePhysicalArtsEnemyDamage(stage, stats)
+    const baseline = evaluateDamageThreeSkillRankRow(stage, [{ defense: stats.defense, resistance: stats.magicResistance }],
+      'virtual', 'excludeAttributeEffects')
+    assert.equal(result.error, null)
+    assert.equal(result.unitLabel, unitLabel)
+    assert.deepEqual({ physical: result.physical, arts: result.arts }, baseline.cells[0])
+  }
+  assert.equal(evaluatePhysicalArtsEnemyDamage(input('char_145_prove', 1).entry, stats).isExpectedValue, true)
+})
+
+test('敵別の物理・術ダメージ v1 は欠損値や未対応段階で比較結果を出さない', () => {
+  const surtr = input('char_350_surtr', 3).entry
+  for (const stats of [
+    { defense: null, magicResistance: 0 },
+    { defense: 0, magicResistance: null },
+    { defense: Number.NaN, magicResistance: 0 },
+    { defense: -1, magicResistance: 0 },
+    { defense: 0, magicResistance: 101 },
+  ]) {
+    assert.equal(hasPhysicalArtsEnemyDamageStats(stats), false)
+    const result = evaluatePhysicalArtsEnemyDamage(surtr, stats)
+    assert.equal(result.physical, null)
+    assert.equal(result.arts, null)
+    assert.match(result.error ?? '', /防御力または術耐性/)
+  }
+  const unsupported = { ...surtr, capability: { supported: false, reason: '属性変更は未対応です。' } }
+  assert.deepEqual(evaluatePhysicalArtsEnemyDamage(unsupported, { defense: 0, magicResistance: 0 }), {
+    physical: null, arts: null, unitLabel: '主攻撃1回', isExpectedValue: false, error: '属性変更は未対応です。',
+  })
+})
 
 test('優勢率は4出力型それぞれで主攻撃の属性変更表と同じダメージを集計する', () => {
   const pairs = [

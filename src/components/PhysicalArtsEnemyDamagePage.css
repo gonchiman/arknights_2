@@ -1,0 +1,38 @@
+.physical-arts-damage-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  gap: 8px;
+}
+.physical-arts-damage-section h2 { margin: 0; font-size: 14px; font-weight: 600; }
+.physical-arts-damage-section .page-output-header { min-height: 32px; align-items: center; }
+.physical-arts-damage-conditions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 24px; }
+.physical-arts-damage-selection { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 35px; }
+.physical-arts-damage-selection strong { min-width: 0; overflow-wrap: anywhere; }
+.physical-arts-damage-selection > button { flex-shrink: 0; min-height: 32px; }
+.physical-arts-damage-meta, .physical-arts-damage-stats { margin: 0; color: var(--text-muted); font-size: 12px; }
+.physical-arts-damage-stats, .physical-arts-damage-stats > div { display: flex; flex-wrap: wrap; gap: 0 6px; }
+.physical-arts-damage-stats { gap: 0 16px; }
+.physical-arts-damage-stats dd { margin: 0; color: var(--text); font-variant-numeric: tabular-nums; }
+.physical-arts-damage-result-line { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; }
+.physical-arts-damage-result-line output { font-weight: 600; font-variant-numeric: tabular-nums; }
+.gg-detail-dialog.physical-arts-damage-picker { width: min(620px, calc(100% - 16px)); }
+.physical-arts-damage-search { display: grid; gap: 4px; }
+.physical-arts-damage-search input {
+  width: 100%; min-width: 0; min-height: 36px; padding: 4px 8px;
+  font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border-strong);
+}
+.physical-arts-damage-candidates { display: grid; gap: 4px; padding: 0; margin: 10px 0; list-style: none; }
+.physical-arts-damage-candidates button {
+  display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: 0 10px;
+  width: 100%; min-height: 36px; padding: 6px 8px; text-align: start; overflow-wrap: anywhere;
+}
+.physical-arts-damage-candidates button[aria-current="true"] { border-color: var(--text); background: var(--surface-soft); }
+.physical-arts-damage-candidates small, .physical-arts-damage-picker-reason { color: var(--text-muted); }
+.physical-arts-damage-picker-reason { display: block; padding: 2px 8px; }
+@media (max-width: 520px) {
+  .physical-arts-damage-conditions { grid-template-columns: minmax(0, 1fr); }
+}
+@media (pointer: coarse) {
+  .physical-arts-damage-selection > button, .physical-arts-damage-search input, .physical-arts-damage-candidates button { min-height: 44px; }
+}

@@ -2,11 +2,14 @@ export type OperatorDetailSource = 'goldenglow-home' | 'surtr-home' | 'damage-th
 
 export const GRAPH_EXPORT_HASH = '#/charts/export'
 export const PHYSICAL_ARTS_VOTES_HASH = '#/labs/physical-arts/votes'
+export const PHYSICAL_ARTS_ENEMY_DAMAGE_HASH = '#/labs/physical-arts/enemy-damage'
+
+type PhysicalArtsAnalysisView = 'physical-arts-votes' | 'physical-arts-enemy-damage'
 
 export type AppRoute =
   | { view: 'home' }
   | { view: 'physical-arts-lab' }
-  | { view: 'physical-arts-votes'; exportReturn?: string }
+  | { view: PhysicalArtsAnalysisView; exportReturn?: string }
   | { view: 'graph-export'; draftId: string | null }
   | { view: 'dc3-home' }
   | { view: 'archive' }
@@ -196,12 +199,9 @@ export function parseHashRoute(hash: string): AppRoute {
     const params = new URLSearchParams(hash.slice(GRAPH_EXPORT_HASH.length + 1))
     return { view: 'graph-export', draftId: params.has('draft') ? readRouteId(params, 'draft') ?? '' : null }
   }
-  if (hash.startsWith(`${PHYSICAL_ARTS_VOTES_HASH}?`)) {
-    const params = new URLSearchParams(hash.slice(PHYSICAL_ARTS_VOTES_HASH.length + 1))
-    const exportReturn = readRouteId(params, 'exportReturn')
-    if (exportReturn !== null) return { view: 'physical-arts-votes', exportReturn }
-  }
-  if (matchesEnemyAggregationRoute(hash, PHYSICAL_ARTS_VOTES_HASH)) return { view: 'physical-arts-votes' }
+  const physicalArtsAnalysis = parsePhysicalArtsAnalysisRoute(hash, PHYSICAL_ARTS_VOTES_HASH, 'physical-arts-votes')
+    ?? parsePhysicalArtsAnalysisRoute(hash, PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, 'physical-arts-enemy-damage')
+  if (physicalArtsAnalysis) return physicalArtsAnalysis
   if (hash === '#/dc3') return { view: 'dc3-home' }
   if (hash === '#/archive') return { view: 'archive' }
   if (hash === '#/structure-coverage') return { view: 'structure-coverage' }
@@ -353,6 +353,15 @@ function matchesEnemyAggregationRoute(hash: string, path: string): boolean {
   if (hash === path) return true
   if (!hash.startsWith(`${path}?`)) return false
   return new URLSearchParams(hash.split('?')[1] ?? '').has('aggregationVersion')
+}
+
+function parsePhysicalArtsAnalysisRoute(hash: string, path: string, view: PhysicalArtsAnalysisView): AppRoute | null {
+  if (hash === path) return { view }
+  if (!hash.startsWith(`${path}?`)) return null
+  const params = new URLSearchParams(hash.slice(path.length + 1))
+  const exportReturn = readRouteId(params, 'exportReturn')
+  if (exportReturn !== null) return { view, exportReturn }
+  return params.has('aggregationVersion') ? { view } : null
 }
 
 function parseSkillSelectionRoute(view: 'skill-json' | 'skill-effects' | 'skill-summary' | 'skill-structure' | 'damage-three' | 'damage-three-attribute-comparison', query: string): AppRoute {

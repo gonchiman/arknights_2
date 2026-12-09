@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { HOME_LINK, PHYSICAL_ARTS_LAB_ITEM, PHYSICAL_ARTS_VOTES_ITEM } from '../lib/navigation'
 import { getProfessionLabel, PROFESSION_ORDER } from '../lib/operatorFilters'
-import { openGraphExport, readGraphExportDraft, type GraphExportDocument, type GraphExportTableDocument, type VoteReturnView } from '../lib/graphExportDraft'
+import { openGraphExport, readGraphExportDraft, type GraphExportVoteDocument, type GraphExportTableDocument, type VoteReturnView } from '../lib/graphExportDraft'
 import type { SkillRecord } from '../types/skill'
 import { AnalysisTabPanel } from './AnalysisTabs'
 import { OperatorVotesTable, VOTE_DISPLAY_UNITS } from './DamageThreeOperatorVoteTables'
@@ -28,7 +28,10 @@ export default function PhysicalArtsVotesPage({ rows, operatorAppellations, load
   onRetrySkills: () => void
   exportReturn?: string
 }) {
-  const [initial] = useState(() => exportReturn ? readGraphExportDraft(exportReturn)?.returnView : undefined)
+  const [initial] = useState(() => {
+    const view = exportReturn ? readGraphExportDraft(exportReturn)?.returnView : undefined
+    return view?.tab === 'enemy-damage-comparison' ? undefined : view
+  })
   const [activeTab, setTab] = useState<Tab>(initial?.tab ?? 'overall')
   const [failedTable, setFailedTable] = useState(false)
   const tableRef = useRef<HTMLDivElement>(null)
@@ -87,7 +90,7 @@ export default function PhysicalArtsVotesPage({ rows, operatorAppellations, load
     requestAnimationFrame(() => { if (trigger?.isConnected) trigger.focus({ preventScroll: true }) })
   }
 
-  function exportDocument(document: GraphExportDocument) {
+  function exportDocument(document: GraphExportVoteDocument) {
     const base = {
       aggregationVersion: result.aggregation.selectedId, scope: result.scope, kind: result.kind, policy: result.policy,
       scrollY: Math.max(0, window.scrollY), scrollLeft: Math.max(0, tableRef.current?.scrollLeft ?? 0),

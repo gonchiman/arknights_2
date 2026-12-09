@@ -23,6 +23,8 @@ test('グラフ出力の見本・受け渡し・分析結果への復帰をル�
   assert.deepEqual(parseHashRoute('#/labs/physical-arts/votes?exportReturn=example-draft&aggregationVersion=v12'),
     { view: 'physical-arts-votes', exportReturn: 'example-draft' })
   assert.deepEqual(parseHashRoute('#/labs/physical-arts/votes?aggregationVersion=v12'), { view: 'physical-arts-votes' })
+  assert.deepEqual(parseHashRoute('#/labs/physical-arts/enemy-damage?exportReturn=example-draft&aggregationVersion=v12'),
+    { view: 'physical-arts-enemy-damage', exportReturn: 'example-draft' })
   assert.equal(getStandardPageTitle('graph-export'), 'グラフ出力')
 })
 
@@ -97,6 +99,7 @@ test('集計マップ確認は敵分析用の独立ページとして開く', ()
 test('集計版を含むURLの直接アクセスでも敵の集計ページを開く', () => {
   const routes = [
     ['#/labs/physical-arts/votes', 'physical-arts-votes'],
+    ['#/labs/physical-arts/enemy-damage', 'physical-arts-enemy-damage'],
     ['#/analysis/enemies', 'enemy-analysis'],
     ['#/analysis/enemies/rating-pairs', 'enemy-rating-pairs'],
     ['#/analysis/enemies/defense-resistance', 'enemy-defense-resistance'],
@@ -148,6 +151,7 @@ test('主要ページと保管庫の全リンクが該当するページへ解�
     new Map([
       ['physical-arts-lab', 'physical-arts-lab'],
       ['physical-arts-votes', 'physical-arts-votes'],
+      ['physical-arts-enemy-damage', 'physical-arts-enemy-damage'],
       ['dc3-home', 'dc3-home'],
       ['graph-export', 'graph-export'],
       ['archive', 'archive'],

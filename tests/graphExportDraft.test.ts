@@ -114,3 +114,32 @@ test('未対応の表・票数の不整合・復帰に必要な情報を欠く�
     assert.equal(readGraphExportDraft('invalid'), null)
   }
 })
+
+test('敵別ダメージの画像にスキル段階・敵・集計版を保存して比較ページへ戻る', t => {
+  const browser = mockBrowser(t)
+  const draft: GraphExportDraft = {
+    sourceLab,
+    document: {
+      kind: 'enemy-damage-comparison', title: 'スルト S3 ラグナロク × 重装兵', conditions: ['比較版 v1', '敵集計版 v12'],
+      physical: 2519, arts: 3319, unitLabel: '1体への主攻撃1回',
+    },
+    returnView: { tab: 'enemy-damage-comparison', aggregationVersion: 'v12', entryId: 'surtr-s3-active', enemyId: 'heavy' },
+  }
+
+  openGraphExport(draft)
+  const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
+  assert.equal(browser.history.replacedUrl, `#/labs/physical-arts/enemy-damage?exportReturn=${id}&aggregationVersion=v12`)
+  assert.deepEqual(readGraphExportDraft(id), draft)
+
+  const invalidDrafts = [
+    { ...draft, document: { ...draft.document, physical: -1 } },
+    { ...draft, document: { ...draft.document, unitLabel: '' } },
+    { ...draft, returnView: { ...draft.returnView, enemyId: '' } },
+    { ...draft, returnView: { ...common, tab: 'overall' } },
+    { ...draft, document: { kind: 'vote-breakdown', title: '得票内訳', conditions, votes } },
+  ]
+  for (const invalid of invalidDrafts) {
+    browser.sessionStorage.setItem('arknights-graph-export:v1:' + id, JSON.stringify(invalid))
+    assert.equal(readGraphExportDraft(id), null)
+  }
+})
