@@ -198,7 +198,7 @@ test('敵のステータス水準を欠損値と集計範囲ごと保存して�
   const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
   assert.equal(browser.history.replacedUrl, `#/labs/physical-arts/enemy-stat-level?exportReturn=${id}&aggregationVersion=v12`)
   assert.deepEqual(readGraphExportDraft(id), draft)
-  for (const chartMode of ['breakdown', 'atOrBelow'] as const) {
+  for (const chartMode of ['breakdown', 'atOrBelow', 'atOrAbove'] as const) {
     const draftWithMode = { ...draft, document: { ...document, chartMode } }
     openGraphExport(draftWithMode)
     const modeId = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!

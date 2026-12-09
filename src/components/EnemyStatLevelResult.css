@@ -42,24 +42,24 @@
 }
 .enemy-stat-level-axis > :first-child { text-align: start; }
 .enemy-stat-level-axis > :last-child { text-align: end; }
-.enemy-stat-level-at-or-below {
+.enemy-stat-level-threshold {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   gap: 8px;
 }
-.enemy-stat-level-at-or-below h3 { margin: 0; font-size: 14px; font-weight: 600; }
-.enemy-stat-level-at-or-below .enemy-stat-level-chart {
+.enemy-stat-level-threshold h3 { margin: 0; font-size: 14px; font-weight: 600; }
+.enemy-stat-level-threshold .enemy-stat-level-chart {
   grid-template-columns: max-content minmax(0, 1fr) max-content;
   gap: 6px 10px;
 }
-.enemy-stat-level-at-or-below-label { display: grid; }
-.enemy-stat-level-at-or-below-label span { color: var(--text-muted); font-size: .85em; }
-.enemy-stat-level-at-or-below-track { background: light-dark(#edf0f3, #303943); }
-.enemy-stat-level-at-or-below-track .enemy-stat-level-segment { background: light-dark(#3c708b, #76a9c4); }
-.enemy-stat-level-at-or-below .enemy-stat-level-bar,
-.enemy-stat-level-at-or-below .enemy-stat-level-missing { min-height: 18px; height: auto; align-self: stretch; margin-block: 4px; }
-.enemy-stat-level-at-or-below-percent { text-align: end; }
-.enemy-stat-level-at-or-below .enemy-stat-level-axis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.enemy-stat-level-threshold-label { display: grid; }
+.enemy-stat-level-threshold-label span { color: var(--text-muted); font-size: .85em; }
+.enemy-stat-level-threshold-track { background: light-dark(#edf0f3, #303943); }
+.enemy-stat-level-threshold-track .enemy-stat-level-segment { background: light-dark(#3c708b, #76a9c4); }
+.enemy-stat-level-threshold .enemy-stat-level-bar,
+.enemy-stat-level-threshold .enemy-stat-level-missing { min-height: 18px; height: auto; align-self: stretch; margin-block: 4px; }
+.enemy-stat-level-threshold-percent { text-align: end; white-space: nowrap; }
+.enemy-stat-level-threshold .enemy-stat-level-axis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .enemy-stat-level-table { width: 100%; min-width: 0; table-layout: fixed; border-collapse: collapse; font-size: 13px; }
 .enemy-stat-level-metric-column { width: 19%; }
 .enemy-stat-level-value-column { width: 17%; }
@@ -79,6 +79,8 @@
 .enemy-stat-level-table .enemy-stat-level-rating { text-align: center; }
 @container (max-width: 420px) {
   .enemy-stat-level-table :is(th, td) { padding: 6px 4px; font-size: 12px; }
+  .enemy-stat-level-threshold .enemy-stat-level-chart { column-gap: 6px; }
+  .enemy-stat-level-threshold-percent { font-size: 12px; }
 }
 
 .graph-export-enemy-stat-level-image { color-scheme: only light; }
@@ -97,9 +99,9 @@
 }
 .graph-export-enemy-stat-level-image .enemy-stat-level-bar,
 .graph-export-enemy-stat-level-image .enemy-stat-level-missing { height: 62px; }
-.graph-export-enemy-stat-level-image .enemy-stat-level-at-or-below h3 { font-size: 16px; }
-.graph-export-enemy-stat-level-image .enemy-stat-level-at-or-below .enemy-stat-level-bar,
-.graph-export-enemy-stat-level-image .enemy-stat-level-at-or-below .enemy-stat-level-missing {
+.graph-export-enemy-stat-level-image .enemy-stat-level-threshold h3 { font-size: 16px; }
+.graph-export-enemy-stat-level-image .enemy-stat-level-threshold .enemy-stat-level-bar,
+.graph-export-enemy-stat-level-image .enemy-stat-level-threshold .enemy-stat-level-missing {
   align-self: center;
   height: 48px;
   margin: 0;

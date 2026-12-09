@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { getEnemyMainStoryScope } from '../lib/enemyAggregationData'
 import { EMPTY_ENEMY_PICKER_RANGES, filterEnemyPickerRows } from '../lib/enemyPicker'
 import {
-  buildEnemyStatLevels, ENEMY_STAT_LEVEL_AGGREGATION_VERSION, ENEMY_STAT_LEVEL_DEFAULT_SCOPE,
-  ENEMY_STAT_LEVEL_VERSION, hasEnemyStatLevelStats, type EnemyStatLevelChartMode,
+  buildEnemyStatLevels, ENEMY_STAT_LEVEL_AGGREGATION_VERSION, ENEMY_STAT_LEVEL_CHART_VIEWS,
+  ENEMY_STAT_LEVEL_DEFAULT_SCOPE, ENEMY_STAT_LEVEL_VERSION, hasEnemyStatLevelStats, type EnemyStatLevelChartMode,
 } from '../lib/enemyStatLevel'
 import { openGraphExport, readGraphExportDraft } from '../lib/graphExportDraft'
 import { HOME_LINK, PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM, PHYSICAL_ARTS_LAB_ITEM } from '../lib/navigation'
@@ -21,7 +21,6 @@ import './PhysicalArtsEnemyStatLevelPage.css'
 
 const CONDITIONS = '比較条件'
 const RESULT = '分布内の位置'
-const CHART_VIEWS = [['breakdown', '内訳'], ['atOrBelow', '選択値以下']] as const
 const PARENTS = [HOME_LINK, PHYSICAL_ARTS_LAB_ITEM]
 const ADDRESS_PARENTS = PARENTS.map(parent => parent.label)
 const PAGE_TITLE = PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM.label
@@ -120,13 +119,13 @@ export default function PhysicalArtsEnemyStatLevelPage({ initialEnemyId, exportR
       </section>
     </>}>
     <section className="enemy-stat-level-section" aria-label={RESULT}>
-      <PageOutputHeader band="section" segments={result ? [RESULT, viewLabel(CHART_VIEWS, chartMode)] : [RESULT]} actions={result &&
+      <PageOutputHeader band="section" segments={result ? [RESULT, viewLabel(ENEMY_STAT_LEVEL_CHART_VIEWS, chartMode)] : [RESULT]} actions={result &&
         <OpenImageOutputButton label="グラフ出力へ" onClick={openOutput} ref={exportButton} />}>
         <h2>{RESULT}</h2>
       </PageOutputHeader>
       {aggregation.loading || aggregation.error ? <EnemyAggregationStatus state={aggregation} />
         : result ? <>
-          <PageViewSwitch label="グラフの表示形式" views={CHART_VIEWS} selected={chartMode} onChange={next => {
+          <PageViewSwitch label="グラフの表示形式" views={ENEMY_STAT_LEVEL_CHART_VIEWS} selected={chartMode} onChange={next => {
             setChartMode(next)
             setExportFailed(false)
           }} />
