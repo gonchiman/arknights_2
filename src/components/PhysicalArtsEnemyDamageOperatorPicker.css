@@ -6,7 +6,10 @@
 .physical-arts-damage-operator-search .physical-arts-damage-search { flex: 1; min-width: 0; }
 .physical-arts-damage-operator-search .filter-reset-button { flex: 0 0 auto; }
 .physical-arts-damage-operator-picker .initial-filter { padding-inline: 0; }
-.physical-arts-damage-operator-picker .physical-arts-damage-picker-value-column { width: clamp(70px, 20%, 108px); }
+.physical-arts-damage-operator-picker .physical-arts-damage-picker-value-column { width: clamp(70px, 18%, 108px); }
+.physical-arts-damage-operator-profession-column { width: clamp(48px, 13%, 84px); }
+.physical-arts-damage-operator-date-column { width: clamp(88px, 23%, 132px); }
+.physical-arts-damage-operator-picker .physical-arts-damage-picker-table time { white-space: nowrap; }
 @media (pointer: coarse) {
   .physical-arts-damage-operator-picker :is(.initial-button, .filter-reset-button) { min-height: 44px; }
 }
