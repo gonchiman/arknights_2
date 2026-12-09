@@ -5,14 +5,14 @@ import type { EnemyOperatorVoteSummary, EnemySkillVoteSummary, WeightedVotes } f
 import type { DamageThreeSkillFilterValues } from './damageThreeSkillFilters'
 import type { VoteSort } from './damageThreeVoteList'
 import { PROFESSION_ORDER, type ProfessionId } from './operatorFilters.ts'
-import { GRAPH_EXPORT_HASH, PHYSICAL_ARTS_VOTES_HASH } from './routes.ts'
+import { GRAPH_EXPORT_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, PHYSICAL_ARTS_VOTES_HASH } from './routes.ts'
 
-interface VoteDocument {
+interface ImageDocument {
   title: string
   conditions: readonly string[]
 }
 
-export interface GraphExportBreakdownDocument extends VoteDocument {
+export interface GraphExportBreakdownDocument extends ImageDocument {
   kind: 'vote-breakdown'
   votes: WeightedVotes
 }
@@ -25,7 +25,7 @@ export interface SkillVoteTableRow {
   votes: WeightedVotes
 }
 
-export interface GraphExportTableDocument extends VoteDocument {
+export interface GraphExportTableDocument extends ImageDocument {
   kind: 'vote-table'
   filenameConditions?: readonly string[]
   table:
@@ -35,7 +35,15 @@ export interface GraphExportTableDocument extends VoteDocument {
     | { view: 'skill-list'; rows: readonly SkillVoteTableRow[]; unit: VoteDisplayUnit; page: number }
 }
 
-export type GraphExportDocument = GraphExportBreakdownDocument | GraphExportTableDocument
+export interface GraphExportEnemyDamageDocument extends ImageDocument {
+  kind: 'enemy-damage-comparison'
+  physical: number
+  arts: number
+  unitLabel: string
+}
+
+export type GraphExportVoteDocument = GraphExportBreakdownDocument | GraphExportTableDocument
+export type GraphExportDocument = GraphExportVoteDocument | GraphExportEnemyDamageDocument
 export type GraphExportLabId = 'physical-arts'
 
 interface VoteReturnConditions {
@@ -62,11 +70,21 @@ export type VoteReturnView = VoteReturnConditions & (
   | ({ tab: 'skills'; sort: VoteSort } & VoteListReturnView)
 )
 
-export interface GraphExportDraft {
-  sourceLab: GraphExportLabId
-  document: GraphExportDocument
-  returnView: VoteReturnView
+export interface EnemyDamageReturnView {
+  tab: 'enemy-damage-comparison'
+  aggregationVersion: string
+  entryId: string
+  enemyId: string
 }
+
+type GraphExportDraftSource = {
+  sourceLab: GraphExportLabId
+}
+
+export type GraphExportDraft = GraphExportDraftSource & (
+  | { document: GraphExportVoteDocument; returnView: VoteReturnView }
+  | { document: GraphExportEnemyDamageDocument; returnView: EnemyDamageReturnView }
+)
 
 const STORAGE_PREFIX = 'arknights-graph-export:v1:'
 const skillSortKeys = ['operator', 'skillIndex', 'skillName', 'physicalWins', 'ties', 'artsWins', 'count']
@@ -77,6 +95,10 @@ function record(value: unknown): value is Record<string, unknown> {
 
 function nonnegative(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0
+}
+
+function nonempty(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0
 }
 
 function validVotes(value: unknown): value is WeightedVotes {
@@ -128,7 +150,10 @@ function validTable(value: unknown): boolean {
 }
 
 function validDocument(value: unknown): value is GraphExportDocument {
-  if (!record(value) || typeof value.title !== 'string' || !value.title.trim() || !strings(value.conditions)) return false
+  if (!record(value) || !nonempty(value.title) || !strings(value.conditions)) return false
+  if (value.kind === 'enemy-damage-comparison') {
+    return nonnegative(value.physical) && nonnegative(value.arts) && nonempty(value.unitLabel)
+  }
   return value.kind === 'vote-breakdown' ? validVotes(value.votes)
     : value.kind === 'vote-table' && validTable(value.table) && (value.filenameConditions === undefined || strings(value.filenameConditions))
 }
@@ -149,6 +174,11 @@ function validView(value: unknown): value is VoteReturnView {
     && (value.sort.direction === 'asc' || value.sort.direction === 'desc'))
 }
 
+function validEnemyDamageView(value: Record<string, unknown>): value is Record<string, unknown> & EnemyDamageReturnView {
+  return value.tab === 'enemy-damage-comparison' && nonempty(value.aggregationVersion)
+    && nonempty(value.entryId) && nonempty(value.enemyId)
+}
+
 export function readGraphExportDraft(id: string): GraphExportDraft | null {
   try {
     const saved = window.sessionStorage.getItem(STORAGE_PREFIX + id)
@@ -158,6 +188,9 @@ export function readGraphExportDraft(id: string): GraphExportDraft | null {
     const sourceLab = draft.sourceLab === undefined ? 'physical-arts' : draft.sourceLab
     if (sourceLab !== 'physical-arts') return null
     const view = draft.returnView
+    if (draft.document.kind === 'enemy-damage-comparison') {
+      return validEnemyDamageView(view) ? { sourceLab, document: draft.document, returnView: view } : null
+    }
     // The original v1 breakdown always opened from a selected row of the skills tab.
     const returnView = view.tab === undefined && draft.document.kind === 'vote-breakdown' && typeof view.selectedId === 'string'
       ? { ...view, tab: 'skills' } : view
@@ -167,14 +200,15 @@ export function readGraphExportDraft(id: string): GraphExportDraft | null {
   }
 }
 
-export function graphExportReturnHash(id: string, aggregationVersion: string) {
-  return PHYSICAL_ARTS_VOTES_HASH + '?' + new URLSearchParams({ exportReturn: id, aggregationVersion })
+export function graphExportReturnHash(id: string, aggregationVersion: string, tab?: GraphExportDraft['returnView']['tab']) {
+  const hash = tab === 'enemy-damage-comparison' ? PHYSICAL_ARTS_ENEMY_DAMAGE_HASH : PHYSICAL_ARTS_VOTES_HASH
+  return hash + '?' + new URLSearchParams({ exportReturn: id, aggregationVersion })
 }
 
 export function openGraphExport(draft: GraphExportDraft) {
-  // Each history entry keeps its own completed calculation, including fractional votes.
+  // Each history entry keeps the result of its own completed calculation.
   const id = Array.from(crypto.getRandomValues(new Uint32Array(4)), word => word.toString(16).padStart(8, '0')).join('')
   window.sessionStorage.setItem(STORAGE_PREFIX + id, JSON.stringify(draft))
-  window.history.replaceState(window.history.state, '', graphExportReturnHash(id, draft.returnView.aggregationVersion))
+  window.history.replaceState(window.history.state, '', graphExportReturnHash(id, draft.returnView.aggregationVersion, draft.returnView.tab))
   window.location.hash = GRAPH_EXPORT_HASH + '?' + new URLSearchParams({ draft: id })
 }
