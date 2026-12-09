@@ -220,9 +220,9 @@ export default function PhysicalArtsEnemyDamagePage({ rows, operatorAppellations
 
   return <PageLayout page="physical-arts-enemy-damage" addressParents={ADDRESS_PARENTS} className="physical-arts-enemy-damage"
     settings={<>
-      <PageOutputHeader><PageBreadcrumbs parents={PARENTS} current={PAGE_TITLE} /></PageOutputHeader>
+      <PageOutputHeader band="breadcrumb"><PageBreadcrumbs parents={PARENTS} current={PAGE_TITLE} /></PageOutputHeader>
       <section className="physical-arts-damage-section" aria-label={CONDITIONS}>
-        <PageOutputHeader segments={[CONDITIONS]}><h2>{CONDITIONS}</h2></PageOutputHeader>
+        <PageOutputHeader band="section" segments={[CONDITIONS]}><h2>{CONDITIONS}</h2></PageOutputHeader>
         <div className="physical-arts-damage-conditions">
           <div>
             <span className="physical-arts-damage-meta">オペレーター</span>
@@ -268,7 +268,7 @@ export default function PhysicalArtsEnemyDamagePage({ rows, operatorAppellations
       </section>
     </>}>
     <section className="physical-arts-damage-section" aria-label={RESULT}>
-      <PageOutputHeader segments={[RESULT]} actions={comparison && !skillError && !aggregation.error &&
+      <PageOutputHeader band="section" segments={[RESULT]} actions={comparison && !skillError && !aggregation.error &&
         <OpenImageOutputButton label="グラフ出力へ" onClick={openOutput} ref={exportButton} />}>
         <h2>{RESULT}</h2>
       </PageOutputHeader>

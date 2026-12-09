@@ -4,18 +4,6 @@
   width: 100%;
   gap: 8px;
 }
-.physical-arts-damage-section h2 { margin: 0; font-size: 14px; font-weight: 600; }
-.physical-arts-enemy-damage > .standard-page-settings > .page-output-header,
-.physical-arts-damage-section > .page-output-header {
-  min-height: 36px;
-  align-items: center;
-  padding-inline: 10px 8px;
-}
-.physical-arts-enemy-damage > .standard-page-settings > .page-output-header {
-  padding-inline-start: 6px;
-  background: var(--surface-soft);
-}
-.physical-arts-damage-section > .page-output-header { background: #e8edf3; }
 .physical-arts-damage-conditions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 24px; }
 .physical-arts-damage-selection { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 35px; }
 .physical-arts-damage-selection strong { min-width: 0; overflow-wrap: anywhere; }

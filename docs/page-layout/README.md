@@ -1,6 +1,6 @@
 # 新規ページの標準構造
 
-新しいページは「防御力と術耐性の対応」を基準に作る。本文には上から集計条件などの共通設定、結果の切り替え、選択中の結果を並べる。設定がなければ結果から始め、結果が1種類ならそのまま表示する。既存ページへの適用はページ構造の変更を依頼された範囲とする。
+新しいページは「防御力と術耐性の対応」を設定と結果の配置の基準に、「敵別の物理・術ダメージ」を見出し帯の基準にする。本文には上から集計条件などの共通設定、結果の切り替え、選択中の結果を並べる。設定がなければ結果から始め、結果が1種類ならそのまま表示する。既存ページへの適用は標準構造に移す範囲とする。
 
 ## 新しいページを追加するとき
 
@@ -14,11 +14,23 @@
 
 | 出力の形 | 使う部品 |
 | --- | --- |
-| 結果が1つ | `PageOutputHeader` と結果を並べる。見出しや表示切替は左、画像保存・アドレスコピーは右に置く。ページ名だけで対象が分かり、保存操作もなければ `<PageOutputHeader />` で足りる。 |
+| 結果が1つ | `PageOutputHeader` と結果を並べる。見出しや表示切替は左、画像保存・アドレスコピーは右に置く。見出しがある場合は下記の見出し帯を使う。ページ名だけで対象が分かり、保存操作もなければ `<PageOutputHeader />` で足りる。 |
 | 同じ目的の複数の結果をタブで切り替える | `PageOutputTabs` にタブの定義と選択状態を渡す。下線付きタブと右端のコピーが一緒に表示される。各結果は同じ `idPrefix` と `activeTab` の [AnalysisTabPanel](../../src/components/AnalysisTabs.tsx) に置く。 |
 | 同じ結果を表・グラフなどに切り替える | [PageViewSwitch](../../src/components/PageViewSwitch.tsx) を結果の上に置く。選択中の表示名を `PageOutputTabs` の `format` に渡す。単一出力では `PageOutputHeader` の `segments` に渡す。 |
 
 本文幅・中央寄せ・設定行の折り返しとコピー位置は [PageLayout.css](../../src/components/PageLayout.css) が定義する。本文の上限は960px。狭い画面では共通のページ余白の内側に収まり、ヘッドバーは画面幅を使う。アドレスの書式や既存要素への適用範囲は[アドレスコピーの仕様](../element-location-copy/README.md)に従う。
+
+## 見出し帯
+
+白い共通ヘッドバーにページ名を置き、本文の薄いグレーのパンくず帯で現在地を示す。同じ階層にある設定と結果の見出しには、共通の淡い青みグレーを使う。背景色は帯の内側に収め、帯の左右端を本文幅にそろえる。
+
+| 表示する行 | 使う部品 |
+| --- | --- |
+| パンくずとページ全体のコピー | `<PageOutputHeader band="breadcrumb">` で [PageBreadcrumbs](../../src/components/PageBreadcrumbs.tsx) を囲む。 |
+| 設定セクションや結果の見出し | `<PageOutputHeader band="section">` に `h2` を置き、見出し名を `segments` に渡す。操作がある場合は `actions` に渡す。 |
+| タブ行、操作行、ダイアログの見出し、コピーだけの行 | タブ行は `PageOutputTabs` を使う。`PageOutputHeader` を使う行は `band` を省略する。 |
+
+見出しの文言やパンくずの経路はページごとに設定し、帯の背景と余白は [PageLayout.css](../../src/components/PageLayout.css) の共通定義を使う。「敵別の物理・術ダメージ」のパンくず・比較条件・ダメージ比較が適用例。新規ページと標準構造に移すページでは、該当する行にこの配色を使う。
 
 ## 画像保存ボタン
 
@@ -48,20 +60,7 @@
 
 ## 最小の使用例
 
-次は登録したルート名を `sample-results`、表示名を「集計結果」とした場合の例。コンポーネントは `src/components/` に置く想定。ページ固有の結果と、その結果の保存ダイアログを開く関数を渡す。右端のボタンは `〈集計結果〉` をコピーする。
-
-```tsx
-import type { ReactNode } from 'react'
-import { OutputImageSaveButton } from './OutputImageSaveButton'
-import { PageLayout, PageOutputHeader } from './PageLayout'
-
-export function SampleResultsPage({ result, openImageSave }: { result: ReactNode; openImageSave: () => void }) {
-  return <PageLayout page="sample-results">
-    <PageOutputHeader actions={<OutputImageSaveButton onClick={openImageSave} />} />
-    {result}
-  </PageLayout>
-}
-```
+[パンくずと単一の結果の例](examples/heading-bands.md)では、ページ全体のアドレスと、見出しのある結果のアドレスをそれぞれコピーできる。
 
 複数結果の使用例は[防御力と術耐性の対応ページ](../../src/components/EnemyDefenseResistancePage.tsx)。タブ名を変えるとタブとコピーの両方に反映される。タブや表示形式に使う名前は1か所に定義する。
 
@@ -69,5 +68,8 @@ export function SampleResultsPage({ result, openImageSave }: { result: ReactNode
 
 [基準ページの画面見本](examples/defense-resistance.png)は、設定・タブ・表のそろい方を見るためのもの。集計値やタブ数は各ページで決める。見本を更新する場合は、機能確認用サーバーで `#/analysis/enemies/defense-resistance?aggregationVersion=v12` を開く。ブラウザーの表示領域を1210×740 CSS px、表示倍率を100%にし、「全体」「順位帯の範囲」「表」を選んでページ先頭を撮る。
 
+見出し帯の実画面は[敵別の物理・術ダメージ](../../src/components/PhysicalArtsEnemyDamagePage.tsx)を基準にする。機能確認用サーバーで `#/labs/physical-arts/enemy-damage` を開き、スルトの S3 ラグナロクと重装兵を選ぶ。ヘッドバーからダメージ比較まで表示し、操作がある帯とコピーだけの帯の背景と左右の端を照合する。
+
 - PCでは設定・タブ・出力の左右端、スマートフォンではページ全体の横はみ出しと各操作の押しやすさを確認する。
+- パンくずと本文見出しの帯が見分けられ、比較条件とダメージ比較の背景色が同じであることを確認する。長いパンくずや見出しが折り返しても、文字と操作が重ならないことを確認する。
 - ページ名がヘッドバーに1回だけ表示され、タブや表示形式を切り替えるとコピー内容が追随することを確かめる。タブを設ける場合は左右矢印キーでの移動も確認する。
