@@ -7,6 +7,9 @@ import { getDamageThreeAttributeEntries } from '../src/lib/damageCalculatorThree
 import { evaluateDamageThreeSkillRankRow } from '../src/lib/damageThreeSkillRankMatrix.ts'
 import { evaluateSkillRankStageSample, evaluateSkillRankStatisticsStage, summarizeSkillRankStatistics } from '../src/lib/damageThreeSkillRankStatistics.ts'
 import { evaluatePhysicalArtsEnemyDamage, hasPhysicalArtsEnemyDamageStats } from '../src/lib/physicalArtsEnemyDamage.ts'
+import {
+  groupEnemyDamageOperators, selectionForEnemyDamageEntry, selectionForEnemyDamageOperator, selectionForEnemyDamageSkill,
+} from '../src/lib/physicalArtsEnemyDamageSelection.ts'
 import { evaluateDamageThreeComparisonEntry, type DamageThreeComparisonOverrides } from '../src/lib/damageCalculatorThreeComparison.ts'
 import {
   evaluateAttackAttributeTables,
@@ -141,6 +144,51 @@ test('敵別の物理・術ダメージ v1 は欠損値や未対応段階で比�
   assert.deepEqual(evaluatePhysicalArtsEnemyDamage(unsupported, { defense: 0, magicResistance: 0 }), {
     physical: null, arts: null, unitLabel: '主攻撃1回', isExpectedValue: false, error: '属性変更は未対応です。',
   })
+})
+
+test('敵別の物理・術ダメージはオペレーターごとにS番号順でスキルと段階をまとめる', () => {
+  const surtr = entries.filter(entry => entry.skill.operatorId === 'char_350_surtr').reverse()
+  const sleep = input('char_4122_grabds', 2, 'sleep').entry
+  const groups = groupEnemyDamageOperators([sleep, ...surtr])
+  assert.deepEqual(groups.map(group => group.operator.operatorId), ['char_350_surtr'])
+  const [operator] = groups
+  assert.deepEqual(operator.skills.map(skill => skill.index), [1, 2, 3])
+  assert.deepEqual(selectionForEnemyDamageOperator(operator), {
+    operatorId: 'char_350_surtr', skillKey: null, entryId: null,
+  })
+  const selected = selectionForEnemyDamageSkill(operator, operator.skills[2])
+  assert.deepEqual(selected, selectionForEnemyDamageEntry(operator.skills[2].stages[0]))
+})
+
+test('敵別の物理・術ダメージは唯一の対応スキルと段階だけを自動選択し、未対応理由を保持する', () => {
+  const s1 = input('char_4122_grabds', 1).entry
+  const sleep = input('char_4122_grabds', 2, 'sleep').entry
+  const [onlyOne] = groupEnemyDamageOperators([sleep, s1])
+  assert.deepEqual(selectionForEnemyDamageOperator(onlyOne), selectionForEnemyDamageEntry(s1))
+  const unsupportedSkill = onlyOne.skills[1]
+  assert.equal(unsupportedSkill.stages[0].capability, sleep.capability)
+  assert.ok(sleep.capability.reason)
+  assert.equal(selectionForEnemyDamageSkill(onlyOne, unsupportedSkill).entryId, null)
+  assert.equal(selectionForEnemyDamageEntry(sleep).entryId, null)
+
+  const [mixed] = groupEnemyDamageOperators(entries.filter(entry => entry.skill.operatorId === 'char_4122_grabds'))
+  assert.equal(selectionForEnemyDamageOperator(mixed).skillKey, null)
+  const skill = mixed.skills[1]
+  assert.equal(skill.stages.length, 2)
+  const [supported] = skill.stages.filter(entry => entry.capability.supported)
+  assert.ok(supported)
+  assert.deepEqual(selectionForEnemyDamageSkill(mixed, skill), selectionForEnemyDamageEntry(supported))
+})
+
+test('敵別の物理・術ダメージは対応段階が複数ある場合に選択を待つ', () => {
+  const [operator] = groupEnemyDamageOperators(entries.filter(entry => entry.skill.operatorId === 'char_293_thorns'
+    && entry.skill.skillIndex === 3))
+  const [skill] = operator.skills
+  assert.equal(skill.stages.filter(stage => stage.capability.supported).length, 2)
+  const selection = { operatorId: 'char_293_thorns', skillKey: skill.key, entryId: null }
+  assert.deepEqual(selectionForEnemyDamageOperator(operator), selection)
+  assert.deepEqual(selectionForEnemyDamageSkill(operator, skill), selection)
+  for (const stage of skill.stages) assert.deepEqual(selectionForEnemyDamageEntry(stage), { ...selection, entryId: stage.key })
 })
 
 test('優勢率は4出力型それぞれで主攻撃の属性変更表と同じダメージを集計する', () => {

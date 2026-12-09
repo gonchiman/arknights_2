@@ -10,6 +10,13 @@
 .physical-arts-damage-selection { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 35px; }
 .physical-arts-damage-selection strong { min-width: 0; overflow-wrap: anywhere; }
 .physical-arts-damage-selection > button { flex-shrink: 0; min-height: 32px; }
+.physical-arts-damage-choice-row { display: grid; grid-template-columns: 4em minmax(0, 1fr); align-items: start; gap: 4px 8px; }
+.physical-arts-damage-choice-row > .physical-arts-damage-meta { align-self: start; padding-top: 5px; }
+.physical-arts-damage-choices { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px; }
+.physical-arts-damage-choice { display: grid; max-width: 100%; min-width: 0; gap: 2px; }
+.physical-arts-damage-choice button { min-height: 32px; text-align: start; overflow-wrap: anywhere; }
+.physical-arts-damage-choice button[aria-pressed="true"] { color: var(--surface); border-color: var(--text); background: var(--text); }
+.physical-arts-damage-choice small { max-width: 24em; }
 .physical-arts-damage-meta, .physical-arts-damage-stats { margin: 0; color: var(--text-muted); font-size: 12px; }
 .physical-arts-damage-stats, .physical-arts-damage-stats > div { display: flex; flex-wrap: wrap; gap: 0 6px; }
 .physical-arts-damage-stats { gap: 0 16px; }
@@ -32,7 +39,9 @@
 .physical-arts-damage-picker-reason { display: block; padding: 2px 8px; }
 @media (max-width: 520px) {
   .physical-arts-damage-conditions { grid-template-columns: minmax(0, 1fr); }
+  .physical-arts-damage-choice-row { grid-template-columns: minmax(0, 1fr); }
 }
 @media (pointer: coarse) {
-  .physical-arts-damage-selection > button, .physical-arts-damage-search input, .physical-arts-damage-candidates button { min-height: 44px; }
+  .physical-arts-damage-selection > button, .physical-arts-damage-search input, .physical-arts-damage-candidates button,
+  .physical-arts-damage-choice button { min-height: 44px; }
 }

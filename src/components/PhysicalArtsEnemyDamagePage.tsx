@@ -4,11 +4,14 @@ import { getAdvantageOutcome } from '../lib/damageThreeSkillRankStatistics'
 import { EMPTY_ENEMY_PICKER_RANGES, filterEnemyPickerRows } from '../lib/enemyPicker'
 import { openGraphExport, readGraphExportDraft } from '../lib/graphExportDraft'
 import { HOME_LINK, PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM, PHYSICAL_ARTS_LAB_ITEM } from '../lib/navigation'
-import { createOperatorNameMatcher } from '../lib/operatorSearchFilters'
 import {
   evaluatePhysicalArtsEnemyDamage, hasPhysicalArtsEnemyDamageStats,
   PHYSICAL_ARTS_ENEMY_DAMAGE_AGGREGATION_VERSION, PHYSICAL_ARTS_ENEMY_DAMAGE_VERSION,
 } from '../lib/physicalArtsEnemyDamage'
+import {
+  groupEnemyDamageOperators, selectionForEnemyDamageEntry, selectionForEnemyDamageOperator, selectionForEnemyDamageSkill,
+  type EnemyDamageSelection,
+} from '../lib/physicalArtsEnemyDamageSelection'
 import { getSkillLevelLabel } from '../lib/skillJsonAnalysis'
 import { useEnemyAggregation } from '../lib/useEnemyAggregation'
 import type { EnemyRecord } from '../types/enemy'
@@ -19,6 +22,7 @@ import { OpenImageOutputButton } from './OutputImageSaveButton'
 import { PageBreadcrumbs } from './PageBreadcrumbs'
 import { PageLayout, PageOutputHeader } from './PageLayout'
 import { formatEnemyDamageValue, PhysicalArtsEnemyDamageChart } from './PhysicalArtsEnemyDamageChart'
+import { PhysicalArtsEnemyDamageOperatorPicker } from './PhysicalArtsEnemyDamageOperatorPicker'
 import './PhysicalArtsEnemyDamagePage.css'
 
 const CONDITIONS = '比較条件'
@@ -30,7 +34,7 @@ const PAGE_TITLE = PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM.label
 const CONDITIONS_ADDRESS = [...ADDRESS_PARENTS, PAGE_TITLE, CONDITIONS]
 const EMPTY_ENEMIES: readonly EnemyRecord[] = []
 const PICKER_PAGE_SIZE = 15
-type PickerKind = 'skill' | 'enemy'
+type PickerKind = 'operator' | 'enemy'
 
 interface PickerOption {
   id: string
@@ -44,12 +48,14 @@ function skillName(entry: DamageThreeAttributeEntry) {
   return `${operatorName} S${skillIndex} ${skillName}`
 }
 
-function skillDetails(entry: DamageThreeAttributeEntry) {
-  const stage = entry.stageId === 'active' && entry.stageLabel === '通常' ? '発動中' : entry.stageLabel
+function stageLabel(entry: DamageThreeAttributeEntry) {
+  return entry.stageId === 'active' && entry.stageLabel === '通常' ? '発動中' : entry.stageLabel
+}
+
+function skillTraining(entry: DamageThreeAttributeEntry) {
   return [
     `昇進${entry.phaseIndex} Lv${entry.operatorLevel}`,
     getSkillLevelLabel(entry.levelIndex, entry.skill.skillLevels.length),
-    stage,
   ].join(' · ')
 }
 
@@ -61,8 +67,7 @@ function statLabel(value: number | null) {
   return value !== null && Number.isFinite(value) ? formatEnemyDamageValue(value) : '—'
 }
 
-function ComparisonPicker({ kind, selectedId, findOptions, onSelect, onClose }: {
-  kind: PickerKind
+function EnemySelectionDialog({ selectedId, findOptions, onSelect, onClose }: {
   selectedId?: string
   findOptions: (query: string) => PickerOption[]
   onSelect: (id: string) => void
@@ -73,11 +78,9 @@ function ComparisonPicker({ kind, selectedId, findOptions, onSelect, onClose }: 
   const input = useRef<HTMLInputElement>(null)
   const options = useMemo(() => findOptions(query), [findOptions, query])
   const visible = options.slice(0, limit)
-  const title = kind === 'skill' ? 'スキルを選択' : '敵を選択'
-  const searchLabel = kind === 'skill' ? 'オペレーター名・スキル名・S番号' : '敵名・図鑑番号・内部ID'
-  return <GoldenglowDetailModal title={title} closeLabel={`${title}を閉じる`} className="physical-arts-damage-picker"
+  return <GoldenglowDetailModal title="敵を選択" closeLabel="敵を選択を閉じる" className="physical-arts-damage-picker"
     parentLocation={CONDITIONS_ADDRESS} onClose={onClose} initialFocusRef={input}>
-    <label className="physical-arts-damage-search"><span>{searchLabel}</span>
+    <label className="physical-arts-damage-search"><span>敵名・図鑑番号・内部ID</span>
       <input ref={input} type="search" value={query} onChange={event => {
         setQuery(event.currentTarget.value)
         setLimit(PICKER_PAGE_SIZE)
@@ -98,6 +101,26 @@ function ComparisonPicker({ kind, selectedId, findOptions, onSelect, onClose }: 
   </GoldenglowDetailModal>
 }
 
+function DamageChoiceButtons({ title, options, selectedId, onSelect }: {
+  title: string
+  options: readonly Omit<PickerOption, 'details'>[]
+  selectedId?: string | null
+  onSelect: (id: string) => void
+}) {
+  return <div className="physical-arts-damage-choice-row">
+    <span className="physical-arts-damage-meta">{title}</span>
+    <div className="physical-arts-damage-choices" role="group" aria-label={title}>
+      {options.map(option => <div className="physical-arts-damage-choice" key={option.id}>
+        <button type="button" className="button secondary" aria-pressed={selectedId === option.id}
+          disabled={!!option.disabledReason} onClick={() => onSelect(option.id)}>
+          {option.label}
+        </button>
+        {option.disabledReason && <small className="physical-arts-damage-meta">{option.disabledReason}</small>}
+      </div>)}
+    </div>
+  </div>
+}
+
 export default function PhysicalArtsEnemyDamagePage({ rows, operatorAppellations, loading, skillError, onRetrySkills, exportReturn }: {
   rows: SkillRecord[]
   operatorAppellations: ReadonlyMap<string, string>
@@ -110,7 +133,7 @@ export default function PhysicalArtsEnemyDamagePage({ rows, operatorAppellations
     const state = exportReturn ? readGraphExportDraft(exportReturn)?.returnView : undefined
     return state?.tab === 'enemy-damage-comparison' ? state : undefined
   })
-  const [entryId, setEntryId] = useState(initial?.entryId)
+  const [requestedSelection, setRequestedSelection] = useState<EnemyDamageSelection>()
   const [enemyId, setEnemyId] = useState(initial?.enemyId)
   const [picker, setPicker] = useState<PickerKind | null>(null)
   const [exportFailed, setExportFailed] = useState(false)
@@ -118,16 +141,25 @@ export default function PhysicalArtsEnemyDamagePage({ rows, operatorAppellations
   const restoreFocus = useRef(Boolean(initial))
   const aggregation = useEnemyAggregation({ versionId: PHYSICAL_ARTS_ENEMY_DAMAGE_AGGREGATION_VERSION })
   const entries = useMemo(() => getOrderedDamageThreeAttributeEntries(rows), [rows])
+  const operators = useMemo(() => groupEnemyDamageOperators(entries), [entries])
+  const operatorRows = useMemo(() => operators.map(group => group.operator), [operators])
   const enemies = aggregation.data?.rows ?? EMPTY_ENEMIES
-  const entry = entryId ? entries.find(item => item.key === entryId) : entries.find(item =>
+  const initialEntry = initial ? entries.find(item => item.key === initial.entryId && item.capability.supported) : entries.find(item =>
     item.capability.supported && item.skill.operatorId === 'char_350_surtr' && item.skill.skillIndex === 3 && item.stageId === 'active',
   ) ?? entries.find(item => item.capability.supported)
+  const selection = requestedSelection ?? (initialEntry && selectionForEnemyDamageEntry(initialEntry))
+  const operator = operators.find(item => item.operator.operatorId === selection?.operatorId)
+  const skill = operator?.skills.find(item => item.key === selection?.skillKey)
+  const entry = skill?.stages.find(item => item.key === selection?.entryId && item.capability.supported)
   const enemy = enemyId ? enemies.find(item => item.id === enemyId) : enemies.find(item =>
     item.id === 'enemy_1006_shield' && hasPhysicalArtsEnemyDamageStats(item.stats),
   ) ?? enemies.find(item => hasPhysicalArtsEnemyDamageStats(item.stats))
   const result = useMemo(() => entry && enemy ? evaluatePhysicalArtsEnemyDamage(entry, enemy.stats) : null, [entry, enemy])
   const comparison = result?.error === null ? result : null
   const label = `比較版 ${PHYSICAL_ARTS_ENEMY_DAMAGE_VERSION} · 敵集計 ${PHYSICAL_ARTS_ENEMY_DAMAGE_AGGREGATION_VERSION}`
+  const missingSelection = !operators.length ? '比較できるスキルがありません。'
+    : !operator ? 'オペレーターを選択してください。' : !skill ? 'スキルを選択してください。'
+    : !entry ? 'スキルの段階を選択してください。' : '敵を選択してください。'
 
   useEffect(() => {
     if (comparison && restoreFocus.current && exportButton.current) {
@@ -136,15 +168,9 @@ export default function PhysicalArtsEnemyDamagePage({ rows, operatorAppellations
     }
   }, [comparison])
 
-  function skillOptions(query: string): PickerOption[] {
-    const matches = createOperatorNameMatcher(query)
-    const candidates = entries.filter(candidate => matches(`${skillName(candidate)} ${skillDetails(candidate)}`,
-      operatorAppellations.get(candidate.skill.operatorId)))
-    if (!query.trim() && entry) candidates.sort((left, right) => Number(right.key === entry.key) - Number(left.key === entry.key))
-    return candidates.map(candidate => ({
-      id: candidate.key, label: skillName(candidate), details: skillDetails(candidate),
-      disabledReason: candidate.capability.supported ? null : candidate.capability.reason ?? 'この段階は属性比較に未対応です。',
-    }))
+  function changeSelection(next: EnemyDamageSelection) {
+    setRequestedSelection(next)
+    setExportFailed(false)
   }
 
   function enemyOptions(query: string): PickerOption[] {
@@ -167,7 +193,7 @@ export default function PhysicalArtsEnemyDamagePage({ rows, operatorAppellations
     try {
       openGraphExport({ sourceLab: 'physical-arts', document: {
         kind: 'enemy-damage-comparison', title: `${skillName(entry)} × ${enemyLabel(enemy)}`,
-        conditions: [skillDetails(entry), `防御力 ${statLabel(enemy.stats.defense)}`, `術耐性 ${statLabel(enemy.stats.magicResistance)}`,
+        conditions: [`${skillTraining(entry)} · ${stageLabel(entry)}`, `防御力 ${statLabel(enemy.stats.defense)}`, `術耐性 ${statLabel(enemy.stats.magicResistance)}`,
           label, EFFECTS, ...(comparison.isExpectedValue ? ['期待値'] : [])],
         physical: comparison.physical, arts: comparison.arts, unitLabel: comparison.unitLabel,
       }, returnView: {
@@ -186,12 +212,13 @@ export default function PhysicalArtsEnemyDamagePage({ rows, operatorAppellations
         <PageOutputHeader segments={[CONDITIONS]}><h2>{CONDITIONS}</h2></PageOutputHeader>
         <div className="physical-arts-damage-conditions">
           <div>
-            <span className="physical-arts-damage-meta">スキル</span>
-            <div className="physical-arts-damage-selection"><strong>{entry ? skillName(entry) : '未選択'}</strong>
-              <button type="button" className="button secondary" aria-haspopup="dialog" aria-label={entry ? 'スキルを変更' : 'スキルを選択'}
-                disabled={!entries.length || !!skillError} onClick={() => setPicker('skill')}>{entry ? '変更' : '選択'}</button>
+            <span className="physical-arts-damage-meta">オペレーター</span>
+            <div className="physical-arts-damage-selection"><strong>{operator?.operator.operatorName ?? '未選択'}</strong>
+              <button type="button" className="button secondary" aria-haspopup="dialog"
+                disabled={!operators.length || !!skillError} onClick={() => setPicker('operator')}>
+                {operator ? 'オペレーターを変更' : 'オペレーターを選択'}
+              </button>
             </div>
-            {entry && <div className="physical-arts-damage-meta">{skillDetails(entry)}</div>}
           </div>
           <div>
             <span className="physical-arts-damage-meta">敵</span>
@@ -203,6 +230,27 @@ export default function PhysicalArtsEnemyDamagePage({ rows, operatorAppellations
               <div><dt>術耐性</dt><dd>{statLabel(enemy.stats.magicResistance)}</dd></div></dl>}
           </div>
         </div>
+        {operator && <DamageChoiceButtons title="スキル" selectedId={selection?.skillKey}
+          options={operator.skills.map(candidate => ({
+            id: candidate.key, label: `S${candidate.index} ${candidate.name}`,
+            disabledReason: candidate.stages.some(stage => stage.capability.supported) ? null : '属性比較に未対応',
+          }))}
+          onSelect={id => {
+            if (id === skill?.key) return
+            const nextSkill = operator.skills.find(item => item.key === id)
+            if (nextSkill) changeSelection(selectionForEnemyDamageSkill(operator, nextSkill))
+          }} />}
+        {skill && (skill.stages.length > 1 ? <DamageChoiceButtons title="段階" selectedId={selection?.entryId}
+          options={skill.stages.map(stage => ({
+            id: stage.key, label: stageLabel(stage),
+            disabledReason: stage.capability.supported ? null : stage.capability.reason ?? 'この段階は属性比較に未対応',
+          }))}
+          onSelect={id => {
+            const nextStage = skill.stages.find(stage => stage.key === id && stage.capability.supported)
+            if (nextStage && nextStage.key !== entry?.key) changeSelection(selectionForEnemyDamageEntry(nextStage))
+          }} /> : entry && <div className="physical-arts-damage-choice-row"><span className="physical-arts-damage-meta">段階</span>
+          <span>{stageLabel(entry)}</span></div>)}
+        {entry && <p className="physical-arts-damage-meta">{skillTraining(entry)}</p>}
         <p className="physical-arts-damage-meta">{label} · {EFFECTS}</p>
       </section>
     </>}>
@@ -215,7 +263,7 @@ export default function PhysicalArtsEnemyDamagePage({ rows, operatorAppellations
         <button type="button" className="button secondary" onClick={onRetrySkills}>再読み込み</button>
       </div> : aggregation.loading || aggregation.error ? <EnemyAggregationStatus state={aggregation} />
         : loading ? <p role="status">スキルを読み込んでいます…</p>
-        : !comparison ? <p role="status">{result?.error ?? (!entries.length ? '比較できるスキルがありません。' : 'スキルと敵を選択してください。')}</p>
+        : !comparison ? <p role="status">{result?.error ?? missingSelection}</p>
         : <>
           <div className="physical-arts-damage-result-line">
             <span className="physical-arts-damage-meta">1体への{comparison.unitLabel}{comparison.isExpectedValue ? '（期待値）' : ''}</span>
@@ -225,12 +273,16 @@ export default function PhysicalArtsEnemyDamagePage({ rows, operatorAppellations
         </>}
       {exportFailed && <p role="alert">比較結果をグラフ出力に引き継げませんでした。</p>}
     </section>
-    {picker && <ComparisonPicker key={picker} kind={picker}
-      selectedId={picker === 'skill' ? entry?.key : enemy?.id}
-      findOptions={picker === 'skill' ? skillOptions : enemyOptions}
+    {picker === 'operator' && <PhysicalArtsEnemyDamageOperatorPicker operators={operatorRows} operatorAppellations={operatorAppellations}
+      selectedOperatorId={selection?.operatorId} parentLocation={CONDITIONS_ADDRESS} onClose={() => setPicker(null)}
+      onSelect={id => {
+        const nextOperator = operators.find(item => item.operator.operatorId === id)
+        if (nextOperator && id !== selection?.operatorId) changeSelection(selectionForEnemyDamageOperator(nextOperator))
+        setPicker(null)
+      }} />}
+    {picker === 'enemy' && <EnemySelectionDialog selectedId={enemy?.id} findOptions={enemyOptions}
       onClose={() => setPicker(null)} onSelect={id => {
-        if (picker === 'skill') setEntryId(id)
-        else setEnemyId(id)
+        setEnemyId(id)
         setExportFailed(false)
         setPicker(null)
       }} />}
