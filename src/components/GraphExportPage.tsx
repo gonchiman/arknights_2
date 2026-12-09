@@ -3,6 +3,7 @@ import type { ChartImageFileDestination } from '../lib/chartImageDestination'
 import { createChartImageFilename, withChartImageAspect } from '../lib/chartImageFilename'
 import { validateChartFilename } from '../lib/chartImageFilenameValidation'
 import { ADVANTAGE_LEGEND, ADVANTAGE_OUTCOMES } from '../lib/damageThreeAdvantageChart'
+import { ENEMY_STAT_LEVEL_CHART_VIEWS } from '../lib/enemyStatLevel'
 import {
   getGraphExportDirectoryDestination, getGraphExportDirectoryPicker, GRAPH_EXPORT_DIRECTORY_NAME, GraphExportDirectoryError,
   readGraphExportDirectory, selectGraphExportDirectory, type GraphExportDirectory,
@@ -53,16 +54,16 @@ const SAMPLE: GraphExportDocument = {
 function createGraphExportImage(document: Exclude<GraphExportDocument, GraphExportTableDocument>): DamageCalculatorThreeAttributeChartImageSnapshot {
   if (document.kind === 'enemy-stat-level') {
     const conditions = [...document.conditions, `敵集計 ${document.aggregationVersion}`]
-    const atOrBelow = document.chartMode === 'atOrBelow'
+    const modeLabel = ENEMY_STAT_LEVEL_CHART_VIEWS.find(([mode]) => mode !== 'breakdown' && mode === document.chartMode)?.[1]
     return {
       title: document.title,
       conditions: [...conditions, enemyStatLevelCountLabel(document.result.total)],
-      filenameParts: atOrBelow ? [...conditions, '選択値以下'] : conditions,
+      filenameParts: modeLabel ? [...conditions, modeLabel] : conditions,
       outputWidth: VOTE_EXPORT_WIDTH,
       naturalChartHeight: 360,
       axisTitle: '',
       className: 'graph-export-enemy-stat-level-image',
-      legend: atOrBelow ? null : <EnemyStatLevelLegend image />,
+      legend: modeLabel ? null : <EnemyStatLevelLegend image />,
       chart: () => <EnemyStatLevelResult result={document.result} chartMode={document.chartMode} />,
     }
   }

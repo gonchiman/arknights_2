@@ -6,8 +6,15 @@ export const ENEMY_STAT_LEVEL_VERSION = 'v1'
 export const ENEMY_STAT_LEVEL_AGGREGATION_VERSION = 'v12'
 export const ENEMY_STAT_LEVEL_DEFAULT_SCOPE = 'main'
 export const ENEMY_STAT_LEVEL_AT_OR_BELOW_LABEL = '選択値以下の出現割合'
+export const ENEMY_STAT_LEVEL_AT_OR_ABOVE_LABEL = '出現順位'
 
-export type EnemyStatLevelChartMode = 'breakdown' | 'atOrBelow'
+export const ENEMY_STAT_LEVEL_CHART_VIEWS = [
+  ['breakdown', '内訳'],
+  ['atOrBelow', '選択値以下'],
+  ['atOrAbove', '上位'],
+] as const
+
+export type EnemyStatLevelChartMode = (typeof ENEMY_STAT_LEVEL_CHART_VIEWS)[number][0]
 
 export const ENEMY_STAT_LEVEL_METRICS = [
   { key: 'defense', label: '防御力' },

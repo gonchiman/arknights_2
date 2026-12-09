@@ -4,7 +4,7 @@ import type { ADVANTAGE_POLICIES } from './damageThreeAdvantageChart'
 import type { EnemyOperatorVoteSummary, EnemySkillVoteSummary, WeightedVotes } from './damageThreeEnemySpawnAdvantage'
 import type { DamageThreeSkillFilterValues } from './damageThreeSkillFilters'
 import type { VoteSort } from './damageThreeVoteList'
-import type { EnemyStatLevelChartMode, EnemyStatLevelResult } from './enemyStatLevel.ts'
+import { ENEMY_STAT_LEVEL_CHART_VIEWS, type EnemyStatLevelChartMode, type EnemyStatLevelResult } from './enemyStatLevel.ts'
 import { PROFESSION_ORDER, type ProfessionId } from './operatorFilters.ts'
 import { GRAPH_EXPORT_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH, PHYSICAL_ARTS_VOTES_HASH } from './routes.ts'
 
@@ -210,7 +210,7 @@ function validDocument(value: unknown): value is GraphExportDocument {
   }
   if (value.kind === 'enemy-stat-level') {
     return nonempty(value.aggregationVersion) && validStatLevelResult(value.result)
-      && (value.chartMode === undefined || value.chartMode === 'breakdown' || value.chartMode === 'atOrBelow')
+      && (value.chartMode === undefined || ENEMY_STAT_LEVEL_CHART_VIEWS.some(([mode]) => mode === value.chartMode))
   }
   if (value.kind === 'operator-vote-breakdown') {
     return validOperatorWithSkills(value.operator) && isUnit(value.unit)
