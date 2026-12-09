@@ -30,21 +30,26 @@
 .physical-arts-damage-enemy-table {
   width: 100%; margin: 10px 0; border-collapse: collapse; table-layout: fixed; font-size: 12px;
 }
-.physical-arts-damage-enemy-value-column { width: clamp(59px, 17%, 104px); }
+.physical-arts-damage-enemy-wide-column { width: clamp(59px, 17%, 104px); }
+.physical-arts-damage-enemy-stat-column { width: clamp(46px, 15%, 92px); }
 .physical-arts-damage-enemy-table th, .physical-arts-damage-enemy-table td {
   border: 1px solid var(--border); padding: 6px 8px; text-align: start; overflow-wrap: anywhere;
 }
-.physical-arts-damage-enemy-table thead th { background: var(--surface-soft); color: var(--text-soft); font-weight: 500; }
+.physical-arts-damage-enemy-table thead th { padding: 0; background: var(--surface-soft); color: var(--text-soft); font-weight: 500; }
+.physical-arts-damage-enemy-table .skill-sort-button { min-height: 36px; padding: 5px 8px; font-weight: inherit; }
+.physical-arts-damage-enemy-table .skill-sort-button:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
+.physical-arts-damage-enemy-number .skill-sort-button { justify-content: flex-end; }
 .physical-arts-damage-enemy-table .physical-arts-damage-enemy-number { text-align: end; font-variant-numeric: tabular-nums; }
 .physical-arts-damage-enemy-table .is-selected { background: var(--surface-hover); }
+.physical-arts-damage-enemy-table tr[aria-disabled="false"] { cursor: pointer; }
+.physical-arts-damage-enemy-table tr[aria-disabled="false"]:is(:hover, :focus-within) { background: var(--surface-hover); }
 .physical-arts-damage-enemy-table .physical-arts-damage-enemy-name { padding: 0; font-size: 13px; font-weight: 500; }
 .physical-arts-damage-enemy-name button {
   display: block; width: 100%; min-height: 36px; padding: 6px 8px; border: 0; background: transparent;
-  font: inherit; text-align: start; overflow-wrap: anywhere; text-decoration: underline; text-underline-offset: 3px;
+  font: inherit; text-align: start; overflow-wrap: anywhere; cursor: inherit;
 }
-.physical-arts-damage-enemy-name button:not(:disabled):hover { background: var(--surface-hover); }
 .physical-arts-damage-enemy-name button:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
-.physical-arts-damage-enemy-name button:disabled { color: var(--text-muted); text-decoration: none; }
+.physical-arts-damage-enemy-name button:disabled { color: var(--text-muted); }
 .physical-arts-damage-enemy-table .physical-arts-damage-enemy-empty { padding: 18px 8px; text-align: center; color: var(--text-muted); }
 @media (max-width: 520px) {
   .physical-arts-damage-conditions { grid-template-columns: minmax(0, 1fr); }
@@ -52,8 +57,10 @@
   .physical-arts-damage-enemy-table th, .physical-arts-damage-enemy-table td,
   .physical-arts-damage-enemy-name button { padding-inline: 5px; }
   .physical-arts-damage-enemy-table .physical-arts-damage-enemy-name { padding-inline: 0; }
+  .physical-arts-damage-enemy-table .skill-sort-button { flex-direction: column; align-items: start; justify-content: center; gap: 2px; padding-inline: 4px; }
+  .physical-arts-damage-enemy-table .physical-arts-damage-enemy-number .skill-sort-button { align-items: end; }
 }
 @media (pointer: coarse) {
   .physical-arts-damage-selection > button, .physical-arts-damage-search input, .physical-arts-damage-enemy-name button,
-  .physical-arts-damage-choice button { min-height: 44px; }
+  .physical-arts-damage-choice button, .physical-arts-damage-enemy-table .skill-sort-button { min-height: 44px; }
 }
