@@ -136,7 +136,7 @@ export default function PhysicalArtsVotesPage({ rows, operatorAppellations, load
   }
 
   return <PageLayout page="physical-arts-votes" addressParents={ADDRESS_PARENTS} settings={<>
-    <PageOutputHeader>
+    <PageOutputHeader band="breadcrumb">
       <PageBreadcrumbs parents={BREADCRUMB_PARENTS} current={PHYSICAL_ARTS_VOTES_ITEM.label} />
     </PageOutputHeader>
     <PhysicalArtsVoteSettings state={result} />

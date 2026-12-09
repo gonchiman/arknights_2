@@ -22,6 +22,7 @@ import './AttributeEffectCatalogPage.css'
 const ATTRIBUTE_LABELS = { physical: '物理', arts: '術' } as const
 const HEADINGS = ['オペレーター', '出典', '名称', '対象属性', '効果', '効果量', '適用条件']
 const DEFAULT_FILTERS: AttributeEffectCatalogFilters = { attribute: 'all', source: 'all', query: '' }
+const FILTER_TITLE = '絞り込み'
 const TABS = [['summary', '効果別'], ['details', '素質・スキル別'], ['changes', '前版との差分']] as const
 const ATTRIBUTES = ['physical', 'arts'] as const
 const LATEST = ATTRIBUTE_EFFECT_CATALOG_VERSIONS[0]
@@ -68,14 +69,14 @@ export function AttributeEffectCatalogPage({ rows, operators, loading }: { rows:
   }
 
   return <PageLayout page="attribute-effects" className="attribute-catalog" settings={<>
-    <PageBreadcrumbs parents={[HOME_LINK, PHYSICAL_ARTS_LAB_ITEM]} current={ATTRIBUTE_EFFECTS_ITEM.label} />
-    <section className="dc3-skill-filters" aria-label="絞り込み">
-      <PageOutputHeader segments={['絞り込み']}>
-        <div className="dc3-skill-filters-heading">
-          <h2>絞り込み</h2>
-          <button type="button" className="filter-reset-button" disabled={!canReset}
-            onClick={() => changeFilters(DEFAULT_FILTERS)}>条件をリセット</button>
-        </div>
+    <PageOutputHeader band="breadcrumb" showAddressCopy={false}>
+      <PageBreadcrumbs parents={[HOME_LINK, PHYSICAL_ARTS_LAB_ITEM]} current={ATTRIBUTE_EFFECTS_ITEM.label} />
+    </PageOutputHeader>
+    <section className="dc3-skill-filters" aria-label={FILTER_TITLE}>
+      <PageOutputHeader band="section" segments={[FILTER_TITLE]}
+        actions={<button type="button" className="filter-reset-button" disabled={!canReset}
+          onClick={() => changeFilters(DEFAULT_FILTERS)}>条件をリセット</button>}>
+        <h2>{FILTER_TITLE}</h2>
       </PageOutputHeader>
       <div className="skill-directory-filter-grid">
         <label><span>掲載版</span>

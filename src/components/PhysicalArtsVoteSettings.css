@@ -4,11 +4,6 @@
   width: 100%;
 }
 
-.physical-arts-vote-settings h2 {
-  margin: 0;
-  font-size: 14px;
-}
-
 .physical-arts-vote-controls {
   display: flex;
   align-items: end;

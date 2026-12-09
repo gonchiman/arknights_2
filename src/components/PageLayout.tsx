@@ -22,15 +22,16 @@ export function PageLayout({ page, addressParents = [], settings, children, clas
   </PageAddressContext.Provider>
 }
 
-export function PageOutputHeader({ band, segments = [], actions, children }: {
+export function PageOutputHeader({ band, segments = [], actions, children, showAddressCopy = true }: {
   band?: 'breadcrumb' | 'section'
   segments?: readonly string[]
   actions?: ReactNode
   children?: ReactNode
+  showAddressCopy?: boolean
 }) {
   const pageAddress = useContext(PageAddressContext)
   if (pageAddress === null) throw new Error('PageOutputHeader requires PageLayout')
-  const copyButton = <ElementLocationCopyButton segments={[...pageAddress, ...segments]} />
+  const copyButton = showAddressCopy ? <ElementLocationCopyButton segments={[...pageAddress, ...segments]} /> : null
   return <div className={actions ? 'page-output-header page-output-header-with-actions' : 'page-output-header'} data-band={band}>
     {children && <div className="page-output-heading">{children}</div>}
     {actions ? <div className="page-output-actions">{actions}{copyButton}</div> : copyButton}
