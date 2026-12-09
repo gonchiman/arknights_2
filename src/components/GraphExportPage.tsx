@@ -225,7 +225,7 @@ function GraphExportEditor({ document, returnView, labDirectory }: {
 
   return <>
     <section className="graph-export-settings" aria-label={SETTINGS}>
-      <PageOutputHeader segments={[SETTINGS]}><h2>{SETTINGS}</h2></PageOutputHeader>
+      <PageOutputHeader band="section" segments={[SETTINGS]}><h2>{SETTINGS}</h2></PageOutputHeader>
       <div className="graph-export-options">
         {ranges.length > 0 && <label><span id={rangeId}>出力範囲</span>
           <select aria-labelledby={rangeId} value={range} disabled={saving} onChange={event => {
@@ -275,7 +275,7 @@ function GraphExportEditor({ document, returnView, labDirectory }: {
       {saveError?.action === 'change' && <p role="alert" className="chart-image-save-error">{saveError.message}</p>}
     </section>
     <section className="graph-export-output" aria-label={PREVIEW}>
-      <PageOutputHeader segments={location} actions={<>
+      <PageOutputHeader band="section" segments={location} actions={<>
         <button type="button" className="button secondary graph-export-download" disabled={saveDisabled}
           onClick={() => void saveImage()}>{archive ? 'ZIPをダウンロード' : 'ダウンロード'}</button>
         {(directoryPicker || batch.picker) && <OutputImageSaveButton disabled={saveDisabled || loadingFolder}
@@ -310,7 +310,9 @@ export default function GraphExportPage({ draftId }: { draftId: string | null })
     ? undefined : returnView
   const composition = output.kind === 'vote-table' ? 'テーブル' : '棒グラフ＋テーブル'
   return <PageLayout className="graph-export-page" page="graph-export"
-    settings={<PageBreadcrumbs parents={[HOME_LINK]} current={PAGE} />}>
+    settings={<PageOutputHeader band="breadcrumb" showAddressCopy={false}>
+      <PageBreadcrumbs parents={[HOME_LINK]} current={PAGE} />
+    </PageOutputHeader>}>
     {draftId !== null && !draft ? <div className="graph-export-unavailable">
       <p role="alert">分析結果を読み込めませんでした。</p>
       <a href={GRAPH_EXPORT_HASH}>見本データで開く</a>

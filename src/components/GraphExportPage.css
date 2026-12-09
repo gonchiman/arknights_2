@@ -1,5 +1,3 @@
-.graph-export-page h2 { margin: 0; color: var(--text); font-size: 14px; font-weight: 600; }
-.graph-export-page .page-output-header { min-height: 32px; align-items: center; }
 .graph-export-source,
 .graph-export-options {
   display: flex;
