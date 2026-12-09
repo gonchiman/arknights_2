@@ -37,6 +37,7 @@ export interface GraphExportTableDocument extends ImageDocument {
 
 export interface GraphExportEnemyDamageDocument extends ImageDocument {
   kind: 'enemy-damage-comparison'
+  footerConditions?: readonly string[]
   physical: number
   arts: number
   unitLabel: string
@@ -153,6 +154,7 @@ function validDocument(value: unknown): value is GraphExportDocument {
   if (!record(value) || !nonempty(value.title) || !strings(value.conditions)) return false
   if (value.kind === 'enemy-damage-comparison') {
     return nonnegative(value.physical) && nonnegative(value.arts) && nonempty(value.unitLabel)
+      && (value.footerConditions === undefined || strings(value.footerConditions))
   }
   return value.kind === 'vote-breakdown' ? validVotes(value.votes)
     : value.kind === 'vote-table' && validTable(value.table) && (value.filenameConditions === undefined || strings(value.filenameConditions))

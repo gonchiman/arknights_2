@@ -9,10 +9,11 @@ export function formatEnemyDamageValue(value: number) {
   return DAMAGE_NUMBER.format(value)
 }
 
-export function PhysicalArtsEnemyDamageChart({ physical, arts, unitLabel }: {
+export function PhysicalArtsEnemyDamageChart({ physical, arts, unitLabel, showValues = true }: {
   physical: number
   arts: number
   unitLabel: string
+  showValues?: boolean
 }) {
   const largest = Math.max(1, physical, arts)
   const roughStep = largest / 4
@@ -33,7 +34,7 @@ export function PhysicalArtsEnemyDamageChart({ physical, arts, unitLabel }: {
   ] as const
   const accessibleSummary = `${unitLabel}、${bars.map(bar => `${bar.label} ${bar.formatted}`).join('、')}`
   return <div className="physical-arts-enemy-damage-chart" role="img" aria-label={accessibleSummary}>
-    <div className="physical-arts-enemy-damage-plot" aria-hidden="true">
+    <div className="physical-arts-enemy-damage-plot" data-show-values={showValues} aria-hidden="true">
       {bars.map(bar => <Fragment key={bar.key}>
         <span>{bar.label}</span>
         <div className="physical-arts-enemy-damage-track">
@@ -42,7 +43,7 @@ export function PhysicalArtsEnemyDamageChart({ physical, arts, unitLabel }: {
           <span className="physical-arts-enemy-damage-bar" data-attribute={bar.key}
             style={{ width: `${(bar.value / maximum) * 100}%`, backgroundColor: DAMAGE_THREE_STATISTIC_COLORS[bar.key] }} />
         </div>
-        <strong className="physical-arts-enemy-damage-value">{bar.formatted}</strong>
+        {showValues && <strong className="physical-arts-enemy-damage-value">{bar.formatted}</strong>}
       </Fragment>)}
       <div className="physical-arts-enemy-damage-ticks">
         {labels.map(tick => <span key={tick.position} data-edge={tick.edge} style={{ left: tick.position }}>{tick.value}</span>)}

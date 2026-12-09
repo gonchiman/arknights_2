@@ -1,0 +1,34 @@
+.graph-export-enemy-damage-image { color-scheme: only light; }
+.graph-export-enemy-damage-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(min-content, 1fr) auto;
+  box-sizing: border-box;
+  height: 100%;
+  gap: 12px;
+  padding-top: 12px;
+}
+.graph-export-enemy-damage-graph { display: grid; grid-template-rows: minmax(min-content, 1fr) auto; gap: 10px; }
+.graph-export-enemy-damage-graph .physical-arts-enemy-damage-chart { display: grid; }
+.graph-export-enemy-damage-graph .physical-arts-enemy-damage-plot {
+  grid-template-rows: repeat(2, minmax(48px, 1fr)) auto;
+  gap: 10px 12px;
+  font-size: 16px;
+}
+.graph-export-enemy-damage-graph .physical-arts-enemy-damage-track {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  height: auto;
+}
+.graph-export-enemy-damage-graph .physical-arts-enemy-damage-track:first-of-type .physical-arts-enemy-damage-gridline { inset-block-end: -10px; }
+.graph-export-enemy-damage-graph .physical-arts-enemy-damage-bar { height: 48px; }
+.graph-export-enemy-damage-graph .physical-arts-enemy-damage-ticks { font-size: 13px; }
+.damage-two-table.graph-export-enemy-damage-table { width: 100%; min-width: 0; border: 1px solid var(--border); font-size: 16px; }
+.damage-two-table.graph-export-enemy-damage-table :is(th, td) { padding: 9px 14px; white-space: normal; overflow-wrap: anywhere; }
+.damage-two-table.graph-export-enemy-damage-table th:first-child { width: 62%; }
+.damage-two-table.graph-export-enemy-damage-table thead :last-child { text-align: end; }
+.damage-two-table.graph-export-enemy-damage-table tbody :is(th, td) { color: var(--text); }
+.damage-two-table.graph-export-enemy-damage-table tbody th { font-size: inherit; }
+.damage-two-table.graph-export-enemy-damage-table .graph-export-enemy-damage-difference > * { font-weight: 600; }
+.graph-export-enemy-damage-image .chart-image-frame-note { font-size: 12px; text-align: start; }

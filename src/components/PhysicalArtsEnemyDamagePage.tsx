@@ -243,8 +243,8 @@ export default function PhysicalArtsEnemyDamagePage({ rows, operatorAppellations
     try {
       openGraphExport({ sourceLab: 'physical-arts', document: {
         kind: 'enemy-damage-comparison', title: `${skillName(entry)} × ${enemyLabel(enemy)}`,
-        conditions: [`${skillTraining(entry)} · ${stageLabel(entry)}`, `防御力 ${statLabel(enemy.stats.defense)}`, `術耐性 ${statLabel(enemy.stats.magicResistance)}`,
-          label, EFFECTS, ...(comparison.isExpectedValue ? ['期待値'] : [])],
+        conditions: [`${skillTraining(entry)} · ${stageLabel(entry)}`, `防御力 ${statLabel(enemy.stats.defense)}`, `術耐性 ${statLabel(enemy.stats.magicResistance)}`],
+        footerConditions: [label, EFFECTS, ...(comparison.isExpectedValue ? ['期待値'] : [])],
         physical: comparison.physical, arts: comparison.arts, unitLabel: comparison.unitLabel,
       }, returnView: {
         tab: 'enemy-damage-comparison', aggregationVersion: PHYSICAL_ARTS_ENEMY_DAMAGE_AGGREGATION_VERSION,

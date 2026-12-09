@@ -7,6 +7,7 @@
   font-size: 14px;
   font-variant-numeric: tabular-nums;
 }
+.physical-arts-enemy-damage-plot[data-show-values="false"] { grid-template-columns: max-content minmax(0, 1fr); }
 .physical-arts-enemy-damage-track { position: relative; height: 24px; }
 .physical-arts-enemy-damage-gridline { position: absolute; inset-block: 0; border-inline-start: 1px solid var(--border, #d6d6d6); }
 .physical-arts-enemy-damage-gridline[data-edge="end"] { transform: translateX(-100%); }
@@ -26,7 +27,3 @@
   .physical-arts-enemy-damage-ticks span:nth-child(even):not([data-edge]),
   .physical-arts-enemy-damage-gridline:nth-child(even):not([data-edge]) { display: none; }
 }
-.graph-export-enemy-damage-image .chart-image-frame-plot { display: grid; align-items: center; }
-.graph-export-enemy-damage-image .physical-arts-enemy-damage-plot { gap: 14px 12px; font-size: 18px; }
-.graph-export-enemy-damage-image .physical-arts-enemy-damage-track { height: 90px; }
-.graph-export-enemy-damage-image .physical-arts-enemy-damage-ticks { font-size: 13px; }
