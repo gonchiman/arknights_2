@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { getProfessionLabel, PROFESSION_ORDER } from '../lib/operatorFilters'
+import { getOperatorReleaseDateJp } from '../lib/operatorReleaseDates'
 import {
   buildSubProfessionOptions, createOperatorNameMatcher, EMPTY_OPERATOR_FILTERS, matchesOperatorAttributes, type FilterState,
 } from '../lib/operatorSearchFilters'
@@ -13,7 +14,9 @@ const PICKER_PAGE_SIZE = 15
 const OPERATOR_NAME_ORDER = new Intl.Collator('ja', { numeric: true })
 const PROFESSION_OPTIONS = PROFESSION_ORDER.map(value => ({ value, label: getProfessionLabel(value) }))
 const PROFESSION_RANK = new Map<string, number>(PROFESSION_ORDER.map((profession, index) => [profession, index]))
-const COLUMNS = [['name', 'オペレーター名'], ['profession', '職業'], ['rarity', 'レアリティ']] as const
+const COLUMNS = [
+  ['name', 'オペレーター名'], ['profession', '職業'], ['rarity', 'レアリティ'], ['releaseDateJp', '日本版実装日'],
+] as const
 type OperatorPickerColumn = (typeof COLUMNS)[number][0]
 
 export function PhysicalArtsEnemyDamageOperatorPicker({
@@ -43,6 +46,13 @@ export function PhysicalArtsEnemyDamageOperatorPicker({
         if (!sort) return Number(right.operatorId === selectedOperatorId) - Number(left.operatorId === selectedOperatorId) || byName
         if (sort.key === 'name') return byName * direction
         if (sort.key === 'rarity') return (left.rarity - right.rarity) * direction || byName
+        if (sort.key === 'releaseDateJp') {
+          const leftDate = getOperatorReleaseDateJp(left.operatorId)
+          const rightDate = getOperatorReleaseDateJp(right.operatorId)
+          if (leftDate === null) return rightDate === null ? byName : 1
+          if (rightDate === null) return -1
+          return leftDate.localeCompare(rightDate) * direction || byName
+        }
         const leftRank = PROFESSION_RANK.get(left.profession) ?? PROFESSION_ORDER.length
         const rightRank = PROFESSION_RANK.get(right.profession) ?? PROFESSION_ORDER.length
         return (leftRank - rightRank) * direction || byName
@@ -59,7 +69,7 @@ export function PhysicalArtsEnemyDamageOperatorPicker({
       key,
       direction: current?.key === key
         ? (current.direction === 'asc' ? 'desc' : 'asc')
-        : (key === 'rarity' ? 'desc' : 'asc'),
+        : (key === 'rarity' || key === 'releaseDateJp' ? 'desc' : 'asc'),
     }))
   }
 
@@ -79,13 +89,17 @@ export function PhysicalArtsEnemyDamageOperatorPicker({
     <Filters value={filters} professionOptions={PROFESSION_OPTIONS} subProfessionOptions={subProfessionOptions} onChange={changeFilters}
       showSearch={false} showNameInitial={false} headingLabel={null} />
     <table className="physical-arts-damage-picker-table" aria-label="オペレーターの候補">
-      <colgroup><col /><col className="physical-arts-damage-picker-value-column" span={2} /></colgroup>
+      <colgroup>
+        <col /><col className="physical-arts-damage-operator-profession-column" />
+        <col className="physical-arts-damage-picker-value-column" /><col className="physical-arts-damage-operator-date-column" />
+      </colgroup>
       <thead><tr>{COLUMNS.map(([key, label]) => <TableSortHeader key={key} label={label}
         sortKey={key} sort={sort} onSort={changeSort}
-        className={key === 'rarity' ? 'physical-arts-damage-picker-number' : undefined} />)}</tr></thead>
+        className={key === 'rarity' || key === 'releaseDateJp' ? 'physical-arts-damage-picker-number' : undefined} />)}</tr></thead>
       <tbody>
         {candidates.length ? candidates.slice(0, limit).map(operator => {
           const isCurrent = operator.operatorId === selectedOperatorId
+          const releaseDate = getOperatorReleaseDateJp(operator.operatorId)
           return <tr key={operator.operatorId} className={isCurrent ? 'is-selected' : undefined}
             onClick={() => onSelect(operator.operatorId)}>
             <th scope="row" className="physical-arts-damage-picker-name">
@@ -95,6 +109,9 @@ export function PhysicalArtsEnemyDamageOperatorPicker({
             </th>
             <td>{operator.professionLabel}</td>
             <td className="physical-arts-damage-picker-number">★{operator.rarity}</td>
+            <td className="physical-arts-damage-picker-number">
+              {releaseDate ? <time dateTime={releaseDate}>{releaseDate.replaceAll('-', '/')}</time> : '未確認'}
+            </td>
           </tr>
         }) : <tr><td className="physical-arts-damage-picker-empty" colSpan={COLUMNS.length}>
           <span role="status">該当するオペレーターはいません。</span>
