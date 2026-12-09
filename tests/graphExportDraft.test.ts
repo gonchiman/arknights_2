@@ -53,6 +53,40 @@ test('出力元のラボと表・グラフの票、行順、表示単位、タ�
   }
 })
 
+test('オペレーターの棒グラフと表を同じスキル順・表示単位で保存し、元の詳細へ戻る', t => {
+  const browser = mockBrowser(t)
+  const skills = [
+    { key: 'surtr-2', skillIndex: 2, skillName: '災厄の巨焔', votes: { physicalWins: 0, ties: 0, artsWins: 0, count: 0 } },
+    skill,
+  ]
+  const document = { kind: 'operator-vote-breakdown', title: 'スルトのスキル別の得票', conditions,
+    operator: { ...operator, skills } } as const
+  const returnView = { ...common, ...list, tab: 'operators', selectedId: operator.operatorId, profession: 'WARRIOR', rarity: 6 } as const
+
+  for (const unit of ['votes', 'rate'] as const) {
+    const draft: GraphExportDraft = {
+      sourceLab,
+      document: { ...document, unit, ...(unit === 'rate' ? { footerConditions: ['出現回数 10'] } : {}) },
+      returnView: { ...returnView, unit },
+    }
+    openGraphExport(draft)
+    const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
+    assert.equal(browser.history.replacedUrl, `#/labs/physical-arts/votes?exportReturn=${id}&aggregationVersion=v11`)
+    assert.deepEqual(readGraphExportDraft(id), draft)
+  }
+
+  for (const invalidDocument of [
+    { ...document, unit: 'unknown' },
+    { ...document, unit: 'rate', footerConditions: [10] },
+    { ...document, unit: 'rate', operator },
+    { ...document, unit: 'rate', operator: { ...operator, skills: [{ ...skill, votes: { ...votes, count: 9 } }] } },
+  ]) {
+    browser.sessionStorage.setItem('arknights-graph-export:v1:operator-invalid',
+      JSON.stringify({ sourceLab, document: invalidDocument, returnView }))
+    assert.equal(readGraphExportDraft('operator-invalid'), null)
+  }
+})
+
 test('得票一覧の復帰条件は職業とレアリティを個別に指定でき、不正な値は拒否する', t => {
   const { sessionStorage } = mockBrowser(t)
   const table = { kind: 'vote-table', title: '得票表', conditions } as const

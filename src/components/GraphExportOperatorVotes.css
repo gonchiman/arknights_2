@@ -1,0 +1,29 @@
+.graph-export-operator-votes-image { color-scheme: only light; }
+.graph-export-operator-votes-content {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(min-content, 1fr) auto;
+  gap: 16px;
+  height: 100%;
+  padding-block: 10px 4px;
+}
+.graph-export-operator-votes-content > svg { display: block; align-self: center; }
+.graph-export-operator-votes-content .damage-two-table.dc3-operator-vote-table {
+  min-width: 0;
+  table-layout: fixed;
+  border: 1px solid var(--border);
+  font-size: 16px;
+  line-height: 19px;
+}
+.graph-export-operator-votes-content .dc3-operator-vote-table col:first-child { width: 8.5%; }
+.graph-export-operator-votes-content .dc3-operator-vote-table col:nth-child(2) { width: 32%; }
+.graph-export-operator-votes-content .dc3-operator-vote-table :is(th, td) {
+  padding: 8px 10px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.graph-export-operator-votes-content .dc3-operator-vote-table th:first-child { width: auto; }
+.graph-export-operator-votes-content .dc3-operator-vote-table thead th { font-size: 14px; }
+.graph-export-operator-votes-content .dc3-operator-vote-table thead th:nth-child(2) { text-align: start; }
+.graph-export-operator-votes-image .chart-image-frame-note { font-size: 12px; text-align: start; }

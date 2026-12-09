@@ -18,6 +18,13 @@ export interface GraphExportBreakdownDocument extends ImageDocument {
   votes: WeightedVotes
 }
 
+export interface GraphExportOperatorVoteDocument extends ImageDocument {
+  kind: 'operator-vote-breakdown'
+  operator: EnemyOperatorVoteSummary
+  unit: VoteDisplayUnit
+  footerConditions?: readonly string[]
+}
+
 export type OperatorVoteTableRow = Pick<EnemyOperatorVoteSummary, 'operatorId' | 'operatorName' | 'votes'>
 export interface SkillVoteTableRow {
   id: string
@@ -51,7 +58,7 @@ export interface GraphExportEnemyStatLevelDocument extends ImageDocument {
   chartMode?: EnemyStatLevelChartMode
 }
 
-export type GraphExportVoteDocument = GraphExportBreakdownDocument | GraphExportTableDocument
+export type GraphExportVoteDocument = GraphExportBreakdownDocument | GraphExportOperatorVoteDocument | GraphExportTableDocument
 export type GraphExportDocument = GraphExportVoteDocument | GraphExportEnemyDamageDocument | GraphExportEnemyStatLevelDocument
 export type GraphExportLabId = 'physical-arts'
 
@@ -145,6 +152,11 @@ function validSkill(value: unknown) {
   return record(value) && isIndex(value.skillIndex) && typeof value.skillName === 'string'
 }
 
+function validOperatorWithSkills(value: unknown) {
+  return record(value) && validOperator(value) && Array.isArray(value.skills)
+    && value.skills.every(skill => record(skill) && typeof skill.key === 'string' && validSkill(skill) && validVotes(skill.votes))
+}
+
 function validTable(value: unknown): boolean {
   if (!record(value)) return false
   if (value.view === 'overall') return validVotes(value.votes)
@@ -152,11 +164,8 @@ function validTable(value: unknown): boolean {
   switch (value.view) {
     case 'operator-list':
       return Array.isArray(value.rows) && value.rows.every(validOperator)
-    case 'operator-detail': {
-      const operator = value.operator
-      return record(operator) && validOperator(operator) && Array.isArray(operator.skills)
-        && operator.skills.every(skill => record(skill) && typeof skill.key === 'string' && validSkill(skill) && validVotes(skill.votes))
-    }
+    case 'operator-detail':
+      return validOperatorWithSkills(value.operator)
     case 'skill-list':
       return isIndex(value.page) && Array.isArray(value.rows) && value.rows.every(row =>
         record(row) && typeof row.id === 'string' && record(row.operator) && typeof row.operator.operatorName === 'string'
@@ -202,6 +211,10 @@ function validDocument(value: unknown): value is GraphExportDocument {
   if (value.kind === 'enemy-stat-level') {
     return nonempty(value.aggregationVersion) && validStatLevelResult(value.result)
       && (value.chartMode === undefined || value.chartMode === 'breakdown' || value.chartMode === 'atOrBelow')
+  }
+  if (value.kind === 'operator-vote-breakdown') {
+    return validOperatorWithSkills(value.operator) && isUnit(value.unit)
+      && (value.footerConditions === undefined || strings(value.footerConditions))
   }
   return value.kind === 'vote-breakdown' ? validVotes(value.votes)
     : value.kind === 'vote-table' && validTable(value.table) && (value.filenameConditions === undefined || strings(value.filenameConditions))

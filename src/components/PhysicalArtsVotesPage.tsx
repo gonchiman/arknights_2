@@ -51,7 +51,9 @@ export default function PhysicalArtsVotesPage({ rows, operatorAppellations, load
   const operatorTitle = operator ? operator.operatorName + 'のスキル別の得票' : ''
   const skillTitle = skill?.skill ? `${skill.operator.operatorName} S${skill.skill.skillIndex} ${skill.skill.skillName}` : ''
   const skillOutputTitle = skillTitle + 'の得票内訳'
-  const population = `出現回数 ${result.spawnCount.toLocaleString('ja-JP')}・${result.skillCount.toLocaleString('ja-JP')}スキル`
+  const spawnCountLabel = `出現回数 ${result.spawnCount.toLocaleString('ja-JP')}`
+  const population = `${spawnCountLabel}・${result.skillCount.toLocaleString('ja-JP')}スキル`
+  const imageConditions = [...result.imageConditions.source, ...result.imageConditions.settings]
   const hasDetail = Boolean(operator || skillTitle)
   const { query, profession, rarity } = browser.filters
   const viewConditions = overall ? [] : [viewLabel(VOTE_DISPLAY_UNITS, browser.unit)]
@@ -119,8 +121,8 @@ export default function PhysicalArtsVotesPage({ rows, operatorAppellations, load
     setFailedTable(false)
     try {
       exportDocument({ kind: 'vote-table', table, title: tabLabel,
-        conditions: [...result.imageConditions, population, ...viewConditions],
-        filenameConditions: skillTab ? [...viewConditions, ...result.imageConditions] : undefined })
+        conditions: [...imageConditions, population, ...viewConditions],
+        filenameConditions: skillTab ? [...viewConditions, ...imageConditions] : undefined })
     } catch {
       setFailedTable(true)
     }
@@ -128,11 +130,9 @@ export default function PhysicalArtsVotesPage({ rows, operatorAppellations, load
 
   function exportOperatorDetail() {
     if (!operator) return
-    const { operatorId, operatorName, votes } = operator
-    const skillRows = operator.skills.map(({ key, skillIndex, skillName, votes }) => ({ key, skillIndex, skillName, votes }))
-    exportDocument({ kind: 'vote-table', title: operatorTitle,
-      table: { view: 'operator-detail', operator: { operatorId, operatorName, votes, skills: skillRows }, unit: operators.unit },
-      conditions: [...result.imageConditions, population, viewLabel(VOTE_DISPLAY_UNITS, operators.unit)] })
+    exportDocument({ kind: 'operator-vote-breakdown', title: operatorTitle, operator, unit: operators.unit,
+      conditions: result.imageConditions.source,
+      footerConditions: [...result.imageConditions.settings, `敵の${spawnCountLabel}`] })
   }
 
   return <PageLayout page="physical-arts-votes" addressParents={ADDRESS_PARENTS} settings={<>
@@ -163,7 +163,7 @@ export default function PhysicalArtsVotesPage({ rows, operatorAppellations, load
         tableRef={skillTab ? tableRef : undefined} />}
     </AnalysisTabPanel>
     {!status && operator && <PhysicalArtsVoteDetailDialog title={operatorTitle} parentLocation={detailParentLocation}
-      onClose={closeDetail} exportLabel="スキル別得票表の画像出力へ" onExport={exportOperatorDetail} restoreExportFocus={!!position.current}>
+      onClose={closeDetail} exportLabel="グラフ出力へ" onExport={exportOperatorDetail} restoreExportFocus={!!position.current}>
       <PageViewSwitch label="表示する値" views={VOTE_DISPLAY_UNITS} selected={operators.unit} onChange={operators.setUnit} />
       <div className="damage-two-table-wrap" role="region" aria-label="スキル別の得票" tabIndex={0}>
         <OperatorVotesTable operator={operator} unit={operators.unit} />
@@ -172,7 +172,7 @@ export default function PhysicalArtsVotesPage({ rows, operatorAppellations, load
     {!status && skill && skillTitle && <PhysicalArtsVoteDetailDialog title={skillTitle} parentLocation={detailParentLocation}
       onClose={closeDetail} exportLabel="グラフ出力へ" restoreExportFocus={!!position.current}
       onExport={() => exportDocument({ kind: 'vote-breakdown', title: skillOutputTitle, votes: skill.votes,
-        conditions: [...result.imageConditions, `出現回数 ${result.spawnCount.toLocaleString('ja-JP')}`] })}>
+        conditions: [...imageConditions, spawnCountLabel] })}>
       <GraphExportVoteBreakdown votes={skill.votes} title={skillOutputTitle} />
     </PhysicalArtsVoteDetailDialog>}
   </PageLayout>

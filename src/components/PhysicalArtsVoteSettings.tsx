@@ -65,7 +65,7 @@ export function usePhysicalArtsVotes(rows: readonly SkillRecord[], loading: bool
   return {
     aggregation, scope, setScope, kind, setKind, policy, setPolicy, spawnCount, totals, skillCount, operators, statusMessage,
     isError: !!aggregation.error || (!aggregation.loading && !loading && !rows.length),
-    imageConditions: [...source, 'スキル単位', ...settings],
+    imageConditions: { source, settings: ['スキル単位', ...settings] },
   }
 }
 
