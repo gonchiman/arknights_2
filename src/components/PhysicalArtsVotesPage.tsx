@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { HOME_LINK, PHYSICAL_ARTS_LAB_ITEM, PHYSICAL_ARTS_VOTES_ITEM } from '../lib/navigation'
+import { getProfessionLabel, PROFESSION_ORDER } from '../lib/operatorFilters'
 import { openGraphExport, readGraphExportDraft, type GraphExportDocument, type GraphExportTableDocument, type VoteReturnView } from '../lib/graphExportDraft'
 import type { SkillRecord } from '../types/skill'
 import { AnalysisTabPanel } from './AnalysisTabs'
@@ -19,8 +20,9 @@ const BREADCRUMB_PARENTS = [HOME_LINK, PHYSICAL_ARTS_LAB_ITEM]
 const ADDRESS_PARENTS = BREADCRUMB_PARENTS.map(parent => parent.label)
 type Tab = typeof TABS[number][0]
 
-export default function PhysicalArtsVotesPage({ rows, loading, skillError, onRetrySkills, exportReturn }: {
+export default function PhysicalArtsVotesPage({ rows, operatorAppellations, loading, skillError, onRetrySkills, exportReturn }: {
   rows: SkillRecord[]
+  operatorAppellations: ReadonlyMap<string, string>
   loading: boolean
   skillError: string | null
   onRetrySkills: () => void
@@ -33,8 +35,8 @@ export default function PhysicalArtsVotesPage({ rows, loading, skillError, onRet
   const exportButton = useRef<HTMLButtonElement>(null)
   const position = useRef(initial)
   const result = usePhysicalArtsVotes(rows, loading, initial)
-  const operators = useOperatorVoteBrowser(result.operators, initial?.tab === 'operators' ? initial : undefined)
-  const skills = useSkillVoteBrowser(result.operators, initial?.tab === 'skills' ? initial : undefined)
+  const operators = useOperatorVoteBrowser(result.operators, rows, operatorAppellations, initial?.tab === 'operators' ? initial : undefined)
+  const skills = useSkillVoteBrowser(result.operators, rows, initial?.tab === 'skills' ? initial : undefined)
   const tabs = { activeTab, idPrefix: 'physical-arts-votes' }
   const overall = activeTab === 'overall'
   const skillTab = activeTab === 'skills'
@@ -48,9 +50,14 @@ export default function PhysicalArtsVotesPage({ rows, loading, skillError, onRet
   const skillOutputTitle = skillTitle + 'の得票内訳'
   const population = `出現回数 ${result.spawnCount.toLocaleString('ja-JP')}・${result.skillCount.toLocaleString('ja-JP')}スキル`
   const hasDetail = Boolean(operator || skillTitle)
+  const { query, profession, rarity } = browser.filters
   const viewConditions = overall ? [] : [viewLabel(VOTE_DISPLAY_UNITS, browser.unit)]
   if (skillTab) viewConditions.push(skills.sortLabel)
-  if (!overall && browser.query.trim()) viewConditions.push(`検索「${browser.query.trim()}」`)
+  if (!overall) {
+    if (query.trim()) viewConditions.push(`検索「${query.trim()}」`)
+    if (profession !== 'ALL') viewConditions.push(`職業 ${getProfessionLabel(profession)}`)
+    if (rarity !== 'ALL') viewConditions.push(`レアリティ ★${rarity}`)
+  }
   const status = skillError || result.statusMessage
   const retry = skillError ? onRetrySkills : result.aggregation.error ? result.aggregation.retry : null
   const feedback = status ? <div className="enemy-load-state" role={skillError || result.isError ? 'alert' : 'status'}>
@@ -85,7 +92,10 @@ export default function PhysicalArtsVotesPage({ rows, loading, skillError, onRet
       aggregationVersion: result.aggregation.selectedId, scope: result.scope, kind: result.kind, policy: result.policy,
       scrollY: Math.max(0, window.scrollY), scrollLeft: Math.max(0, tableRef.current?.scrollLeft ?? 0),
     }
-    const list = { query: browser.query, unit: browser.unit, page: browser.page }
+    const list = {
+      query, unit: browser.unit, page: browser.page,
+      profession: PROFESSION_ORDER.find(value => value === profession), rarity: rarity === 'ALL' ? undefined : rarity,
+    }
     const returnView: VoteReturnView = activeTab === 'skills'
       ? { ...base, ...list, tab: 'skills', sort: skills.sort, selectedId: skills.selected?.id ?? null }
       : activeTab === 'operators' ? { ...base, ...list, tab: 'operators', selectedId: operators.selectedOperator?.operatorId ?? null }
@@ -142,10 +152,12 @@ export default function PhysicalArtsVotesPage({ rows, loading, skillError, onRet
       </>}
     </AnalysisTabPanel>
     <AnalysisTabPanel {...tabs} tab="operators">
-      {feedback ?? <OperatorVoteBrowser browser={operators} tableRef={activeTab === 'operators' ? tableRef : undefined} />}
+      {feedback ?? <OperatorVoteBrowser browser={operators} tabLabel={viewLabel(TABS, 'operators')}
+        tableRef={activeTab === 'operators' ? tableRef : undefined} />}
     </AnalysisTabPanel>
     <AnalysisTabPanel {...tabs} tab="skills">
-      {feedback ?? <SkillVoteBrowser browser={skills} tableRef={skillTab ? tableRef : undefined} />}
+      {feedback ?? <SkillVoteBrowser browser={skills} tabLabel={viewLabel(TABS, 'skills')}
+        tableRef={skillTab ? tableRef : undefined} />}
     </AnalysisTabPanel>
     {!status && operator && <PhysicalArtsVoteDetailDialog title={operatorTitle} parentLocation={detailParentLocation}
       onClose={closeDetail} exportLabel="スキル別得票表の画像出力へ" onExport={exportOperatorDetail} restoreExportFocus={!!position.current}>

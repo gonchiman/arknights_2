@@ -115,7 +115,9 @@ interface OperatorDirectoryPosition {
 }
 
 export default function App() {
-  const [{ rows, operators: talentOperators }, setOperatorData] = useState<OperatorAndSkillRecords>({ rows: [], operators: [] })
+  const [{ rows, operators: talentOperators, operatorAppellations }, setOperatorData] = useState<OperatorAndSkillRecords>({
+    rows: [], operators: [], operatorAppellations: new Map(),
+  })
   const [route, setRoute] = useState<AppRoute>(() => parseHashRoute(window.location.hash))
   const [operatorDirectoryVisited, setOperatorDirectoryVisited] = useState(route.view === 'operators')
   const [damageThreeRoute, setDamageThreeRoute] = useState<Extract<AppRoute, { view: 'damage-three' }> | null>(
@@ -359,7 +361,8 @@ export default function App() {
         ) : displayedRoute.view === 'physical-arts-votes' ? (
           <Suspense fallback={<p className="calculator-loading" role="status">得票を読み込み中…</p>}>
             <PhysicalArtsVotesPage key={displayedRoute.exportReturn} exportReturn={displayedRoute.exportReturn}
-              rows={classifiedRows} loading={loading} skillError={error} onRetrySkills={() => void load()} />
+              rows={classifiedRows} operatorAppellations={operatorAppellations}
+              loading={loading} skillError={error} onRetrySkills={() => void load()} />
           </Suspense>
         ) : displayedRoute.view === 'graph-export' ? (
           <Suspense fallback={<p className="calculator-loading" role="status">グラフ出力を読み込み中…</p>}>

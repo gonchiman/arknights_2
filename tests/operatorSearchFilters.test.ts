@@ -4,6 +4,7 @@ import {
   EMPTY_OPERATOR_FILTERS,
   addRecentOperatorId,
   buildSubProfessionOptions,
+  createOperatorNameMatcher,
   getRecentOperatorRows,
   hasActiveOperatorFilters,
   matchesOperatorFilters,
@@ -103,6 +104,26 @@ test('名前の部分一致はかな・全半角・英字大小を揃え、濁�
   assert.equal(matchesOperatorName('スズラン', 'すす'), false)
   assert.equal(matchesOperatorName('ヴィジェル', 'ゔぃじぇ'), true)
   assert.equal(matchesOperatorName('Lancet-2', 'ＮＣＥＴ'), true)
+})
+
+test('オペレーター名の検索は日本語名と英語名をまたいで全検索語を照合する', () => {
+  const exusiai = (query: string) => createOperatorNameMatcher(query)('エクシア', 'Exusiai')
+  assert.equal(exusiai('ＥＸＵＳＩＡＩ'), true)
+  assert.equal(exusiai('ｅｘｕ　えくし'), true)
+  assert.equal(exusiai('えくし Surtr'), false)
+  assert.equal(createOperatorNameMatcher('する と')('スルト'), true)
+  assert.equal(createOperatorNameMatcher('surtr')('スルト'), false)
+  assert.equal(createOperatorNameMatcher('　')('スルト'), true)
+})
+
+test('オペレーター名の検索は名前の空白や記号を吸収し、記号だけの検索も区別する', () => {
+  assert.equal(createOperatorNameMatcher('ゴールデン グロー')('ゴールデングロー'), true)
+  assert.equal(createOperatorNameMatcher('SpectertheUnchained')('帰溟スペクター', 'Specter the Unchained'), true)
+  assert.equal(createOperatorNameMatcher('Lancet2')('Lancet-2'), true)
+  assert.equal(createOperatorNameMatcher('ｽﾞﾗ')('スズラン'), true)
+  const matchesHyphen = createOperatorNameMatcher(' - ')
+  assert.equal(matchesHyphen('Lancet-2'), true)
+  assert.equal(matchesHyphen('スルト'), false)
 })
 
 test('文字・頭文字・職業・職分・レアリティをAND条件で判定する', () => {

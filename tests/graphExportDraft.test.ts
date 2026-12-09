@@ -28,19 +28,21 @@ const skill = { key: 'surtr-1', skillIndex: 1, skillName: 'レーヴァテイン
 const list = { query: 'スルト', unit: 'rate', page: 2 } as const
 const sort = { key: 'skillIndex', direction: 'asc' } as const
 
-test('出力元のラボと4表の票・行順・表示単位、タブの復帰条件を往復する', t => {
+test('出力元のラボと表・グラフの票、行順、表示単位、タブの復帰条件を往復する', t => {
   const browser = mockBrowser(t)
   const document = { kind: 'vote-table', title: '得票表', conditions } as const
   const drafts: GraphExportDraft[] = [
     { sourceLab, document: { ...document, table: { view: 'overall', votes } }, returnView: { ...common, tab: 'overall' } },
     { sourceLab, document: { ...document, table: { view: 'operator-list', rows: [operator], unit: 'rate' } },
-      returnView: { ...common, ...list, tab: 'operators', selectedId: null } },
+      returnView: { ...common, ...list, tab: 'operators', selectedId: null, profession: 'WARRIOR', rarity: 6 } },
     { sourceLab, document: { ...document, table: { view: 'operator-detail', operator: { ...operator, skills: [skill] }, unit: 'rate' } },
       returnView: { ...common, ...list, tab: 'operators', selectedId: operator.operatorId } },
     { sourceLab, document: { ...document, filenameConditions: ['票数'], table: { view: 'skill-list', unit: 'votes', page: 0, rows: [
       { id: 'surtr-2', operator: { operatorName: 'スルト' }, skill: { skillIndex: 2, skillName: '災厄の巨焔' }, votes },
       { id: skill.key, operator: { operatorName: 'スルト' }, skill: { skillIndex: 1, skillName: skill.skillName }, votes },
-    ] } }, returnView: { ...common, ...list, tab: 'skills', unit: 'votes', sort, selectedId: null } },
+    ] } }, returnView: { ...common, ...list, tab: 'skills', unit: 'votes', sort, selectedId: null, profession: 'WARRIOR', rarity: 6 } },
+    { sourceLab, document: { kind: 'vote-breakdown', title: '得票内訳', conditions, votes },
+      returnView: { ...common, ...list, tab: 'skills', sort, selectedId: skill.key, profession: 'WARRIOR', rarity: 6 } },
   ]
   for (const draft of drafts) {
     openGraphExport(draft)
@@ -48,6 +50,30 @@ test('出力元のラボと4表の票・行順・表示単位、タブの復帰�
     assert.equal(browser.history.replacedUrl, graphExportReturnHash(id, common.aggregationVersion))
     assert.deepEqual(JSON.parse(browser.sessionStorage.getItem('arknights-graph-export:v1:' + id)!), draft)
     assert.deepEqual(readGraphExportDraft(id), draft)
+  }
+})
+
+test('得票一覧の復帰条件は職業とレアリティを個別に指定でき、不正な値は拒否する', t => {
+  const { sessionStorage } = mockBrowser(t)
+  const table = { kind: 'vote-table', title: '得票表', conditions } as const
+  const listView = { ...common, ...list, selectedId: null }
+  const cases: GraphExportDraft[] = [
+    { sourceLab, document: { ...table, table: { view: 'operator-list', rows: [operator], unit: 'rate' } },
+      returnView: { ...listView, tab: 'operators' } },
+    { sourceLab, document: { ...table, table: { view: 'skill-list', rows: [{ id: skill.key, operator, skill, votes }], unit: 'rate', page: 0 } },
+      returnView: { ...listView, tab: 'skills', sort } },
+  ]
+  for (const { document, returnView: view } of cases) {
+    const key = 'arknights-graph-export:v1:' + view.tab
+    for (const filters of [{}, { profession: 'WARRIOR' }, { rarity: 6 }]) {
+      const draft = { sourceLab, document, returnView: { ...view, ...filters } }
+      sessionStorage.setItem(key, JSON.stringify(draft))
+      assert.deepEqual(readGraphExportDraft(view.tab), draft)
+    }
+    for (const filters of [{ profession: 'UNKNOWN' }, { profession: null }, { rarity: 0 }, { rarity: 7 }, { rarity: 2.5 }, { rarity: '6' }]) {
+      sessionStorage.setItem(key, JSON.stringify({ sourceLab, document, returnView: { ...view, ...filters } }))
+      assert.equal(readGraphExportDraft(view.tab), null)
+    }
   }
 })
 
