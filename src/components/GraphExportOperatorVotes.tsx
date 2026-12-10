@@ -15,7 +15,17 @@ export function getGraphExportOperatorVotesHeight(operator: EnemyOperatorVoteSum
     return height + 23 + 19 * Math.max(1, lines.length)
   }, 0)
   const tableHeight = 36 + dataHeight + 42 + 1
-  return getOperatorSkillVoteImageHeight(operator, true) + tableHeight + 26
+  return getOperatorSkillVoteImageHeight(operator, 'side-by-side') + tableHeight + 26
+}
+
+export function getGraphExportOperatorVoteChartHeight(operator: EnemyOperatorVoteSummary) {
+  return getOperatorSkillVoteImageHeight(operator, 'chart-only') + 14
+}
+
+export function GraphExportOperatorVoteChart({ operator, width }: { operator: EnemyOperatorVoteSummary; width: number }) {
+  return <div className="graph-export-operator-votes-content">
+    <OperatorSkillVoteImagePlot operator={operator} width={width} layout="chart-only" />
+  </div>
 }
 
 export function GraphExportOperatorVotes({ operator, unit, width }: {
@@ -24,7 +34,7 @@ export function GraphExportOperatorVotes({ operator, unit, width }: {
   width: number
 }) {
   return <div className="graph-export-operator-votes-content">
-    <OperatorSkillVoteImagePlot operator={operator} width={width} sideLabels />
+    <OperatorSkillVoteImagePlot operator={operator} width={width} layout="side-by-side" />
     <OperatorVotesTable operator={operator} unit={unit} />
   </div>
 }

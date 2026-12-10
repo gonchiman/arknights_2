@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { VOTE_PAGE_SIZE } from '../lib/damageThreeVoteList'
-import type { GraphExportTableDocument, VoteReturnView } from '../lib/graphExportDraft'
+import type { GraphExportOperatorVoteDocument, GraphExportTableDocument, VoteReturnView } from '../lib/graphExportDraft'
 import type { ChartImageAspectSettings } from './ChartImageSaveDialog'
 import { OperatorVotesTable } from './DamageThreeOperatorVoteTables'
 import { VoteTable } from './DamageThreeVoteTable'
@@ -88,4 +88,17 @@ export function prepareVoteTableImage(document: GraphExportTableDocument, range:
     filenameConditions: document.filenameConditions && (scope ? [scope, ...document.filenameConditions] : document.filenameConditions),
   }, VOTE_EXPORT_ASPECT, VOTE_EXPORT_WIDTH)
   return validRange ? prepared : { ...prepared, aspectError: '指定した出力範囲がありません。' }
+}
+
+export function prepareOperatorVoteBreakdownTableImage(
+  document: GraphExportOperatorVoteDocument,
+  filenameParts: readonly string[],
+) {
+  return prepareVoteTableImage({
+    kind: 'vote-table',
+    title: document.title,
+    conditions: [...document.conditions, ...(document.footerConditions ?? [])],
+    filenameConditions: filenameParts,
+    table: { view: 'operator-detail', operator: document.operator, unit: document.unit },
+  }, '0')
 }

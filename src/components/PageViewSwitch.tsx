@@ -7,14 +7,15 @@ export function viewLabel<T extends string>(views: readonly (readonly [T, string
   return views.find(([key]) => key === view)![1]
 }
 
-export function PageViewSwitch<T extends string>({ views, selected, onChange, label }: {
+export function PageViewSwitch<T extends string>({ views, selected, onChange, label, disabled }: {
   views: readonly (readonly [T, string])[]
   selected: T
   onChange: (value: T) => void
   label: string
+  disabled?: boolean
 }) {
   return <div className="page-view-switch" role="group" aria-label={label}>
-    {views.map(([key, name]) => <button key={key} type="button" aria-pressed={key === selected}
+    {views.map(([key, name]) => <button key={key} type="button" aria-pressed={key === selected} disabled={disabled}
       className={key === selected ? 'active' : ''} onClick={() => onChange(key)}>{name}</button>)}
   </div>
 }
