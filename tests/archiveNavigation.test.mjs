@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
 import {
   APP_NAV_ITEMS, ATTRIBUTE_EFFECTS_ITEM, DAMAGE_THREE_SKILL_ATTRIBUTE_MATRIX_ITEM, PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM,
-  PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM, PHYSICAL_ARTS_VOTES_ITEM, getStandardPageTitle,
+  PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM, PHYSICAL_ARTS_VOTES_ITEM, PRIMARY_NAV_GROUPS, getStandardPageTitle,
 } from '../src/lib/navigation.ts'
 import { parseHashRoute } from '../src/lib/routes.ts'
 
@@ -32,10 +32,16 @@ function linkTargets(component, props) {
   return [...markup.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)].map(match => match[1])
 }
 
-test('ホームとサイドバーにグラフ出力の入口がある', () => {
-  const entries = ['#/labs/physical-arts', '#/dc3', '#/charts/export', '#/archive']
+test('ホームとサイドバーに敵データとグラフ出力の入口がある', () => {
+  const mainStorySpawns = '#/analysis/enemies/main-spawns'
+  const entries = ['#/labs/physical-arts', mainStorySpawns, '#/dc3', '#/charts/export', '#/archive']
   assert.deepEqual(parseHashRoute(entries[0]), { view: 'physical-arts-lab' })
   assert.equal(getStandardPageTitle('physical-arts-lab'), '物理・術比較ラボ')
+  assert.deepEqual(parseHashRoute(mainStorySpawns), { view: 'main-enemy-spawns' })
+  assert.equal(getStandardPageTitle('main-enemy-spawns'), 'メインストーリーの出現敵一覧')
+  const enemyData = PRIMARY_NAV_GROUPS.find(group => group.label === '敵データ')
+  assert.deepEqual(enemyData?.items.map(item => item.href), [mainStorySpawns])
+  assert.equal(APP_NAV_ITEMS.filter(item => item.id === 'main-enemy-spawns').length, 1)
   assert.deepEqual(linkTargets(HomePage), entries)
   const sidebar = linkTargets(AppSidebar, { activePage: 'archive', open: true, onClose() {} })
   assert.deepEqual(sidebar.filter(href => href !== '#/'), entries)
@@ -80,7 +86,8 @@ test('保管庫から全ての保管対象を重複なく開け、ホームに�
   assert.ok(targets.includes('#/'))
   const outsideArchive = [
     'physical-arts-lab', 'attribute-effects', 'physical-arts-votes', 'physical-arts-enemy-damage',
-    'physical-arts-enemy-stat-level', 'dc3-home', 'damage-three-comparison', 'damage-three-coverage', 'graph-export', 'archive',
+    'physical-arts-enemy-stat-level', 'main-enemy-spawns', 'dc3-home', 'damage-three-comparison', 'damage-three-coverage',
+    'graph-export', 'archive',
   ]
   const archived = APP_NAV_ITEMS.filter(item => !outsideArchive.includes(item.id))
   assert.deepEqual(targets.filter(href => href !== '#/').sort(), archived.map(item => item.href).sort())
