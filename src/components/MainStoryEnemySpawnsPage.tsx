@@ -1,29 +1,26 @@
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type FormEvent, type Ref } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react'
 import {
-  findMainStorySpawnJump, getMainStorySpawnChapterRows, getMainStorySpawnRankMetric, getMainStorySpawnRows, loadMainStorySpawnLists, loadMainStorySpawnStages,
+  findMainStorySpawnJump, getMainStorySpawnChapterRows, getMainStorySpawnRankMetric, getMainStorySpawnRows,
+  getMainStorySpawnStatuses, getMainStorySpawnStatusRowsInRange, loadMainStorySpawnLists, loadMainStorySpawnStages,
   MAIN_STORY_SPAWN_AGGREGATION_VERSION,
-  type MainStorySpawnChapterSort, type MainStorySpawnList, type MainStorySpawnRow, type MainStorySpawnSort,
+  type MainStorySpawnChapterSort, type MainStorySpawnList, type MainStorySpawnSort,
   type MainStorySpawnSortKey, type MainStorySpawnStage,
 } from '../lib/mainStoryEnemySpawns'
-import { MAIN_STORY_SPAWN_IMAGE_ROW_MIN_HEIGHT } from '../lib/mainStorySpawnImageRange'
-import {
-  formatMainStorySpawnImageHighlightRows, type MainStorySpawnImageColumnKey, type MainStorySpawnImageHighlights,
-} from '../lib/mainStorySpawnImageHighlights'
+import { openGraphExport, readGraphExportDraft, type GraphExportMainStoryChapterDocument, type GraphExportMainStorySpawnListDocument,
+  type MainStorySpawnReturnView } from '../lib/graphExportDraft'
 import { EnemyDataContent } from './EnemyPageShared'
-import { MainStorySpawnImageDialog, type MainStorySpawnImageSelection } from './MainStorySpawnImageDialog'
 import { PageBreadcrumbs } from './PageBreadcrumbs'
 import { HOME_LINK, STANDARD_PAGE_TITLES } from '../lib/navigation'
 import { AnalysisTabPanel } from './AnalysisTabs'
 import { PageLayout, PageOutputHeader, PageOutputTabs } from './PageLayout'
 import { PageViewSwitch, TABLE_CHART_VIEWS, viewLabel, type TableChartView } from './PageViewSwitch'
 import { CategoryGroupedBarChart } from './CategoryGroupedBarChart'
-import { OutputImageSaveButton } from './OutputImageSaveButton'
-import { ComparisonTableImageDialog, type ComparisonTableImageSnapshot } from './ComparisonTableImageDialog'
-import { createMainStoryChapterSpawnImage } from './mainStoryChapterSpawnImage'
+import { OpenImageOutputButton } from './OutputImageSaveButton'
+import { getMainStoryChapterSpawnImageMetadata } from './mainStoryChapterSpawnImage'
 import { MainStoryChapterSpawnTable, chapterSortLabels } from './MainStoryChapterSpawnTable'
-import {
-  createMainStoryChapterSpawnChart, MainStoryChapterSpawnChartImageDialog, type MainStoryChapterSpawnChartSnapshot,
-} from './MainStoryChapterSpawnChart'
+import { createMainStoryChapterSpawnChart } from './MainStoryChapterSpawnChart'
+import { COUNT_COLUMNS, DEFAULT_SORT, formatNumber, MainStorySpawnTable, nextSortDirection, STAGE_STATUS, STATS,
+  UNIT_COLUMNS, VIEWS, type View } from './MainStorySpawnTable'
 import './DamageCalculator.css'
 import './EnemyAnalysis.css'
 import './MainStoryEnemySpawnsPage.css'
@@ -31,7 +28,6 @@ import './MainStoryEnemySpawnsPage.css'
 const TITLE = STANDARD_PAGE_TITLES['main-enemy-spawns']
 const PARENTS = [HOME_LINK]
 const ADDRESS_PARENTS = PARENTS.map(parent => parent.label)
-const PAGE_ADDRESS = [...ADDRESS_PARENTS, TITLE]
 const TABS = [['list', '出現一覧'], ['chapters', '章別の出現回数']] as const
 const CHAPTER_SORT_OPTIONS = [
   { key: 'chapter', direction: 'asc', label: '章の昇順' },
@@ -41,50 +37,24 @@ const CHAPTER_SORT_OPTIONS = [
 ] as const
 const DATA_CONDITIONS = [`集計版 ${MAIN_STORY_SPAWN_AGGREGATION_VERSION}`, '通常環境', '基礎ステータス']
 const PAGE_SIZE = 25
-const NUMBER_FORMAT = new Intl.NumberFormat('ja-JP', { maximumFractionDigits: 6 })
-const VIEWS = [['units', '1体ずつ'], ['counts', '体数をまとめる']] as const
-const STATS = [['hp', 'HP'], ['attack', '攻撃力'], ['defense', '防御力'], ['resistance', '術耐性']] as const
-const COMMON_COLUMNS = [['enemyName', '敵名'], ...STATS, ['stage', 'ステージ']] as const
-const UNIT_COLUMNS = [...COMMON_COLUMNS, ['wave', 'ウェーブ／区間'], ['time', '区間内時刻（秒）'],
-  ['entrance', '出現口']] as const
-const COUNT_COLUMNS = [...COMMON_COLUMNS, ['count', '出現体数']] as const
-const DEFAULT_SORT: MainStorySpawnSort = { key: 'stage', direction: 'asc' }
-const STAGE_STATUS = { unconfirmed: '出現未確定', unavailable: '出現データ未取得' } as const
 const NO_STAGES: MainStorySpawnStage[] = []
 const NO_LISTS: MainStorySpawnList[] = []
 
-type View = typeof VIEWS[number][0]
 type JumpKind = 'row' | 'rank' | 'stat'
 type LoadResult<T> = { attempt: number } & ({ data: T; error?: never } | { data?: never; error: string })
-
-function formatNumber(value: number | null) {
-  return value === null ? '—' : NUMBER_FORMAT.format(value)
-}
 
 function errorMessage(cause: unknown) {
   return cause instanceof Error ? cause.message : '出現データを読み込めませんでした。'
 }
 
-function nextSortDirection(key: MainStorySpawnSortKey, sort: MainStorySpawnSort): MainStorySpawnSort['direction'] {
-  if (key === sort.key) return sort.direction === 'asc' ? 'desc' : 'asc'
-  return key === 'stage' || key === 'enemyName' || key === 'entrance' ? 'asc' : 'desc'
-}
-
-function textColumnClass(column: MainStorySpawnSortKey) {
-  return column === 'enemyName' || column === 'stage' ? 'main-story-spawns-text-cell' : undefined
-}
-
-function getStatusRowsInRange(statuses: readonly MainStorySpawnList[], offset: number, limit: number, rowCount: number) {
-  return statuses.slice(Math.max(0, offset - rowCount), Math.max(0, offset + limit - rowCount))
-}
-
-export function MainStoryEnemySpawnsPage() {
-  const [tab, setTab] = useState<typeof TABS[number][0]>('list')
-  const [chapterView, setChapterView] = useState<TableChartView>('table')
-  const [chapterSort, setChapterSort] = useState<MainStorySpawnChapterSort>({ key: 'chapter', direction: 'asc' })
-  const [chapterImage, setChapterImage] = useState<
-    { view: 'table'; snapshot: ComparisonTableImageSnapshot } | { view: 'chart'; snapshot: MainStoryChapterSpawnChartSnapshot } | null
-  >(null)
+export function MainStoryEnemySpawnsPage({ exportReturn }: { exportReturn?: string }) {
+  const [initial] = useState(() => {
+    const draft = exportReturn ? readGraphExportDraft(exportReturn) : null
+    return draft?.returnView.tab === 'main-story-spawns' ? draft.returnView : null
+  })
+  const [tab, setTab] = useState<typeof TABS[number][0]>(initial?.section ?? 'list')
+  const [chapterView, setChapterView] = useState<TableChartView>(initial?.chapterView ?? 'table')
+  const [chapterSort, setChapterSort] = useState<MainStorySpawnChapterSort>(initial?.chapterSort ?? { key: 'chapter', direction: 'asc' })
   const tabProps = { idPrefix: 'main-story-spawns', activeTab: tab }
   const [stageAttempt, setStageAttempt] = useState(0)
   const [stageLoad, setStageLoad] = useState<LoadResult<MainStorySpawnStage[]> | null>(null)
@@ -92,13 +62,15 @@ export function MainStoryEnemySpawnsPage() {
   const [listLoad, setListLoad] = useState<(LoadResult<MainStorySpawnList[]> & {
     stages: readonly MainStorySpawnStage[]
   }) | null>(null)
-  const [chapter, setChapter] = useState('')
-  const [stageId, setStageId] = useState('')
-  const [query, setQuery] = useState('')
-  const [view, setView] = useState<View>('units')
-  const [sort, setSort] = useState(DEFAULT_SORT)
-  const [page, setPage] = useState(0)
-  const [imageSelection, setImageSelection] = useState<MainStorySpawnImageSelection | null>(null)
+  const [chapter, setChapter] = useState(initial?.chapter ?? '')
+  const [stageId, setStageId] = useState(initial?.stageId ?? '')
+  const [query, setQuery] = useState(initial?.query ?? '')
+  const [view, setView] = useState<View>(initial?.view ?? 'units')
+  const [sort, setSort] = useState<MainStorySpawnSort>(initial?.sort ?? DEFAULT_SORT)
+  const [page, setPage] = useState(initial?.page ?? 0)
+  const [exportFailed, setExportFailed] = useState(false)
+  const outputButton = useRef<HTMLButtonElement>(null)
+  const restoreFocus = useRef(Boolean(initial))
   const [jumpKind, setJumpKind] = useState<JumpKind>('row')
   const [jumpValue, setJumpValue] = useState('')
   const [jumpTarget, setJumpTarget] = useState<{ rowNumber: number } | null>(null)
@@ -163,11 +135,10 @@ export function MainStoryEnemySpawnsPage() {
   const { rows, rowCount, confirmedCount, rankedRowCount } = useMemo(
     () => getMainStorySpawnRows(lists, query, view, offset, PAGE_SIZE, sort), [lists, query, view, offset, sort],
   )
-  const statuses = lists.filter(item => item.status !== 'confirmed')
-  if (sort.key === 'stage' && sort.direction === 'desc') statuses.reverse()
+  const statuses = getMainStorySpawnStatuses(lists, sort)
   const unconfirmed = statuses.filter(item => item.status === 'unconfirmed').length
   const unavailable = statuses.length - unconfirmed
-  const statusRows = getStatusRowsInRange(statuses, offset, PAGE_SIZE, rowCount)
+  const statusRows = getMainStorySpawnStatusRowsInRange(statuses, offset, PAGE_SIZE, rowCount)
   const tableRowCount = rowCount + statuses.length
   const pageCount = Math.max(1, Math.ceil(tableRowCount / PAGE_SIZE))
   const columns = view === 'units' ? UNIT_COLUMNS : COUNT_COLUMNS
@@ -178,6 +149,14 @@ export function MainStoryEnemySpawnsPage() {
   const jumpLabel = activeJumpKind === 'row' ? '行番号' : activeJumpKind === 'rank' ? '順位' : rankLabel
   const maxJumpValue = activeJumpKind === 'row' ? tableRowCount : activeJumpKind === 'rank' ? rankedRowCount : undefined
   const loading = scope.length > 0 && currentListLoad === null
+  const canExport = tab === 'chapters' ? chapterRows.length > 0 : tableRowCount > 0
+
+  useEffect(() => {
+    if (canExport && restoreFocus.current) {
+      restoreFocus.current = false
+      outputButton.current?.focus({ preventScroll: true })
+    }
+  }, [canExport])
 
   function clearJump() {
     setJumpTarget(null)
@@ -259,7 +238,20 @@ export function MainStoryEnemySpawnsPage() {
 
   const listFormat = viewLabel(VIEWS, view)
 
-  function openImage() {
+  function exportImage(document: GraphExportMainStorySpawnListDocument | GraphExportMainStoryChapterDocument) {
+    const returnView: MainStorySpawnReturnView = {
+      tab: 'main-story-spawns', aggregationVersion: MAIN_STORY_SPAWN_AGGREGATION_VERSION,
+      section: tab, chapterView, chapterSort, chapter, stageId, query, view, sort, page,
+    }
+    setExportFailed(false)
+    try {
+      openGraphExport({ document, returnView })
+    } catch {
+      setExportFailed(true)
+    }
+  }
+
+  function openListOutput() {
     if (!currentListLoad?.data || tableRowCount === 0) return
     const selectedStage = stageId === '' ? undefined : scope[0]
     const chapterLabel = chapter === '' ? '全章' : `${chapter}章`
@@ -269,45 +261,18 @@ export function MainStoryEnemySpawnsPage() {
       ...DATA_CONDITIONS, scopeLabel, listFormat, `${sortLabel} ${sort.direction === 'asc' ? '昇順' : '降順'}`,
       ...(query.trim() ? [`敵名「${query.trim()}」`] : []),
     ]
-    const imageColumns: readonly (readonly [MainStorySpawnImageColumnKey, string])[] = [
-      ['rowNumber', '行番号'], ...(rankLabel ? [['rank', `${rankLabel}順位`] as const] : []), ...columns,
-    ]
-    setImageSelection({
+    exportImage({
+      kind: 'main-story-spawn-list', title: TITLE, conditions, stageIds: scope.map(({ id }) => id),
       currentPageRange: { start: offset + 1, end: Math.min(offset + PAGE_SIZE, tableRowCount) },
       totalRows: tableRowCount,
-      columns: imageColumns,
-      createSnapshot: ({ start, end }, highlights) => {
-        const startOffset = start - 1
-        const limit = end - start + 1
-        const result = getMainStorySpawnRows(lists, query, view, startOffset, limit, sort)
-        const stageStatuses = getStatusRowsInRange(statuses, startOffset, limit, result.rowCount)
-        const rangeLabel = start === end ? formatNumber(start) : `${formatNumber(start)}〜${formatNumber(end)}`
-        const highlightedColumns = imageColumns.filter(([key]) => highlights.columns.includes(key)).map(([, label]) => label)
-        const highlightConditions = [
-          ...(highlights.rows.length ? [`強調行 ${formatMainStorySpawnImageHighlightRows(highlights.rows)}`] : []),
-          ...(highlightedColumns.length ? [`強調列 ${highlightedColumns.join('・')}`] : []),
-        ]
-        const outputConditions = [...conditions, `${rangeLabel}行目`, ...highlightConditions]
-        return {
-          title: TITLE,
-          conditions: outputConditions,
-          filenameConditions: highlightConditions.length ? [...highlightConditions, ...conditions, `${rangeLabel}行目`] : undefined,
-          table: <MainStorySpawnTable view={view} rows={result.rows} statusRows={stageStatuses}
-            startRowNumber={start} rankLabel={rankLabel} highlights={highlights} forImage />,
-        }
-      },
     })
   }
 
-  function openChapterImage() {
+  function openChapterOutput() {
     if (!chapterRows.length) return
-    if (chapterChart) {
-      setChapterImage({ view: 'chart', snapshot: chapterChart })
-    } else {
-      setChapterImage({ view: 'table', snapshot: createMainStoryChapterSpawnImage({
-        ...chapterConditions, table: <MainStoryChapterSpawnTable rows={chapterRows} />,
-      }) })
-    }
+    const selection = { ...chapterConditions, rows: chapterRows }
+    const { title, conditions } = getMainStoryChapterSpawnImageMetadata(selection)
+    exportImage({ kind: 'main-story-chapter-spawns', format: chapterView, selection, title, conditions })
   }
 
   const enemySearch = <label><span>敵名</span><input type="search" placeholder="敵名を検索" value={query} onChange={event => {
@@ -322,9 +287,10 @@ export function MainStoryEnemySpawnsPage() {
     </>}>
     <PageOutputTabs {...tabProps} withBand tabs={TABS} onChange={setTab} label="出現敵の集計"
       format={tab === 'chapters' ? viewLabel(TABLE_CHART_VIEWS, chapterView) : listFormat}
-      actions={tab === 'chapters'
-        ? chapterRows.length > 0 && <OutputImageSaveButton onClick={openChapterImage} />
-        : tableRowCount > 0 && <OutputImageSaveButton onClick={openImage} />} />
+      actions={canExport && <OpenImageOutputButton ref={outputButton}
+        label={tab === 'chapters' && chapterView === 'chart' ? 'グラフ出力へ' : '表の画像出力へ'}
+        onClick={tab === 'chapters' ? openChapterOutput : openListOutput} />} />
+    {exportFailed && <p role="alert" className="chart-image-save-error">グラフ出力を開けませんでした。もう一度お試しください。</p>}
     <EnemyDataContent loading={currentStageLoad === null} error={currentStageLoad?.error ?? null}
       onRetry={() => setStageAttempt(previous => previous + 1)}>
       {tab === 'chapters' ? <AnalysisTabPanel {...tabProps} tab="chapters">
@@ -437,130 +403,5 @@ export function MainStoryEnemySpawnsPage() {
       </section>
       </AnalysisTabPanel>}
     </EnemyDataContent>
-    {chapterImage?.view === 'table' && <ComparisonTableImageDialog snapshot={chapterImage.snapshot} parentLocation={[...PAGE_ADDRESS, viewLabel(TABS, 'chapters'), '表']}
-      onClose={() => setChapterImage(null)} />}
-    {chapterImage?.view === 'chart' && <MainStoryChapterSpawnChartImageDialog snapshot={chapterImage.snapshot} parentLocation={[...PAGE_ADDRESS, viewLabel(TABS, 'chapters'), 'グラフ']}
-      onClose={() => setChapterImage(null)} />}
-    {imageSelection && <MainStorySpawnImageDialog selection={imageSelection}
-      parentLocation={[...PAGE_ADDRESS, viewLabel(TABS, 'list'), listFormat]} onClose={() => setImageSelection(null)} />}
   </PageLayout>
-}
-
-function MainStorySpawnTable({ view, rows, statusRows, startRowNumber, rankLabel, sorting,
-  selectedRowNumber, selectedRowRef, highlights, forImage = false }: {
-  view: View
-  rows: readonly MainStorySpawnRow[]
-  statusRows: readonly MainStorySpawnList[]
-  startRowNumber: number
-  rankLabel?: string
-  sorting?: { sort: MainStorySpawnSort; onSort: (key: MainStorySpawnSortKey) => void }
-  selectedRowNumber?: number
-  selectedRowRef?: Ref<HTMLTableRowElement>
-  highlights?: MainStorySpawnImageHighlights
-  forImage?: boolean
-}) {
-  const showUnits = view === 'units'
-  const columns = showUnits ? UNIT_COLUMNS : COUNT_COLUMNS
-  const showRank = rankLabel !== undefined
-  const imageNumber = forImage ? true : undefined
-  const style = forImage ? { '--main-story-spawns-image-row-height': `${MAIN_STORY_SPAWN_IMAGE_ROW_MIN_HEIGHT}px` } as CSSProperties : undefined
-  return <table className={forImage ? 'main-story-spawns-table main-story-spawns-image-table' : 'main-story-spawns-table'}
-    data-view={view} aria-label="出現敵一覧" style={style}>
-    {forImage && <colgroup><col />{showRank && <col />}{columns.map(([key]) => <col key={key} />)}</colgroup>}
-    <thead><tr>
-      <th scope="col" className="main-story-spawns-static-heading"
-        data-image-highlight-column={highlights?.columns.includes('rowNumber') || undefined}>行番号</th>
-      {showRank && <th scope="col" className="main-story-spawns-static-heading"
-        data-image-highlight-column={highlights?.columns.includes('rank') || undefined}>{rankLabel}順位</th>}
-      {columns.map(([key, label]) => sorting
-        ? <MainStorySpawnSortableHeader key={key} column={key} label={label} {...sorting} />
-        : <th key={key} scope="col" className={textColumnClass(key)}
-          data-image-highlight-column={highlights?.columns.includes(key) || undefined}>{label}</th>)}
-    </tr></thead>
-    <tbody>
-      {rows.map((row, index) => <MainStorySpawnTableRow key={row.key} row={row} rowNumber={startRowNumber + index}
-        showUnits={showUnits} showRank={showRank}
-        forImage={forImage} highlights={highlights}
-        selected={startRowNumber + index === selectedRowNumber} selectedRef={selectedRowRef} />)}
-      {statusRows.map(({ stage, status }, index) => {
-        if (status === 'confirmed') return null
-        const rowNumber = startRowNumber + rows.length + index
-        const selected = rowNumber === selectedRowNumber
-        return <tr key={stage.id} className="main-story-spawns-status-row" aria-current={selected || undefined}
-          data-image-highlight-row={highlights?.rows.includes(rowNumber) || undefined}
-          tabIndex={selected ? -1 : undefined} ref={selected ? selectedRowRef : undefined}>
-          <td data-table-image-number={imageNumber}
-            data-image-highlight-column={highlights?.columns.includes('rowNumber') || undefined}>{formatNumber(rowNumber)}</td>
-          {showRank && <td data-image-highlight-column={highlights?.columns.includes('rank') || undefined}>—</td>}
-          {forImage && highlights?.columns.length ? columns.map(([key]) => key === 'enemyName'
-            ? <th key={key} scope="row" className="main-story-spawns-text-cell"
-              data-image-highlight-column={highlights?.columns.includes(key) || undefined}>{STAGE_STATUS[status]}</th>
-            : <td key={key} className={textColumnClass(key)}
-              data-image-highlight-column={highlights?.columns.includes(key) || undefined}>{key === 'stage' ? stage.code : '—'}</td>)
-            : <>
-              <th scope="row" colSpan={STATS.length + 1} className="main-story-spawns-text-cell">{STAGE_STATUS[status]}</th>
-              <td className="main-story-spawns-text-cell">{stage.code}</td>
-              <td colSpan={columns.length - COMMON_COLUMNS.length}>—</td>
-            </>}
-        </tr>
-      })}
-      {rows.length === 0 && statusRows.length === 0 && <tr>
-        <td className="main-story-spawns-empty" colSpan={1 + columns.length + Number(showRank)}>該当する敵はいません</td>
-      </tr>}
-    </tbody>
-  </table>
-}
-
-function MainStorySpawnSortableHeader({ column, label, sort, onSort }: {
-  column: MainStorySpawnSortKey
-  label: string
-  sort: MainStorySpawnSort
-  onSort: (key: MainStorySpawnSortKey) => void
-}) {
-  const active = column === sort.key
-  const directionLabel = nextSortDirection(column, sort) === 'asc' ? '昇順' : '降順'
-  return <th scope="col" className={textColumnClass(column) ?? 'numeric-heading'}
-    aria-sort={active ? (sort.direction === 'asc' ? 'ascending' : 'descending') : undefined}>
-    <button type="button" className="enemy-sort-button" aria-label={`${label}を${directionLabel}に並べ替え`}
-      onClick={() => onSort(column)}>
-      <span>{label}</span>
-      <span className="enemy-sort-indicator" aria-hidden="true">{active ? (sort.direction === 'asc' ? '▲' : '▼') : '↕'}</span>
-    </button>
-  </th>
-}
-
-function MainStorySpawnTableRow({ row, rowNumber, showUnits, showRank, forImage, highlights, selected, selectedRef }: {
-  row: MainStorySpawnRow
-  rowNumber: number
-  showUnits: boolean
-  showRank: boolean
-  forImage: boolean
-  highlights?: MainStorySpawnImageHighlights
-  selected: boolean
-  selectedRef?: Ref<HTMLTableRowElement>
-}) {
-  const waveFragment = row.wave === null && row.fragment === null
-    ? row.fromBranch ? '分岐' : '—'
-    : `${formatNumber(row.wave)}／${formatNumber(row.fragment)}`
-  const imageNumber = forImage ? true : undefined
-  return <tr aria-current={selected || undefined} tabIndex={selected ? -1 : undefined} ref={selected ? selectedRef : undefined}
-    data-image-highlight-row={highlights?.rows.includes(rowNumber) || undefined}>
-    <td data-table-image-number={imageNumber}
-      data-image-highlight-column={highlights?.columns.includes('rowNumber') || undefined}>{formatNumber(rowNumber)}</td>
-    {showRank && <td data-table-image-number={imageNumber} data-image-highlight-column={highlights?.columns.includes('rank') || undefined}>
-      {row.rank == null ? '—' : `${formatNumber(row.rank)}位`}
-    </td>}
-    <th scope="row" className="main-story-spawns-text-cell"
-      data-image-highlight-column={highlights?.columns.includes('enemyName') || undefined}>{row.enemyName}</th>
-    {STATS.map(([key]) => <td key={key} data-table-image-number={imageNumber}
-      data-image-highlight-column={highlights?.columns.includes(key) || undefined}>{formatNumber(row.stats[key])}</td>)}
-    <td className="main-story-spawns-text-cell" data-image-highlight-column={highlights?.columns.includes('stage') || undefined}>{row.stage.code}</td>
-    {showUnits ? <>
-      <td data-image-highlight-column={highlights?.columns.includes('wave') || undefined}>{waveFragment}</td>
-      <td data-table-image-number={imageNumber}
-        data-image-highlight-column={highlights?.columns.includes('time') || undefined}>{formatNumber(row.time)}</td>
-      <td data-image-highlight-column={highlights?.columns.includes('entrance') || undefined}>{row.entrance ?? '—'}</td>
-    </> : <td data-table-image-number={imageNumber}
-      data-image-highlight-column={highlights?.columns.includes('count') || undefined}>{formatNumber(row.count)}</td>}
-  </tr>
 }

@@ -524,7 +524,7 @@ export default function App() {
           </Suspense>
         ) : displayedRoute.view === 'main-enemy-spawns' ? (
           <Suspense fallback={<p className="calculator-loading" role="status">メインストーリーの出現敵一覧を読み込み中…</p>}>
-            <MainStoryEnemySpawnsPage />
+            <MainStoryEnemySpawnsPage key={displayedRoute.exportReturn} exportReturn={displayedRoute.exportReturn} />
           </Suspense>
         ) : displayedRoute.view === 'roguelike' ? (
           <Suspense fallback={<p className="calculator-loading" role="status">統合戦略を読み込み中…</p>}>

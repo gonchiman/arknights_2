@@ -42,6 +42,7 @@ export interface CategoryGroupedBarChartProps {
   showValues?: boolean
   showTooltips?: boolean
   minimumGroupWidth?: number
+  imagePlotSize?: { width: number; height: number }
   aspectRatio?: number
   onLayout?: (size: { width: number; height: number }) => void
   formatValue: (value: number) => string
@@ -78,7 +79,7 @@ type TextWidths = Record<string, number>
 export function CategoryGroupedBarChart({
   groups: inputGroups, legend, categoryAxisLabel, metricLabel, title, valueAxisLabel, referenceY, conditionLabel, footerNote,
   difference = false, integerTicks = false, imageOutput = false, showValues = false, showTooltips = true, minimumGroupWidth,
-  aspectRatio, onLayout, formatValue, minHeight, valueTickCount = 4,
+  imagePlotSize, aspectRatio, onLayout, formatValue, minHeight, valueTickCount = 4,
 }: CategoryGroupedBarChartProps) {
   const hierarchical = inputGroups.length > 0 && inputGroups.every((group) => group.parent)
   const groups = inputGroups.map((group, groupIndex) => ({
@@ -133,6 +134,9 @@ export function CategoryGroupedBarChart({
   }
   const widths = useTextWidths(model)
   const titleId = useId()
+
+  if (imagePlotSize) return <FramedGroupedBarPlot model={model} widths={widths} metricLabel={metricLabel}
+    showValues={showValues} {...imagePlotSize} />
 
   if (imageOutput) return <GroupedBarImage
     model={model} widths={widths} legendItems={legend} metricLabel={metricLabel} title={title ?? metricLabel}
@@ -460,4 +464,11 @@ function ImageGroupedBarPlot({ model, widths, metricLabel, showValues, width, he
   const overflow = layout.extraTop + layout.extraBottom + layout.parentAxisHeight
   useLayoutEffect(() => { onOverflow(overflow) }, [onOverflow, overflow])
   return <GroupedBarSvg model={model} layout={layout} width={width} height={Math.max(height, layout.height)} metricLabel={metricLabel} imageOutput />
+}
+
+/** Draw the bars in an image frame owned by the export page. */
+function FramedGroupedBarPlot(props: Omit<Parameters<typeof ImageGroupedBarPlot>[0], 'reservedOverflow' | 'onOverflow'>) {
+  const [overflow, setOverflow] = useState(0)
+  const reserveOverflow = useCallback((required: number) => setOverflow(current => Math.max(current, required)), [])
+  return <ImageGroupedBarPlot {...props} reservedOverflow={overflow} onOverflow={reserveOverflow} />
 }

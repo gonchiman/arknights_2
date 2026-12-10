@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test, { type TestContext } from 'node:test'
 import { graphExportReturnHash, openGraphExport, readGraphExportDraft, type GraphExportDraft } from '../src/lib/graphExportDraft.ts'
+import { parseHashRoute } from '../src/lib/routes.ts'
 
 function mockBrowser(t: TestContext) {
   const items = new Map<string, string>()
@@ -27,6 +28,34 @@ const operator = { operatorName: 'スルト', operatorId: 'surtr', votes }
 const skill = { key: 'surtr-1', skillIndex: 1, skillName: 'レーヴァテイン', votes }
 const list = { query: 'スルト', unit: 'rate', page: 2 } as const
 const sort = { key: 'skillIndex', direction: 'asc' } as const
+
+test('メインストーリーの3種類の出力を復元し、元の分析ページへ戻る', t => {
+  const browser = mockBrowser(t)
+  const listView = {
+    tab: 'main-story-spawns', aggregationVersion: 'v12', section: 'list', chapterView: 'table',
+    chapterSort: { key: 'chapter', direction: 'asc' }, chapter: '0', stageId: '', query: '兵士',
+    view: 'units', sort: { key: 'hp', direction: 'desc' }, page: 1,
+  } as const
+  const chapterSelection = {
+    query: '兵士', sortLabel: '章 昇順', scopeLabel: '全章',
+    stageCount: 268, partialStageCount: 35, confirmedCount: 241,
+    rows: [{ chapter: 0, count: 241, stageCount: 10, partialStageCount: 0 }],
+  }
+  const drafts: GraphExportDraft[] = [
+    { document: { kind: 'main-story-spawn-list', title: '出現一覧', conditions, stageIds: ['main_00-01'],
+      currentPageRange: { start: 26, end: 50 }, totalRows: 57 }, returnView: listView },
+    ...(['table', 'chart'] as const).map(format => ({
+      document: { kind: 'main-story-chapter-spawns' as const, format, title: '章別の出現回数', conditions, selection: chapterSelection },
+      returnView: { ...listView, section: 'chapters' as const, chapterView: format },
+    })),
+  ]
+  for (const draft of drafts) {
+    openGraphExport(draft)
+    const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
+    assert.deepEqual(readGraphExportDraft(id), draft)
+    assert.deepEqual(parseHashRoute(browser.history.replacedUrl), { view: 'main-enemy-spawns', exportReturn: id })
+  }
+})
 
 test('出力元のラボと表・グラフの票、行順、表示単位、タブの復帰条件を往復する', t => {
   const browser = mockBrowser(t)

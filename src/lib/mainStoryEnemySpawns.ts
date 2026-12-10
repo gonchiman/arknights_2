@@ -76,6 +76,15 @@ export function getMainStorySpawnRankMetric(sort?: MainStorySpawnSort): keyof Ma
   return sort && Object.hasOwn(UNKNOWN_STATS, sort.key) ? sort.key as keyof MainStorySpawnStats : null
 }
 
+export function getMainStorySpawnStatusRowsInRange(statuses: readonly MainStorySpawnList[], offset: number, limit: number, rowCount: number) {
+  return statuses.slice(Math.max(0, offset - rowCount), Math.max(0, offset + limit - rowCount))
+}
+
+export function getMainStorySpawnStatuses(lists: readonly MainStorySpawnList[], sort: MainStorySpawnSort) {
+  const statuses = lists.filter(item => item.status !== 'confirmed')
+  return sort.key === 'stage' && sort.direction === 'desc' ? statuses.reverse() : statuses
+}
+
 function compareStages(left: MainStorySpawnStage, right: MainStorySpawnStage): number {
   return left.chapter - right.chapter || stageOrder.compare(left.id, right.id)
 }
@@ -137,10 +146,14 @@ export async function loadMainStorySpawnStages(): Promise<MainStorySpawnStage[]>
 }
 
 export async function loadMainStorySpawnLists(stages: readonly MainStorySpawnStage[]): Promise<MainStorySpawnList[]> {
-  if (stages.length === 0) return []
+  return loadMainStorySpawnListsByStageId(stages.map(({ id }) => id))
+}
+
+export async function loadMainStorySpawnListsByStageId(stageIds: readonly string[]): Promise<MainStorySpawnList[]> {
+  if (stageIds.length === 0) return []
   const lists = await loadMainStorySpawnArchive()
-  return stages.map(stage => {
-    const list = lists.get(stage.id)
+  return stageIds.map(id => {
+    const list = lists.get(id)
     if (!list) throw new Error('集計版 v12 に選択したステージがありません。')
     return list
   })
