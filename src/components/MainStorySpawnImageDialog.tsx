@@ -18,8 +18,9 @@ export interface MainStorySpawnImageSelection {
   createSnapshot: (range: RowRange, highlights: MainStorySpawnImageHighlights) => ComparisonTableImageSnapshot
 }
 
-export function MainStorySpawnImageDialog({ selection, onClose }: {
+export function MainStorySpawnImageDialog({ selection, parentLocation, onClose }: {
   selection: MainStorySpawnImageSelection
+  parentLocation?: readonly string[]
   onClose: () => void
 }) {
   const [start, setStart] = useState(() => String(selection.currentPageRange.start))
@@ -54,7 +55,7 @@ export function MainStorySpawnImageDialog({ selection, onClose }: {
       : [...previous, key])
   }
 
-  return <ComparisonTableImageDialog snapshot={snapshot} onClose={onClose} selectionError={selectionError} fixedOutputWidth={1920}
+  return <ComparisonTableImageDialog snapshot={snapshot} parentLocation={parentLocation} onClose={onClose} selectionError={selectionError} fixedOutputWidth={1920}
     options={saving => <><fieldset className="chart-image-save-aspect" disabled={saving}>
       <legend>出力範囲</legend>
       <div className="chart-image-save-ratio">

@@ -1,15 +1,12 @@
-.main-story-spawns-intro,
+.main-story-spawns-conditions,
 .main-story-chapter-note {
   color: var(--text-soft);
   font-size: 13px;
   margin: 0;
 }
 
-.main-story-spawns-panel {
+.main-story-spawns-list {
   min-width: 0;
-  padding: clamp(12px, 2vw, 20px);
-  border: 1px solid var(--border);
-  background: var(--surface);
 }
 
 .main-story-spawns-filters {
@@ -43,7 +40,6 @@
 }
 
 .main-story-spawns-toolbar,
-.main-story-spawns-views,
 .main-story-spawns-actions,
 .main-story-spawns-total,
 .main-story-spawns-jump,
@@ -59,8 +55,6 @@
   margin: 14px 0 8px;
 }
 
-.main-story-spawns-views .button,
-.main-story-spawns-actions .button,
 .main-story-spawns-jump .button {
   min-height: 34px;
   padding: 5px 10px;
@@ -247,7 +241,7 @@
   padding-block: 2px;
 }
 
-.main-story-spawns-panel .main-story-spawns-pagination {
+.main-story-spawns-list .main-story-spawns-pagination {
   flex-wrap: wrap;
   border: 1px solid var(--border);
   border-top: 0;
@@ -272,8 +266,6 @@
 
 @media (pointer: coarse) {
   .main-story-spawns-filters :is(select, input),
-  .main-story-spawns-views .button,
-  .main-story-spawns-actions .button,
   .main-story-spawns-jump :is(input, button),
   .main-story-spawns-pagination button {
     min-height: 44px;
