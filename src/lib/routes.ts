@@ -1,6 +1,7 @@
 export type OperatorDetailSource = 'goldenglow-home' | 'surtr-home' | 'damage-three'
 
 export const GRAPH_EXPORT_HASH = '#/charts/export'
+export const INK_PAVILION_HASH = '#/maps/crisis-5/ink-pavilion'
 export const MAIN_STORY_SPAWNS_HASH = '#/analysis/enemies/main-spawns'
 export const PHYSICAL_ARTS_VOTES_HASH = '#/labs/physical-arts/votes'
 export const PHYSICAL_ARTS_ENEMY_DAMAGE_HASH = '#/labs/physical-arts/enemy-damage'
@@ -80,6 +81,7 @@ export type AppRoute =
   | { view: 'main-enemy-spawns'; exportReturn?: string }
   | { view: 'maps' }
   | { view: 'td-maps'; stageCode?: string }
+  | { view: 'ink-pavilion' }
   | { view: 'roguelike' }
   | { view: 'sources' }
   | { view: 'slide-maker' }
@@ -360,6 +362,7 @@ export function parseHashRoute(hash: string): AppRoute {
     return exportReturn === null ? { view: 'main-enemy-spawns' } : { view: 'main-enemy-spawns', exportReturn }
   }
   if (hash === '#/maps') return { view: 'maps' }
+  if (hash === INK_PAVILION_HASH) return { view: 'ink-pavilion' }
   if (hash === '#/maps/td') return { view: 'td-maps' }
   if (hash.startsWith('#/maps/td?')) {
     const stageCode = new URLSearchParams(hash.slice('#/maps/td?'.length)).get('stage')

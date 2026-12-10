@@ -1,0 +1,27 @@
+.ink-pavilion-enemy-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-bottom: 7px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ink-pavilion-conditional { margin-top: 8px; }
+.ink-pavilion-conditional summary { width: fit-content; padding-block: 6px; cursor: pointer; }
+.ink-pavilion-conditional summary span { color: var(--text-muted); }
+.ink-pavilion-conditional-table th:first-child { width: 50%; }
+.ink-pavilion-page .map-enemy-table,
+.ink-pavilion-image-tables .map-enemy-table { min-width: 0; }
+.ink-pavilion-image-tables { display: grid; gap: 8px; }
+.ink-pavilion-image-subheading { padding: 4px 8px; border: 1px solid var(--border); background: var(--surface-soft); }
+
+@media (max-width: 520px) {
+  .ink-pavilion-page .map-enemy-table :is(th, td) { padding: 6px 4px; font-size: 12px; }
+  .ink-pavilion-page .map-enemy-table th { white-space: normal; }
+}
+
+@media (pointer: coarse) {
+  .ink-pavilion-conditional summary { min-height: 44px; align-content: center; }
+}
