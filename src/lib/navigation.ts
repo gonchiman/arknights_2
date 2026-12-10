@@ -305,6 +305,13 @@ const ARCHIVE_ITEM: NavigationItem = {
 
 export const PRIMARY_NAV_GROUPS: readonly NavigationGroup[] = [
   { label: 'ラボ', items: [PHYSICAL_ARTS_LAB_ITEM] },
+  { label: '敵データ', items: [{
+    id: 'main-enemy-spawns',
+    href: '#/analysis/enemies/main-spawns',
+    label: STANDARD_PAGE_TITLES['main-enemy-spawns'],
+    description: '',
+    section: 'analysis',
+  }] },
   { label: '', items: [DC3_HOME_ITEM, {
     id: 'graph-export', href: GRAPH_EXPORT_HASH, label: STANDARD_PAGE_TITLES['graph-export'],
     description: '', section: 'analysis',
@@ -593,13 +600,6 @@ const ENEMY_ITEMS: readonly NavigationItem[] = [
     href: '#/analysis/enemies/main-trends',
     label: 'メイン敵ステータス推移',
     description: '章別の敵ステータス・平均と中央値',
-    section: 'analysis',
-  },
-  {
-    id: 'main-enemy-spawns',
-    href: '#/analysis/enemies/main-spawns',
-    label: STANDARD_PAGE_TITLES['main-enemy-spawns'],
-    description: '',
     section: 'analysis',
   },
   {

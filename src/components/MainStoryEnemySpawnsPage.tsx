@@ -12,7 +12,7 @@ import {
 import { EnemyDataContent } from './EnemyPageShared'
 import { MainStorySpawnImageDialog, type MainStorySpawnImageSelection } from './MainStorySpawnImageDialog'
 import { PageBreadcrumbs } from './PageBreadcrumbs'
-import { STANDARD_PAGE_TITLES } from '../lib/navigation'
+import { HOME_LINK, STANDARD_PAGE_TITLES } from '../lib/navigation'
 import { AnalysisTabPanel } from './AnalysisTabs'
 import { PageLayout, PageOutputTabs } from './PageLayout'
 import { PageViewSwitch, TABLE_CHART_VIEWS, viewLabel, type TableChartView } from './PageViewSwitch'
@@ -312,7 +312,7 @@ export function MainStoryEnemySpawnsPage() {
   }} /></label>
 
   return <PageLayout page="main-enemy-spawns" className="enemy-analysis-route main-story-spawns-page">
-    <PageBreadcrumbs parents={[{ label: '敵データベース', href: '#/enemies' }]} current={TITLE} />
+    <PageBreadcrumbs parents={[HOME_LINK]} current={TITLE} />
     <div className="main-story-spawns-intro">{DATA_CONDITIONS.join('・')}</div>
     <PageOutputTabs {...tabProps} tabs={TABS} onChange={setTab} label="出現敵の集計"
       format={tab === 'chapters' ? viewLabel(TABLE_CHART_VIEWS, chapterView) : undefined}
