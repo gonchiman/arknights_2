@@ -11,6 +11,12 @@
 
 入力JSONの固定コミット・パス・SHA256、抽出規則、初版の対象と変更記録はスナップショット内に保存する。地形の圧縮と数値の上書きには既存の `extractMapGeometry` と `resolveMainEnemyReference` を使う。条件名は固定版の元データと[ステージ資料](https://prts.wiki/w/大炎_墨染书阁)を照合して記録する。
 
+## 画像出力
+
+「地形」「出現敵」は、各タブの右矢印から共通の[グラフ出力](../chart-image/README.md#グラフ出力)で開く。PNGは1,920×1,080 px。出現敵は通常出現の表を出力し、「条件付き出現」を開いてから右矢印を押すと条件付き出現の表も含める。「分析結果に戻る」でタブと開閉状態を復元する。
+
+地形には [MapBoard](../../src/components/MapInformation.tsx) と[グラフ画像フレーム](../../src/components/ChartImageFrame.tsx)を使う。出現敵には同じ敵の表と[表画像フレーム](../../src/components/ComparisonTableImageFrame.tsx)を使う。
+
 ## 再確認
 
 ```powershell

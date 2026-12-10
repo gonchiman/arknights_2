@@ -35,6 +35,8 @@ import {
 } from './GraphExportVoteTable'
 import { createGraphExportVoteListChartImage } from './GraphExportVoteListChart'
 import { GraphExportVoteListSelection } from './GraphExportVoteListSelection'
+import { createInkPavilionEnemyImage } from './InkPavilionEnemyImage'
+import { createInkPavilionTerrainChartImage } from './InkPavilionTerrainChartImage'
 import { createMainStoryChapterSpawnChartImage } from './MainStoryChapterSpawnChart'
 import { createMainStoryChapterSpawnImage } from './mainStoryChapterSpawnImage'
 import { MainStoryChapterSpawnTable } from './MainStoryChapterSpawnTable'
@@ -96,6 +98,9 @@ function createGraphExportImage(
   document: Exclude<GraphExportDocument, GraphExportTableDocument | GraphExportMainStorySpawnListDocument>,
   composition: VoteComposition,
 ): DamageCalculatorThreeAttributeChartImageSnapshot | null {
+  if (document.kind === 'ink-pavilion') {
+    return document.mode === 'terrain' ? createInkPavilionTerrainChartImage(document) : null
+  }
   if (document.kind === 'main-story-chapter-spawns') {
     return document.format === 'chart' ? createMainStoryChapterSpawnChartImage(document.selection) : null
   }
@@ -224,6 +229,9 @@ function GraphExportEditor({ document, returnView, labDirectory, spawnSelection 
       return prepareOperatorVoteBreakdownTableImage(document, operatorVoteFilenameParts(document, composition))
     }
     if (spawnOutput.snapshot) return prepareComparisonTableImage(spawnOutput.snapshot, VOTE_EXPORT_ASPECT, VOTE_EXPORT_WIDTH)
+    if (document.kind === 'ink-pavilion' && document.mode === 'enemies') {
+      return prepareComparisonTableImage(createInkPavilionEnemyImage(document), VOTE_EXPORT_ASPECT, VOTE_EXPORT_WIDTH)
+    }
     if (document.kind !== 'main-story-chapter-spawns' || document.format !== 'table') return null
     const snapshot = createMainStoryChapterSpawnImage({
       ...document.selection, table: <MainStoryChapterSpawnTable rows={document.selection.rows} />,
@@ -450,7 +458,9 @@ export default function GraphExportPage({ draftId }: { draftId: string | null })
   const source = tableView === 'overall' ? '全体の優勢率'
     : tableView === 'operator-list' || tableView === 'operator-detail' || output.kind === 'operator-vote-breakdown'
       ? 'オペレーター別の得票' : 'スキル別の得票'
-  const sourceLabel = output.kind === 'enemy-damage-comparison' ? PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM.label
+  const inkPavilionTabLabel = output.kind === 'ink-pavilion' ? (output.mode === 'terrain' ? '地形' : '出現敵') : null
+  const sourceLabel = inkPavilionTabLabel ? `${STANDARD_PAGE_TITLES['ink-pavilion']} / ${inkPavilionTabLabel}`
+    : output.kind === 'enemy-damage-comparison' ? PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM.label
     : output.kind === 'enemy-stat-level' ? PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM.label
       : output.kind === 'main-story-spawn-list' ? `${STANDARD_PAGE_TITLES['main-enemy-spawns']} / 出現一覧`
         : output.kind === 'main-story-chapter-spawns' ? `${STANDARD_PAGE_TITLES['main-enemy-spawns']} / 章別の出現回数`
@@ -458,8 +468,9 @@ export default function GraphExportPage({ draftId }: { draftId: string | null })
   const returnView = draft?.returnView
   const voteView = returnView?.tab === 'overall' || returnView?.tab === 'operators' || returnView?.tab === 'skills'
     ? returnView : undefined
-  const composition = output.kind === 'main-story-chapter-spawns' && output.format === 'chart' ? '棒グラフ'
-    : output.kind === 'vote-table' || output.kind === 'main-story-spawn-list' || output.kind === 'main-story-chapter-spawns'
+  const composition = output.kind === 'ink-pavilion' ? (output.mode === 'terrain' ? '地形' : 'テーブル')
+    : output.kind === 'main-story-chapter-spawns' && output.format === 'chart' ? '棒グラフ'
+      : output.kind === 'vote-table' || output.kind === 'main-story-spawn-list' || output.kind === 'main-story-chapter-spawns'
       ? 'テーブル' : '棒グラフ＋テーブル'
   return <PageLayout className="graph-export-page" page="graph-export"
     settings={<PageOutputHeader band="breadcrumb" showAddressCopy={false}>

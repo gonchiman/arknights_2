@@ -537,7 +537,7 @@ export default function App() {
           </Suspense>
         ) : displayedRoute.view === 'ink-pavilion' ? (
           <Suspense fallback={<p className="calculator-loading" role="status">{pageTitle}を読み込み中…</p>}>
-            <InkPavilionPage />
+            <InkPavilionPage key={displayedRoute.exportReturn} exportReturn={displayedRoute.exportReturn} />
           </Suspense>
         ) : displayedRoute.view === 'maps' ? (
           <Suspense fallback={<p className="calculator-loading" role="status">マップデータベースを読み込み中…</p>}>
