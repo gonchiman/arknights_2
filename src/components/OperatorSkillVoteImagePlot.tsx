@@ -17,11 +17,17 @@ const SIDE_LABEL_WIDTH = 198
 const SIDE_LABEL_GAP = 8
 const SIDE_LABEL_BAR_HEIGHT = 47
 const SIDE_LABEL_ROW_GAP = 12
+const CHART_ONLY_BAR_HEIGHT = 77
+const CHART_ONLY_ROW_GAP = 30
+const CHART_ONLY_FONT_SIZE = 18
+const CHART_ONLY_LINE_HEIGHT = 23
 const AXIS_HEIGHT = 21
 
-function skillNameLines(skill: EnemySkillVoteSummary, width: number) {
+type VotePlotLayout = 'above-bar' | 'side-by-side' | 'chart-only'
+
+function skillNameLines(skill: EnemySkillVoteSummary, width: number, fontSize: number) {
   const name = `S${skill.skillIndex} ${skill.skillName}`
-  return wrapText({ font: '', measureText: text => ({ width: Array.from(text).length * FONT_SIZE }) }, name, width)
+  return wrapText({ font: '', measureText: text => ({ width: Array.from(text).length * fontSize }) }, name, width)
 }
 
 function skillSegments(skill: EnemySkillVoteSummary) {
@@ -35,19 +41,26 @@ function skillSegments(skill: EnemySkillVoteSummary) {
   })
 }
 
-function getVotePlotLayout(operator: EnemyOperatorVoteSummary, width: number, measure: (text: string) => number, sideLabels: boolean) {
+function getVotePlotLayout(operator: EnemyOperatorVoteSummary, width: number, measure: (text: string) => number, layout: VotePlotLayout) {
+  const sideLabels = layout !== 'above-bar'
+  const chartOnly = layout === 'chart-only'
   const left = sideLabels ? 0 : PADDING
   const right = width - left
   const barLeft = sideLabels ? Math.min(SIDE_LABEL_WIDTH, width / 4) : left
   const barWidth = right - barLeft
-  const barHeight = sideLabels ? SIDE_LABEL_BAR_HEIGHT : BAR_HEIGHT
-  const rowGap = sideLabels ? SIDE_LABEL_ROW_GAP : ROW_GAP
+  const chartOnlyScale = Math.min(1, 3 / Math.max(1, operator.skills.length))
+  const barHeight = chartOnly ? Math.max(SIDE_LABEL_BAR_HEIGHT, Math.round(CHART_ONLY_BAR_HEIGHT * chartOnlyScale))
+    : sideLabels ? SIDE_LABEL_BAR_HEIGHT : BAR_HEIGHT
+  const rowGap = chartOnly ? Math.max(SIDE_LABEL_ROW_GAP, Math.round(CHART_ONLY_ROW_GAP * chartOnlyScale))
+    : sideLabels ? SIDE_LABEL_ROW_GAP : ROW_GAP
+  const fontSize = chartOnly ? CHART_ONLY_FONT_SIZE : FONT_SIZE
+  const lineHeight = chartOnly ? CHART_ONLY_LINE_HEIGHT : LINE_HEIGHT
   const rows = operator.skills.map(skill => {
-    const lines = skillNameLines(skill, sideLabels ? barLeft - SIDE_LABEL_GAP : barWidth)
+    const lines = skillNameLines(skill, sideLabels ? barLeft - SIDE_LABEL_GAP : barWidth, fontSize)
     const marks = skillSegments(skill).map(segment => {
       const size = segment.fraction * barWidth
       const x = barLeft + segment.start * barWidth
-      return { ...segment, x, size, center: x + size / 2, inside: measure(segment.text) * FONT_SIZE / 11 + 8 <= size }
+      return { ...segment, x, size, center: x + size / 2, inside: measure(segment.text) * fontSize / 11 + 8 <= size }
     })
     const outside = skill.votes.count > 0 ? marks.filter(mark => !mark.inside && (!sideLabels || mark.size > 0)) : []
     const maxLabelWidth = Math.max(0, ...outside.map(mark => measure(mark.callout) * 12 / 11))
@@ -55,7 +68,7 @@ function getVotePlotLayout(operator: EnemyOperatorVoteSummary, width: number, me
     const callouts = placeChartEndLabels(outside.map(mark => ({ id: mark.series, y: mark.center })),
       barLeft + maxLabelWidth / 2, right - maxLabelWidth / 2, maxLabelWidth + 8)
     const calloutHeight = outside.length ? CALLOUT_HEIGHT : 0
-    const nameHeight = lines.length * LINE_HEIGHT
+    const nameHeight = lines.length * lineHeight
     const barTop = sideLabels ? Math.max(0, (nameHeight - barHeight) / 2) : nameHeight + NAME_BAR_GAP
     const nameTop = sideLabels ? Math.max(0, (barHeight - nameHeight) / 2) : 0
     const rowHeight = Math.max(nameTop + nameHeight, barTop + barHeight + calloutHeight)
@@ -64,35 +77,35 @@ function getVotePlotLayout(operator: EnemyOperatorVoteSummary, width: number, me
   const gapHeight = Math.max(0, rows.length - 1) * rowGap
   const contentHeight = rows.length ? rows.reduce((total, row) => total + row.rowHeight, gapHeight) : barHeight
   const naturalHeight = contentHeight + 2 * VERTICAL_PADDING + (sideLabels ? AXIS_HEIGHT : 0)
-  return { left, barLeft, barHeight, right, rowGap, naturalHeight, rows }
+  return { left, barLeft, barHeight, right, rowGap, fontSize, lineHeight, sideLabels, naturalHeight, rows }
 }
 
-export function getOperatorSkillVoteImageHeight(operator: EnemyOperatorVoteSummary, sideLabels = false) {
+export function getOperatorSkillVoteImageHeight(operator: EnemyOperatorVoteSummary, layout: VotePlotLayout = 'above-bar') {
   // Reserve room for callouts before fonts load at the narrowest export width.
-  return getVotePlotLayout(operator, 928, text => estimatedBarChartTextWidth(text) + 4, sideLabels).naturalHeight
+  return getVotePlotLayout(operator, 928, text => estimatedBarChartTextWidth(text) + 4, layout).naturalHeight
 }
 
-export function OperatorSkillVoteImagePlot({ operator, width, height, sideLabels = false }: {
+export function OperatorSkillVoteImagePlot({ operator, width, height, layout = 'above-bar' }: {
   operator: EnemyOperatorVoteSummary
   width: number
   height?: number
-  sideLabels?: boolean
+  layout?: VotePlotLayout
 }) {
   const labels = operator.skills.flatMap(skill => skillSegments(skill).flatMap(({ text, callout }) => [text, callout]))
   const measure = useBarChartTextWidths(labels)
-  const { left, barLeft, barHeight, right, rowGap, naturalHeight, rows } = getVotePlotLayout(operator, width, measure, sideLabels)
+  const { left, barLeft, barHeight, right, rowGap, fontSize, lineHeight, sideLabels, naturalHeight, rows } = getVotePlotLayout(operator, width, measure, layout)
   const plotHeight = Math.max(height ?? naturalHeight, naturalHeight)
   const extraPerRow = (plotHeight - naturalHeight) / Math.max(1, rows.length)
   const axisY = plotHeight - AXIS_HEIGHT / 2
   let top = VERTICAL_PADDING + extraPerRow / 2
   return <svg width={width} height={plotHeight} viewBox={`0 0 ${width} ${plotHeight}`}
-    role="img" aria-label={`${operator.operatorName}のスキル別得票率`} fill="#333" fontSize={FONT_SIZE}
+    role="img" aria-label={`${operator.operatorName}のスキル別得票率`} fill="#333" fontSize={fontSize}
     fontWeight="600" style={{ fontVariantNumeric: 'tabular-nums' }}>
     <desc>{rows.map(({ skill, marks }) => `S${skill.skillIndex} ${skill.skillName}、${skill.votes.count > 0
       ? marks.map(mark => mark.callout).join('、') : '対象なし'}`).join('。')}</desc>
     {rows.length === 0 && <text x={barLeft} y={(plotHeight - (sideLabels ? AXIS_HEIGHT : 0)) / 2} dominantBaseline="central">対象なし</text>}
     {rows.map(({ skill, lines, marks, callouts, rowHeight, barTop: barOffset, nameTop }) => {
-      const firstNameY = top + nameTop + LINE_HEIGHT / 2
+      const firstNameY = top + nameTop + lineHeight / 2
       const barTop = top + barOffset
       const centerY = barTop + barHeight / 2
       const barBottom = barTop + barHeight
@@ -100,7 +113,7 @@ export function OperatorSkillVoteImagePlot({ operator, width, height, sideLabels
       const visibleMarks = sideLabels ? marks.filter(mark => mark.size > 0) : marks
       return <g key={skill.key} data-skill={skill.key} aria-hidden="true">
         <text dominantBaseline="central">{lines.map((line, index) =>
-          <tspan key={index} x={left} y={firstNameY + index * LINE_HEIGHT}>{line}</tspan>)}</text>
+          <tspan key={index} x={left} y={firstNameY + index * lineHeight}>{line}</tspan>)}</text>
         {skill.votes.count > 0 ? visibleMarks.map(mark => {
           const callout = callouts.find(item => item.id === mark.series)
           return <g key={mark.series} textAnchor="middle">
