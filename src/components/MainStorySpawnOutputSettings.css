@@ -1,3 +1,16 @@
+.main-story-spawn-image-settings {
+  display: grid;
+  grid-template-columns: minmax(0, 250px) minmax(0, 1fr);
+  align-items: start;
+  gap: 12px 24px;
+}
+
+.main-story-spawn-image-range {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
 .main-story-spawn-image-highlight-toggle,
 .main-story-spawn-image-highlight-columns label {
   display: inline-flex;
@@ -17,6 +30,7 @@
 
 .main-story-spawn-image-highlight-rows {
   margin-top: 12px;
+  max-width: 250px;
 }
 
 .main-story-spawn-image-highlight-columns {
@@ -39,6 +53,12 @@
 .main-story-spawn-image-highlight-columns:disabled label,
 .main-story-spawn-image-highlights:disabled label {
   cursor: default;
+}
+
+@media (max-width: 560px) {
+  .main-story-spawn-image-settings {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (pointer: coarse) {

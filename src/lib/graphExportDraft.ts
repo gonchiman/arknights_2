@@ -1,12 +1,15 @@
 import type { VoteDisplayUnit } from '../components/DamageThreeOperatorVoteTables'
 import type { EnemyAggregationScope } from '../components/EnemyAggregationScopeSelector'
+import type { MainStoryChapterSpawnConditions } from '../components/mainStoryChapterSpawnImage'
+import type { TableChartView } from '../components/PageViewSwitch'
 import type { ADVANTAGE_POLICIES } from './damageThreeAdvantageChart'
 import type { EnemyOperatorVoteSummary, EnemySkillVoteSummary, WeightedVotes } from './damageThreeEnemySpawnAdvantage'
 import type { DamageThreeSkillFilterValues } from './damageThreeSkillFilters'
 import type { VoteSort } from './damageThreeVoteList'
 import { ENEMY_STAT_LEVEL_CHART_VIEWS, type EnemyStatLevelChartMode, type EnemyStatLevelResult } from './enemyStatLevel.ts'
+import { MAIN_STORY_SPAWN_AGGREGATION_VERSION, type MainStorySpawnChapterRow, type MainStorySpawnChapterSort, type MainStorySpawnSort } from './mainStoryEnemySpawns.ts'
 import { PROFESSION_ORDER, type ProfessionId } from './operatorFilters.ts'
-import { GRAPH_EXPORT_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH, PHYSICAL_ARTS_VOTES_HASH } from './routes.ts'
+import { GRAPH_EXPORT_HASH, MAIN_STORY_SPAWNS_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH, PHYSICAL_ARTS_VOTES_HASH } from './routes.ts'
 
 interface ImageDocument {
   title: string
@@ -58,8 +61,22 @@ export interface GraphExportEnemyStatLevelDocument extends ImageDocument {
   chartMode?: EnemyStatLevelChartMode
 }
 
+export interface GraphExportMainStorySpawnListDocument extends ImageDocument {
+  kind: 'main-story-spawn-list'
+  stageIds: readonly string[]
+  currentPageRange: { start: number; end: number }
+  totalRows: number
+}
+
+export interface GraphExportMainStoryChapterDocument extends ImageDocument {
+  kind: 'main-story-chapter-spawns'
+  format: TableChartView
+  selection: MainStoryChapterSpawnConditions & { rows: readonly MainStorySpawnChapterRow[] }
+}
+
 export type GraphExportVoteDocument = GraphExportBreakdownDocument | GraphExportOperatorVoteDocument | GraphExportTableDocument
 export type GraphExportDocument = GraphExportVoteDocument | GraphExportEnemyDamageDocument | GraphExportEnemyStatLevelDocument
+  | GraphExportMainStorySpawnListDocument | GraphExportMainStoryChapterDocument
 export type GraphExportLabId = 'physical-arts'
 
 interface VoteReturnConditions {
@@ -100,15 +117,29 @@ export interface EnemyStatLevelReturnView {
   scope: EnemyAggregationScope
 }
 
+export interface MainStorySpawnReturnView {
+  tab: 'main-story-spawns'
+  aggregationVersion: typeof MAIN_STORY_SPAWN_AGGREGATION_VERSION
+  section: 'list' | 'chapters'
+  chapterView: TableChartView
+  chapterSort: MainStorySpawnChapterSort
+  chapter: string
+  stageId: string
+  query: string
+  view: 'units' | 'counts'
+  sort: MainStorySpawnSort
+  page: number
+}
+
 type GraphExportDraftSource = {
   sourceLab: GraphExportLabId
 }
 
-export type GraphExportDraft = GraphExportDraftSource & (
+export type GraphExportDraft = (GraphExportDraftSource & (
   | { document: GraphExportVoteDocument; returnView: VoteReturnView }
   | { document: GraphExportEnemyDamageDocument; returnView: EnemyDamageReturnView }
   | { document: GraphExportEnemyStatLevelDocument; returnView: EnemyStatLevelReturnView }
-)
+)) | { sourceLab?: never; document: GraphExportMainStorySpawnListDocument | GraphExportMainStoryChapterDocument; returnView: MainStorySpawnReturnView }
 
 const STORAGE_PREFIX = 'arknights-graph-export:v1:'
 const skillSortKeys = ['operator', 'skillIndex', 'skillName', 'physicalWins', 'ties', 'artsWins', 'count']
@@ -202,6 +233,13 @@ function validStatLevelResult(value: unknown): boolean {
     && (defense.value !== null || resistance.value !== null)
 }
 
+function validChapterSpawnSelection(value: unknown): boolean {
+  return record(value) && typeof value.query === 'string' && nonempty(value.sortLabel) && nonempty(value.scopeLabel)
+    && isIndex(value.confirmedCount) && isIndex(value.stageCount) && isIndex(value.partialStageCount)
+    && Array.isArray(value.rows) && value.rows.length > 0 && value.rows.every(row => record(row)
+      && isIndex(row.chapter) && isIndex(row.count) && isIndex(row.stageCount) && isIndex(row.partialStageCount))
+}
+
 function validDocument(value: unknown): value is GraphExportDocument {
   if (!record(value) || !nonempty(value.title) || !strings(value.conditions)) return false
   if (value.kind === 'enemy-damage-comparison') {
@@ -211,6 +249,15 @@ function validDocument(value: unknown): value is GraphExportDocument {
   if (value.kind === 'enemy-stat-level') {
     return nonempty(value.aggregationVersion) && validStatLevelResult(value.result)
       && (value.chartMode === undefined || ENEMY_STAT_LEVEL_CHART_VIEWS.some(([mode]) => mode === value.chartMode))
+  }
+  if (value.kind === 'main-story-spawn-list') {
+    const range = value.currentPageRange
+    return Array.isArray(value.stageIds) && value.stageIds.length > 0 && value.stageIds.every(nonempty)
+      && isIndex(value.totalRows) && record(range) && isIndex(range.start) && isIndex(range.end)
+      && range.start > 0 && range.start <= range.end && range.end <= value.totalRows
+  }
+  if (value.kind === 'main-story-chapter-spawns') {
+    return (value.format === 'table' || value.format === 'chart') && validChapterSpawnSelection(value.selection)
   }
   if (value.kind === 'operator-vote-breakdown') {
     return validOperatorWithSkills(value.operator) && isUnit(value.unit)
@@ -246,15 +293,34 @@ function validEnemyStatLevelView(value: Record<string, unknown>): value is Recor
     && nonempty(value.enemyId) && (value.scope === 'main' || value.scope === 'all')
 }
 
+function validMainStorySpawnView(value: Record<string, unknown>): value is Record<string, unknown> & MainStorySpawnReturnView {
+  const { chapterSort, sort } = value
+  return value.tab === 'main-story-spawns' && value.aggregationVersion === MAIN_STORY_SPAWN_AGGREGATION_VERSION
+    && (value.section === 'list' || value.section === 'chapters')
+    && (value.chapterView === 'table' || value.chapterView === 'chart')
+    && record(chapterSort) && (chapterSort.key === 'chapter' || chapterSort.key === 'count')
+    && (chapterSort.direction === 'asc' || chapterSort.direction === 'desc')
+    && typeof value.chapter === 'string' && typeof value.stageId === 'string' && typeof value.query === 'string'
+    && (value.view === 'units' || value.view === 'counts') && isIndex(value.page)
+    && record(sort) && typeof sort.key === 'string'
+    && ['hp', 'attack', 'defense', 'resistance', 'stage', 'enemyName', 'wave', 'time', 'entrance', 'count'].includes(sort.key)
+    && (sort.direction === 'asc' || sort.direction === 'desc')
+}
+
 export function readGraphExportDraft(id: string): GraphExportDraft | null {
   try {
     const saved = window.sessionStorage.getItem(STORAGE_PREFIX + id)
     const draft: unknown = saved && JSON.parse(saved)
     if (!record(draft) || !validDocument(draft.document) || !record(draft.returnView)) return null
+    const view = draft.returnView
+    if (draft.document.kind === 'main-story-spawn-list' || draft.document.kind === 'main-story-chapter-spawns') {
+      const section = draft.document.kind === 'main-story-spawn-list' ? 'list' : 'chapters'
+      return draft.sourceLab === undefined && validMainStorySpawnView(view) && view.section === section
+        ? { document: draft.document, returnView: view } : null
+    }
     // The physical-arts lab was the only producer before sourceLab was recorded.
     const sourceLab = draft.sourceLab === undefined ? 'physical-arts' : draft.sourceLab
     if (sourceLab !== 'physical-arts') return null
-    const view = draft.returnView
     if (draft.document.kind === 'enemy-damage-comparison') {
       return validEnemyDamageView(view) ? { sourceLab, document: draft.document, returnView: view } : null
     }
@@ -272,6 +338,7 @@ export function readGraphExportDraft(id: string): GraphExportDraft | null {
 }
 
 export function graphExportReturnHash(id: string, aggregationVersion: string, tab?: GraphExportDraft['returnView']['tab']) {
+  if (tab === 'main-story-spawns') return MAIN_STORY_SPAWNS_HASH + '?' + new URLSearchParams({ exportReturn: id })
   const hash = tab === 'enemy-damage-comparison' ? PHYSICAL_ARTS_ENEMY_DAMAGE_HASH
     : tab === 'enemy-stat-level' ? PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH : PHYSICAL_ARTS_VOTES_HASH
   return hash + '?' + new URLSearchParams({ exportReturn: id, aggregationVersion })

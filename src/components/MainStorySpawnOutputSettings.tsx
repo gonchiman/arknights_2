@@ -4,8 +4,9 @@ import {
   parseMainStorySpawnImageHighlightRows,
   type MainStorySpawnImageColumnKey, type MainStorySpawnImageHighlights,
 } from '../lib/mainStorySpawnImageHighlights'
-import { ComparisonTableImageDialog, type ComparisonTableImageSnapshot } from './ComparisonTableImageDialog'
-import './MainStorySpawnImageDialog.css'
+import type { ComparisonTableImageSnapshot } from './prepareComparisonTableImage'
+import './ChartImageSaveDialog.css'
+import './MainStorySpawnOutputSettings.css'
 
 type RowRange = NonNullable<ReturnType<typeof getMainStorySpawnImageRange>>
 const EMPTY_ROWS: readonly number[] = []
@@ -18,21 +19,21 @@ export interface MainStorySpawnImageSelection {
   createSnapshot: (range: RowRange, highlights: MainStorySpawnImageHighlights) => ComparisonTableImageSnapshot
 }
 
-export function MainStorySpawnImageDialog({ selection, parentLocation, onClose }: {
-  selection: MainStorySpawnImageSelection
-  parentLocation?: readonly string[]
-  onClose: () => void
-}) {
-  const [start, setStart] = useState(() => String(selection.currentPageRange.start))
-  const [end, setEnd] = useState(() => String(selection.currentPageRange.end))
+export function useMainStorySpawnOutput(
+  selection: MainStorySpawnImageSelection | null, saving: boolean, onChange?: () => void,
+) {
+  const [startInput, setStart] = useState<string | null>(null)
+  const [endInput, setEnd] = useState<string | null>(null)
   const [highlightEnabled, setHighlightEnabled] = useState(true)
   const [highlightRowInput, setHighlightRowInput] = useState('')
   const [highlightColumns, setHighlightColumns] = useState<readonly MainStorySpawnImageColumnKey[]>([])
   const rowInputId = useId()
-  const range = useMemo(() => getMainStorySpawnImageRange(start, end, selection.totalRows),
-    [start, end, selection.totalRows])
-  const rangeError = range === null
-    ? `1〜${selection.totalRows.toLocaleString('ja-JP')}行の範囲で、開始行から終了行を指定してください。`
+  const start = startInput ?? String(selection?.currentPageRange.start ?? '')
+  const end = endInput ?? String(selection?.currentPageRange.end ?? '')
+  const totalRows = selection?.totalRows ?? 0
+  const range = useMemo(() => getMainStorySpawnImageRange(start, end, totalRows), [start, end, totalRows])
+  const rangeError = !selection ? undefined : range === null
+    ? `1〜${totalRows.toLocaleString('ja-JP')}行の範囲で、開始行から終了行を指定してください。`
     : isMainStorySpawnImageRangeTooTall(range) ? '画像に収まるように、出力する行を減らしてください。' : undefined
   const parsedHighlightRows = useMemo(
     () => highlightEnabled && range ? parseMainStorySpawnImageHighlightRows(highlightRowInput, range) : EMPTY_ROWS,
@@ -42,32 +43,39 @@ export function MainStorySpawnImageDialog({ selection, parentLocation, onClose }
     ? `強調する行番号は、出力範囲の${range.start.toLocaleString('ja-JP')}〜${range.end.toLocaleString('ja-JP')}行から指定してください。`
     : undefined
   const selectionError = rangeError ?? highlightError
-  const outputRange = range && !rangeError ? range : selection.currentPageRange
   const highlights = useMemo<MainStorySpawnImageHighlights>(() => ({
-    rows: selectionError ? EMPTY_ROWS : parsedHighlightRows ?? EMPTY_ROWS,
+    rows: parsedHighlightRows ?? EMPTY_ROWS,
     columns: highlightEnabled ? highlightColumns : EMPTY_COLUMNS,
-  }), [selectionError, parsedHighlightRows, highlightEnabled, highlightColumns])
-  const snapshot = useMemo(() => selection.createSnapshot(outputRange, highlights), [selection, outputRange, highlights])
+  }), [parsedHighlightRows, highlightEnabled, highlightColumns])
+  const snapshot = useMemo(() => selection && range && !selectionError
+    ? selection.createSnapshot(range, highlights) : null, [selection, range, selectionError, highlights])
 
   function toggleColumn(key: MainStorySpawnImageColumnKey) {
     setHighlightColumns(previous => previous.includes(key)
       ? previous.filter(column => column !== key)
       : [...previous, key])
+    onChange?.()
   }
 
-  return <ComparisonTableImageDialog snapshot={snapshot} parentLocation={parentLocation} onClose={onClose} selectionError={selectionError} fixedOutputWidth={1920}
-    options={saving => <><fieldset className="chart-image-save-aspect" disabled={saving}>
+  const settings = selection && <div className="main-story-spawn-image-settings">
+    <fieldset className="chart-image-save-aspect" disabled={saving}>
       <legend>出力範囲</legend>
-      <div className="chart-image-save-ratio">
+      <div className="main-story-spawn-image-range">
         <label className="chart-image-save-field">
           <span>開始行</span>
-          <input type="number" min={1} max={selection.totalRows} step={1} required value={start}
-            aria-invalid={Boolean(rangeError)} onChange={event => setStart(event.target.value)} />
+          <input type="number" min={1} max={totalRows} step={1} required value={start}
+            aria-invalid={Boolean(rangeError)} onChange={event => {
+              setStart(event.target.value)
+              onChange?.()
+            }} />
         </label>
         <label className="chart-image-save-field">
           <span>終了行</span>
-          <input type="number" min={1} max={selection.totalRows} step={1} required value={end}
-            aria-invalid={Boolean(rangeError)} onChange={event => setEnd(event.target.value)} />
+          <input type="number" min={1} max={totalRows} step={1} required value={end}
+            aria-invalid={Boolean(rangeError)} onChange={event => {
+              setEnd(event.target.value)
+              onChange?.()
+            }} />
         </label>
       </div>
     </fieldset>
@@ -75,14 +83,20 @@ export function MainStorySpawnImageDialog({ selection, parentLocation, onClose }
       <legend>ハイライト</legend>
       <label className="main-story-spawn-image-highlight-toggle">
         <input type="checkbox" checked={highlightEnabled}
-          onChange={event => setHighlightEnabled(event.target.checked)} />
+          onChange={event => {
+            setHighlightEnabled(event.target.checked)
+            onChange?.()
+          }} />
         選択した行・列を強調
       </label>
       <div className="chart-image-save-field main-story-spawn-image-highlight-rows">
         <label htmlFor={rowInputId}>行番号</label>
         <input id={rowInputId} type="text" value={highlightRowInput} placeholder="11,18-20"
           aria-label="強調する行番号" aria-invalid={Boolean(highlightError)} disabled={!highlightEnabled}
-          autoComplete="off" spellCheck={false} onChange={event => setHighlightRowInput(event.target.value)} />
+          autoComplete="off" spellCheck={false} onChange={event => {
+            setHighlightRowInput(event.target.value)
+            onChange?.()
+          }} />
       </div>
       <fieldset className="main-story-spawn-image-highlight-columns" disabled={!highlightEnabled}>
         <legend>列</legend>
@@ -93,5 +107,8 @@ export function MainStorySpawnImageDialog({ selection, parentLocation, onClose }
           </label>)}
         </div>
       </fieldset>
-    </fieldset></>} />
+    </fieldset>
+  </div>
+
+  return { settings, snapshot, selectionError }
 }

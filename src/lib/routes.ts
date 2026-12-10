@@ -1,6 +1,7 @@
 export type OperatorDetailSource = 'goldenglow-home' | 'surtr-home' | 'damage-three'
 
 export const GRAPH_EXPORT_HASH = '#/charts/export'
+export const MAIN_STORY_SPAWNS_HASH = '#/analysis/enemies/main-spawns'
 export const PHYSICAL_ARTS_VOTES_HASH = '#/labs/physical-arts/votes'
 export const PHYSICAL_ARTS_ENEMY_DAMAGE_HASH = '#/labs/physical-arts/enemy-damage'
 export const PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH = '#/labs/physical-arts/enemy-stat-level'
@@ -76,7 +77,7 @@ export type AppRoute =
   | { view: 'enemy-defense-resistance-formula' }
   | { view: 'enemy-map-coverage' }
   | { view: 'main-enemy-trends' }
-  | { view: 'main-enemy-spawns' }
+  | { view: 'main-enemy-spawns'; exportReturn?: string }
   | { view: 'maps' }
   | { view: 'td-maps'; stageCode?: string }
   | { view: 'roguelike' }
@@ -353,7 +354,11 @@ export function parseHashRoute(hash: string): AppRoute {
   if (matchesEnemyAggregationRoute(hash, '#/analysis/enemies/defense-resistance/formula')) return { view: 'enemy-defense-resistance-formula' }
   if (matchesEnemyAggregationRoute(hash, '#/analysis/enemies/maps')) return { view: 'enemy-map-coverage' }
   if (hash === '#/analysis/enemies/main-trends') return { view: 'main-enemy-trends' }
-  if (hash === '#/analysis/enemies/main-spawns') return { view: 'main-enemy-spawns' }
+  if (hash === MAIN_STORY_SPAWNS_HASH) return { view: 'main-enemy-spawns' }
+  if (hash.startsWith(`${MAIN_STORY_SPAWNS_HASH}?`)) {
+    const exportReturn = readRouteId(new URLSearchParams(hash.slice(MAIN_STORY_SPAWNS_HASH.length + 1)), 'exportReturn')
+    return exportReturn === null ? { view: 'main-enemy-spawns' } : { view: 'main-enemy-spawns', exportReturn }
+  }
   if (hash === '#/maps') return { view: 'maps' }
   if (hash === '#/maps/td') return { view: 'td-maps' }
   if (hash.startsWith('#/maps/td?')) {

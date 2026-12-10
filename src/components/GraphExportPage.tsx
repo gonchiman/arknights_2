@@ -9,7 +9,8 @@ import {
   readGraphExportDirectory, selectGraphExportDirectory, type GraphExportDirectory,
 } from '../lib/graphExportDirectory'
 import {
-  graphExportReturnHash, readGraphExportDraft, type GraphExportDocument, type GraphExportLabId, type GraphExportTableDocument, type VoteReturnView,
+  graphExportReturnHash, readGraphExportDraft, type GraphExportDocument, type GraphExportLabId,
+  type GraphExportMainStorySpawnListDocument, type GraphExportTableDocument, type VoteReturnView,
 } from '../lib/graphExportDraft'
 import { HOME_LINK, PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM, PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM, PHYSICAL_ARTS_LAB_ITEM, PHYSICAL_ARTS_VOTES_ITEM, STANDARD_PAGE_TITLES } from '../lib/navigation'
 import { GRAPH_EXPORT_HASH } from '../lib/routes'
@@ -28,11 +29,16 @@ import {
   getTableExportRanges, initialTableExportRange, prepareVoteTableImage,
   VOTE_EXPORT_ASPECT, VOTE_EXPORT_HEIGHT, VOTE_EXPORT_WIDTH,
 } from './GraphExportVoteTable'
+import { createMainStoryChapterSpawnChartImage } from './MainStoryChapterSpawnChart'
+import { createMainStoryChapterSpawnImage } from './mainStoryChapterSpawnImage'
+import { MainStoryChapterSpawnTable } from './MainStoryChapterSpawnTable'
+import { MainStorySpawnExportData } from './MainStorySpawnExportData'
+import { useMainStorySpawnOutput, type MainStorySpawnImageSelection } from './MainStorySpawnOutputSettings'
 import { OutputImageSaveButton } from './OutputImageSaveButton'
 import { PageBreadcrumbs } from './PageBreadcrumbs'
 import { PageLayout, PageOutputHeader } from './PageLayout'
 import { viewLabel } from './PageViewSwitch'
-import { generatePreparedTableImagePng, savePreparedTableImage } from './prepareComparisonTableImage'
+import { generatePreparedTableImagePng, prepareComparisonTableImage, savePreparedTableImage } from './prepareComparisonTableImage'
 import { useImageBatchSave } from './useChartImageBatchSave'
 import './DamageThreeSkillRankStatisticsChart.css'
 import './GraphExportPage.css'
@@ -51,7 +57,11 @@ const SAMPLE: GraphExportDocument = {
   conditions: ['集計版 v12', 'メインストーリー', 'スキル単位', '属性限定効果を除外', '全出力型', '出現回数 11,409'],
 }
 
-function createGraphExportImage(document: Exclude<GraphExportDocument, GraphExportTableDocument>): DamageCalculatorThreeAttributeChartImageSnapshot {
+function createGraphExportImage(document: Exclude<GraphExportDocument, GraphExportTableDocument | GraphExportMainStorySpawnListDocument>):
+  DamageCalculatorThreeAttributeChartImageSnapshot | null {
+  if (document.kind === 'main-story-chapter-spawns') {
+    return document.format === 'chart' ? createMainStoryChapterSpawnChartImage(document.selection) : null
+  }
   if (document.kind === 'enemy-stat-level') {
     const conditions = [...document.conditions, `敵集計 ${document.aggregationVersion}`]
     const modeLabel = ENEMY_STAT_LEVEL_CHART_VIEWS.find(([mode]) => mode !== 'breakdown' && mode === document.chartMode)?.[1]
@@ -111,10 +121,11 @@ function createGraphExportImage(document: Exclude<GraphExportDocument, GraphExpo
   }
 }
 
-function GraphExportEditor({ document, returnView, labDirectory }: {
+function GraphExportEditor({ document, returnView, labDirectory, spawnSelection = null }: {
   document: GraphExportDocument
   returnView?: VoteReturnView
   labDirectory?: string
+  spawnSelection?: MainStorySpawnImageSelection | null
 }) {
   const table = document.kind === 'vote-table' ? document : null
   const ranges = useMemo(() => table ? getTableExportRanges(table) : [], [table])
@@ -125,6 +136,7 @@ function GraphExportEditor({ document, returnView, labDirectory }: {
   const [readyTable, setReadyTable] = useState<ReturnType<typeof prepareVoteTableImage> | null>(null)
   const [customFilenames, setCustomFilenames] = useState({ png: null as string | null, zip: null as string | null })
   const [fileAction, setFileAction] = useState<FileAction | null>(null)
+  const saving = fileAction !== null
   const [saveStatus, setSaveStatus] = useState('')
   const [saveError, setSaveError] = useState<{ action: FileAction; message: string } | null>(null)
   const fileActionInProgress = useRef(false)
@@ -136,14 +148,24 @@ function GraphExportEditor({ document, returnView, labDirectory }: {
   const filenameId = useId()
   const rangeId = useId()
   const previewRangeId = useId()
-  const chart = useMemo(() => document.kind === 'vote-table' ? null : createGraphExportImage(document), [document])
+  const spawnOutput = useMainStorySpawnOutput(spawnSelection, saving, clearSaveStatus)
+  const chart = useMemo(() => document.kind === 'vote-table' || document.kind === 'main-story-spawn-list'
+    ? null : createGraphExportImage(document), [document])
   const preparedChart = useMemo(() => chart && prepareChartImage(chart, VOTE_EXPORT_ASPECT), [chart])
-  const preparedTable = useMemo(() => table ? prepareVoteTableImage(table, previewRange) : null, [table, previewRange])
+  const preparedTable = useMemo(() => {
+    if (table) return prepareVoteTableImage(table, previewRange)
+    if (spawnOutput.snapshot) return prepareComparisonTableImage(spawnOutput.snapshot, VOTE_EXPORT_ASPECT, VOTE_EXPORT_WIDTH)
+    if (document.kind !== 'main-story-chapter-spawns' || document.format !== 'table') return null
+    const snapshot = createMainStoryChapterSpawnImage({
+      ...document.selection, table: <MainStoryChapterSpawnTable rows={document.selection.rows} />,
+    })
+    return prepareComparisonTableImage(snapshot, VOTE_EXPORT_ASPECT, VOTE_EXPORT_WIDTH)
+  }, [document, table, previewRange, spawnOutput.snapshot])
   const onTableReady = useCallback((size: { width: number; height: number }) => {
     setReadyTable(size.width === VOTE_EXPORT_WIDTH && size.height === VOTE_EXPORT_HEIGHT ? preparedTable : null)
   }, [preparedTable])
   const onTableError = useCallback(() => setReadyTable(null), [])
-  const outputError = preparedTable?.aspectError ?? preparedChart?.aspectError
+  const outputError = spawnOutput.selectionError ?? preparedTable?.aspectError ?? preparedChart?.aspectError
   const totalRows = table && 'rows' in table.table ? table.table.rows.length : 0
   const defaultFilename = archive && table ? createChartImageFilename(table.title, [
     `全${totalRows}行`, ...(table.filenameConditions ?? table.conditions), `幅${VOTE_EXPORT_WIDTH}px`,
@@ -152,7 +174,7 @@ function GraphExportEditor({ document, returnView, labDirectory }: {
   const customFilename = customFilenames[format]
   const filename = customFilename ?? (archive ? autoFilename.replace(/\.png$/i, '.zip') : autoFilename)
   const filenameError = validateChartFilename(filename, archive ? /\.zip$/i : /\.png$/i)
-  const invalid = Boolean(outputError || filenameError) || readyTable !== preparedTable
+  const invalid = Boolean(outputError || filenameError) || (!preparedTable && !preparedChart) || readyTable !== preparedTable
   const archiveOutputs = useMemo(() => archive && table ? ranges.map(({ id }) => {
     const prepared = prepareVoteTableImage(table, id)
     return { prepared, filename: withChartImageAspect(prepared.filename, ASPECT_RATIO) }
@@ -160,7 +182,6 @@ function GraphExportEditor({ document, returnView, labDirectory }: {
   const batch = useImageBatchSave({
     outputs: archiveOutputs, archive: true, folderExport: false, invalid, onClose: () => setSaveStatus('ZIPを出力しました。'),
   }, ({ prepared, filename: outputFilename }) => generatePreparedTableImagePng(prepared, outputFilename))
-  const saving = fileAction !== null
   const loadingFolder = directoryPicker !== undefined && folder === undefined
   const saveDisabled = saving || invalid
   const pageOptions = ranges.map(option => <option key={option.id} value={option.id}>{option.label}</option>)
@@ -266,6 +287,7 @@ function GraphExportEditor({ document, returnView, labDirectory }: {
         </label>}
         <span className="graph-export-size">{IMAGE_SIZE}</span>
       </div>
+      {spawnOutput.settings}
       {outputError && <p role="alert" className="chart-image-save-error">{outputError}</p>}
       <div className="graph-export-filename">
         <label htmlFor={filenameId}>ファイル名</label>
@@ -327,11 +349,15 @@ export default function GraphExportPage({ draftId }: { draftId: string | null })
       ? 'オペレーター別の得票' : 'スキル別の得票'
   const sourceLabel = output.kind === 'enemy-damage-comparison' ? PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM.label
     : output.kind === 'enemy-stat-level' ? PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM.label
-      : `${PHYSICAL_ARTS_VOTES_ITEM.label} / ${source}`
+      : output.kind === 'main-story-spawn-list' ? `${STANDARD_PAGE_TITLES['main-enemy-spawns']} / 出現一覧`
+        : output.kind === 'main-story-chapter-spawns' ? `${STANDARD_PAGE_TITLES['main-enemy-spawns']} / 章別の出現回数`
+          : `${PHYSICAL_ARTS_VOTES_ITEM.label} / ${source}`
   const returnView = draft?.returnView
-  const voteView = returnView?.tab === 'enemy-damage-comparison' || returnView?.tab === 'enemy-stat-level'
-    ? undefined : returnView
-  const composition = output.kind === 'vote-table' ? 'テーブル' : '棒グラフ＋テーブル'
+  const voteView = returnView?.tab === 'overall' || returnView?.tab === 'operators' || returnView?.tab === 'skills'
+    ? returnView : undefined
+  const composition = output.kind === 'main-story-chapter-spawns' && output.format === 'chart' ? '棒グラフ'
+    : output.kind === 'vote-table' || output.kind === 'main-story-spawn-list' || output.kind === 'main-story-chapter-spawns'
+      ? 'テーブル' : '棒グラフ＋テーブル'
   return <PageLayout className="graph-export-page" page="graph-export"
     settings={<PageOutputHeader band="breadcrumb" showAddressCopy={false}>
       <PageBreadcrumbs parents={[HOME_LINK]} current={PAGE} />
@@ -350,8 +376,12 @@ export default function GraphExportPage({ draftId }: { draftId: string | null })
         </div>
         {returnView && draftId !== null && <a href={graphExportReturnHash(draftId, returnView.aggregationVersion, returnView.tab)}>分析結果に戻る</a>}
       </div>
-      <GraphExportEditor key={draftId} document={output} returnView={voteView}
-        labDirectory={draft ? LAB_DIRECTORIES[draft.sourceLab] : undefined} />
+      {output.kind === 'main-story-spawn-list' && returnView?.tab === 'main-story-spawns'
+        ? <MainStorySpawnExportData key={draftId} document={output} returnView={returnView}>
+          {selection => <GraphExportEditor document={output} spawnSelection={selection} />}
+        </MainStorySpawnExportData>
+        : <GraphExportEditor key={draftId} document={output} returnView={voteView}
+          labDirectory={draft?.sourceLab ? LAB_DIRECTORIES[draft.sourceLab] : undefined} />}
     </>}
   </PageLayout>
 }
