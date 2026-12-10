@@ -14,7 +14,7 @@ import { MainStorySpawnImageDialog, type MainStorySpawnImageSelection } from './
 import { PageBreadcrumbs } from './PageBreadcrumbs'
 import { HOME_LINK, STANDARD_PAGE_TITLES } from '../lib/navigation'
 import { AnalysisTabPanel } from './AnalysisTabs'
-import { PageLayout, PageOutputTabs } from './PageLayout'
+import { PageLayout, PageOutputHeader, PageOutputTabs } from './PageLayout'
 import { PageViewSwitch, TABLE_CHART_VIEWS, viewLabel, type TableChartView } from './PageViewSwitch'
 import { CategoryGroupedBarChart } from './CategoryGroupedBarChart'
 import { OutputImageSaveButton } from './OutputImageSaveButton'
@@ -29,6 +29,9 @@ import './EnemyAnalysis.css'
 import './MainStoryEnemySpawnsPage.css'
 
 const TITLE = STANDARD_PAGE_TITLES['main-enemy-spawns']
+const PARENTS = [HOME_LINK]
+const ADDRESS_PARENTS = PARENTS.map(parent => parent.label)
+const PAGE_ADDRESS = [...ADDRESS_PARENTS, TITLE]
 const TABS = [['list', '出現一覧'], ['chapters', '章別の出現回数']] as const
 const CHAPTER_SORT_OPTIONS = [
   { key: 'chapter', direction: 'asc', label: '章の昇順' },
@@ -39,7 +42,7 @@ const CHAPTER_SORT_OPTIONS = [
 const DATA_CONDITIONS = [`集計版 ${MAIN_STORY_SPAWN_AGGREGATION_VERSION}`, '通常環境', '基礎ステータス']
 const PAGE_SIZE = 25
 const NUMBER_FORMAT = new Intl.NumberFormat('ja-JP', { maximumFractionDigits: 6 })
-const VIEWS = [{ value: 'units', label: '1体ずつ' }, { value: 'counts', label: '体数をまとめる' }] as const
+const VIEWS = [['units', '1体ずつ'], ['counts', '体数をまとめる']] as const
 const STATS = [['hp', 'HP'], ['attack', '攻撃力'], ['defense', '防御力'], ['resistance', '術耐性']] as const
 const COMMON_COLUMNS = [['enemyName', '敵名'], ...STATS, ['stage', 'ステージ']] as const
 const UNIT_COLUMNS = [...COMMON_COLUMNS, ['wave', 'ウェーブ／区間'], ['time', '区間内時刻（秒）'],
@@ -50,7 +53,7 @@ const STAGE_STATUS = { unconfirmed: '出現未確定', unavailable: '出現デ�
 const NO_STAGES: MainStorySpawnStage[] = []
 const NO_LISTS: MainStorySpawnList[] = []
 
-type View = typeof VIEWS[number]['value']
+type View = typeof VIEWS[number][0]
 type JumpKind = 'row' | 'rank' | 'stat'
 type LoadResult<T> = { attempt: number } & ({ data: T; error?: never } | { data?: never; error: string })
 
@@ -254,15 +257,16 @@ export function MainStoryEnemySpawnsPage() {
     })
   }
 
+  const listFormat = viewLabel(VIEWS, view)
+
   function openImage() {
     if (!currentListLoad?.data || tableRowCount === 0) return
     const selectedStage = stageId === '' ? undefined : scope[0]
     const chapterLabel = chapter === '' ? '全章' : `${chapter}章`
     const scopeLabel = selectedStage ? `${selectedStage.code} ${selectedStage.name}` : `${chapterLabel}・全ステージ`
-    const displayMode = view === 'units' ? VIEWS[0].label : VIEWS[1].label
     const sortLabel = columns.find(([key]) => key === sort.key)?.[1] ?? 'ステージ'
     const conditions = [
-      ...DATA_CONDITIONS, scopeLabel, displayMode, `${sortLabel} ${sort.direction === 'asc' ? '昇順' : '降順'}`,
+      ...DATA_CONDITIONS, scopeLabel, listFormat, `${sortLabel} ${sort.direction === 'asc' ? '昇順' : '降順'}`,
       ...(query.trim() ? [`敵名「${query.trim()}」`] : []),
     ]
     const imageColumns: readonly (readonly [MainStorySpawnImageColumnKey, string])[] = [
@@ -311,11 +315,13 @@ export function MainStoryEnemySpawnsPage() {
     changePage(0)
   }} /></label>
 
-  return <PageLayout page="main-enemy-spawns" className="enemy-analysis-route main-story-spawns-page">
-    <PageBreadcrumbs parents={[HOME_LINK]} current={TITLE} />
-    <div className="main-story-spawns-intro">{DATA_CONDITIONS.join('・')}</div>
-    <PageOutputTabs {...tabProps} tabs={TABS} onChange={setTab} label="出現敵の集計"
-      format={tab === 'chapters' ? viewLabel(TABLE_CHART_VIEWS, chapterView) : undefined}
+  return <PageLayout page="main-enemy-spawns" addressParents={ADDRESS_PARENTS} className="enemy-analysis-route main-story-spawns-page"
+    settings={<>
+      <PageOutputHeader band="breadcrumb"><PageBreadcrumbs parents={PARENTS} current={TITLE} /></PageOutputHeader>
+      <div className="main-story-spawns-conditions">{DATA_CONDITIONS.join('・')}</div>
+    </>}>
+    <PageOutputTabs {...tabProps} withBand tabs={TABS} onChange={setTab} label="出現敵の集計"
+      format={tab === 'chapters' ? viewLabel(TABLE_CHART_VIEWS, chapterView) : listFormat}
       actions={tab === 'chapters'
         ? chapterRows.length > 0 && <OutputImageSaveButton onClick={openChapterImage} />
         : tableRowCount > 0 && <OutputImageSaveButton onClick={openImage} />} />
@@ -361,7 +367,7 @@ export function MainStoryEnemySpawnsPage() {
           {chapterView === 'chart' && !chapterChart && <p role="status" className="main-story-chapter-note">一致する敵名はありません</p>}
         </EnemyDataContent>
       </AnalysisTabPanel> : <AnalysisTabPanel {...tabProps} tab="list">
-      <section className="main-story-spawns-panel" aria-label="出現敵一覧">
+      <section className="main-story-spawns-list" aria-label="出現敵一覧">
         <div className="main-story-spawns-filters">
           <label><span>章</span><select value={chapter} onChange={event => changeChapter(event.target.value)}>
             <option value="">全章</option>
@@ -377,10 +383,7 @@ export function MainStoryEnemySpawnsPage() {
           {enemySearch}
         </div>
         <div className="main-story-spawns-toolbar">
-          <div className="main-story-spawns-views" role="group" aria-label="一覧の表示">
-            {VIEWS.map(({ value, label }) => <button key={value} type="button" className={value === view ? 'button' : 'button secondary'}
-              aria-pressed={value === view} onClick={() => changeView(value)}>{label}</button>)}
-          </div>
+          <PageViewSwitch label="一覧の表示" views={VIEWS} selected={view} onChange={changeView} />
           <div className="main-story-spawns-actions">
             {currentListLoad?.data && <output className="main-story-spawns-total" aria-live="polite">
               <span>{statuses.length > 0 ? '確認済み ' : ''}{formatNumber(confirmedCount)}体</span>
@@ -434,11 +437,12 @@ export function MainStoryEnemySpawnsPage() {
       </section>
       </AnalysisTabPanel>}
     </EnemyDataContent>
-    {chapterImage?.view === 'table' && <ComparisonTableImageDialog snapshot={chapterImage.snapshot} parentLocation={[TITLE, TABS[1][1], '表']}
+    {chapterImage?.view === 'table' && <ComparisonTableImageDialog snapshot={chapterImage.snapshot} parentLocation={[...PAGE_ADDRESS, viewLabel(TABS, 'chapters'), '表']}
       onClose={() => setChapterImage(null)} />}
-    {chapterImage?.view === 'chart' && <MainStoryChapterSpawnChartImageDialog snapshot={chapterImage.snapshot} parentLocation={[TITLE, TABS[1][1], 'グラフ']}
+    {chapterImage?.view === 'chart' && <MainStoryChapterSpawnChartImageDialog snapshot={chapterImage.snapshot} parentLocation={[...PAGE_ADDRESS, viewLabel(TABS, 'chapters'), 'グラフ']}
       onClose={() => setChapterImage(null)} />}
-    {imageSelection && <MainStorySpawnImageDialog selection={imageSelection} onClose={() => setImageSelection(null)} />}
+    {imageSelection && <MainStorySpawnImageDialog selection={imageSelection}
+      parentLocation={[...PAGE_ADDRESS, viewLabel(TABS, 'list'), listFormat]} onClose={() => setImageSelection(null)} />}
   </PageLayout>
 }
 
