@@ -220,6 +220,7 @@ test('主要ページと保管庫の全リンクが該当するページへ解�
       ['roguelike', 'roguelike'],
       ['maps', 'maps'],
       ['td-maps', 'td-maps'],
+      ['ink-pavilion', 'ink-pavilion'],
       ['goldenglow-home', 'goldenglow-home'],
       ['surtr-home', 'surtr-home'],
       ['slide-maker', 'slide-maker'],

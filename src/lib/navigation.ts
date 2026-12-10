@@ -1,5 +1,5 @@
 import {
-  GRAPH_EXPORT_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH, PHYSICAL_ARTS_VOTES_HASH, type AppRoute,
+  GRAPH_EXPORT_HASH, INK_PAVILION_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH, PHYSICAL_ARTS_VOTES_HASH, type AppRoute,
 } from './routes.ts'
 
 export type NavigationPage = 'home' | 'operators' | 'operator-pca' | 'operator-wiki-views' | 'skills' | 'skill-classification' | 'talent-classification' | 'trait-classification' | 'trait-structure' | 'talent-structure' | 'skill-effects' | 'skill-summary' | 'skill-structure' | 'structure-coverage' | 'skill-json' | 'skill-kmeans' | 'skill-hdbscan' | 'skill-hierarchical' | 'code-analysis' | 'damage' | 'damage-two' | 'damage-three' | 'damage-three-coverage' | 'damage-three-comparison' | 'damage-verification' | 'comparison' | 'enemies' | 'enemy-analysis' | 'enemy-wiki-stats' | 'enemy-regression' | 'enemy-immunities' | 'enemy-defense-resistance' | 'enemy-map-coverage' | 'main-enemy-trends' | 'maps' | 'roguelike' | 'sources' | 'slide-maker' | 'goldenglow-home' | 'surtr-home' | 'surtr-s3' | 'surtr-s3-comparison' | 'surtr-skill-comparison' | 'surtr-total-damage' | 'surtr-duration' | 'surtr-remnant-attacks' | 'goldenglow-guide' | 'goldenglow-performance' | 'goldenglow-target-switch' | 'goldenglow-target-switch-two' | 'goldenglow-target-switch-three' | 'goldenglow-single-trial' | 'goldenglow-trial-benchmark'
@@ -16,6 +16,7 @@ export type NavigationPage = 'home' | 'operators' | 'operator-pca' | 'operator-w
   | 'bar-chart-workbench'
   | 'graph-export'
   | 'td-maps'
+  | 'ink-pavilion'
   | 'skill-dps-analysis'
   | 'skill-numeric-statistics'
   | 'physical-arts-lab'
@@ -78,6 +79,7 @@ export const STANDARD_PAGE_TITLES = {
   'main-enemy-spawns': 'メインストーリーの出現敵一覧',
   'enemy-rating-pairs': '防御力と術耐性の組み合わせ',
   'td-maps': 'TDマップ詳細',
+  'ink-pavilion': '墨染めの書閣',
   'damage-three-skill-attribute-matrix': 'スキル別の物理・術ダメージ',
   'attribute-effects': '属性限定効果一覧',
 } satisfies Partial<Record<AppRoute['view'], string>>
@@ -295,7 +297,7 @@ export const DC3_HOME_ITEM: NavigationItem = {
 
 export const DC3_NAV_ITEMS: readonly NavigationItem[] = [DC3_SKILL_COMPARISON_ITEM, DC3_COVERAGE_ITEM]
 
-const ARCHIVE_ITEM: NavigationItem = {
+export const ARCHIVE_ITEM: NavigationItem = {
   id: 'archive',
   href: '#/archive',
   label: STANDARD_PAGE_TITLES.archive,
@@ -631,6 +633,13 @@ const MAP_ITEMS: readonly NavigationItem[] = [
     href: '#/maps/td',
     label: STANDARD_PAGE_TITLES['td-maps'],
     description: '泡影を穿つ碧雷のステージ・地形・出現敵',
+    section: 'analysis',
+  },
+  {
+    id: 'ink-pavilion',
+    href: INK_PAVILION_HASH,
+    label: STANDARD_PAGE_TITLES['ink-pavilion'],
+    description: '',
     section: 'analysis',
   },
 ]

@@ -96,14 +96,14 @@ export function MapBattleFacts({ map, detail }: { map: MapSummary; detail: MapDe
   </dl>
 }
 
-export function MapEnemyTable({ detail, index, heading, showBaseStatLabels = false, onSelectEnemy }: {
-  detail: MapDetail; index: MapIndex; heading: string; showBaseStatLabels?: boolean
+export function MapEnemyTable({ detail, index, heading, showBaseStatLabels = false, forImage = false, onSelectEnemy }: {
+  detail: MapDetail; index: MapIndex; heading: string; showBaseStatLabels?: boolean; forImage?: boolean
   onSelectEnemy?: (enemyId: string) => void
 }) {
   const statLabel = (label: string) => showBaseStatLabels ? `${label}（基礎）` : label
   if (!detail.enemies.length) return <p className="map-empty">登録された敵はありません</p>
-  return <div className="map-table-scroll map-enemy-scroll" tabIndex={0} role="region" aria-label={`${heading}の一覧`}>
-    <table className="map-enemy-table">
+  const table = <table className="map-enemy-table" aria-label={forImage ? heading : undefined}>
+      {forImage && <colgroup>{Array.from({ length: 6 }, (_, i) => <col key={i} />)}</colgroup>}
       <thead><tr><th scope="col">敵名</th><th scope="col" className="map-numeric">体数</th>
         {['HP', '攻撃力', '防御力', '術耐性'].map((label) => <th key={label} scope="col" className="map-numeric">{statLabel(label)}</th>)}
       </tr></thead>
@@ -120,15 +120,15 @@ export function MapEnemyTable({ detail, index, heading, showBaseStatLabels = fal
                 {name}<span aria-hidden="true">›</span>
               </button>
             : name}</th>
-          <td className="map-numeric">{enemy.count == null ? '未確定' : formatNumber(enemy.count)}</td>
-          <td className="map-numeric">{formatNumber(base?.hp)}</td>
-          <td className="map-numeric">{formatNumber(base?.attack)}</td>
-          <td className="map-numeric">{formatNumber(base?.defense)}</td>
-          <td className="map-numeric">{formatNumber(base?.resistance)}</td>
+          <td className="map-numeric" data-table-image-number={forImage || undefined}>{enemy.count == null ? '未確定' : formatNumber(enemy.count)}</td>
+          <td className="map-numeric" data-table-image-number={forImage || undefined}>{formatNumber(base?.hp)}</td>
+          <td className="map-numeric" data-table-image-number={forImage || undefined}>{formatNumber(base?.attack)}</td>
+          <td className="map-numeric" data-table-image-number={forImage || undefined}>{formatNumber(base?.defense)}</td>
+          <td className="map-numeric" data-table-image-number={forImage || undefined}>{formatNumber(base?.resistance)}</td>
         </tr>
       })}</tbody>
     </table>
-  </div>
+  return forImage ? table : <div className="map-table-scroll map-enemy-scroll" tabIndex={0} role="region" aria-label={`${heading}の一覧`}>{table}</div>
 }
 
 const TILE_LABELS = { ground: '地上', high: '高台', blocked: '配置不可', start: '出現口', end: '防衛地点', hole: '穴', special: '特殊マス' }
@@ -152,6 +152,9 @@ export interface MapEntranceVisibility {
 interface MapBoardProps {
   detail: MapDetail
   name: string
+  /** Labels for special tiles in display-grid row and column order. */
+  tileMarks?: Readonly<Record<string, string>>
+  tileMarkLegend?: string
   appearance?: 'td'
   cellStates?: ReadonlyMap<string, 'candidate' | 'ally'>
   markedEntrance?: { row: number; col: number }
@@ -168,14 +171,15 @@ interface MapBoardProps {
 
 const TD_TILE_SYMBOLS: Partial<Record<TileKind, string>> = { start: '入', end: '拠', hole: '穴', special: '◇' }
 
-function TdTileMarks({ kind, entrance, state, badgeMark }: {
+function TdTileMarks({ kind, entrance, state, badgeMark, mark }: {
   kind: TileKind
   entrance?: string
   state?: 'candidate' | 'ally'
   badgeMark?: ReactNode
+  mark?: string
 }) {
   const badge = kind !== 'start' ? entrance : undefined
-  const symbol = kind === 'start' && entrance ? entrance : TD_TILE_SYMBOLS[kind]
+  const symbol = kind === 'start' && entrance ? entrance : mark ?? TD_TILE_SYMBOLS[kind]
   const cornerSymbol = !!symbol && !!state
   const cornerPlus = !!badge || !!symbol
   return <>
@@ -186,7 +190,7 @@ function TdTileMarks({ kind, entrance, state, badgeMark }: {
   </>
 }
 
-function boardContents({ detail, name, appearance, cellStates, markedEntrance, showEntranceLabels, nonTileEntrances, routeDescription, routeLinks, routeLegend, showShogiCoordinates, children }: MapBoardProps, blockedPatternId: string) {
+function boardContents({ detail, name, appearance, tileMarks, tileMarkLegend, cellStates, markedEntrance, showEntranceLabels, nonTileEntrances, routeDescription, routeLinks, routeLegend, showShogiCoordinates, children }: MapBoardProps, blockedPatternId: string) {
   if (!detail.grid[0]?.length) return null
   const rows = detail.grid.length
   const columns = detail.grid[0].length
@@ -202,11 +206,16 @@ function boardContents({ detail, name, appearance, cellStates, markedEntrance, s
     || entrance.row === markedEntrance.row && entrance.col === markedEntrance.col)
   const entranceLegend = entrances.length > 4 ? `A–${entrances[entrances.length - 1].label}` : entrances.map((entrance) => entrance.label).join('・')
   const entranceByTile = new Map(entrances.map((entrance) => [`${rows - 1 - entrance.row}-${entrance.col}`, entrance]))
-  const kinds = new Set(detail.grid.flat().map((index) => tileKind(detail.tiles[index])))
+  const kinds = new Set(detail.grid.flatMap((row, y) => row.flatMap((index, x) =>
+    tileMarkLegend && tileMarks?.[`${y}-${x}`] ? [] : [tileKind(detail.tiles[index])])))
+  const markedCells = tileMarks ? Object.entries(tileMarks).map(([key, mark]) => {
+    const [y, x] = key.split('-').map(Number)
+    return `${tileMarkLegend ?? '特殊マス'} ${mark}：${cellLabel(y, x)}`
+  }) : []
   let routeEntranceBadge: ReactNode
   const terrain = (
     <svg className="map-board" viewBox={`0 0 ${columns * 32} ${rows * 32}`} role="img" aria-label={`${name}のマップ配置、${rows}行${columns}列`}>
-      <desc>{[showShogiCoordinates && '右から筋、上から段', ...entrances.map(entrance => `出現口${entrance.label}：${cellLabel(rows - 1 - entrance.row, entrance.col)}`), routeDescription].filter(Boolean).join('。')}</desc>
+      <desc>{[showShogiCoordinates && '右から筋、上から段', ...entrances.map(entrance => `出現口${entrance.label}：${cellLabel(rows - 1 - entrance.row, entrance.col)}`), ...markedCells, routeDescription].filter(Boolean).join('。')}</desc>
       {!td && <defs>
         <pattern id={blockedPatternId} className="map-tile-blocked map-blocked-pattern" width="6.4" height="6.4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <rect width="6.4" height="6.4" />
@@ -216,6 +225,7 @@ function boardContents({ detail, name, appearance, cellStates, markedEntrance, s
       {detail.grid.flatMap((row, y) => row.map((index, x) => {
         const kind = tileKind(detail.tiles[index])
         const key = `${y}-${x}`
+        const mark = tileMarks?.[key]
         const entrance = entranceByTile.get(key)
         const state = cellStates?.get(key)
         const badgeWidth = entrance ? 4 + entrance.label.length * 6 : 0
@@ -225,11 +235,11 @@ function boardContents({ detail, name, appearance, cellStates, markedEntrance, s
         </g>
         const liftBadge = badge && markedEntrance && routeLinks
         if (liftBadge) routeEntranceBadge = <g transform={`translate(${x * 32} ${y * 32})`}>{badge}</g>
-        const label = entrance?.label ?? (kind === 'start' ? 'IN' : kind === 'end' ? 'BASE' : kind === 'hole' ? '穴' : kind === 'special' ? '◇' : '')
+        const label = entrance?.label ?? mark ?? (kind === 'start' ? 'IN' : kind === 'end' ? 'BASE' : kind === 'hole' ? '穴' : kind === 'special' ? '◇' : '')
         return <g key={key} className={`map-tile map-tile-${kind}${entrance ? ' map-tile-entrance' : ''}`}
           transform={td ? `translate(${x * 32} ${y * 32})` : undefined} data-cell-state={state}>
           {entrance && <title>{`出現口${entrance.label}（${cellLabel(y, x)}）`}</title>}
-          {td ? <TdTileMarks kind={kind} entrance={entrance?.label} state={state} badgeMark={!liftBadge && badge} /> : <>
+          {td ? <TdTileMarks kind={kind} entrance={entrance?.label} state={state} badgeMark={!liftBadge && badge} mark={mark} /> : <>
             <rect x={x * 32 + 1} y={y * 32 + 1} width="30" height="30" style={kind === 'blocked' ? { fill: `url(#${blockedPatternId})` } : undefined} />
             {entrance && kind !== 'start' && <circle className="map-entrance-marker" cx={x * 32 + 16} cy={y * 32 + 16} r="11" />}
             {label && <text x={x * 32 + 16} y={y * 32 + 17} textAnchor="middle" dominantBaseline="middle">{label}</text>}
@@ -248,6 +258,7 @@ function boardContents({ detail, name, appearance, cellStates, markedEntrance, s
           {td && kind === 'start' ? '出現専用マス' : TILE_LABELS[kind]}
           {!td && kind === 'start' && entrances.length > 0 && `（${entranceLegend}）`}
         </span>)}
+      {tileMarkLegend && markedCells.length > 0 && <span><i className="map-tile-special" aria-hidden="true" />{tileMarkLegend}</span>}
       {td && markedEntrance && entrances[0] && <span><b className="td-route-entrance-key">{entrances[0].label}</b>選択中の出現口</span>}
       {routeLegend}
       {visibility && <div className="td-entrance-visibility">
@@ -258,11 +269,11 @@ function boardContents({ detail, name, appearance, cellStates, markedEntrance, s
   return { terrain, legend }
 }
 
-export function MapBoard({ detail, name, appearance, cellStates, markedEntrance, showEntranceLabels, nonTileEntrances, routeDescription, routeLinks, routeLegend, boardOverlay, showShogiCoordinates, highlightedCell, children }: MapBoardProps) {
+export function MapBoard({ detail, name, appearance, tileMarks, tileMarkLegend, cellStates, markedEntrance, showEntranceLabels, nonTileEntrances, routeDescription, routeLinks, routeLegend, boardOverlay, showShogiCoordinates, highlightedCell, children }: MapBoardProps) {
   const blockedPatternId = useId()
   // Moving markers can update many times per second over the same terrain.
-  const board = useMemo(() => boardContents({ detail, name, appearance, cellStates, markedEntrance, showEntranceLabels, nonTileEntrances, routeDescription, routeLinks, routeLegend, showShogiCoordinates, children }, blockedPatternId),
-    [detail, name, appearance, cellStates, markedEntrance, showEntranceLabels, nonTileEntrances, routeDescription, routeLinks, routeLegend, showShogiCoordinates, children, blockedPatternId])
+  const board = useMemo(() => boardContents({ detail, name, appearance, tileMarks, tileMarkLegend, cellStates, markedEntrance, showEntranceLabels, nonTileEntrances, routeDescription, routeLinks, routeLegend, showShogiCoordinates, children }, blockedPatternId),
+    [detail, name, appearance, tileMarks, tileMarkLegend, cellStates, markedEntrance, showEntranceLabels, nonTileEntrances, routeDescription, routeLinks, routeLegend, showShogiCoordinates, children, blockedPatternId])
   if (!board) return <p className="map-empty">マス配置のデータがありません</p>
   const terrain = boardOverlay == null ? board.terrain : <div className="map-board-layers">
     {board.terrain}

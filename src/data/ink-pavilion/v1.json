@@ -1,0 +1,340 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "publishedAt": "2026-12-10",
+  "ruleVersion": "ink-pavilion-initial-v1",
+  "change": {
+    "summary": "墨染めの書閣の初期地形・指標なしの基本出現5種類39体・条件付き3種類を初版として保存。",
+    "added": [
+      "enemy_1123_spsbr_2",
+      "enemy_10166_tjgdlb",
+      "enemy_10167_tjgsfj_2",
+      "enemy_10169_tjgtsz_2",
+      "enemy_10168_tjgly",
+      "enemy_3012_tjgcb",
+      "enemy_10164_tjgxb",
+      "enemy_10058_cjfrog"
+    ],
+    "changed": [],
+    "removed": []
+  },
+  "source": {
+    "repository": "ArknightsAssets/ArknightsGamedata",
+    "locale": "jp",
+    "revision": "d2b8f07783b60d920573e1cf5b2cd8f3e36e1891",
+    "files": [
+      {
+        "path": "levels/obt/crisis/v2/level_crisis_v2_05-01.json",
+        "sha256": "e3c230118309de210ea2247f38168e93450737c0ec0cfbfdab0e01f6c1e9dd8c"
+      },
+      {
+        "path": "levels/enemydata/enemy_database.json",
+        "sha256": "98dd5bda44a18986438b715989d8e359cabbdbf4460fa56a24989852de5d6c4a"
+      },
+      {
+        "path": "excel/enemy_handbook_table.json",
+        "sha256": "bb72d29464e5b72993a744f0374d026070f7e09b911dc410b1b815f161dfbfa1"
+      }
+    ],
+    "reference": "https://prts.wiki/w/大炎_墨染书阁"
+  },
+  "scope": {
+    "criteria": "none",
+    "stats": "database-level-and-stage-override",
+    "counts": "unconditional-main-wave-only",
+    "dynamicSpawnsIncluded": false,
+    "aggregateDataset": false
+  },
+  "stage": {
+    "id": "crisis_v2_05-01",
+    "levelId": "obt/crisis/v2/level_crisis_v2_05-01",
+    "name": "墨染めの書閣",
+    "life": 3,
+    "initialCost": 10,
+    "deployLimit": 9
+  },
+  "geometry": {
+    "grid": [
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        2,
+        2,
+        2,
+        3,
+        3,
+        3,
+        2,
+        3,
+        3,
+        4,
+        5
+      ],
+      [
+        0,
+        6,
+        7,
+        7,
+        2,
+        7,
+        7,
+        8,
+        3,
+        7,
+        7,
+        0
+      ],
+      [
+        0,
+        8,
+        7,
+        7,
+        2,
+        2,
+        7,
+        7,
+        3,
+        7,
+        2,
+        5
+      ],
+      [
+        0,
+        2,
+        9,
+        7,
+        3,
+        2,
+        2,
+        4,
+        3,
+        7,
+        2,
+        0
+      ],
+      [
+        0,
+        2,
+        9,
+        7,
+        0,
+        0,
+        0,
+        4,
+        3,
+        10,
+        2,
+        11
+      ],
+      [
+        0,
+        2,
+        9,
+        3,
+        1,
+        0,
+        5,
+        4,
+        3,
+        3,
+        2,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ],
+    "tiles": [
+      {
+        "tileKey": "tile_forbidden",
+        "heightType": "HIGHLAND",
+        "buildableType": "NONE",
+        "passableMask": "FLY_ONLY"
+      },
+      {
+        "tileKey": "tile_end",
+        "heightType": "LOWLAND",
+        "buildableType": "NONE",
+        "passableMask": "ALL"
+      },
+      {
+        "tileKey": "tile_character",
+        "heightType": "LOWLAND",
+        "buildableType": "MELEE",
+        "passableMask": "ALL"
+      },
+      {
+        "tileKey": "tile_road",
+        "heightType": "LOWLAND",
+        "buildableType": "MELEE",
+        "passableMask": "ALL"
+      },
+      {
+        "tileKey": "tile_floor",
+        "heightType": "LOWLAND",
+        "buildableType": "NONE",
+        "passableMask": "ALL"
+      },
+      {
+        "tileKey": "tile_start",
+        "heightType": "LOWLAND",
+        "buildableType": "NONE",
+        "passableMask": "ALL"
+      },
+      {
+        "tileKey": "tile_telout",
+        "heightType": "LOWLAND",
+        "buildableType": "NONE",
+        "passableMask": "ALL"
+      },
+      {
+        "tileKey": "tile_wall",
+        "heightType": "HIGHLAND",
+        "buildableType": "RANGED",
+        "passableMask": "FLY_ONLY"
+      },
+      {
+        "tileKey": "tile_fence_bound",
+        "heightType": "LOWLAND",
+        "buildableType": "MELEE",
+        "passableMask": "FLY_ONLY"
+      },
+      {
+        "tileKey": "tile_hole",
+        "heightType": "LOWLAND",
+        "buildableType": "NONE",
+        "passableMask": "ALL"
+      },
+      {
+        "tileKey": "tile_flystart",
+        "heightType": "HIGHLAND",
+        "buildableType": "NONE",
+        "passableMask": "FLY_ONLY"
+      },
+      {
+        "tileKey": "tile_telin",
+        "heightType": "LOWLAND",
+        "buildableType": "NONE",
+        "passableMask": "ALL"
+      }
+    ]
+  },
+  "tileMarks": {
+    "1-1": "財",
+    "1-2": "字",
+    "1-3": "字",
+    "1-7": "字",
+    "2-4": "字",
+    "3-4": "字",
+    "3-5": "字",
+    "3-10": "字",
+    "4-1": "字",
+    "4-5": "字",
+    "4-6": "字",
+    "4-10": "字",
+    "5-1": "山",
+    "5-10": "字",
+    "6-1": "財",
+    "6-10": "字"
+  },
+  "defaultEnemies": [
+    {
+      "id": "enemy_1123_spsbr_2",
+      "name": "真面目な「クヒツム」",
+      "hp": 3500,
+      "attack": 330,
+      "defense": 150,
+      "resistance": 10,
+      "count": 12
+    },
+    {
+      "id": "enemy_10166_tjgdlb",
+      "name": "抜山",
+      "hp": 16000,
+      "attack": 800,
+      "defense": 1300,
+      "resistance": 5,
+      "count": 10
+    },
+    {
+      "id": "enemy_10167_tjgsfj_2",
+      "name": "挟潮・来",
+      "hp": 10000,
+      "attack": 300,
+      "defense": 100,
+      "resistance": 50,
+      "count": 9
+    },
+    {
+      "id": "enemy_10169_tjgtsz_2",
+      "name": "雲中墨賊・蝕",
+      "hp": 12000,
+      "attack": 550,
+      "defense": 550,
+      "resistance": 10,
+      "count": 4
+    },
+    {
+      "id": "enemy_10168_tjgly",
+      "name": "浪裏玄跳",
+      "hp": 29000,
+      "attack": 550,
+      "defense": 0,
+      "resistance": 0,
+      "count": 4
+    }
+  ],
+  "conditionalEnemies": [
+    {
+      "id": "enemy_3012_tjgcb",
+      "name": "餉事",
+      "hp": 3000,
+      "attack": 100,
+      "defense": 50,
+      "resistance": 0,
+      "condition": "「財」の印字で出現"
+    },
+    {
+      "id": "enemy_10164_tjgxb",
+      "name": "操戈",
+      "hp": 3500,
+      "attack": 300,
+      "defense": 180,
+      "resistance": 5,
+      "condition": "「兵」の印字で出現"
+    },
+    {
+      "id": "enemy_10058_cjfrog",
+      "name": "旺財",
+      "hp": 15000,
+      "attack": 1200,
+      "defense": 700,
+      "resistance": 20,
+      "condition": "指標で追加"
+    }
+  ]
+}

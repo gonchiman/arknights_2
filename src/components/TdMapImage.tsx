@@ -1,10 +1,12 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { downloadChartFile, getChartImageSavePicker, selectChartImageDestination } from '../lib/chartImageDestination'
-import { createChartImageFilename } from '../lib/chartImageFilename'
+import { createChartImageFilename, withChartImageAspect } from '../lib/chartImageFilename'
+import { getChartImageRasterSize } from '../lib/chartImageRasterSize'
+import { parseTableImageAspect } from '../lib/tableImageAspect'
 import type { MapSummary } from '../types/map'
 import { ChartImageHeading } from './ChartImageFrame'
-import { ChartImageSaveDialog } from './ChartImageSaveDialog'
+import { ChartImageSaveDialog, type ChartImageAspectSettings } from './ChartImageSaveDialog'
 import { OutputImageSaveButton } from './OutputImageSaveButton'
 import { TdDeploymentContext, useTdDeployment } from './TdDeploymentContext'
 import './TdMapImage.css'
@@ -16,14 +18,49 @@ interface MapSnapshot {
   image: ReactElement
 }
 
-function MapImageDialog({ snapshot, onClose }: { snapshot: MapSnapshot; onClose: () => void }) {
-  const [preview, setPreview] = useState<{ blob: Blob; url: string } | null>(null)
+async function fitMapImage(blob: Blob, aspectRatio?: number): Promise<Blob> {
+  if (aspectRatio === undefined) return blob
+  const image = await createImageBitmap(blob)
+  try {
+    const size = getChartImageRasterSize(image, { width: 1920, aspectRatio })
+    const canvas = document.createElement('canvas')
+    canvas.width = size.width
+    canvas.height = size.height
+    const context = canvas.getContext('2d')
+    if (!context) throw new Error('Unable to create map image canvas')
+    const scale = Math.min(size.width / image.width, size.height / image.height)
+    const width = image.width * scale
+    const height = image.height * scale
+    context.fillStyle = '#fff'
+    context.fillRect(0, 0, size.width, size.height)
+    context.drawImage(image, (size.width - width) / 2, (size.height - height) / 2, width, height)
+    return await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(result => result ? resolve(result) : reject(new Error('Unable to encode map PNG')), 'image/png')
+    })
+  } finally {
+    image.close()
+  }
+}
+
+function MapImageDialog({ snapshot, onClose, parentLocation, allowAspect }: {
+  snapshot: MapSnapshot; onClose: () => void; parentLocation?: readonly string[]; allowAspect: boolean
+}) {
+  const [aspect, setAspect] = useState<ChartImageAspectSettings | undefined>(allowAspect
+    ? { preset: '16:9', width: '16', height: '9' } : undefined)
+  const [prepared, setPrepared] = useState<{ blob: Blob; url: string; key: string } | null>(null)
   const [error, setError] = useState<string | false>(false)
   const [saving, setSaving] = useState(false)
   const writing = useRef(false)
   const picker = getChartImageSavePicker()
+  const parsed = aspect && aspect.preset !== 'auto' ? parseTableImageAspect(aspect.width, aspect.height) : null
+  const aspectError = aspect && aspect.preset !== 'auto' && !parsed
+    ? '幅と高さは1〜100の整数、縦横比は1:10〜10:1で指定してください。' : undefined
+  const aspectRatio = parsed ? parsed.width / parsed.height : undefined
+  const previewKey = aspect ? `${aspect.preset}:${aspect.width}:${aspect.height}` : 'natural'
+  const preview = !aspectError && prepared?.key === previewKey ? prepared : null
 
   useEffect(() => {
+    if (aspectError) return
     let closed = false
     let previewUrl: string | undefined
     async function prepare() {
@@ -34,8 +71,10 @@ function MapImageDialog({ snapshot, onClose }: { snapshot: MapSnapshot; onClose:
           chart: snapshot.image, filename: snapshot.filename, width: 640, output: { width: 1920 },
           writeBlob: async blob => {
             if (closed) return
-            previewUrl = URL.createObjectURL(blob)
-            setPreview({ blob, url: previewUrl })
+            const fitted = await fitMapImage(blob, aspectRatio)
+            if (closed) return
+            previewUrl = URL.createObjectURL(fitted)
+            setPrepared({ blob: fitted, url: previewUrl, key: previewKey })
           },
         })
       } catch {
@@ -47,7 +86,7 @@ function MapImageDialog({ snapshot, onClose }: { snapshot: MapSnapshot; onClose:
       closed = true
       if (previewUrl) URL.revokeObjectURL(previewUrl)
     }
-  }, [snapshot])
+  }, [snapshot, aspectError, aspectRatio, previewKey])
 
   async function save(filename: string, chooseLocation: boolean) {
     if (!preview || writing.current) return
@@ -67,21 +106,26 @@ function MapImageDialog({ snapshot, onClose }: { snapshot: MapSnapshot; onClose:
       setSaving(false)
     }
   }
-  return <ChartImageSaveDialog initialFilename={snapshot.filename} helpMode="none"
+  return <ChartImageSaveDialog initialFilename={snapshot.filename} helpMode="none" parentLocation={parentLocation}
+    getDefaultFilename={allowAspect ? ratio => withChartImageAspect(snapshot.filename, ratio) : undefined}
+    aspect={aspect} aspectError={aspectError} aspectPresets={['16:9', '4:3', '1:1', '2:1', '9:16']}
+    onAspectChange={aspect ? next => { setAspect(next); setError(false) } : undefined}
     canChooseLocation={Boolean(picker)} saving={saving} error={error} saveDisabled={!preview}
-    progress={!preview && !error ? 'マップ画像を作成中…' : undefined}
+    progress={!preview && !error && !aspectError ? 'マップ画像を作成中…' : undefined}
     preview={preview && <img className="td-map-image-preview" src={preview.url} alt="保存するマップ画像" />}
     onClose={() => { if (!writing.current) onClose() }} onSave={filename => void save(filename, true)}
     additionalSaveAction={picker ? { label: 'ダウンロード', onSave: filename => void save(filename, false) } : undefined} />
 }
 
-export function TdMapImage({ map, filenameParts, caption, imageDetails, onOpen, children }: {
+export function TdMapImage({ map, filenameParts, caption, imageDetails, onOpen, children, parentLocation, allowAspect = false }: {
   map: MapSummary
   filenameParts: string[]
   caption?: string
   imageDetails?: ReactNode
   onOpen?: () => void
   children: ReactNode
+  parentLocation?: readonly string[]
+  allowAspect?: boolean
 }) {
   const buttonTarget = useContext(TdMapSaveButtonTarget)
   const deployment = useTdDeployment()
@@ -106,6 +150,6 @@ export function TdMapImage({ map, filenameParts, caption, imageDetails, onOpen, 
       buttonTarget,
     )}
     {children}
-    {snapshot && <MapImageDialog snapshot={snapshot} onClose={() => setSnapshot(null)} />}
+    {snapshot && <MapImageDialog snapshot={snapshot} onClose={() => setSnapshot(null)} parentLocation={parentLocation} allowAspect={allowAspect} />}
   </>
 }
