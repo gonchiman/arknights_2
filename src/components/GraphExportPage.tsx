@@ -11,11 +11,13 @@ import {
   graphExportReturnHash, readGraphExportDraft, type GraphExportDocument, type GraphExportLabId,
   type GraphExportMainStorySpawnListDocument, type GraphExportOperatorVoteDocument, type GraphExportTableDocument, type VoteReturnView,
 } from '../lib/graphExportDraft'
+import {
+  getSelectedVoteListChartRange, getVoteListChartRanges, initialVoteListChartRange, initialVoteListSelectionPage,
+} from '../lib/graphExportVoteListRange'
 import { HOME_LINK, PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM, PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM, PHYSICAL_ARTS_LAB_ITEM, PHYSICAL_ARTS_VOTES_ITEM, STANDARD_PAGE_TITLES } from '../lib/navigation'
 import { GRAPH_EXPORT_HASH } from '../lib/routes'
 import { ComparisonTableImagePreview } from './ComparisonTableImageFrame'
-import { VOTE_DISPLAY_UNITS, VOTE_NUMBER } from './DamageThreeOperatorVoteTables'
-import { DamageThreeAdvantageImageLegend } from './DamageThreeAdvantageChartImage'
+import { fractionalVoteNote, VOTE_DISPLAY_UNITS, VOTE_NUMBER } from './DamageThreeOperatorVoteTables'
 import {
   ChartFrameImagePreview, prepareChartImage, savePreparedChartImage,
   type DamageCalculatorThreeAttributeChartImageSnapshot,
@@ -31,6 +33,8 @@ import {
   getTableExportRanges, initialTableExportRange, prepareOperatorVoteBreakdownTableImage, prepareVoteTableImage,
   VOTE_EXPORT_ASPECT, VOTE_EXPORT_HEIGHT, VOTE_EXPORT_WIDTH,
 } from './GraphExportVoteTable'
+import { createGraphExportVoteListChartImage } from './GraphExportVoteListChart'
+import { GraphExportVoteListSelection } from './GraphExportVoteListSelection'
 import { createMainStoryChapterSpawnChartImage } from './MainStoryChapterSpawnChart'
 import { createMainStoryChapterSpawnImage } from './mainStoryChapterSpawnImage'
 import { MainStoryChapterSpawnTable } from './MainStoryChapterSpawnTable'
@@ -41,20 +45,22 @@ import { PageBreadcrumbs } from './PageBreadcrumbs'
 import { PageLayout, PageOutputHeader } from './PageLayout'
 import { PageViewSwitch, viewLabel } from './PageViewSwitch'
 import { generatePreparedTableImagePng, prepareComparisonTableImage, savePreparedTableImage } from './prepareComparisonTableImage'
-import { useImageBatchSave } from './useChartImageBatchSave'
+import { generateChartImageBatchPng, useImageBatchSave, type ChartImageBatchOutput } from './useChartImageBatchSave'
 import './GraphExportPage.css'
 
 const PAGE = STANDARD_PAGE_TITLES['graph-export']
 const SETTINGS = '出力設定'
 const PREVIEW = 'プレビュー'
 const COMPOSITION = '画像の構成'
-const OPERATOR_VOTE_COMPOSITIONS = [['combined', '棒グラフ＋テーブル'], ['chart', '棒グラフのみ'], ['table', 'テーブルのみ']] as const
+const VOTE_COMPOSITIONS = [['combined', '棒グラフ＋テーブル'], ['chart', '棒グラフのみ'], ['table', 'テーブルのみ']] as const
 const ASPECT_RATIO = VOTE_EXPORT_WIDTH / VOTE_EXPORT_HEIGHT
 const IMAGE_SIZE = `${VOTE_EXPORT_WIDTH.toLocaleString('ja-JP')} × ${VOTE_EXPORT_HEIGHT.toLocaleString('ja-JP')} px（16:9）`
 const LAB_DIRECTORIES: Record<GraphExportLabId, string> = { 'physical-arts': PHYSICAL_ARTS_LAB_ITEM.label }
 type FileAction = 'save' | 'change'
-type OperatorVoteComposition = typeof OPERATOR_VOTE_COMPOSITIONS[number][0]
-type FilenameKey = 'png' | 'zip' | OperatorVoteComposition
+type VoteComposition = typeof VOTE_COMPOSITIONS[number][0]
+type FileFormat = 'png' | 'zip'
+type FilenameKey = FileFormat | `${VoteComposition}:${FileFormat}`
+type VoteArchiveOutput = ChartImageBatchOutput | { filename: string; prepared: ReturnType<typeof prepareVoteTableImage> }
 const SAMPLE: GraphExportDocument = {
   kind: 'vote-breakdown',
   title: 'スルト S1 レーヴァテインの得票内訳',
@@ -62,18 +68,33 @@ const SAMPLE: GraphExportDocument = {
   conditions: ['集計版 v12', 'メインストーリー', 'スキル単位', '属性限定効果を除外', '全出力型', '出現回数 11,409'],
 }
 
-function operatorVoteFilenameParts(document: GraphExportOperatorVoteDocument, composition: OperatorVoteComposition) {
+function canChooseVoteComposition(document: GraphExportDocument) {
+  return document.kind === 'operator-vote-breakdown' || (document.kind === 'vote-table' && document.table.view !== 'operator-detail')
+}
+
+function operatorVoteFilenameParts(document: GraphExportOperatorVoteDocument, composition: VoteComposition) {
   return [
-    viewLabel(OPERATOR_VOTE_COMPOSITIONS, composition),
+    viewLabel(VOTE_COMPOSITIONS, composition),
     ...document.conditions,
     ...(document.footerConditions ?? []),
     ...(composition === 'chart' ? [] : [viewLabel(VOTE_DISPLAY_UNITS, document.unit)]),
   ]
 }
 
+function voteListFilenameParts(document: GraphExportTableDocument, composition: VoteComposition, rangeLabel?: string) {
+  const conditions = document.filenameConditions ?? document.conditions
+  const table = document.table
+  const hiddenUnit = composition === 'chart' && 'unit' in table ? viewLabel(VOTE_DISPLAY_UNITS, table.unit) : null
+  return [
+    ...(rangeLabel ? [rangeLabel] : []),
+    viewLabel(VOTE_COMPOSITIONS, composition),
+    ...conditions.filter(condition => condition !== hiddenUnit),
+  ]
+}
+
 function createGraphExportImage(
   document: Exclude<GraphExportDocument, GraphExportTableDocument | GraphExportMainStorySpawnListDocument>,
-  operatorComposition: OperatorVoteComposition,
+  composition: VoteComposition,
 ): DamageCalculatorThreeAttributeChartImageSnapshot | null {
   if (document.kind === 'main-story-chapter-spawns') {
     return document.format === 'chart' ? createMainStoryChapterSpawnChartImage(document.selection) : null
@@ -109,19 +130,21 @@ function createGraphExportImage(
     }
   }
   if (document.kind === 'operator-vote-breakdown') {
-    if (operatorComposition === 'table') return null
-    const chartOnly = operatorComposition === 'chart'
+    if (composition === 'table') return null
+    const chartOnly = composition === 'chart'
+    const { operator, unit } = document
+    const voteNote = chartOnly ? undefined : fractionalVoteNote([operator.votes, ...operator.skills.map(skill => skill.votes)], unit)
     return {
       title: document.title,
       conditions: document.conditions,
-      footerNote: document.footerConditions?.join('・'),
-      filenameParts: operatorVoteFilenameParts(document, operatorComposition),
+      footerNote: [document.footerConditions?.join('・'), voteNote].filter(Boolean).join('\n'),
+      filenameParts: operatorVoteFilenameParts(document, composition),
       outputWidth: VOTE_EXPORT_WIDTH,
       naturalChartHeight: chartOnly ? getGraphExportOperatorVoteChartHeight(document.operator)
         : getGraphExportOperatorVotesHeight(document.operator),
       axisTitle: '',
       className: 'graph-export-operator-votes-image',
-      legend: <DamageThreeAdvantageImageLegend />,
+      legend: null,
       chart: ({ width }) => chartOnly ? <GraphExportOperatorVoteChart operator={document.operator} width={width} />
         : <GraphExportOperatorVotes operator={document.operator} unit={document.unit} width={width} />,
     }
@@ -129,7 +152,7 @@ function createGraphExportImage(
   return {
     title: document.title,
     conditions: [`有効票 ${VOTE_NUMBER.format(document.votes.count)}票`],
-    footerNote: document.conditions.join('・'),
+    footerNote: [document.conditions.join('・'), fractionalVoteNote([document.votes])].filter(Boolean).join('\n'),
     filenameParts: document.conditions,
     outputWidth: VOTE_EXPORT_WIDTH,
     naturalChartHeight: 240,
@@ -147,14 +170,28 @@ function GraphExportEditor({ document, returnView, labDirectory, spawnSelection 
   spawnSelection?: MainStorySpawnImageSelection | null
 }) {
   const table = document.kind === 'vote-table' ? document : null
-  const ranges = useMemo(() => table ? getTableExportRanges(table) : [], [table])
-  const [range, setRange] = useState(() => table ? initialTableExportRange(table, returnView) : '0')
-  const [previewRange, setPreviewRange] = useState(range)
+  const list = table?.table.view === 'operator-list' || table?.table.view === 'skill-list' ? table.table : null
+  const [composition, setComposition] = useState<VoteComposition>(table ? 'table' : 'combined')
+  const compositionLabel = canChooseVoteComposition(document) ? viewLabel(VOTE_COMPOSITIONS, composition) : null
+  const showVoteTableChart = Boolean(table && composition !== 'table')
+  const tableRanges = useMemo(() => table ? getTableExportRanges(table) : [], [table])
+  const chartRanges = useMemo(() => list ? getVoteListChartRanges(list.rows.length) : [], [list])
+  const [tableRange, setTableRange] = useState(() => table ? initialTableExportRange(table, returnView) : '0')
+  const [tablePreviewRange, setTablePreviewRange] = useState(tableRange)
+  const [chartRange, setChartRange] = useState(() => list ? initialVoteListChartRange(list, returnView) : '0')
+  const [chartPreviewRange, setChartPreviewRange] = useState(chartRange)
+  const [selectedRows, setSelectedRows] = useState<readonly number[]>([])
+  const ranges = showVoteTableChart ? chartRanges : tableRanges
+  const range = showVoteTableChart ? chartRange : tableRange
+  const previewRange = showVoteTableChart ? chartPreviewRange : tablePreviewRange
+  const setRange = showVoteTableChart ? setChartRange : setTableRange
+  const setPreviewRange = showVoteTableChart ? setChartPreviewRange : setTablePreviewRange
+  const choosingRows = showVoteTableChart && chartRange === 'selected'
+  const selectedChartRange = useMemo(() => list && getSelectedVoteListChartRange(list.rows.length, selectedRows), [list, selectedRows])
+  const chartPage = choosingRows ? selectedChartRange : chartRanges.find(option => option.id === chartPreviewRange)
   const archive = range === 'all'
   const format = archive ? 'zip' : 'png'
-  const [operatorComposition, setOperatorComposition] = useState<OperatorVoteComposition>('combined')
-  const compositionLabel = document.kind === 'operator-vote-breakdown' ? viewLabel(OPERATOR_VOTE_COMPOSITIONS, operatorComposition) : null
-  const filenameKey: FilenameKey = compositionLabel ? operatorComposition : format
+  const filenameKey: FilenameKey = compositionLabel ? `${composition}:${format}` : format
   const [readyTable, setReadyTable] = useState<ReturnType<typeof prepareVoteTableImage> | null>(null)
   const [customFilenames, setCustomFilenames] = useState<Partial<Record<FilenameKey, string | null>>>({})
   const [fileAction, setFileAction] = useState<FileAction | null>(null)
@@ -171,13 +208,20 @@ function GraphExportEditor({ document, returnView, labDirectory, spawnSelection 
   const rangeId = useId()
   const previewRangeId = useId()
   const spawnOutput = useMainStorySpawnOutput(spawnSelection, saving, clearSaveStatus)
-  const chart = useMemo(() => document.kind === 'vote-table' || document.kind === 'main-story-spawn-list'
-    ? null : createGraphExportImage(document, operatorComposition), [document, operatorComposition])
+  const chart = useMemo(() => {
+    if (document.kind === 'vote-table') {
+      if (composition === 'table' || (list && !chartPage)) return null
+      return createGraphExportVoteListChartImage(document, chartPage?.rowIndices, chartPage?.label,
+        composition, voteListFilenameParts(document, composition, chartPage?.label))
+    }
+    if (document.kind === 'main-story-spawn-list') return null
+    return createGraphExportImage(document, composition)
+  }, [chartPage, composition, document, list])
   const preparedChart = useMemo(() => chart && prepareChartImage(chart, VOTE_EXPORT_ASPECT), [chart])
   const preparedTable = useMemo(() => {
-    if (table) return prepareVoteTableImage(table, previewRange)
-    if (document.kind === 'operator-vote-breakdown' && operatorComposition === 'table') {
-      return prepareOperatorVoteBreakdownTableImage(document, operatorVoteFilenameParts(document, operatorComposition))
+    if (table) return showVoteTableChart ? null : prepareVoteTableImage(table, previewRange)
+    if (document.kind === 'operator-vote-breakdown' && composition === 'table') {
+      return prepareOperatorVoteBreakdownTableImage(document, operatorVoteFilenameParts(document, composition))
     }
     if (spawnOutput.snapshot) return prepareComparisonTableImage(spawnOutput.snapshot, VOTE_EXPORT_ASPECT, VOTE_EXPORT_WIDTH)
     if (document.kind !== 'main-story-chapter-spawns' || document.format !== 'table') return null
@@ -185,7 +229,7 @@ function GraphExportEditor({ document, returnView, labDirectory, spawnSelection 
       ...document.selection, table: <MainStoryChapterSpawnTable rows={document.selection.rows} />,
     })
     return prepareComparisonTableImage(snapshot, VOTE_EXPORT_ASPECT, VOTE_EXPORT_WIDTH)
-  }, [document, operatorComposition, table, previewRange, spawnOutput.snapshot])
+  }, [document, composition, table, showVoteTableChart, previewRange, spawnOutput.snapshot])
   const onTableReady = useCallback((size: { width: number; height: number }) => {
     setReadyTable(size.width === VOTE_EXPORT_WIDTH && size.height === VOTE_EXPORT_HEIGHT ? preparedTable : null)
   }, [preparedTable])
@@ -193,24 +237,39 @@ function GraphExportEditor({ document, returnView, labDirectory, spawnSelection 
   const outputError = spawnOutput.selectionError ?? preparedTable?.aspectError ?? preparedChart?.aspectError
   const totalRows = table && 'rows' in table.table ? table.table.rows.length : 0
   const defaultFilename = archive && table ? createChartImageFilename(table.title, [
-    `全${totalRows}行`, ...(table.filenameConditions ?? table.conditions), `幅${VOTE_EXPORT_WIDTH}px`,
+    `全${totalRows}行`, ...(showVoteTableChart ? voteListFilenameParts(table, composition)
+      : table.filenameConditions ?? table.conditions), `幅${VOTE_EXPORT_WIDTH}px`,
   ]) : preparedTable?.filename ?? createChartImageFilename(document.title, chart?.filenameParts ?? document.conditions)
   const autoFilename = withChartImageAspect(defaultFilename, ASPECT_RATIO)
   const customFilename = customFilenames[filenameKey] ?? null
   const filename = customFilename ?? (archive ? autoFilename.replace(/\.png$/i, '.zip') : autoFilename)
   const filenameError = validateChartFilename(filename, archive ? /\.zip$/i : /\.png$/i)
   const invalid = Boolean(outputError || filenameError) || (preparedTable ? readyTable !== preparedTable : !preparedChart)
-  const archiveOutputs = useMemo(() => archive && table ? ranges.map(({ id }) => {
-    const prepared = prepareVoteTableImage(table, id)
-    return { prepared, filename: withChartImageAspect(prepared.filename, ASPECT_RATIO) }
-  }) : [], [archive, table, ranges])
+  const archiveOutputs = useMemo<VoteArchiveOutput[]>(() => {
+    if (!archive || !table) return []
+    if (composition !== 'table') {
+      return chartRanges.flatMap(page => {
+        const chartImage = createGraphExportVoteListChartImage(table, page.rowIndices, page.label,
+          composition, voteListFilenameParts(table, composition, page.label))
+        if (!chartImage) return []
+        const { frameProps, output } = prepareChartImage(chartImage, VOTE_EXPORT_ASPECT)
+        const filename = withChartImageAspect(createChartImageFilename(chartImage.title, chartImage.filenameParts), ASPECT_RATIO)
+        return [{ frame: frameProps, output, filename, key: page.id }]
+      })
+    }
+    return tableRanges.map(({ id }) => {
+      const prepared = prepareVoteTableImage(table, id)
+      return { prepared, filename: withChartImageAspect(prepared.filename, ASPECT_RATIO) }
+    })
+  }, [archive, chartRanges, composition, table, tableRanges])
   const batch = useImageBatchSave({
     outputs: archiveOutputs, archive: true, folderExport: false, invalid, onClose: () => setSaveStatus('ZIPを出力しました。'),
-  }, ({ prepared, filename: outputFilename }) => generatePreparedTableImagePng(prepared, outputFilename))
+  }, output => 'prepared' in output ? generatePreparedTableImagePng(output.prepared, output.filename) : generateChartImageBatchPng(output))
   const loadingFolder = directoryPicker !== undefined && folder === undefined
   const saveDisabled = saving || invalid
   const pageOptions = ranges.map(option => <option key={option.id} value={option.id}>{option.label}</option>)
   const location = compositionLabel ? [PREVIEW, document.title, compositionLabel] : [PREVIEW, document.title]
+  const chartKey = compositionLabel ? [composition, chartPage?.rowIndices.join(',')].join(':') : undefined
 
   useEffect(() => {
     if (!directoryPicker) return
@@ -228,9 +287,9 @@ function GraphExportEditor({ document, returnView, labDirectory, spawnSelection 
     batch.reset()
   }
 
-  function changeOperatorComposition(value: OperatorVoteComposition) {
-    if (value === operatorComposition) return
-    setOperatorComposition(value)
+  function changeComposition(value: VoteComposition) {
+    if (value === composition) return
+    setComposition(value)
     setReadyTable(null)
     clearSaveStatus()
   }
@@ -304,18 +363,19 @@ function GraphExportEditor({ document, returnView, labDirectory, spawnSelection 
       <div className="graph-export-options">
         {compositionLabel && <div className="graph-export-composition-choice">
           <span>{COMPOSITION}</span>
-          <PageViewSwitch label={COMPOSITION} views={OPERATOR_VOTE_COMPOSITIONS} selected={operatorComposition}
-            disabled={saving} onChange={changeOperatorComposition} />
+          <PageViewSwitch label={COMPOSITION} views={VOTE_COMPOSITIONS} selected={composition}
+            disabled={saving} onChange={changeComposition} />
         </div>}
         {ranges.length > 0 && <label><span id={rangeId}>出力範囲</span>
           <select aria-labelledby={rangeId} value={range} disabled={saving} onChange={event => {
             const next = event.target.value
             setRange(next)
-            if (next !== 'all') setPreviewRange(next)
+            if (next !== 'all' && next !== 'selected') setPreviewRange(next)
             clearSaveStatus()
           }}>
             {pageOptions}
-            <option value="all">全{totalRows}行（{ranges.length}枚・ZIP）</option>
+            {ranges.length > 1 && <option value="all">全{totalRows}行（{ranges.length}枚・ZIP）</option>}
+            {showVoteTableChart && list && <option value="selected">選択した行</option>}
           </select>
         </label>}
         {archive && <label><span id={previewRangeId}>プレビューする範囲</span>
@@ -324,6 +384,11 @@ function GraphExportEditor({ document, returnView, labDirectory, spawnSelection 
         </label>}
         <span className="graph-export-size">{IMAGE_SIZE}</span>
       </div>
+      {choosingRows && list && <GraphExportVoteListSelection table={list} selectedRows={selectedRows}
+        initialPage={initialVoteListSelectionPage(list, returnView)} disabled={saving} onChange={rows => {
+          setSelectedRows(rows)
+          clearSaveStatus()
+        }} />}
       {spawnOutput.settings}
       {outputError && <p role="alert" className="chart-image-save-error">{outputError}</p>}
       <div className="graph-export-filename">
@@ -372,7 +437,7 @@ function GraphExportEditor({ document, returnView, labDirectory, spawnSelection 
       {batch.error && !saveError && <p role="alert" className="chart-image-save-error">ZIPを保存できませんでした。もう一度お試しください。</p>}
       {!outputError && preparedTable && <ComparisonTableImagePreview key={previewRange}
         {...preparedTable.frameProps} output={preparedTable.output} page onLayoutReady={onTableReady} onLayoutError={onTableError} />}
-      {!outputError && preparedChart && <ChartFrameImagePreview key={compositionLabel}
+      {!outputError && preparedChart && <ChartFrameImagePreview key={chartKey}
         {...preparedChart.frameProps} output={preparedChart.output} page />}
     </section>
   </>
@@ -407,7 +472,7 @@ export default function GraphExportPage({ draftId }: { draftId: string | null })
       <div className="graph-export-source">
         <div>
           <span>{draft ? sourceLabel : '見本データ'}</span>
-          {output.kind !== 'operator-vote-breakdown' && <dl className="graph-export-composition">
+          {!canChooseVoteComposition(output) && <dl className="graph-export-composition">
             <dt>{COMPOSITION}</dt>
             <dd>{composition}</dd>
           </dl>}

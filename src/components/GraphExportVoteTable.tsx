@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { VOTE_PAGE_SIZE } from '../lib/damageThreeVoteList'
 import type { GraphExportOperatorVoteDocument, GraphExportTableDocument, VoteReturnView } from '../lib/graphExportDraft'
 import type { ChartImageAspectSettings } from './ChartImageSaveDialog'
-import { OperatorVotesTable } from './DamageThreeOperatorVoteTables'
+import { fractionalVoteNote, OperatorVotesTable } from './DamageThreeOperatorVoteTables'
 import { VoteTable } from './DamageThreeVoteTable'
 import { OperatorListTable, OverallVoteTable } from './PhysicalArtsVoteTables'
 import { prepareComparisonTableImage } from './prepareComparisonTableImage'
@@ -43,14 +43,18 @@ export function prepareVoteTableImage(document: GraphExportTableDocument, range:
   let content: ReactNode
   let scope: string | undefined
   let titleContent: ReactNode
-  let footerContent: ReactNode
+  let continuation: string | undefined
+  let voteNote: string | undefined
+  let showRangeMarker = false
   let validRange = range === '0'
   switch (table.view) {
     case 'overall':
       content = <OverallVoteTable votes={table.votes} />
+      voteNote = fractionalVoteNote([table.votes])
       break
     case 'operator-detail':
       content = <OperatorVotesTable operator={table.operator} unit={table.unit} />
+      voteNote = fractionalVoteNote([table.operator.votes, ...table.operator.skills.map(skill => skill.votes)], table.unit)
       break
     default: {
       const count = table.rows.length
@@ -58,11 +62,15 @@ export function prepareVoteTableImage(document: GraphExportTableDocument, range:
       const end = Math.min(start + VOTE_PAGE_SIZE, count)
       validRange = Number.isSafeInteger(page) && page >= 0 && String(page) === range && start < count
       if (validRange) {
+        const rows = table.rows.slice(start, end)
+        voteNote = fractionalVoteNote(rows.map(row => row.votes), table.unit)
         content = table.view === 'operator-list'
           ? <OperatorListTable rows={table.rows.slice(start, end)} unit={table.unit} />
           : <VoteTable rows={table.rows.slice(start, end)} group="skill" title="スキル別の得票" unit={table.unit} />
         if (table.view === 'skill-list' || count > VOTE_PAGE_SIZE) scope = pageLabel(page, count)
         if (table.view === 'operator-list' && count > VOTE_PAGE_SIZE) {
+          showRangeMarker = true
+          if (end < count) continuation = `${end + 1}行目以降に続く`
           titleContent = <div className="graph-export-vote-heading">
             <span className="graph-export-vote-heading-title">{title}</span>
             <div className="graph-export-vote-range">
@@ -73,18 +81,23 @@ export function prepareVoteTableImage(document: GraphExportTableDocument, range:
               </div>
             </div>
           </div>
-          footerContent = <div className="graph-export-vote-footer">
-            <span className="graph-export-vote-conditions">{document.conditions.join(' · ')}</span>
-            {end < count && <span className="graph-export-vote-continuation">{end + 1}行目以降に続く</span>}
-          </div>
         }
       }
       break
     }
   }
+  const conditions = scope ? [scope, ...document.conditions] : document.conditions
+  const footerConditions = showRangeMarker ? document.conditions : conditions
+  const footerContent = (showRangeMarker || voteNote) ? <>
+    <div className="graph-export-vote-footer">
+      <span className="graph-export-vote-conditions">{footerConditions.join(' · ')}</span>
+      {continuation && <span className="graph-export-vote-continuation">{continuation}</span>}
+    </div>
+    {voteNote && <div>{voteNote}</div>}
+  </> : undefined
   const prepared = prepareComparisonTableImage({
     title, table: content, titleContent, footerContent,
-    conditions: scope ? [scope, ...document.conditions] : document.conditions,
+    conditions,
     filenameConditions: document.filenameConditions && (scope ? [scope, ...document.filenameConditions] : document.filenameConditions),
   }, VOTE_EXPORT_ASPECT, VOTE_EXPORT_WIDTH)
   return validRange ? prepared : { ...prepared, aspectError: '指定した出力範囲がありません。' }

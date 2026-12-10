@@ -8,7 +8,6 @@
   height: 100%;
   padding-block: 10px 4px;
 }
-.graph-export-operator-votes-content > svg { display: block; }
 .graph-export-operator-votes-content .damage-two-table.dc3-operator-vote-table {
   min-width: 0;
   table-layout: fixed;

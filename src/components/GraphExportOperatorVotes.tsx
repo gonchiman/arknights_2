@@ -1,7 +1,7 @@
 import type { EnemyOperatorVoteSummary } from '../lib/damageThreeEnemySpawnAdvantage'
 import { wrapText } from '../lib/slideComposer'
 import { OperatorVotesTable, type VoteDisplayUnit } from './DamageThreeOperatorVoteTables'
-import { getOperatorSkillVoteImageHeight, OperatorSkillVoteImagePlot } from './OperatorSkillVoteImagePlot'
+import { getOperatorSkillVoteImageHeight, OperatorSkillVoteImagePlot, VOTE_PLOT_LEGEND_HEIGHT, VotePlotWithLegend } from './OperatorSkillVoteImagePlot'
 import './DamageCalculatorTwo.css'
 import './DamageThreeOperatorVotes.css'
 import './GraphExportOperatorVotes.css'
@@ -15,16 +15,18 @@ export function getGraphExportOperatorVotesHeight(operator: EnemyOperatorVoteSum
     return height + 23 + 19 * Math.max(1, lines.length)
   }, 0)
   const tableHeight = 36 + dataHeight + 42 + 1
-  return getOperatorSkillVoteImageHeight(operator, 'side-by-side') + tableHeight + 26
+  return getOperatorSkillVoteImageHeight(operator, 'side-by-side') + VOTE_PLOT_LEGEND_HEIGHT + tableHeight + 26
 }
 
 export function getGraphExportOperatorVoteChartHeight(operator: EnemyOperatorVoteSummary) {
-  return getOperatorSkillVoteImageHeight(operator, 'chart-only') + 14
+  return getOperatorSkillVoteImageHeight(operator, 'chart-only') + VOTE_PLOT_LEGEND_HEIGHT + 14
 }
 
 export function GraphExportOperatorVoteChart({ operator, width }: { operator: EnemyOperatorVoteSummary; width: number }) {
   return <div className="graph-export-operator-votes-content">
-    <OperatorSkillVoteImagePlot operator={operator} width={width} layout="chart-only" />
+    <VotePlotWithLegend width={width}>
+      <OperatorSkillVoteImagePlot operator={operator} width={width} layout="chart-only" />
+    </VotePlotWithLegend>
   </div>
 }
 
@@ -34,7 +36,9 @@ export function GraphExportOperatorVotes({ operator, unit, width }: {
   width: number
 }) {
   return <div className="graph-export-operator-votes-content">
-    <OperatorSkillVoteImagePlot operator={operator} width={width} layout="side-by-side" />
+    <VotePlotWithLegend width={width}>
+      <OperatorSkillVoteImagePlot operator={operator} width={width} layout="side-by-side" />
+    </VotePlotWithLegend>
     <OperatorVotesTable operator={operator} unit={unit} />
   </div>
 }
