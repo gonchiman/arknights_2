@@ -143,7 +143,7 @@ export default function PhysicalArtsVotesPage({ rows, operatorAppellations, load
   </>}>
     <PageOutputTabs {...tabs} withBand tabs={TABS} label="得票の内訳" onChange={tab => { setTab(tab); setFailedTable(false) }}
       actions={!status && (overall || browser.totalMatches > 0) &&
-        <OpenImageOutputButton label="表の画像出力へ" ref={exportButton} onClick={exportTable} />}
+        <OpenImageOutputButton label="グラフ出力へ" ref={exportButton} onClick={exportTable} />}
     />
     {failedTable && <p role="alert">得票表を出力に引き継げませんでした。ブラウザーの保存設定と空き容量を確認してください。</p>}
     <AnalysisTabPanel {...tabs} tab="overall">

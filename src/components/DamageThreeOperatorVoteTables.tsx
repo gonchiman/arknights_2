@@ -6,10 +6,18 @@ import { formatAdvantagePercentage } from './DamageThreeSkillRankStatisticsTable
 export const VOTE_NUMBER = new Intl.NumberFormat('ja-JP', { maximumFractionDigits: 3 })
 export const VOTE_DISPLAY_UNITS = [['votes', '票数'], ['rate', '得票率']] as const
 export type VoteDisplayUnit = typeof VOTE_DISPLAY_UNITS[number][0]
+const FRACTIONAL_VOTE_NOTE = 'スキル単位では、敵の出現1回につき各スキルの1票を、比較できる段階に均等配分します。'
 const PRECISE_DAMAGE = new Intl.NumberFormat('ja-JP', { maximumSignificantDigits: 12 })
 const EXACT_COUNT = new Intl.NumberFormat('ja-JP', { maximumSignificantDigits: 21 })
 const TABLE = 'damage-two-table dc3-statistics-table dc3-operator-vote-table'
 const COLUMNS = <colgroup><col /><col /><col /><col /><col /><col /></colgroup>
+
+export function fractionalVoteNote(rows: readonly WeightedVotes[], unit: VoteDisplayUnit = 'votes') {
+  const displaysFraction = (value: number) => VOTE_NUMBER.formatToParts(value).some(part => part.type === 'fraction')
+  const hasFraction = rows.some(votes => displaysFraction(votes.count)
+    || (unit === 'votes' && ADVANTAGE_OUTCOMES.some(({ key }) => displaysFraction(votes[key]))))
+  return hasFraction ? FRACTIONAL_VOTE_NOTE : undefined
+}
 
 export function votePercentage(votes: number, total: number) {
   return total > 0 ? formatAdvantagePercentage(votes, total) + '%' : '—'

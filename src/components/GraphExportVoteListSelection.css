@@ -1,0 +1,50 @@
+.graph-export-vote-list-selection {
+  display: grid;
+  gap: 8px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 6px 10px 10px;
+  border: 1px solid var(--border);
+  font-size: 12px;
+}
+.graph-export-vote-list-selection legend { padding: 0 4px; }
+.graph-export-vote-list-selection-toolbar,
+.graph-export-vote-list-selection-toolbar label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.graph-export-vote-list-selection-toolbar select {
+  max-width: 100%;
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+.graph-export-vote-list-selection-rows {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 2px 8px;
+}
+.graph-export-vote-list-selection-rows label {
+  display: grid;
+  grid-template-columns: auto 4.5em minmax(0, 1fr);
+  align-items: baseline;
+  gap: 6px;
+  min-height: 28px;
+  padding: 4px 0;
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
+}
+.graph-export-vote-list-selection-rows input { margin: 0; }
+.graph-export-vote-list-row-number {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@media (pointer: coarse) {
+  .graph-export-vote-list-selection-toolbar select { min-height: 44px; font-size: 16px; }
+  .graph-export-vote-list-selection-rows label { min-height: 44px; }
+}

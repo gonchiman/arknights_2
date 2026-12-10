@@ -1,0 +1,34 @@
+.graph-export-vote-list-image { color-scheme: only light; }
+.graph-export-vote-list-content {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  gap: 12px;
+  height: 100%;
+  padding-block: 4px;
+}
+.graph-export-vote-list-content .damage-two-table {
+  min-width: 0;
+  table-layout: fixed;
+  border: 1px solid var(--border);
+  font-size: 15px;
+  line-height: 19px;
+}
+.graph-export-vote-list-content .damage-two-table :is(th, td) {
+  padding: 6px 10px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.graph-export-vote-list-content .damage-two-table th:first-child { width: auto; }
+.graph-export-vote-list-content .damage-two-table thead th { font-size: 14px; }
+.graph-export-vote-list-content .physical-arts-overall-table col:first-child,
+.graph-export-vote-list-content .physical-arts-operator-list col:first-child { width: 37%; }
+.graph-export-vote-list-content .physical-arts-overall-table tbody :is(th, td) { padding-block: 16px; }
+.graph-export-vote-list-content .physical-arts-overall-table tbody th { color: var(--text); font-size: inherit; }
+.graph-export-vote-list-content .dc3-vote-list-table col:first-child { width: 23%; }
+.graph-export-vote-list-content .dc3-vote-list-table col:nth-child(2) { width: 7%; }
+.graph-export-vote-list-content .dc3-vote-list-table col:nth-child(3) { width: 24%; }
+.graph-export-vote-list-content .dc3-vote-list-table thead th:nth-child(2) { text-align: center; }
+.graph-export-vote-list-content .dc3-vote-list-table thead th:nth-child(3) { text-align: start; }
+.graph-export-vote-list-image .chart-image-frame-note { font-size: 12px; text-align: start; }

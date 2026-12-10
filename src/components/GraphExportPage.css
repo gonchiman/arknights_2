@@ -44,6 +44,9 @@
 .graph-export-save-status:empty { position: absolute; }
 .graph-export-size { color: var(--text-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .graph-export-output :is(.dc3-attribute-chart-image-preview, .comparison-table-image-preview) { border: 1px solid var(--border); }
+:is(.graph-export-vote-list-image, .graph-export-operator-votes-image, .graph-export-vote-image) .chart-image-frame-note {
+  white-space: pre-line;
+}
 .graph-export-unavailable p { margin: 0 0 8px; }
 @media (max-width: 600px) {
   .graph-export-filename { grid-template-columns: minmax(0, 1fr) auto; }
