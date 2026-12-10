@@ -1,5 +1,5 @@
 {
-  "observedAt": "2026-12-09T21:45:28.092Z",
+  "observedAt": "2026-12-10T14:37:21.752Z",
   "throughDate": "2026-12-09",
   "entries": [
     {
@@ -708,7 +708,7 @@
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B3%E3%83%A1%E3%83%B3%E3%83%88%2F%E3%83%96%E3%83%AA%E3%83%BC%E3%82%BA",
       "coveredFrom": "2026-11-10",
       "counts": {},
-      "total": 339
+      "total": 340
     },
     {
       "operatorId": "char_4163_rosesa",
@@ -1397,7 +1397,7 @@
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B3%E3%83%A1%E3%83%B3%E3%83%88%2F%E3%82%B7%E3%83%BC%E3%83%B3",
       "coveredFrom": "2026-11-10",
       "counts": {},
-      "total": 755
+      "total": 758
     },
     {
       "operatorId": "char_4140_lasher",
@@ -2513,7 +2513,7 @@
       "counts": {
         "2026-11-29": 1
       },
-      "total": 1019
+      "total": 1022
     },
     {
       "operatorId": "char_1046_sbell2",
@@ -2588,7 +2588,7 @@
       "counts": {
         "2026-11-19": 1
       },
-      "total": 359
+      "total": 360
     },
     {
       "operatorId": "char_450_necras",
@@ -2597,7 +2597,7 @@
       "counts": {
         "2026-11-24": 1
       },
-      "total": 973
+      "total": 974
     },
     {
       "operatorId": "char_206_gnosis",
@@ -2783,7 +2783,7 @@
         "2026-12-08": 8,
         "2026-12-09": 2
       },
-      "total": 1474
+      "total": 1476
     },
     {
       "operatorId": "char_1502_crosly",
@@ -2822,7 +2822,7 @@
       "counts": {
         "2026-11-10": 1
       },
-      "total": 1554
+      "total": 1555
     },
     {
       "operatorId": "char_225_haak",
@@ -2907,7 +2907,7 @@
         "2026-12-06": 2,
         "2026-12-07": 1
       },
-      "total": 1008
+      "total": 1009
     },
     {
       "operatorId": "char_1039_thorn2",
@@ -3026,7 +3026,7 @@
         "2026-11-12": 3,
         "2026-11-14": 1
       },
-      "total": 2549
+      "total": 2550
     },
     {
       "operatorId": "char_423_blemsh",
@@ -3188,7 +3188,7 @@
         "2026-11-30": 1,
         "2026-12-09": 4
       },
-      "total": 3335
+      "total": 3338
     },
     {
       "operatorId": "char_4182_oblvns",
@@ -3292,7 +3292,7 @@
         "2026-11-12": 1,
         "2026-11-13": 2
       },
-      "total": 3375
+      "total": 3376
     },
     {
       "operatorId": "char_1019_siege2",
