@@ -15,6 +15,8 @@ const PADDING = 12
 const VERTICAL_PADDING = 6
 const SIDE_LABEL_WIDTH = 198
 const SIDE_LABEL_GAP = 8
+const SIDE_LABEL_BAR_HEIGHT = 47
+const SIDE_LABEL_ROW_GAP = 12
 const AXIS_HEIGHT = 21
 
 function skillNameLines(skill: EnemySkillVoteSummary, width: number) {
@@ -38,8 +40,8 @@ function getVotePlotLayout(operator: EnemyOperatorVoteSummary, width: number, me
   const right = width - left
   const barLeft = sideLabels ? Math.min(SIDE_LABEL_WIDTH, width / 4) : left
   const barWidth = right - barLeft
-  const barHeight = sideLabels ? 40 : BAR_HEIGHT
-  const rowGap = sideLabels ? 10 : ROW_GAP
+  const barHeight = sideLabels ? SIDE_LABEL_BAR_HEIGHT : BAR_HEIGHT
+  const rowGap = sideLabels ? SIDE_LABEL_ROW_GAP : ROW_GAP
   const rows = operator.skills.map(skill => {
     const lines = skillNameLines(skill, sideLabels ? barLeft - SIDE_LABEL_GAP : barWidth)
     const marks = skillSegments(skill).map(segment => {

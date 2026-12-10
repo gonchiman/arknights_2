@@ -1,4 +1,5 @@
 import type { EnemyOperatorVoteSummary } from '../lib/damageThreeEnemySpawnAdvantage'
+import { wrapText } from '../lib/slideComposer'
 import { OperatorVotesTable, type VoteDisplayUnit } from './DamageThreeOperatorVoteTables'
 import { getOperatorSkillVoteImageHeight, OperatorSkillVoteImagePlot } from './OperatorSkillVoteImagePlot'
 import './DamageCalculatorTwo.css'
@@ -6,8 +7,15 @@ import './DamageThreeOperatorVotes.css'
 import './GraphExportOperatorVotes.css'
 
 export function getGraphExportOperatorVotesHeight(operator: EnemyOperatorVoteSummary) {
-  const tableHeight = (operator.skills.length + 2) * 36 + 1
-  return getOperatorSkillVoteImageHeight(operator, true) + tableHeight + 30
+  // Reserve height for wrapped names at the common frame's minimum inner width.
+  const nameWidth = 928 * 0.32 - 22
+  const measure = { font: '', measureText: (text: string) => ({ width: Array.from(text).length * 16 }) }
+  const dataHeight = operator.skills.reduce((height, { skillName }) => {
+    const lines = wrapText(measure, skillName, nameWidth)
+    return height + 23 + 19 * Math.max(1, lines.length)
+  }, 0)
+  const tableHeight = 36 + dataHeight + 42 + 1
+  return getOperatorSkillVoteImageHeight(operator, true) + tableHeight + 26
 }
 
 export function GraphExportOperatorVotes({ operator, unit, width }: {
