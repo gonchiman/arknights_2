@@ -2,7 +2,6 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { ChartImageFileDestination } from '../lib/chartImageDestination'
 import { createChartImageFilename, withChartImageAspect } from '../lib/chartImageFilename'
 import { validateChartFilename } from '../lib/chartImageFilenameValidation'
-import { ADVANTAGE_LEGEND, ADVANTAGE_OUTCOMES } from '../lib/damageThreeAdvantageChart'
 import {
   getGraphExportDirectoryDestination, getGraphExportDirectoryPicker, GRAPH_EXPORT_DIRECTORY_NAME, GraphExportDirectoryError,
   readGraphExportDirectory, selectGraphExportDirectory, type GraphExportDirectory,
@@ -14,7 +13,7 @@ import { HOME_LINK, PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM, PHYSICAL_ARTS_ENEMY_STAT_LE
 import { GRAPH_EXPORT_HASH } from '../lib/routes'
 import { ComparisonTableImagePreview } from './ComparisonTableImageFrame'
 import { VOTE_DISPLAY_UNITS, VOTE_NUMBER } from './DamageThreeOperatorVoteTables'
-import { DamageThreeStatisticsImageLegend } from './DamageThreeStatisticsImageLegend'
+import { DamageThreeAdvantageImageLegend } from './DamageThreeAdvantageChartImage'
 import {
   ChartFrameImagePreview, prepareChartImage, savePreparedChartImage,
   type DamageCalculatorThreeAttributeChartImageSnapshot,
@@ -33,7 +32,6 @@ import { PageLayout, PageOutputHeader } from './PageLayout'
 import { viewLabel } from './PageViewSwitch'
 import { generatePreparedTableImagePng, savePreparedTableImage } from './prepareComparisonTableImage'
 import { useImageBatchSave } from './useChartImageBatchSave'
-import './DamageThreeSkillRankStatisticsChart.css'
 import './GraphExportPage.css'
 
 const PAGE = STANDARD_PAGE_TITLES['graph-export']
@@ -92,7 +90,7 @@ function createGraphExportImage(document: Exclude<GraphExportDocument, GraphExpo
       naturalChartHeight: getGraphExportOperatorVotesHeight(document.operator),
       axisTitle: '',
       className: 'graph-export-operator-votes-image',
-      legend: <DamageThreeStatisticsImageLegend items={ADVANTAGE_OUTCOMES} label={ADVANTAGE_LEGEND} />,
+      legend: <DamageThreeAdvantageImageLegend />,
       chart: ({ width }) => <GraphExportOperatorVotes operator={document.operator} unit={document.unit} width={width} />,
     }
   }
