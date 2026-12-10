@@ -81,7 +81,7 @@ export type AppRoute =
   | { view: 'main-enemy-spawns'; exportReturn?: string }
   | { view: 'maps' }
   | { view: 'td-maps'; stageCode?: string }
-  | { view: 'ink-pavilion' }
+  | { view: 'ink-pavilion'; exportReturn?: string }
   | { view: 'roguelike' }
   | { view: 'sources' }
   | { view: 'slide-maker' }
@@ -363,6 +363,10 @@ export function parseHashRoute(hash: string): AppRoute {
   }
   if (hash === '#/maps') return { view: 'maps' }
   if (hash === INK_PAVILION_HASH) return { view: 'ink-pavilion' }
+  if (hash.startsWith(`${INK_PAVILION_HASH}?`)) {
+    const exportReturn = readRouteId(new URLSearchParams(hash.slice(INK_PAVILION_HASH.length + 1)), 'exportReturn')
+    return exportReturn === null ? { view: 'ink-pavilion' } : { view: 'ink-pavilion', exportReturn }
+  }
   if (hash === '#/maps/td') return { view: 'td-maps' }
   if (hash.startsWith('#/maps/td?')) {
     const stageCode = new URLSearchParams(hash.slice('#/maps/td?'.length)).get('stage')

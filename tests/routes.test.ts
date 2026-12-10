@@ -12,6 +12,7 @@ import {
   createTalentStructureHash,
   createTraitStructureHash,
   createSkillJsonHash,
+  INK_PAVILION_HASH,
   parseHashRoute,
   type SkillEffectsRouteSelection,
 } from '../src/lib/routes.ts'
@@ -28,6 +29,9 @@ test('グラフ出力の見本・受け渡し・分析結果への復帰をル�
     { view: 'physical-arts-enemy-damage', exportReturn: 'example-draft' })
   assert.deepEqual(parseHashRoute(`${createPhysicalArtsEnemyStatLevelHash('enemy_1008_shield')}&exportReturn=example-draft`),
     { view: 'physical-arts-enemy-stat-level', enemyId: 'enemy_1008_shield', exportReturn: 'example-draft' })
+  assert.deepEqual(parseHashRoute(`${INK_PAVILION_HASH}?exportReturn=example-draft`),
+    { view: 'ink-pavilion', exportReturn: 'example-draft' })
+  assert.deepEqual(parseHashRoute(`${INK_PAVILION_HASH}?exportReturn=a&exportReturn=b`), { view: 'ink-pavilion' })
   assert.equal(getStandardPageTitle('graph-export'), 'グラフ出力')
 })
 

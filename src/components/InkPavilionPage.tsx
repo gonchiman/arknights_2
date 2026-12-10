@@ -1,13 +1,15 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { openGraphExport, readGraphExportDraft, type GraphExportInkPavilionDocument } from '../lib/graphExportDraft'
 import { inkPavilion } from '../lib/inkPavilion'
 import { ARCHIVE_ITEM, HOME_LINK, STANDARD_PAGE_TITLES } from '../lib/navigation'
 import { AnalysisTabPanel } from './AnalysisTabs'
-import { ComparisonTableImageDialog, type ComparisonTableImageSnapshot } from './ComparisonTableImageDialog'
+import {
+  INK_PAVILION_CONDITION, INK_PAVILION_CONDITIONAL_TITLE, INK_PAVILION_ENEMY_SUMMARY, InkPavilionConditionalEnemyTable,
+} from './InkPavilionEnemyImage'
 import { MapBoard, MapEnemyTable } from './MapInformation'
-import { OutputImageSaveButton } from './OutputImageSaveButton'
+import { OpenImageOutputButton } from './OutputImageSaveButton'
 import { PageBreadcrumbs } from './PageBreadcrumbs'
 import { PageLayout, PageOutputHeader, PageOutputTabs } from './PageLayout'
-import { TdMapImage, TdMapSaveButtonTarget } from './TdMapImage'
 import './MapDatabase.css'
 import './InkPavilionPage.css'
 
@@ -17,44 +19,40 @@ const TABS = [['terrain', '地形'], ['enemies', '出現敵']] as const
 type Tab = typeof TABS[number][0]
 const PARENTS = [HOME_LINK, ARCHIVE_ITEM]
 const ADDRESS_PARENTS = PARENTS.map(parent => parent.label)
-const TERRAIN_LOCATION = [...ADDRESS_PARENTS, TITLE, TABS[0][1]]
-const ENEMY_LOCATION = [...ADDRESS_PARENTS, TITLE, TABS[1][1]]
-const { map, detail, index, conditionalEnemies, tileMarks, version } = inkPavilion
-const DISPLAY_CONDITION = '指標なし'
-const NORMAL_TOTAL = detail.enemies.reduce((sum, enemy) => sum + (enemy.count ?? 0), 0)
-const NORMAL_SUMMARY = `通常出現 ${detail.enemies.length}種・${NORMAL_TOTAL}体`
-const CONDITIONAL_TITLE = '条件付き出現'
+const { detail, index, conditionalEnemies, tileMarks } = inkPavilion
 
-function ConditionalEnemyTable() {
-  return <table className="map-enemy-table ink-pavilion-conditional-table" aria-label={CONDITIONAL_TITLE}>
-    <thead><tr><th scope="col">敵名</th><th scope="col">出現条件</th></tr></thead>
-    <tbody>{conditionalEnemies.map(enemy => <tr key={enemy.id}>
-      <th scope="row">{enemy.name}</th><td>{enemy.condition}</td>
-    </tr>)}</tbody>
-  </table>
-}
-
-export default function InkPavilionPage() {
-  const [activeTab, setTab] = useState<Tab>('terrain')
-  const [showConditional, setShowConditional] = useState(false)
-  const [mapSaveTarget, setMapSaveTarget] = useState<HTMLSpanElement | null>(null)
-  const [tableSnapshot, setTableSnapshot] = useState<ComparisonTableImageSnapshot | null>(null)
+export default function InkPavilionPage({ exportReturn }: { exportReturn?: string }) {
+  const [initial] = useState(() => {
+    const draft = exportReturn ? readGraphExportDraft(exportReturn) : null
+    return draft?.returnView.tab === PAGE ? draft.returnView : null
+  })
+  const [activeTab, setTab] = useState<Tab>(initial?.mode ?? 'terrain')
+  const [exportFailed, setExportFailed] = useState(false)
+  const outputButton = useRef<HTMLButtonElement>(null)
+  const conditionalDetails = useRef<HTMLDetailsElement>(null)
   const tabProps = { activeTab, idPrefix: PAGE }
+  const terrain = activeTab === 'terrain'
 
-  function openEnemyImage() {
-    setTableSnapshot({
-      title: `${TITLE}の出現敵`,
-      conditions: [DISPLAY_CONDITION, NORMAL_SUMMARY, `v${version}`],
-      filenameConditions: [DISPLAY_CONDITION, `v${version}`, ...(showConditional ? [CONDITIONAL_TITLE] : [])],
-      defaultOutput: { width: 1920, aspect: { preset: '16:9', width: '16', height: '9' } },
-      table: <div className="map-database-page ink-pavilion-image-tables">
-        <MapEnemyTable detail={detail} index={index} heading="出現敵" forImage />
-        {showConditional && <div>
-          <div className="ink-pavilion-image-subheading">{CONDITIONAL_TITLE}</div>
-          <ConditionalEnemyTable />
-        </div>}
-      </div>,
-    })
+  useEffect(() => {
+    if (initial) outputButton.current?.focus({ preventScroll: true })
+  }, [initial])
+
+  function exportImage() {
+    const includeConditional = conditionalDetails.current?.open ?? false
+    const document: GraphExportInkPavilionDocument = {
+      kind: PAGE, mode: activeTab, dataVersion: 1, includeConditional,
+      title: `${TITLE}の${terrain ? TABS[0][1] : TABS[1][1]}`,
+      conditions: terrain ? [INK_PAVILION_CONDITION, 'v1']
+        : [INK_PAVILION_CONDITION, INK_PAVILION_ENEMY_SUMMARY, 'v1'],
+    }
+    setExportFailed(false)
+    try {
+      openGraphExport({
+        document, returnView: { tab: PAGE, aggregationVersion: 'v1', mode: activeTab, includeConditional },
+      })
+    } catch {
+      setExportFailed(true)
+    }
   }
 
   return <PageLayout page={PAGE} addressParents={ADDRESS_PARENTS} className="map-database-page ink-pavilion-page">
@@ -62,26 +60,18 @@ export default function InkPavilionPage() {
       <PageBreadcrumbs parents={PARENTS} current={TITLE} />
     </PageOutputHeader>
     <PageOutputTabs {...tabProps} withBand tabs={TABS} label={TITLE + 'の表示'} onChange={setTab}
-      actions={activeTab === 'terrain'
-        ? <span key="terrain-save" ref={setMapSaveTarget} />
-        : <OutputImageSaveButton key="enemies-save" onClick={openEnemyImage} />} />
+      actions={<OpenImageOutputButton ref={outputButton} label={terrain ? 'グラフ出力へ' : '表の画像出力へ'} onClick={exportImage} />} />
+    {exportFailed && <p role="alert" className="chart-image-save-error">グラフ出力を開けませんでした。もう一度お試しください。</p>}
     <AnalysisTabPanel {...tabProps} tab="terrain">
-      <TdMapSaveButtonTarget.Provider value={mapSaveTarget}>
-        <TdMapImage map={map} filenameParts={['地形', `v${version}`]} caption={DISPLAY_CONDITION}
-          parentLocation={TERRAIN_LOCATION} allowAspect>
-          <MapBoard detail={detail} name={TITLE} tileMarks={tileMarks} tileMarkLegend="字枠" />
-        </TdMapImage>
-      </TdMapSaveButtonTarget.Provider>
+      <MapBoard detail={detail} name={TITLE} tileMarks={tileMarks} tileMarkLegend="字枠" />
     </AnalysisTabPanel>
     <AnalysisTabPanel {...tabProps} tab="enemies">
-      <div className="ink-pavilion-enemy-meta"><span>{DISPLAY_CONDITION}</span><span>{NORMAL_SUMMARY}</span></div>
+      <div className="ink-pavilion-enemy-meta"><span>{INK_PAVILION_CONDITION}</span><span>{INK_PAVILION_ENEMY_SUMMARY}</span></div>
       <MapEnemyTable detail={detail} index={index} heading="出現敵" />
-      <details className="ink-pavilion-conditional" onToggle={event => setShowConditional(event.currentTarget.open)}>
-        <summary>{CONDITIONAL_TITLE} <span>{conditionalEnemies.length}種</span></summary>
-        <ConditionalEnemyTable />
+      <details className="ink-pavilion-conditional" ref={conditionalDetails} open={initial?.includeConditional ?? false}>
+        <summary>{INK_PAVILION_CONDITIONAL_TITLE} <span>{conditionalEnemies.length}種</span></summary>
+        <InkPavilionConditionalEnemyTable />
       </details>
     </AnalysisTabPanel>
-    {tableSnapshot && <ComparisonTableImageDialog snapshot={tableSnapshot} parentLocation={ENEMY_LOCATION}
-      onClose={() => setTableSnapshot(null)} helpMode="none" />}
   </PageLayout>
 }

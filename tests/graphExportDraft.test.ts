@@ -57,6 +57,42 @@ test('メインストーリーの3種類の出力を復元し、元の分析ペ�
   }
 })
 
+test('墨染めの書閣へ戻ると出力元のタブと条件付き出現の開閉を復元できる', t => {
+  const browser = mockBrowser(t)
+  for (const [mode, includeConditional] of [['terrain', false], ['terrain', true], ['enemies', false], ['enemies', true]] as const) {
+    const draft: GraphExportDraft = {
+      document: { kind: 'ink-pavilion', title: '墨染めの書閣', conditions: ['指標なし'], mode, dataVersion: 1, includeConditional },
+      returnView: { tab: 'ink-pavilion', aggregationVersion: 'v1', mode, includeConditional },
+    }
+    openGraphExport(draft)
+    const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
+    assert.deepEqual(readGraphExportDraft(id), draft)
+    assert.equal(browser.history.replacedUrl, `#/maps/crisis-5/ink-pavilion?exportReturn=${id}`)
+    assert.deepEqual(parseHashRoute(browser.history.replacedUrl), { view: 'ink-pavilion', exportReturn: id })
+  }
+})
+
+test('墨染めの書閣の出力は対象の版、表示、条件が復帰状態と合うものだけ受け付ける', t => {
+  const { sessionStorage } = mockBrowser(t)
+  const document = { kind: 'ink-pavilion', title: '墨染めの書閣', conditions: ['指標なし'], mode: 'enemies',
+    dataVersion: 1, includeConditional: true } as const
+  const returnView = { tab: 'ink-pavilion', aggregationVersion: 'v1', mode: 'enemies', includeConditional: true } as const
+  const draft = { document, returnView }
+  for (const invalid of [
+    { ...draft, sourceLab },
+    { ...draft, document: { ...document, mode: 'wave' } },
+    { ...draft, document: { ...document, dataVersion: 2 } },
+    { ...draft, document: { ...document, includeConditional: 'true' } },
+    { ...draft, document: { ...document, conditions: [39] } },
+    { ...draft, returnView: { ...returnView, aggregationVersion: 'v2' } },
+    { ...draft, returnView: { ...returnView, mode: 'terrain' } },
+    { ...draft, returnView: { ...returnView, includeConditional: false } },
+  ]) {
+    sessionStorage.setItem('arknights-graph-export:v1:invalid-ink-pavilion', JSON.stringify(invalid))
+    assert.equal(readGraphExportDraft('invalid-ink-pavilion'), null)
+  }
+})
+
 test('出力元のラボと表・グラフの票、行順、表示単位、タブの復帰条件を往復する', t => {
   const browser = mockBrowser(t)
   const document = { kind: 'vote-table', title: '得票表', conditions } as const

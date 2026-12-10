@@ -1,0 +1,17 @@
+.ink-pavilion-terrain-chart-plot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.ink-pavilion-terrain-chart-board .map-board-figure {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.ink-pavilion-terrain-chart-board .map-board {
+  max-width: none;
+}

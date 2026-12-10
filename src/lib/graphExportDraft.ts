@@ -9,7 +9,7 @@ import type { VoteSort } from './damageThreeVoteList'
 import { ENEMY_STAT_LEVEL_CHART_VIEWS, type EnemyStatLevelChartMode, type EnemyStatLevelResult } from './enemyStatLevel.ts'
 import { MAIN_STORY_SPAWN_AGGREGATION_VERSION, type MainStorySpawnChapterRow, type MainStorySpawnChapterSort, type MainStorySpawnSort } from './mainStoryEnemySpawns.ts'
 import { PROFESSION_ORDER, type ProfessionId } from './operatorFilters.ts'
-import { GRAPH_EXPORT_HASH, MAIN_STORY_SPAWNS_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH, PHYSICAL_ARTS_VOTES_HASH } from './routes.ts'
+import { GRAPH_EXPORT_HASH, INK_PAVILION_HASH, MAIN_STORY_SPAWNS_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH, PHYSICAL_ARTS_VOTES_HASH } from './routes.ts'
 
 interface ImageDocument {
   title: string
@@ -74,9 +74,16 @@ export interface GraphExportMainStoryChapterDocument extends ImageDocument {
   selection: MainStoryChapterSpawnConditions & { rows: readonly MainStorySpawnChapterRow[] }
 }
 
+export interface GraphExportInkPavilionDocument extends ImageDocument {
+  kind: 'ink-pavilion'
+  mode: 'terrain' | 'enemies'
+  dataVersion: 1
+  includeConditional: boolean
+}
+
 export type GraphExportVoteDocument = GraphExportBreakdownDocument | GraphExportOperatorVoteDocument | GraphExportTableDocument
 export type GraphExportDocument = GraphExportVoteDocument | GraphExportEnemyDamageDocument | GraphExportEnemyStatLevelDocument
-  | GraphExportMainStorySpawnListDocument | GraphExportMainStoryChapterDocument
+  | GraphExportMainStorySpawnListDocument | GraphExportMainStoryChapterDocument | GraphExportInkPavilionDocument
 export type GraphExportLabId = 'physical-arts'
 
 interface VoteReturnConditions {
@@ -131,6 +138,13 @@ export interface MainStorySpawnReturnView {
   page: number
 }
 
+export interface InkPavilionReturnView {
+  tab: 'ink-pavilion'
+  aggregationVersion: 'v1'
+  mode: GraphExportInkPavilionDocument['mode']
+  includeConditional: boolean
+}
+
 type GraphExportDraftSource = {
   sourceLab: GraphExportLabId
 }
@@ -140,6 +154,7 @@ export type GraphExportDraft = (GraphExportDraftSource & (
   | { document: GraphExportEnemyDamageDocument; returnView: EnemyDamageReturnView }
   | { document: GraphExportEnemyStatLevelDocument; returnView: EnemyStatLevelReturnView }
 )) | { sourceLab?: never; document: GraphExportMainStorySpawnListDocument | GraphExportMainStoryChapterDocument; returnView: MainStorySpawnReturnView }
+  | { sourceLab?: never; document: GraphExportInkPavilionDocument; returnView: InkPavilionReturnView }
 
 const STORAGE_PREFIX = 'arknights-graph-export:v1:'
 const skillSortKeys = ['operator', 'skillIndex', 'skillName', 'physicalWins', 'ties', 'artsWins', 'count']
@@ -242,6 +257,10 @@ function validChapterSpawnSelection(value: unknown): boolean {
 
 function validDocument(value: unknown): value is GraphExportDocument {
   if (!record(value) || !nonempty(value.title) || !strings(value.conditions)) return false
+  if (value.kind === 'ink-pavilion') {
+    return (value.mode === 'terrain' || value.mode === 'enemies') && value.dataVersion === 1
+      && typeof value.includeConditional === 'boolean'
+  }
   if (value.kind === 'enemy-damage-comparison') {
     return nonnegative(value.physical) && nonnegative(value.arts) && nonempty(value.unitLabel)
       && (value.footerConditions === undefined || strings(value.footerConditions))
@@ -307,12 +326,22 @@ function validMainStorySpawnView(value: Record<string, unknown>): value is Recor
     && (sort.direction === 'asc' || sort.direction === 'desc')
 }
 
+function validInkPavilionView(value: Record<string, unknown>, document: GraphExportInkPavilionDocument):
+  value is Record<string, unknown> & InkPavilionReturnView {
+  return value.tab === 'ink-pavilion' && value.aggregationVersion === 'v1' && value.mode === document.mode
+    && value.includeConditional === document.includeConditional
+}
+
 export function readGraphExportDraft(id: string): GraphExportDraft | null {
   try {
     const saved = window.sessionStorage.getItem(STORAGE_PREFIX + id)
     const draft: unknown = saved && JSON.parse(saved)
     if (!record(draft) || !validDocument(draft.document) || !record(draft.returnView)) return null
     const view = draft.returnView
+    if (draft.document.kind === 'ink-pavilion') {
+      return draft.sourceLab === undefined && validInkPavilionView(view, draft.document)
+        ? { document: draft.document, returnView: view } : null
+    }
     if (draft.document.kind === 'main-story-spawn-list' || draft.document.kind === 'main-story-chapter-spawns') {
       const section = draft.document.kind === 'main-story-spawn-list' ? 'list' : 'chapters'
       return draft.sourceLab === undefined && validMainStorySpawnView(view) && view.section === section
@@ -339,6 +368,7 @@ export function readGraphExportDraft(id: string): GraphExportDraft | null {
 
 export function graphExportReturnHash(id: string, aggregationVersion: string, tab?: GraphExportDraft['returnView']['tab']) {
   if (tab === 'main-story-spawns') return MAIN_STORY_SPAWNS_HASH + '?' + new URLSearchParams({ exportReturn: id })
+  if (tab === 'ink-pavilion') return INK_PAVILION_HASH + '?' + new URLSearchParams({ exportReturn: id })
   const hash = tab === 'enemy-damage-comparison' ? PHYSICAL_ARTS_ENEMY_DAMAGE_HASH
     : tab === 'enemy-stat-level' ? PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH : PHYSICAL_ARTS_VOTES_HASH
   return hash + '?' + new URLSearchParams({ exportReturn: id, aggregationVersion })
