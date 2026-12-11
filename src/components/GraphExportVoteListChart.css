@@ -22,10 +22,7 @@
 }
 .graph-export-vote-list-content .damage-two-table th:first-child { width: auto; }
 .graph-export-vote-list-content .damage-two-table thead th { font-size: 14px; }
-.graph-export-vote-list-content .physical-arts-overall-table col:first-child,
 .graph-export-vote-list-content .physical-arts-operator-list col:first-child { width: 37%; }
-.graph-export-vote-list-content .physical-arts-overall-table tbody :is(th, td) { padding-block: 16px; }
-.graph-export-vote-list-content .physical-arts-overall-table tbody th { color: var(--text); font-size: inherit; }
 .graph-export-vote-list-content .dc3-vote-list-table col:first-child { width: 23%; }
 .graph-export-vote-list-content .dc3-vote-list-table col:nth-child(2) { width: 7%; }
 .graph-export-vote-list-content .dc3-vote-list-table col:nth-child(3) { width: 24%; }

@@ -13,19 +13,42 @@
   height: 0.8em;
   margin-inline-end: 0.5em;
 }
-.graph-export-vote-image .chart-image-frame-heading { min-height: 48px; }
-.graph-export-vote-image .chart-image-frame-heading > strong { font-size: 20px; line-height: 27px; }
+.graph-export-vote-image { color-scheme: only light; }
+.graph-export-vote-image .chart-image-frame-heading { min-height: 36px; }
+.graph-export-vote-image .chart-image-frame-heading > strong { font-size: 22px; line-height: 29px; }
 .graph-export-vote-image .chart-image-frame-conditions { font-size: 14px; }
-.graph-export-vote-image .chart-image-frame-plot > .graph-export-vote-data {
-  height: 100%;
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: 12px;
-  padding-top: 10px;
+.graph-export-vote-image.has-vote-table { grid-template-rows: auto auto 1fr; }
+.graph-export-vote-image.has-vote-table .chart-image-frame-heading > :is(.chart-image-frame-legends, .chart-image-frame-conditions):empty {
+  display: none;
 }
-.graph-export-vote-image .graph-export-vote-table { grid-row: 2; width: 100%; height: 100%; }
-.graph-export-vote-image .graph-export-vote-table :is(th, td) { padding: 6px 15px; }
+.graph-export-vote-image.has-vote-table .chart-image-frame-heading > strong {
+  grid-column: 1 / -1;
+  text-wrap: balance;
+}
+.graph-export-vote-image.has-vote-table .chart-image-frame-footer { align-self: start; }
+.graph-export-vote-image:not(.has-vote-table) .chart-image-frame-plot {
+  display: grid;
+  align-items: center;
+}
+.graph-export-vote-image-content { display: grid; gap: 14px; }
+.graph-export-vote-image.has-vote-table .graph-export-vote-image-content { padding-top: 16px; }
+.graph-export-vote-empty {
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+  font-size: 20px;
+}
+.graph-export-vote-image .graph-export-vote-table { width: 100%; font-size: 20px; }
+.graph-export-vote-image .graph-export-vote-table col:first-child { width: 40%; }
+.graph-export-vote-image .graph-export-vote-table col:nth-child(2) { width: 33%; }
+.graph-export-vote-image .graph-export-vote-table th:first-child { width: auto; }
+.graph-export-vote-image .graph-export-vote-table :is(th, td) { padding: 7px 14px; line-height: 1.25; }
 .graph-export-vote-image .graph-export-vote-table th { font-size: inherit; }
-.graph-export-vote-image .graph-export-vote-table thead { height: 36px; font-size: 14px; }
-.graph-export-vote-image .graph-export-vote-table tbody { font-size: 21px; }
+.graph-export-vote-image .graph-export-vote-table thead { font-size: 17px; }
 .graph-export-vote-image .graph-export-vote-table tbody th { color: var(--text); }
-.graph-export-vote-image .chart-image-frame-note { font-size: 12px; text-align: left; }
+.graph-export-vote-image .graph-export-vote-table tbody tr:last-child > * { border-bottom: 1px solid var(--border); }
+.graph-export-vote-image .graph-export-vote-table tfoot :is(th, td) {
+  background: var(--surface-soft);
+  font-weight: 700;
+}
+.graph-export-vote-image .chart-image-frame-note { text-align: left; }
