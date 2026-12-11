@@ -44,7 +44,7 @@ button.operator-coverage-tile:hover { border-color: #205b7a; }
 }
 
 :is(.operator-coverage-tile, .operator-coverage-key)[data-coverage='partial'] {
-  background: linear-gradient(#936319, #936319) left / 3px 100% no-repeat #fff1ce;
+  background: #fff5db;
 }
 
 :is(.operator-coverage-tile, .operator-coverage-key)[data-coverage='outside'] {
