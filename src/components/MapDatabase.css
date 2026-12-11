@@ -101,7 +101,7 @@
 @container (min-width: 850px) {
   .map-information-columns { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr); align-items: start; }
 }
-.map-board-figure { --map-blocked-line: #c2c6c5; margin: 0; border: 1px solid var(--border); padding: 14px; background: var(--surface-soft); }
+.map-board-figure { --map-ground-fill: #e0e1df; --map-blocked-line: #c2c6c5; margin: 0; border: 1px solid var(--border); padding: 14px; background: var(--surface-soft); }
 .map-board, .map-board-layers, .map-board-header-note { display: block; width: 100%; max-width: 550px; height: auto; margin: 0 auto; }
 .map-board-header-note { margin-bottom: 6px; color: var(--text-muted); font-size: 12px; text-align: end; }
 .map-board-layers { position: relative; }
@@ -142,13 +142,14 @@
 .map-tile-entrance text { fill: #fff; font-size: 12px; }
 .map-tile .map-flying-start-mark { text-anchor: middle; dominant-baseline: central; font-size: 7px; }
 .map-entrance-marker { fill: #b56861; }
-:is(.map-tile-ground, .map-tile-ground-no-deploy) { --map-tile-fill: #e0e1df; }
+:is(.map-tile-ground, .map-tile-ground-no-deploy) { --map-tile-fill: var(--map-ground-fill); }
+.map-board-figure[data-uniform-ground-color] { --map-special-fill: var(--map-ground-fill); }
 .map-tile-high { --map-tile-fill: #b4bab8; }
 :is(.map-tile-blocked, .map-tile-fly-only) { --map-tile-fill: #f0f0ee; }
 :is(.map-tile-start, .map-tile-flying-start) { --map-tile-fill: #b56861; }
 .map-tile-end { --map-tile-fill: #4d8197; }
 .map-tile-hole { --map-tile-fill: #9e9e9e; }
-:is(.map-tile-special, .map-tile-transfer-in, .map-tile-transfer-out, .map-tile-fence) { --map-tile-fill: #dbd4c4; }
+:is(.map-tile-special, .map-tile-transfer-in, .map-tile-transfer-out, .map-tile-fence) { --map-tile-fill: var(--map-special-fill, #dbd4c4); }
 :is(.map-tile-transfer-in, .map-tile-transfer-out, .map-tile-fence) text { fill: #262626; }
 .map-board-legend { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 14px; margin-top: 12px; font-size: 11px; color: var(--text-soft); }
 .map-board-legend span { display: inline-flex; align-items: center; gap: 5px; }

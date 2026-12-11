@@ -7,17 +7,19 @@ const CHARACTER_TILE_MARKS = Object.fromEntries(
   Object.entries(inkPavilion.tileMarks).map(([cell, mark]) => [cell, mark === '字' ? '' : mark]),
 )
 
-const APPEARANCE_PRESETS = {
-  v1: { appearance: undefined, terrainDetailLevel: 'all', icons: false, legendSymbol: undefined },
-  v2: { appearance: 'terrain-details', terrainDetailLevel: 'passability', icons: false, legendSymbol: '字' },
-  v3: { appearance: 'terrain-details', terrainDetailLevel: 'all', icons: false, legendSymbol: '字' },
-  v4: { appearance: 'terrain-details', terrainDetailLevel: 'all', icons: true, legendSymbol: undefined },
-} satisfies Record<InkPavilionAppearanceVersion, {
+const APPEARANCE_PRESETS: Record<InkPavilionAppearanceVersion, {
   appearance: 'terrain-details' | undefined
   terrainDetailLevel: 'passability' | 'all'
   icons: boolean
   legendSymbol: string | undefined
-}>
+  uniformGroundColor?: boolean
+}> = {
+  v1: { appearance: undefined, terrainDetailLevel: 'all', icons: false, legendSymbol: undefined },
+  v2: { appearance: 'terrain-details', terrainDetailLevel: 'passability', icons: false, legendSymbol: '字' },
+  v3: { appearance: 'terrain-details', terrainDetailLevel: 'all', icons: false, legendSymbol: '字' },
+  v4: { appearance: 'terrain-details', terrainDetailLevel: 'all', icons: true, legendSymbol: undefined },
+  v5: { appearance: 'terrain-details', terrainDetailLevel: 'all', icons: true, legendSymbol: undefined, uniformGroundColor: true },
+}
 
 export function InkPavilionBoard({ appearanceVersion, headerNote }: {
   appearanceVersion: InkPavilionAppearanceVersion
@@ -26,6 +28,7 @@ export function InkPavilionBoard({ appearanceVersion, headerNote }: {
   const preset = APPEARANCE_PRESETS[appearanceVersion]
   return <MapBoard detail={inkPavilion.detail} name={inkPavilion.map.name} headerNote={headerNote}
     appearance={preset.appearance} terrainDetailLevel={preset.terrainDetailLevel} showTerrainIcons={preset.icons}
+    uniformGroundColor={preset.uniformGroundColor}
     tileMarks={preset.icons ? CHARACTER_TILE_MARKS : inkPavilion.tileMarks}
     tileMarkLegend={{ label: '字枠', symbol: preset.legendSymbol }} />
 }
