@@ -147,6 +147,7 @@ interface MapBoardProps {
   tileMarkLegend?: { label: string; symbol?: string }
   showTerrainIcons?: boolean
   appearance?: 'td' | 'terrain-details'
+  uniformGroundColor?: boolean
   terrainDetailLevel?: 'passability' | 'all'
   cellStates?: ReadonlyMap<string, 'candidate' | 'ally'>
   markedEntrance?: { row: number; col: number }
@@ -301,7 +302,7 @@ function boardContents({ detail, name, appearance, terrainDetailLevel, tileMarks
   return { terrain: board, legend }
 }
 
-export function MapBoard({ detail, name, headerNote, appearance, terrainDetailLevel, tileMarks, tileMarkLegend, showTerrainIcons, cellStates, markedEntrance, showEntranceLabels, nonTileEntrances, routeDescription, routeLinks, routeLegend, boardOverlay, showShogiCoordinates, highlightedCell, children }: MapBoardProps) {
+export function MapBoard({ detail, name, headerNote, appearance, uniformGroundColor, terrainDetailLevel, tileMarks, tileMarkLegend, showTerrainIcons, cellStates, markedEntrance, showEntranceLabels, nonTileEntrances, routeDescription, routeLinks, routeLegend, boardOverlay, showShogiCoordinates, highlightedCell, children }: MapBoardProps) {
   const blockedPatternId = useId()
   // Moving markers can update many times per second over the same terrain.
   const board = useMemo(() => boardContents({ detail, name, appearance, terrainDetailLevel, tileMarks, tileMarkLegend, showTerrainIcons, cellStates, markedEntrance, showEntranceLabels, nonTileEntrances, routeDescription, routeLinks, routeLegend, showShogiCoordinates, children }, blockedPatternId),
@@ -311,7 +312,7 @@ export function MapBoard({ detail, name, headerNote, appearance, terrainDetailLe
     {board.terrain}
     <div className="map-board-overlay">{boardOverlay}</div>
   </div>
-  return <figure className="map-board-figure" data-appearance={appearance}>
+  return <figure className="map-board-figure" data-appearance={appearance} data-uniform-ground-color={uniformGroundColor || undefined}>
     {headerNote && <p className="map-board-header-note">{headerNote}</p>}
     {showShogiCoordinates ? <div className="map-board-axes">
       <div className="map-board-files" aria-hidden="true">
