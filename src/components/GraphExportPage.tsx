@@ -17,7 +17,7 @@ import {
 import { HOME_LINK, PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM, PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM, PHYSICAL_ARTS_LAB_ITEM, PHYSICAL_ARTS_VOTES_ITEM, STANDARD_PAGE_TITLES } from '../lib/navigation'
 import { GRAPH_EXPORT_HASH } from '../lib/routes'
 import { ComparisonTableImagePreview } from './ComparisonTableImageFrame'
-import { fractionalVoteNote, VOTE_DISPLAY_UNITS, VOTE_NUMBER } from './DamageThreeOperatorVoteTables'
+import { fractionalVoteNote, VOTE_DISPLAY_UNITS } from './DamageThreeOperatorVoteTables'
 import {
   ChartFrameImagePreview, prepareChartImage, savePreparedChartImage,
   type DamageCalculatorThreeAttributeChartImageSnapshot,
@@ -28,7 +28,7 @@ import {
   GraphExportOperatorVoteChart, GraphExportOperatorVotes,
   getGraphExportOperatorVoteChartHeight, getGraphExportOperatorVotesHeight,
 } from './GraphExportOperatorVotes'
-import { GraphExportVoteBreakdown } from './GraphExportVoteBreakdown'
+import { createGraphExportVoteBreakdownImage } from './GraphExportVoteBreakdown'
 import {
   getTableExportRanges, initialTableExportRange, prepareOperatorVoteBreakdownTableImage, prepareVoteTableImage,
   VOTE_EXPORT_ASPECT, VOTE_EXPORT_HEIGHT, VOTE_EXPORT_WIDTH,
@@ -154,18 +154,13 @@ function createGraphExportImage(
         : <GraphExportOperatorVotes operator={document.operator} unit={document.unit} width={width} />,
     }
   }
-  return {
+  return createGraphExportVoteBreakdownImage({
     title: document.title,
-    conditions: [`有効票 ${VOTE_NUMBER.format(document.votes.count)}票`],
-    footerNote: [document.conditions.join('・'), fractionalVoteNote([document.votes])].filter(Boolean).join('\n'),
+    votes: document.votes,
+    conditions: document.conditions,
     filenameParts: document.conditions,
-    outputWidth: VOTE_EXPORT_WIDTH,
-    naturalChartHeight: 240,
-    axisTitle: '',
-    className: 'graph-export-vote-image',
-    legend: null,
-    chart: ({ width }) => <GraphExportVoteBreakdown title={document.title} votes={document.votes} exportWidth={width} />,
-  }
+    showTable: true,
+  })
 }
 
 function GraphExportEditor({ document, returnView, labDirectory, spawnSelection = null }: {
