@@ -168,6 +168,8 @@
 }
 .map-board-legend i.map-legend-symbol:is(.map-tile-transfer-in, .map-tile-transfer-out) { width: 26px; white-space: nowrap; }
 .map-board-legend i.map-legend-symbol.map-tile-flying-start { color: #fff; }
+.map-board-legend i.map-legend-icon { width: 18px; height: 18px; }
+.map-board-legend .map-legend-icon svg { display: block; width: 100%; height: 100%; }
 .map-tile-ground-no-deploy:not(.map-tile-entrance) text,
 .map-tile-ground-no-deploy .td-tile-symbol { fill: #262626; }
 .map-board-figure[data-appearance="td"] {
