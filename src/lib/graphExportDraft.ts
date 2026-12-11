@@ -106,9 +106,10 @@ export type GraphExportInkPavilionDocument = ImageDocument & {
   dataVersion: 1
   includeConditional: boolean
 } & (
-  | { mode: 'terrain'; appearanceVersion?: InkPavilionAppearanceVersion; routeSelection?: never; routeView?: never }
-  | { mode: 'enemies'; appearanceVersion?: never; routeSelection?: never; routeView?: never }
-  | { mode: 'routes'; appearanceVersion: InkPavilionAppearanceVersion; routeSelection: InkPavilionRouteSelection; routeView?: InkPavilionRouteView }
+  | { mode: 'terrain'; appearanceVersion?: InkPavilionAppearanceVersion; routeSelection?: never; routeView?: never; trafficVersion?: never }
+  | { mode: 'enemies'; appearanceVersion?: never; routeSelection?: never; routeView?: never; trafficVersion?: never }
+  | { mode: 'routes'; appearanceVersion: InkPavilionAppearanceVersion; routeSelection: InkPavilionRouteSelection
+      routeView?: InkPavilionRouteView; trafficVersion?: 1 | 2 }
 )
 
 export type GraphExportVoteDocument = GraphExportBreakdownDocument | GraphExportOperatorVoteDocument | GraphExportTableDocument
@@ -352,8 +353,11 @@ function validDocument(value: unknown): value is GraphExportDocument {
     if (value.mode === 'routes') {
       return isInkPavilionRouteSelection(value.routeSelection) && isInkPavilionAppearanceVersion(value.appearanceVersion)
         && (value.routeView === undefined || isInkPavilionRouteView(value.routeView))
+        && (value.trafficVersion === undefined
+          || (value.routeView === 'estimate' && value.trafficVersion === 1)
+          || (value.routeView === 'connections' && value.trafficVersion === 2))
     }
-    if (value.routeSelection !== undefined || value.routeView !== undefined) return false
+    if (value.routeSelection !== undefined || value.routeView !== undefined || value.trafficVersion !== undefined) return false
     return value.mode === 'terrain'
       ? value.appearanceVersion === undefined || isInkPavilionAppearanceVersion(value.appearanceVersion)
       : value.mode === 'enemies' && value.appearanceVersion === undefined

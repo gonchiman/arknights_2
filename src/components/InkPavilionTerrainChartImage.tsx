@@ -15,12 +15,13 @@ const ROUTE_LEGEND_HEIGHT = 96
 // A 12px label with a 1.75 line height and rank-column width in MapBoard.
 const COORDINATE_LABEL_SIZE = 21
 
-function InkPavilionBoardPlot({ width, height, appearanceVersion, routeSelection, routeView }: {
+function InkPavilionBoardPlot({ width, height, appearanceVersion, routeSelection, routeView, showTraffic }: {
   width: number
   height: number
   appearanceVersion: InkPavilionAppearanceVersion
   routeSelection?: InkPavilionRouteSelection
   routeView: InkPavilionRouteView
+  showTraffic: boolean
 }) {
   const coordinateSize = inkPavilionShowsCoordinates(appearanceVersion) ? COORDINATE_LABEL_SIZE : 0
   const legendHeight = routeSelection === undefined ? LEGEND_HEIGHT : ROUTE_LEGEND_HEIGHT
@@ -29,7 +30,8 @@ function InkPavilionBoardPlot({ width, height, appearanceVersion, routeSelection
   return <div className="ink-pavilion-terrain-chart-plot" style={{ width, height }}>
     <div className="ink-pavilion-terrain-chart-board" style={{ width: boardWidth }}>
       {routeSelection === undefined ? <InkPavilionBoard appearanceVersion={appearanceVersion} />
-        : <InkPavilionRouteBoard appearanceVersion={appearanceVersion} selection={routeSelection} routeView={routeView} />}
+        : <InkPavilionRouteBoard appearanceVersion={appearanceVersion} selection={routeSelection}
+          routeView={routeView} showTraffic={showTraffic} />}
     </div>
   </div>
 }
@@ -55,6 +57,6 @@ export function createInkPavilionBoardChartImage(
     legend: null,
     className: 'ink-pavilion-terrain-chart-image',
     chart: size => <InkPavilionBoardPlot {...size} appearanceVersion={appearanceVersion} routeSelection={document.routeSelection}
-      routeView={document.routeView ?? 'connections'} />,
+      routeView={document.routeView ?? 'connections'} showTraffic={document.trafficVersion !== undefined} />,
   }
 }
