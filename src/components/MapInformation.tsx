@@ -1,11 +1,12 @@
 import { useEffect, useId, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { loadMapDetail } from '../lib/mapDatabase'
+import { isDedicatedEntrance, TERRAIN_SYMBOLS, tileKind, TILE_LABELS, type TileKind } from '../lib/mapTerrain'
 import { getMapEntrances } from '../lib/mapWaves'
 import { formatTdCell, tdFile, tdRank } from '../lib/tdCoordinates'
 import { getMapCoverageReasons, getMapCoverageStatus, getMapCoverageStatusLabel } from '../lib/enemyMapCoverage'
 import { DATA_SOURCE_URLS } from '../lib/dataSources'
-import type { MapDetail, MapIndex, MapPosition, MapSummary, MapTile } from '../types/map'
+import type { MapDetail, MapIndex, MapPosition, MapSummary } from '../types/map'
 
 const formatNumber = (value: number | null | undefined) => value == null ? '—' : value.toLocaleString('ja-JP')
 const difficultyLabel = (map: MapSummary) => {
@@ -131,32 +132,6 @@ export function MapEnemyTable({ detail, index, heading, showBaseStatLabels = fal
   return forImage ? table : <div className="map-table-scroll map-enemy-scroll" tabIndex={0} role="region" aria-label={`${heading}の一覧`}>{table}</div>
 }
 
-const TILE_LABELS = {
-  ground: '地上', high: '高台', 'ground-no-deploy': '配置不可・地上通行可', 'fly-only': '配置不可・飛行のみ',
-  blocked: '配置不可', start: '出現口', end: '防衛地点', hole: '穴', special: '特殊マス',
-}
-type TileKind = keyof typeof TILE_LABELS
-
-const TERRAIN_SYMBOLS: Partial<Record<TileKind, string>> = { 'ground-no-deploy': '×', special: '◇' }
-
-function blockedTileKind(tile: MapTile, showTerrainDetails: boolean): TileKind {
-  if (!showTerrainDetails) return 'blocked'
-  if (tile.passableMask === 'FLY_ONLY') return 'fly-only'
-  if (tile.heightType === 'LOWLAND' && (tile.passableMask === 'ALL' || tile.passableMask === 'WALK_ONLY')) return 'ground-no-deploy'
-  return 'blocked'
-}
-
-function tileKind(tile: MapTile | undefined, showTerrainDetails: boolean): TileKind {
-  if (!tile) return 'blocked'
-  if (['tile_start', 'tile_flystart', 'tile_ftstart', 'tile_mpprts_enemy_born'].includes(tile.tileKey)) return 'start'
-  if (['tile_end', 'tile_end_cooperate'].includes(tile.tileKey)) return 'end'
-  if (tile.tileKey === 'tile_hole') return 'hole'
-  if (tile.tileKey === 'tile_forbidden') return blockedTileKind(tile, showTerrainDetails)
-  if (!['tile_road', 'tile_floor', 'tile_wall'].includes(tile.tileKey)) return 'special'
-  if (tile.buildableType === 'NONE') return blockedTileKind(tile, showTerrainDetails)
-  return tile.heightType === 'HIGHLAND' ? 'high' : 'ground'
-}
-
 export interface MapEntranceVisibility {
   visible: boolean
   onChange: (visible: boolean) => void
@@ -182,26 +157,34 @@ interface MapBoardProps {
   children?: ReactNode
 }
 
-const TD_TILE_SYMBOLS: Partial<Record<TileKind, string>> = { start: '入', end: '拠', hole: '穴', special: TERRAIN_SYMBOLS.special }
+const TD_TILE_SYMBOLS: Partial<Record<TileKind, string>> = { start: '入', 'flying-start': '入', end: '拠', hole: '穴' }
+const FLAT_TILE_SYMBOLS: Partial<Record<TileKind, string>> = { start: 'IN', 'flying-start': 'IN', end: 'BASE', hole: '穴' }
 
 function TerrainLegendSample({ kind, symbol }: { kind: TileKind; symbol?: string }) {
   return <i className={`map-tile-${kind}${symbol ? ' map-legend-symbol' : ''}`} aria-hidden="true">{symbol}</i>
 }
 
-function TdTileMarks({ kind, entrance, state, badgeMark, mark }: {
+function FlyingStartMark({ x = 0, y = 0 }: { x?: number; y?: number }) {
+  return <text className="map-flying-start-mark" x={x + 25} y={y + 7} aria-hidden="true">{TERRAIN_SYMBOLS['flying-start']}</text>
+}
+
+function TdTileMarks({ kind, entrance, state, badgeMark, mark, fill }: {
   kind: TileKind
   entrance?: string
   state?: 'candidate' | 'ally'
   badgeMark?: ReactNode
   mark?: string
+  fill?: string
 }) {
-  const badge = kind !== 'start' ? entrance : undefined
-  const symbol = kind === 'start' && entrance ? entrance : mark ?? TD_TILE_SYMBOLS[kind]
+  const dedicated = isDedicatedEntrance(kind)
+  const badge = dedicated ? undefined : entrance
+  const symbol = (dedicated ? entrance : undefined) ?? mark ?? TD_TILE_SYMBOLS[kind] ?? TERRAIN_SYMBOLS[kind]
   const cornerSymbol = !!symbol && !!state
   const cornerPlus = !!badge || !!symbol
   return <>
-    <rect className="td-tile-surface" x=".5" y=".5" width="31" height="31" />
+    <rect className="td-tile-surface" x=".5" y=".5" width="31" height="31" style={fill ? { fill } : undefined} />
     {symbol && <text className="td-tile-symbol" x={cornerSymbol ? (badge ? 25 : 6) : 16} y={cornerSymbol ? 6.5 : 16.5}>{symbol}</text>}
+    {kind === 'flying-start' && <FlyingStartMark />}
     {badgeMark}
     {state === 'candidate' && <text className="td-tile-plus" x={cornerPlus ? 24 : 16} y={cornerPlus ? 24 : 16.5}>＋</text>}
   </>
@@ -212,18 +195,24 @@ function boardContents({ detail, name, appearance, tileMarks, tileMarkLegend, ce
   const rows = detail.grid.length
   const columns = detail.grid[0].length
   const td = appearance === 'td'
-  const showTerrainDetails = appearance === 'terrain-details'
+  const showTerrainDetails = td || appearance === 'terrain-details'
   const terrain = detail.grid.map(row => row.map(index => tileKind(detail.tiles[index], showTerrainDetails)))
   const cellLabel = (row: number, col: number) => showShogiCoordinates
     ? formatTdCell(columns, row, col)
     : `上から${row + 1}行、左から${col + 1}列`
   const mapEntrances = showEntranceLabels === false ? [] : getMapEntrances(detail)
-  const isDedicated = ({ row, col }: MapPosition) => terrain[rows - 1 - row]?.[col] === 'start'
+  const entranceKind = ({ row, col }: MapPosition) => terrain[rows - 1 - row]?.[col]
+  const isDedicated = (entrance: MapPosition) => isDedicatedEntrance(entranceKind(entrance))
   const visibility = td && !markedEntrance && nonTileEntrances && mapEntrances.some(entrance => !isDedicated(entrance)) ? nonTileEntrances : undefined
   const eligibleEntrances = visibility?.visible === false ? mapEntrances.filter(isDedicated) : mapEntrances
   const entrances = eligibleEntrances.filter((entrance) => !markedEntrance
     || entrance.row === markedEntrance.row && entrance.col === markedEntrance.col)
-  const entranceLegend = entrances.length > 4 ? `A–${entrances[entrances.length - 1].label}` : entrances.map((entrance) => entrance.label).join('・')
+  const flyingEntrances = entrances.filter(entrance => entranceKind(entrance) === 'flying-start')
+  const regularEntrances = entrances.filter(entrance => entranceKind(entrance) !== 'flying-start')
+  const regularEntranceLegend = regularEntrances.length > 4 && flyingEntrances.length === 0
+    ? `${regularEntrances[0].label}–${regularEntrances[regularEntrances.length - 1].label}`
+    : regularEntrances.map(entrance => entrance.label).join('・')
+  const flyingEntranceLegend = flyingEntrances.map(entrance => entrance.label).join('・')
   const entranceByTile = new Map(entrances.map((entrance) => [`${rows - 1 - entrance.row}-${entrance.col}`, entrance]))
   const kinds = new Set(terrain.flatMap((row, y) => row.filter((_, x) => !tileMarkLegend || !tileMarks?.[`${y}-${x}`])))
   const markedCells = tileMarks ? Object.entries(tileMarks).map(([key, mark]) => {
@@ -233,8 +222,11 @@ function boardContents({ detail, name, appearance, tileMarks, tileMarkLegend, ce
   let routeEntranceBadge: ReactNode
   const board = (
     <svg className="map-board" viewBox={`0 0 ${columns * 32} ${rows * 32}`} role="img" aria-label={`${name}のマップ配置、${rows}行${columns}列`}>
-      <desc>{[showShogiCoordinates && '右から筋、上から段', ...entrances.map(entrance => `出現口${entrance.label}：${cellLabel(rows - 1 - entrance.row, entrance.col)}`), ...markedCells, routeDescription].filter(Boolean).join('。')}</desc>
-      {!td && <defs>
+      <desc>{[showShogiCoordinates && '右から筋、上から段', ...entrances.map(entrance => {
+        const name = entranceKind(entrance) === 'flying-start' ? TILE_LABELS['flying-start'] : TILE_LABELS.start
+        return `${name}${entrance.label}：${cellLabel(rows - 1 - entrance.row, entrance.col)}`
+      }), ...markedCells, routeDescription].filter(Boolean).join('。')}</desc>
+      {(!showTerrainDetails || terrain.some(row => row.includes('fly-only'))) && <defs>
         <pattern id={blockedPatternId} className="map-tile-blocked map-blocked-pattern" width="6.4" height="6.4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <rect width="6.4" height="6.4" />
           <path d="M3.2 0V6.4" strokeWidth="0.65" />
@@ -245,23 +237,26 @@ function boardContents({ detail, name, appearance, tileMarks, tileMarkLegend, ce
         const mark = tileMarks?.[key]
         const entrance = entranceByTile.get(key)
         const state = cellStates?.get(key)
+        const dedicated = isDedicatedEntrance(kind)
+        const flying = kind === 'flying-start'
         const badgeWidth = entrance ? 4 + entrance.label.length * 6 : 0
-        const badge = td && entrance && kind !== 'start' && <g className="td-entrance-badge">
+        const badge = td && entrance && !dedicated && <g className="td-entrance-badge">
           <rect x="1.5" y="1.5" width={badgeWidth} height="10" rx="1" />
           <text x={1.5 + badgeWidth / 2} y="6.8">{entrance.label}</text>
         </g>
         const liftBadge = badge && markedEntrance && routeLinks
         if (liftBadge) routeEntranceBadge = <g transform={`translate(${x * 32} ${y * 32})`}>{badge}</g>
-        const label = entrance?.label ?? mark ?? TERRAIN_SYMBOLS[kind]
-          ?? (kind === 'start' ? 'IN' : kind === 'end' ? 'BASE' : kind === 'hole' ? '穴' : '')
+        const label = entrance?.label ?? mark ?? FLAT_TILE_SYMBOLS[kind] ?? TERRAIN_SYMBOLS[kind]
         const hatched = kind === 'fly-only' || (!showTerrainDetails && kind === 'blocked')
+        const fill = hatched ? `url(#${blockedPatternId})` : undefined
         return <g key={key} className={`map-tile map-tile-${kind}${entrance ? ' map-tile-entrance' : ''}`}
           transform={td ? `translate(${x * 32} ${y * 32})` : undefined} data-cell-state={state}>
-          {entrance && <title>{`出現口${entrance.label}（${cellLabel(y, x)}）`}</title>}
-          {td ? <TdTileMarks kind={kind} entrance={entrance?.label} state={state} badgeMark={!liftBadge && badge} mark={mark} /> : <>
-            <rect x={x * 32 + 1} y={y * 32 + 1} width="30" height="30" style={hatched ? { fill: `url(#${blockedPatternId})` } : undefined} />
-            {entrance && kind !== 'start' && <circle className="map-entrance-marker" cx={x * 32 + 16} cy={y * 32 + 16} r="11" />}
+          {entrance && <title>{`${flying ? TILE_LABELS['flying-start'] : TILE_LABELS.start}${entrance.label}（${cellLabel(y, x)}）`}</title>}
+          {td ? <TdTileMarks kind={kind} entrance={entrance?.label} state={state} badgeMark={!liftBadge && badge} mark={mark} fill={fill} /> : <>
+            <rect x={x * 32 + 1} y={y * 32 + 1} width="30" height="30" style={fill ? { fill } : undefined} />
+            {entrance && !dedicated && <circle className="map-entrance-marker" cx={x * 32 + 16} cy={y * 32 + 16} r="11" />}
             {label && <text x={x * 32 + 16} y={y * 32 + 17} textAnchor="middle" dominantBaseline="middle">{label}</text>}
+            {flying && <FlyingStartMark x={x * 32} y={y * 32} />}
           </>}
         </g>
       }))}
@@ -272,10 +267,11 @@ function boardContents({ detail, name, appearance, tileMarks, tileMarkLegend, ce
   )
   const legend = (
     <figcaption className="map-board-legend">
-      {(Object.keys(TILE_LABELS) as TileKind[]).filter(kind => kinds.has(kind) || !td && kind === 'start' && entrances.length > 0).map(kind =>
+      {(Object.keys(TILE_LABELS) as TileKind[]).filter(kind => kinds.has(kind) || !td && kind === 'start' && regularEntrances.length > 0).map(kind =>
         <span key={kind}><TerrainLegendSample kind={kind} symbol={showTerrainDetails ? TERRAIN_SYMBOLS[kind] : undefined} />
           {td && kind === 'start' ? '出現専用マス' : TILE_LABELS[kind]}
-          {!td && kind === 'start' && entrances.length > 0 && `（${entranceLegend}）`}
+          {!td && kind === 'start' && regularEntranceLegend && `（${regularEntranceLegend}）`}
+          {kind === 'flying-start' && flyingEntranceLegend && `（${flyingEntranceLegend}）`}
         </span>)}
       {tileMarkLegend && markedCells.length > 0 && <span>
         <TerrainLegendSample kind="special" symbol={tileMarkLegend.symbol} />{tileMarkLegend.label}
