@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useState } from 'react'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { loadMapDetail } from '../lib/mapDatabase'
 import { isDedicatedEntrance, TERRAIN_SYMBOLS, tileKind, TILE_LABELS, type TileKind } from '../lib/mapTerrain'
 import { getMapEntrances } from '../lib/mapWaves'
@@ -149,6 +149,7 @@ interface MapBoardProps {
   appearance?: 'td' | 'terrain-details'
   uniformGroundColor?: boolean
   fenceIcon?: FenceTerrainIconKind
+  hatchLineColor?: string
   terrainDetailLevel?: 'passability' | 'all'
   cellStates?: ReadonlyMap<string, 'candidate' | 'ally'>
   markedEntrance?: { row: number; col: number }
@@ -306,7 +307,7 @@ function boardContents({ detail, name, appearance, terrainDetailLevel, tileMarks
   return { terrain: board, legend }
 }
 
-export function MapBoard({ detail, name, headerNote, appearance, uniformGroundColor, terrainDetailLevel, tileMarks, tileMarkLegend, showTerrainIcons, fenceIcon, cellStates, markedEntrance, showEntranceLabels, nonTileEntrances, routeDescription, routeLinks, routeLegend, boardOverlay, showShogiCoordinates, highlightedCell, children }: MapBoardProps) {
+export function MapBoard({ detail, name, headerNote, appearance, uniformGroundColor, hatchLineColor, terrainDetailLevel, tileMarks, tileMarkLegend, showTerrainIcons, fenceIcon, cellStates, markedEntrance, showEntranceLabels, nonTileEntrances, routeDescription, routeLinks, routeLegend, boardOverlay, showShogiCoordinates, highlightedCell, children }: MapBoardProps) {
   const blockedPatternId = useId()
   // Moving markers can update many times per second over the same terrain.
   const board = useMemo(() => boardContents({ detail, name, appearance, terrainDetailLevel, tileMarks, tileMarkLegend, showTerrainIcons, fenceIcon, cellStates, markedEntrance, showEntranceLabels, nonTileEntrances, routeDescription, routeLinks, routeLegend, showShogiCoordinates, children }, blockedPatternId),
@@ -316,7 +317,9 @@ export function MapBoard({ detail, name, headerNote, appearance, uniformGroundCo
     {board.terrain}
     <div className="map-board-overlay">{boardOverlay}</div>
   </div>
-  return <figure className="map-board-figure" data-appearance={appearance} data-uniform-ground-color={uniformGroundColor || undefined}>
+  const style = hatchLineColor ? { '--map-blocked-line': hatchLineColor } as CSSProperties : undefined
+  return <figure className="map-board-figure" data-appearance={appearance}
+    data-uniform-ground-color={uniformGroundColor || undefined} style={style}>
     {headerNote && <p className="map-board-header-note">{headerNote}</p>}
     {showShogiCoordinates ? <div className="map-board-axes">
       <div className="map-board-files" aria-hidden="true">
