@@ -1,10 +1,9 @@
 import { inkPavilion } from '../lib/inkPavilion'
 import type { DamageCalculatorThreeAttributeChartImageSnapshot as ChartImageConfig } from './DamageCalculatorThreeAttributeChartImageDialog'
-import { MapBoard } from './MapInformation'
-import './MapDatabase.css'
+import { InkPavilionBoard } from './InkPavilionBoard'
 import './InkPavilionTerrainChartImage.css'
 
-const { detail, tileMarks } = inkPavilion
+const { detail } = inkPavilion
 const GRID_ASPECT = detail.grid[0].length / detail.grid.length
 const LEGEND_HEIGHT = 56
 
@@ -19,7 +18,7 @@ function InkPavilionTerrainPlot({ width, height }: { width: number; height: numb
   const boardWidth = Math.max(1, Math.min(width, (height - LEGEND_HEIGHT) * GRID_ASPECT))
   return <div className="ink-pavilion-terrain-chart-plot" style={{ width, height }}>
     <div className="ink-pavilion-terrain-chart-board" style={{ width: boardWidth }}>
-      <MapBoard detail={detail} name={inkPavilion.map.name} tileMarks={tileMarks} tileMarkLegend="字枠" />
+      <InkPavilionBoard />
     </div>
   </div>
 }
