@@ -137,16 +137,18 @@
 .map-tile rect, .map-blocked-pattern rect { fill: var(--map-tile-fill); }
 .map-blocked-pattern path { fill: none; stroke: var(--map-blocked-line); }
 .map-tile text { fill: var(--text); font-family: inherit; font-size: 9px; font-weight: 600; }
-.map-tile-start text, .map-tile-end text { fill: #fff; }
+.map-tile-start text, .map-tile-flying-start text, .map-tile-end text { fill: #fff; }
 .map-tile-entrance text { fill: #fff; font-size: 12px; }
+.map-tile .map-flying-start-mark { text-anchor: middle; dominant-baseline: central; font-size: 7px; }
 .map-entrance-marker { fill: #b56861; }
 :is(.map-tile-ground, .map-tile-ground-no-deploy) { --map-tile-fill: #e0e1df; }
 .map-tile-high { --map-tile-fill: #b4bab8; }
 :is(.map-tile-blocked, .map-tile-fly-only) { --map-tile-fill: #f0f0ee; }
-.map-tile-start { --map-tile-fill: #b56861; }
+:is(.map-tile-start, .map-tile-flying-start) { --map-tile-fill: #b56861; }
 .map-tile-end { --map-tile-fill: #4d8197; }
 .map-tile-hole { --map-tile-fill: #9e9e9e; }
-.map-tile-special { --map-tile-fill: #dbd4c4; }
+:is(.map-tile-special, .map-tile-transfer-in, .map-tile-transfer-out, .map-tile-fence) { --map-tile-fill: #dbd4c4; }
+:is(.map-tile-transfer-in, .map-tile-transfer-out, .map-tile-fence) text { fill: #262626; }
 .map-board-legend { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 14px; margin-top: 12px; font-size: 11px; color: var(--text-soft); }
 .map-board-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .map-board-legend i { width: 10px; height: 10px; background: var(--map-tile-fill); }
@@ -164,7 +166,10 @@
   font-weight: 600;
   line-height: 1;
 }
-.map-tile-ground-no-deploy:not(.map-tile-entrance) text { fill: #262626; }
+.map-board-legend i.map-legend-symbol:is(.map-tile-transfer-in, .map-tile-transfer-out) { width: 26px; white-space: nowrap; }
+.map-board-legend i.map-legend-symbol.map-tile-flying-start { color: #fff; }
+.map-tile-ground-no-deploy:not(.map-tile-entrance) text,
+.map-tile-ground-no-deploy .td-tile-symbol { fill: #262626; }
 .map-board-figure[data-appearance="td"] {
   --td-entrance-color: #ac6358;
   --td-ally-color: #205b4f;
@@ -173,11 +178,11 @@
   --td-candidate-text: #2a5b45;
   background: var(--surface);
 }
-.map-board-figure[data-appearance="td"] .map-tile-ground { --map-tile-fill: #e1e4e0; }
+.map-board-figure[data-appearance="td"] :is(.map-tile-ground, .map-tile-ground-no-deploy) { --map-tile-fill: #e1e4e0; }
 .map-board-figure[data-appearance="td"] .map-tile-high { --map-tile-fill: #aeb8b0; }
-.map-board-figure[data-appearance="td"] .map-tile-blocked { --map-tile-fill: #f0f1ef; }
-.map-board-figure[data-appearance="td"] .map-tile-special { --map-tile-fill: #ccd8cf; }
-.map-board-figure[data-appearance="td"] .map-tile-start { --map-tile-fill: var(--td-entrance-color); }
+.map-board-figure[data-appearance="td"] :is(.map-tile-blocked, .map-tile-fly-only) { --map-tile-fill: #f0f1ef; }
+.map-board-figure[data-appearance="td"] :is(.map-tile-special, .map-tile-transfer-in, .map-tile-transfer-out, .map-tile-fence) { --map-tile-fill: #ccd8cf; }
+.map-board-figure[data-appearance="td"] :is(.map-tile-start, .map-tile-flying-start) { --map-tile-fill: var(--td-entrance-color); }
 .map-board-figure[data-appearance="td"] .map-tile-end { --map-tile-fill: #48758b; }
 .map-board-figure[data-appearance="td"] .map-board-ranks { min-width: 18px; }
 .map-board-figure[data-appearance="td"] .map-board-legend { gap: 5px 12px; margin-top: 10px; }
