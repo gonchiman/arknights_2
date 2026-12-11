@@ -17,9 +17,9 @@
 
 地形には [MapBoard](../../src/components/MapInformation.tsx) と[グラフ画像フレーム](../../src/components/ChartImageFrame.tsx)を使う。出現敵には同じ敵の表と[表画像フレーム](../../src/components/ComparisonTableImageFrame.tsx)を使う。
 
-地形のページ・プレビュー・PNGでは、配置できず地上を通れる4マスを地上色の「×」、配置できず飛行だけが通れる36マスを斜線で表示する。字枠の凡例には地形と同じ「字」を使う。
+地形のページ・プレビュー・PNGでは、配置できず地上を通れる4マスを地上色の「×」、配置できず飛行だけが通れる36マスを斜線で表示する。字枠は枠線で示し、初期文字の「財」「山」を枠内に表示する。
 
-転送入口・転送出口・柵には「転入」「転出」「柵」を使い、飛行出現口Cには「飛」を添える。TDマップでも共通の地形判定を使い、転送入口・出口・柵と配置不可マスの通行可否を描き分ける。
+転送入口・転送出口・柵・穴には [地形記号](../../src/components/MapTerrainIcon.tsx) を使い、飛行出現口Cには白い三角を添える。凡例でも同じ記号を使う。防衛地点は「BASE」、出現口は「A〜D」で示す。
 
 ## 再確認
 
@@ -30,6 +30,6 @@ node --experimental-strip-types --test tests/inkPavilion.test.ts
 
 生成スクリプトは公開GitHubの固定コミットだけを読み、元JSONはメモリ内で処理する。保存済みv1と値または来歴が異なれば停止する。`--write` は初版がまだ存在しない場合だけ作成する。
 
-`src/lib/inkPavilion.ts` の `inkPavilion` が既存 `MapDetail` / `MapIndex` へ適合させる。`map` は `index.maps[0]` と同じ要素。`tileMarks` のキーは画面上端を0行目、左端を0列目とした `row-col`。空の字枠は「字」と表示する。登録敵一覧の基礎値と混同しないよう、このページの表はステージ初期値として扱う。
+`src/lib/inkPavilion.ts` の `inkPavilion` が既存 `MapDetail` / `MapIndex` へ適合させる。`map` は `index.maps[0]` と同じ要素。`tileMarks` のキーは画面上端を0行目、左端を0列目とした `row-col`。データ上の「字」は空の字枠を示す。登録敵一覧の基礎値と混同しないよう、このページの表はステージ初期値として扱う。
 
 収録するのは正規化した地形分類・初期マーカー・敵名・初期数値・出現条件のみ。ゲーム画像、音声、モデル、元のlevel JSON、経路、ウェーブ、敵行動やゲームプレイの再現用データは保存しない。
