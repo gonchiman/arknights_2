@@ -7,7 +7,7 @@ import { formatTdCell, tdFile, tdRank } from '../lib/tdCoordinates'
 import { getMapCoverageReasons, getMapCoverageStatus, getMapCoverageStatusLabel } from '../lib/enemyMapCoverage'
 import { DATA_SOURCE_URLS } from '../lib/dataSources'
 import type { MapDetail, MapIndex, MapPosition, MapSummary } from '../types/map'
-import { MapTerrainIcon, type TerrainIconKind } from './MapTerrainIcon'
+import { MapTerrainIcon, type FenceTerrainIconKind, type TerrainIconKind } from './MapTerrainIcon'
 
 const formatNumber = (value: number | null | undefined) => value == null ? '—' : value.toLocaleString('ja-JP')
 const difficultyLabel = (map: MapSummary) => {
@@ -148,6 +148,7 @@ interface MapBoardProps {
   showTerrainIcons?: boolean
   appearance?: 'td' | 'terrain-details'
   uniformGroundColor?: boolean
+  fenceIcon?: FenceTerrainIconKind
   terrainDetailLevel?: 'passability' | 'all'
   cellStates?: ReadonlyMap<string, 'candidate' | 'ally'>
   markedEntrance?: { row: number; col: number }
@@ -201,13 +202,16 @@ function TdTileMarks({ kind, entrance, state, badgeMark, mark, fill }: {
   </>
 }
 
-function boardContents({ detail, name, appearance, terrainDetailLevel, tileMarks, tileMarkLegend, showTerrainIcons, cellStates, markedEntrance, showEntranceLabels, nonTileEntrances, routeDescription, routeLinks, routeLegend, showShogiCoordinates, children }: MapBoardProps, blockedPatternId: string) {
+function boardContents({ detail, name, appearance, terrainDetailLevel, tileMarks, tileMarkLegend, showTerrainIcons, fenceIcon, cellStates, markedEntrance, showEntranceLabels, nonTileEntrances, routeDescription, routeLinks, routeLegend, showShogiCoordinates, children }: MapBoardProps, blockedPatternId: string) {
   if (!detail.grid[0]?.length) return null
   const rows = detail.grid.length
   const columns = detail.grid[0].length
   const td = appearance === 'td'
   const showTerrainDetails = td || appearance === 'terrain-details'
   const useIcons = showTerrainIcons && !td
+  const customFenceIcon = useIcons ? fenceIcon : undefined
+  const terrainIcons = customFenceIcon ? { ...TERRAIN_ICONS, fence: customFenceIcon } : TERRAIN_ICONS
+  const terrainLabels = customFenceIcon ? { ...TILE_LABELS, fence: '柵（近距離配置可）' } : TILE_LABELS
   const terrain = detail.grid.map(row => row.map(index => tileKind(detail.tiles[index], showTerrainDetails, terrainDetailLevel !== 'passability')))
   const cellLabel = (row: number, col: number) => showShogiCoordinates
     ? formatTdCell(columns, row, col)
@@ -258,7 +262,7 @@ function boardContents({ detail, name, appearance, terrainDetailLevel, tileMarks
         </g>
         const liftBadge = badge && markedEntrance && routeLinks
         if (liftBadge) routeEntranceBadge = <g transform={`translate(${x * 32} ${y * 32})`}>{badge}</g>
-        const icon = useIcons ? (mark !== undefined ? 'character' : TERRAIN_ICONS[kind]) : undefined
+        const icon = useIcons ? (mark !== undefined ? 'character' : terrainIcons[kind]) : undefined
         const label = entrance?.label ?? mark ?? (icon && !flying ? undefined : FLAT_TILE_SYMBOLS[kind] ?? TERRAIN_SYMBOLS[kind])
         const hatched = kind === 'fly-only' || (!showTerrainDetails && kind === 'blocked')
         const fill = hatched ? `url(#${blockedPatternId})` : undefined
@@ -283,8 +287,8 @@ function boardContents({ detail, name, appearance, terrainDetailLevel, tileMarks
     <figcaption className="map-board-legend">
       {(Object.keys(TILE_LABELS) as TileKind[]).filter(kind => kinds.has(kind) || !td && kind === 'start' && regularEntrances.length > 0).map(kind =>
         <span key={kind}><TerrainLegendSample kind={kind} symbol={showTerrainDetails ? TERRAIN_SYMBOLS[kind] : undefined}
-          icon={useIcons ? TERRAIN_ICONS[kind] : undefined} />
-          {td && kind === 'start' ? '出現専用マス' : TILE_LABELS[kind]}
+          icon={useIcons ? terrainIcons[kind] : undefined} />
+          {td && kind === 'start' ? '出現専用マス' : terrainLabels[kind]}
           {!td && kind === 'start' && regularEntranceLegend && `（${regularEntranceLegend}）`}
           {kind === 'flying-start' && flyingEntranceLegend && `（${flyingEntranceLegend}）`}
         </span>)}
@@ -302,11 +306,11 @@ function boardContents({ detail, name, appearance, terrainDetailLevel, tileMarks
   return { terrain: board, legend }
 }
 
-export function MapBoard({ detail, name, headerNote, appearance, uniformGroundColor, terrainDetailLevel, tileMarks, tileMarkLegend, showTerrainIcons, cellStates, markedEntrance, showEntranceLabels, nonTileEntrances, routeDescription, routeLinks, routeLegend, boardOverlay, showShogiCoordinates, highlightedCell, children }: MapBoardProps) {
+export function MapBoard({ detail, name, headerNote, appearance, uniformGroundColor, terrainDetailLevel, tileMarks, tileMarkLegend, showTerrainIcons, fenceIcon, cellStates, markedEntrance, showEntranceLabels, nonTileEntrances, routeDescription, routeLinks, routeLegend, boardOverlay, showShogiCoordinates, highlightedCell, children }: MapBoardProps) {
   const blockedPatternId = useId()
   // Moving markers can update many times per second over the same terrain.
-  const board = useMemo(() => boardContents({ detail, name, appearance, terrainDetailLevel, tileMarks, tileMarkLegend, showTerrainIcons, cellStates, markedEntrance, showEntranceLabels, nonTileEntrances, routeDescription, routeLinks, routeLegend, showShogiCoordinates, children }, blockedPatternId),
-    [detail, name, appearance, terrainDetailLevel, tileMarks, tileMarkLegend, showTerrainIcons, cellStates, markedEntrance, showEntranceLabels, nonTileEntrances, routeDescription, routeLinks, routeLegend, showShogiCoordinates, children, blockedPatternId])
+  const board = useMemo(() => boardContents({ detail, name, appearance, terrainDetailLevel, tileMarks, tileMarkLegend, showTerrainIcons, fenceIcon, cellStates, markedEntrance, showEntranceLabels, nonTileEntrances, routeDescription, routeLinks, routeLegend, showShogiCoordinates, children }, blockedPatternId),
+    [detail, name, appearance, terrainDetailLevel, tileMarks, tileMarkLegend, showTerrainIcons, fenceIcon, cellStates, markedEntrance, showEntranceLabels, nonTileEntrances, routeDescription, routeLinks, routeLegend, showShogiCoordinates, children, blockedPatternId])
   if (!board) return <p className="map-empty">マス配置のデータがありません</p>
   const terrain = boardOverlay == null ? board.terrain : <div className="map-board-layers">
     {board.terrain}

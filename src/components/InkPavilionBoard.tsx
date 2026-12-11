@@ -1,6 +1,7 @@
 import { inkPavilion } from '../lib/inkPavilion'
 import type { InkPavilionAppearanceVersion } from '../lib/inkPavilionAppearance'
 import { MapBoard } from './MapInformation'
+import type { FenceTerrainIconKind } from './MapTerrainIcon'
 import './MapDatabase.css'
 
 const CHARACTER_TILE_MARKS = Object.fromEntries(
@@ -13,12 +14,21 @@ const APPEARANCE_PRESETS: Record<InkPavilionAppearanceVersion, {
   icons: boolean
   legendSymbol: string | undefined
   uniformGroundColor?: boolean
+  fenceIcon?: FenceTerrainIconKind
 }> = {
   v1: { appearance: undefined, terrainDetailLevel: 'all', icons: false, legendSymbol: undefined },
   v2: { appearance: 'terrain-details', terrainDetailLevel: 'passability', icons: false, legendSymbol: '字' },
   v3: { appearance: 'terrain-details', terrainDetailLevel: 'all', icons: false, legendSymbol: '字' },
   v4: { appearance: 'terrain-details', terrainDetailLevel: 'all', icons: true, legendSymbol: undefined },
   v5: { appearance: 'terrain-details', terrainDetailLevel: 'all', icons: true, legendSymbol: undefined, uniformGroundColor: true },
+  v6: {
+    appearance: 'terrain-details', terrainDetailLevel: 'all', icons: true, legendSymbol: undefined,
+    uniformGroundColor: true, fenceIcon: 'fence-rim',
+  },
+  v7: {
+    appearance: 'terrain-details', terrainDetailLevel: 'all', icons: true, legendSymbol: undefined,
+    uniformGroundColor: true, fenceIcon: 'fence-rails',
+  },
 }
 
 export function InkPavilionBoard({ appearanceVersion, headerNote }: {
@@ -28,7 +38,7 @@ export function InkPavilionBoard({ appearanceVersion, headerNote }: {
   const preset = APPEARANCE_PRESETS[appearanceVersion]
   return <MapBoard detail={inkPavilion.detail} name={inkPavilion.map.name} headerNote={headerNote}
     appearance={preset.appearance} terrainDetailLevel={preset.terrainDetailLevel} showTerrainIcons={preset.icons}
-    uniformGroundColor={preset.uniformGroundColor}
+    uniformGroundColor={preset.uniformGroundColor} fenceIcon={preset.fenceIcon}
     tileMarks={preset.icons ? CHARACTER_TILE_MARKS : inkPavilion.tileMarks}
     tileMarkLegend={{ label: '字枠', symbol: preset.legendSymbol }} />
 }

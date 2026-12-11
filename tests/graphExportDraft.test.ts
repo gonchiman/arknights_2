@@ -74,7 +74,9 @@ test('墨染めの書閣へ戻ると出力元のタブと条件付き出現の�
 
 test('墨染めの書閣の地形表示版を出力データに残し、元ページへ戻る条件から除く', t => {
   const browser = mockBrowser(t)
-  for (const [mode, appearanceVersion] of [['terrain', 'v2'], ['terrain', 'v5'], ['enemies', 'v2']] as const) {
+  for (const [mode, appearanceVersion] of [
+    ['terrain', 'v2'], ['terrain', 'v5'], ['terrain', 'v6'], ['terrain', 'v7'], ['enemies', 'v2'],
+  ] as const) {
     const draft: GraphExportDraft = {
       document: { kind: 'ink-pavilion', title: '墨染めの書閣', conditions: ['指標なし'], mode, dataVersion: 1, includeConditional: true,
         ...(mode === 'terrain' ? { appearanceVersion } : {}) },
@@ -109,7 +111,7 @@ test('墨染めの書閣の出力は対象の版、表示、条件が復帰状�
     { ...draft, returnView: { ...returnView, mode: 'terrain' } },
     { ...draft, returnView: { ...returnView, includeConditional: false } },
     { document: { ...document, appearanceVersion: 'v1' }, returnView: { ...returnView, appearanceVersion: 'v1' } },
-    { ...terrain, document: { ...terrain.document, appearanceVersion: 'v6' } },
+    { ...terrain, document: { ...terrain.document, appearanceVersion: 'v8' } },
   ]) {
     sessionStorage.setItem('arknights-graph-export:v1:invalid-ink-pavilion', JSON.stringify(invalid))
     assert.equal(readGraphExportDraft('invalid-ink-pavilion'), null)
