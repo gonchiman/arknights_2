@@ -42,6 +42,7 @@ import { createMainStoryChapterSpawnImage } from './mainStoryChapterSpawnImage'
 import { MainStoryChapterSpawnTable } from './MainStoryChapterSpawnTable'
 import { MainStorySpawnExportData } from './MainStorySpawnExportData'
 import { useMainStorySpawnOutput, type MainStorySpawnImageSelection } from './MainStorySpawnOutputSettings'
+import { OperatorCoverageGrid, OperatorCoverageLegend } from './OperatorCoverageGrid'
 import { OutputImageSaveButton } from './OutputImageSaveButton'
 import { PageBreadcrumbs } from './PageBreadcrumbs'
 import { PageLayout, PageOutputHeader } from './PageLayout'
@@ -103,6 +104,22 @@ function createGraphExportImage(
   }
   if (document.kind === 'main-story-chapter-spawns') {
     return document.format === 'chart' ? createMainStoryChapterSpawnChartImage(document.selection) : null
+  }
+  if (document.kind === 'operator-coverage') {
+    const { tiles, columns, counts, range } = document
+    const rangeLabel = `全${range.total.toLocaleString('ja-JP')}人のうち${range.start.toLocaleString('ja-JP')}–${range.end.toLocaleString('ja-JP')}人目`
+    return {
+      title: document.title,
+      conditions: [...document.conditions.slice(0, 2), rangeLabel],
+      footerNote: document.conditions.slice(2).join('・'),
+      filenameParts: [rangeLabel, ...document.conditions],
+      outputWidth: VOTE_EXPORT_WIDTH,
+      naturalChartHeight: Math.ceil(tiles.length / columns) * 44 + 16,
+      axisTitle: '',
+      className: 'graph-export-operator-coverage-image',
+      legend: <OperatorCoverageLegend counts={counts} />,
+      chart: () => <OperatorCoverageGrid tiles={tiles} columns={columns} />,
+    }
   }
   if (document.kind === 'enemy-stat-level') {
     const conditions = [...document.conditions, `敵集計 ${document.aggregationVersion}`]
@@ -457,6 +474,7 @@ export default function GraphExportPage({ draftId }: { draftId: string | null })
   const sourceLabel = inkPavilionTabLabel ? `${STANDARD_PAGE_TITLES['ink-pavilion']} / ${inkPavilionTabLabel}`
     : output.kind === 'enemy-damage-comparison' ? PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM.label
     : output.kind === 'enemy-stat-level' ? PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM.label
+    : output.kind === 'operator-coverage' ? STANDARD_PAGE_TITLES['physical-arts-operator-coverage']
       : output.kind === 'main-story-spawn-list' ? `${STANDARD_PAGE_TITLES['main-enemy-spawns']} / 出現一覧`
         : output.kind === 'main-story-chapter-spawns' ? `${STANDARD_PAGE_TITLES['main-enemy-spawns']} / 章別の出現回数`
           : `${PHYSICAL_ARTS_VOTES_ITEM.label} / ${source}`
@@ -464,6 +482,7 @@ export default function GraphExportPage({ draftId }: { draftId: string | null })
   const voteView = returnView?.tab === 'overall' || returnView?.tab === 'operators' || returnView?.tab === 'skills'
     ? returnView : undefined
   const composition = output.kind === 'ink-pavilion' ? (output.mode === 'terrain' ? '地形' : 'テーブル')
+    : output.kind === 'operator-coverage' ? 'オペレーター一覧'
     : output.kind === 'main-story-chapter-spawns' && output.format === 'chart' ? '棒グラフ'
       : output.kind === 'vote-table' || output.kind === 'main-story-spawn-list' || output.kind === 'main-story-chapter-spawns'
       ? 'テーブル' : '棒グラフ＋テーブル'

@@ -5,7 +5,7 @@ import { DAMAGE_THREE_OUTPUT_KIND_LABELS } from '../lib/damageCalculatorThreeCom
 import { ADVANTAGE_POLICIES } from '../lib/damageThreeAdvantageChart'
 import { buildEnemySpawnPopulation, sumEnemySkillVotes, type EnemyOperatorVoteSummary } from '../lib/damageThreeEnemySpawnAdvantage'
 import type { DamageThreeSkillFilterValues } from '../lib/damageThreeSkillFilters'
-import type { VoteReturnView } from '../lib/graphExportDraft'
+import type { PhysicalArtsVoteConditions } from '../lib/routes'
 import { getEnemyMainStoryScope } from '../lib/enemyAggregationData'
 import { useEnemyAggregation } from '../lib/useEnemyAggregation'
 import { getDamageThreeStatisticsImageConditions } from './createDamageThreeStatisticsChartImage'
@@ -22,7 +22,10 @@ type Policy = typeof ADVANTAGE_POLICIES[number][0]
 const EMPTY_OPERATORS: readonly EnemyOperatorVoteSummary[] = []
 const TITLE = '共通条件'
 
-export function usePhysicalArtsVotes(rows: readonly SkillRecord[], loading: boolean, initial?: VoteReturnView) {
+export function usePhysicalArtsVotes(
+  rows: readonly SkillRecord[], loading: boolean, initial?: Partial<PhysicalArtsVoteConditions>,
+  { includeCoverageEntries = false } = {},
+) {
   const aggregation = useEnemyAggregation({ defaultToLatest: true, initialVersionId: initial?.aggregationVersion })
   const [scope, setScope] = useState<EnemyAggregationScope>(initial?.scope ?? 'main')
   const [kind, setKind] = useState<OutputKind>(initial?.kind ?? 'ALL')
@@ -38,7 +41,8 @@ export function usePhysicalArtsVotes(rows: readonly SkillRecord[], loading: bool
   const saved = useEnemySpawnDefaultSummary(ready && scope === 'main' && policy === 'excludeAttributeEffects', rows, aggregation.version)
   const allSavedVotes = saved && saved !== 'checking' && kind === 'ALL' ? saved.operatorVotes : null
   const needsEntries = ready && saved !== 'checking' && !allSavedVotes
-  const entries = useMemo(() => needsEntries ? getOrderedDamageThreeAttributeEntries(rows) : [], [needsEntries, rows])
+  const buildEntries = needsEntries || (includeCoverageEntries && allSavedVotes !== null)
+  const entries = useMemo(() => buildEntries ? getOrderedDamageThreeAttributeEntries(rows) : [], [buildEntries, rows])
   const filtered = useMemo(() => kind === 'ALL' ? entries : entries.filter(entry => entry.kind === kind), [entries, kind])
   const calculated = useEnemyOperatorVoteSummaries(needsEntries, entries, filtered, population, policy, saved)
   const result = allSavedVotes ?? calculated
@@ -63,7 +67,8 @@ export function usePhysicalArtsVotes(rows: readonly SkillRecord[], loading: bool
     filters: { kind, query: '', profession: 'ALL', rarity: 'ALL', damageType: 'ALL' },
   })
   return {
-    aggregation, scope, setScope, kind, setKind, policy, setPolicy, spawnCount, totals, skillCount, operators, statusMessage,
+    aggregation, scope, setScope, kind, setKind, policy, setPolicy, spawnCount, totals, skillCount, operators, entries, statusMessage,
+    hasResult: result !== null,
     isError: !!aggregation.error || (!aggregation.loading && !loading && !rows.length),
     imageConditions: { source, settings: ['スキル単位', ...settings] },
   }

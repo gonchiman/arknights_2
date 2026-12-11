@@ -47,6 +47,11 @@
 :is(.graph-export-vote-list-image, .graph-export-operator-votes-image, .graph-export-vote-image) .chart-image-frame-note {
   white-space: pre-line;
 }
+.graph-export-operator-coverage-image {
+  --operator-coverage-name-size: 13px;
+  --operator-coverage-legend-size: 10px;
+}
+.graph-export-operator-coverage-image .chart-image-frame-plot { padding-top: 10px; }
 .graph-export-unavailable p { margin: 0 0 8px; }
 @media (max-width: 600px) {
   .graph-export-filename { grid-template-columns: minmax(0, 1fr) auto; }

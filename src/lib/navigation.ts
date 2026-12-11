@@ -1,5 +1,5 @@
 import {
-  GRAPH_EXPORT_HASH, INK_PAVILION_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH, PHYSICAL_ARTS_VOTES_HASH, type AppRoute,
+  GRAPH_EXPORT_HASH, INK_PAVILION_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH, PHYSICAL_ARTS_OPERATOR_COVERAGE_HASH, PHYSICAL_ARTS_VOTES_HASH, type AppRoute,
 } from './routes.ts'
 
 export type NavigationPage = 'home' | 'operators' | 'operator-pca' | 'operator-wiki-views' | 'skills' | 'skill-classification' | 'talent-classification' | 'trait-classification' | 'trait-structure' | 'talent-structure' | 'skill-effects' | 'skill-summary' | 'skill-structure' | 'structure-coverage' | 'skill-json' | 'skill-kmeans' | 'skill-hdbscan' | 'skill-hierarchical' | 'code-analysis' | 'damage' | 'damage-two' | 'damage-three' | 'damage-three-coverage' | 'damage-three-comparison' | 'damage-verification' | 'comparison' | 'enemies' | 'enemy-analysis' | 'enemy-wiki-stats' | 'enemy-regression' | 'enemy-immunities' | 'enemy-defense-resistance' | 'enemy-map-coverage' | 'main-enemy-trends' | 'maps' | 'roguelike' | 'sources' | 'slide-maker' | 'goldenglow-home' | 'surtr-home' | 'surtr-s3' | 'surtr-s3-comparison' | 'surtr-skill-comparison' | 'surtr-total-damage' | 'surtr-duration' | 'surtr-remnant-attacks' | 'goldenglow-guide' | 'goldenglow-performance' | 'goldenglow-target-switch' | 'goldenglow-target-switch-two' | 'goldenglow-target-switch-three' | 'goldenglow-single-trial' | 'goldenglow-trial-benchmark'
@@ -21,6 +21,7 @@ export type NavigationPage = 'home' | 'operators' | 'operator-pca' | 'operator-w
   | 'skill-numeric-statistics'
   | 'physical-arts-lab'
   | 'physical-arts-votes'
+  | 'physical-arts-operator-coverage'
   | 'physical-arts-enemy-damage'
   | 'physical-arts-enemy-stat-level'
   | 'dc3-home'
@@ -63,6 +64,7 @@ export const STANDARD_PAGE_TITLES = {
   home: HOME_LINK.label,
   'physical-arts-lab': '物理・術比較ラボ',
   'physical-arts-votes': '出現敵に対する物理・術の得票',
+  'physical-arts-operator-coverage': '集計対象オペレーター',
   'physical-arts-enemy-damage': '敵別の物理・術ダメージ',
   'physical-arts-enemy-stat-level': '敵の防御力・術耐性の水準',
   'dc3-home': 'DC3',
@@ -264,6 +266,14 @@ export const PHYSICAL_ARTS_VOTES_ITEM: NavigationItem = {
   section: 'analysis',
 }
 
+export const PHYSICAL_ARTS_OPERATOR_COVERAGE_ITEM: NavigationItem = {
+  id: 'physical-arts-operator-coverage',
+  href: PHYSICAL_ARTS_OPERATOR_COVERAGE_HASH,
+  label: STANDARD_PAGE_TITLES['physical-arts-operator-coverage'],
+  description: '',
+  section: 'analysis',
+}
+
 export const PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM: NavigationItem = {
   id: 'physical-arts-enemy-damage',
   href: PHYSICAL_ARTS_ENEMY_DAMAGE_HASH,
@@ -283,6 +293,7 @@ export const PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM: NavigationItem = {
 export const PHYSICAL_ARTS_LAB_ITEMS: readonly NavigationItem[] = [
   ATTRIBUTE_EFFECTS_ITEM,
   { ...PHYSICAL_ARTS_VOTES_ITEM, children: [
+    PHYSICAL_ARTS_OPERATOR_COVERAGE_ITEM,
     { ...PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM, children: [PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM] },
   ] },
 ]
