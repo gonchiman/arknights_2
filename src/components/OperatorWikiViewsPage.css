@@ -1,5 +1,9 @@
-.operator-wiki-views-filters { width: 100%; }
-.operator-wiki-views-filters h2 { margin: 0; font-size: 14px; font-weight: 600; }
+.operator-wiki-views-filters {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+}
 .operator-wiki-views-filters .filters { border: 0; }
 .operator-wiki-views-filters :is(.filters-search-first, .initial-filter) {
   padding-inline: 0;

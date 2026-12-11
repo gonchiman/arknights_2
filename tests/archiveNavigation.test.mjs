@@ -32,15 +32,18 @@ function linkTargets(component, props) {
   return [...markup.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)].map(match => match[1])
 }
 
-test('ホームとサイドバーに敵データとグラフ出力の入口がある', () => {
+test('ホームとサイドバーに敵・オペレーターデータとグラフ出力の入口がある', () => {
   const mainStorySpawns = '#/analysis/enemies/main-spawns'
-  const entries = ['#/labs/physical-arts', mainStorySpawns, '#/dc3', '#/charts/export', '#/archive']
+  const operatorWikiViews = '#/analysis/operators/wiki-views'
+  const entries = ['#/labs/physical-arts', mainStorySpawns, operatorWikiViews, '#/dc3', '#/charts/export', '#/archive']
   assert.deepEqual(parseHashRoute(entries[0]), { view: 'physical-arts-lab' })
   assert.equal(getStandardPageTitle('physical-arts-lab'), '物理・術比較ラボ')
   assert.deepEqual(parseHashRoute(mainStorySpawns), { view: 'main-enemy-spawns' })
   assert.equal(getStandardPageTitle('main-enemy-spawns'), 'メインストーリーの出現敵一覧')
   const enemyData = PRIMARY_NAV_GROUPS.find(group => group.label === '敵データ')
   assert.deepEqual(enemyData?.items.map(item => item.href), [mainStorySpawns])
+  const operatorData = PRIMARY_NAV_GROUPS.find(group => group.label === 'オペレーターデータ')
+  assert.deepEqual(operatorData?.items.map(item => item.href), [operatorWikiViews])
   assert.equal(APP_NAV_ITEMS.filter(item => item.id === 'main-enemy-spawns').length, 1)
   assert.deepEqual(linkTargets(HomePage), entries)
   const sidebar = linkTargets(AppSidebar, { activePage: 'archive', open: true, onClose() {} })
@@ -87,7 +90,7 @@ test('保管庫から全ての保管対象を重複なく開け、ホームに�
   const outsideArchive = [
     'physical-arts-lab', 'attribute-effects', 'physical-arts-votes', 'physical-arts-enemy-damage',
     'physical-arts-enemy-stat-level', 'main-enemy-spawns', 'dc3-home', 'damage-three-comparison', 'damage-three-coverage',
-    'graph-export', 'archive',
+    'operator-wiki-views', 'graph-export', 'archive',
   ]
   const archived = APP_NAV_ITEMS.filter(item => !outsideArchive.includes(item.id))
   assert.deepEqual(targets.filter(href => href !== '#/').sort(), archived.map(item => item.href).sort())

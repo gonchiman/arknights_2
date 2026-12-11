@@ -1,5 +1,5 @@
 import { useId, useMemo, useRef, useState, type RefObject } from 'react'
-import { STANDARD_PAGE_TITLES } from '../lib/navigation'
+import { HOME_LINK, STANDARD_PAGE_TITLES } from '../lib/navigation'
 import { EMPTY_OPERATOR_DATABASE_FILTERS, type OperatorDatabaseFilters, type OperatorDatabaseRecord } from '../lib/operatorDatabase'
 import { getProfessionLabel, PROFESSION_ORDER } from '../lib/operatorFilters'
 import {
@@ -22,10 +22,11 @@ import {
   canSaveWikiAnalysisImage, OperatorWikiAnalysisPanel, WIKI_ANALYSIS_VIEWS, type WikiAnalysisView,
 } from './OperatorWikiAnalysisPanel'
 import { OutputImageSaveButton } from './OutputImageSaveButton'
+import { PageBreadcrumbs } from './PageBreadcrumbs'
 import { PageLayout, PageOutputHeader, PageOutputTabs } from './PageLayout'
-import { viewLabel } from './PageViewSwitch'
+import { PageViewSwitch, viewLabel } from './PageViewSwitch'
 import {
-  formatWikiObservedTime, getWikiViewColumns, ObservedTime, useWikiSnapshot, WikiDateRange, WikiPeriodButtons, WikiStatsTable,
+  formatWikiObservedTime, getWikiViewColumns, ObservedTime, useWikiSnapshot, WikiDateRange, WikiStatsTable,
   type SnapshotState, type WikiStatsPeriod,
 } from './WikiStatsTable'
 import './DamageCalculator.css'
@@ -49,10 +50,23 @@ interface PanelProps<Snapshot> {
 
 const TABS = [['views', '閲覧数'], ['comments', 'コメント'], ['analysis', '統計分析']] as const
 type Tab = typeof TABS[number][0]
+const PAGE = 'operator-wiki-views'
+const PAGE_TITLE = STANDARD_PAGE_TITLES[PAGE]
+const PARENTS = [HOME_LINK]
+const ADDRESS_PARENTS = PARENTS.map(({ label }) => label)
+const FILTER_TITLE = '絞り込み'
 const PROFESSION_OPTIONS = PROFESSION_ORDER.map(value => ({ value, label: getProfessionLabel(value) }))
 
 const COMMENT_COLUMNS = [{ key: 'comments', label: 'コメント件数' }] as const
+const COMMENT_PERIOD_VIEWS = [
+  ...WIKI_COMMENT_PERIODS.map(({ days, label }) => [String(days), label] as const),
+  ['total', '累計'],
+] as const
 const EMPTY_WIKI_ROSTER: readonly OperatorWikiRosterEntry[] = []
+const TABLE_IMAGE_DEFAULT: NonNullable<ComparisonTableImageSnapshot['defaultOutput']> = {
+  aspect: { preset: '16:9', width: '16', height: '9' },
+  width: 1920,
+}
 
 export function OperatorWikiViewsPage({ operators, loading }: Props) {
   const id = useId()
@@ -103,23 +117,28 @@ export function OperatorWikiViewsPage({ operators, loading }: Props) {
     setCommentPage(0)
   }
 
-  return <PageLayout page="operator-wiki-views" className="wiki-stats-page operator-wiki-views-page" settings={
-    <section className="operator-wiki-views-filters" aria-label="オペレーターの絞り込み">
-      <PageOutputHeader segments={['絞り込み']} actions={
+  return <PageLayout page={PAGE} addressParents={ADDRESS_PARENTS}
+    className="wiki-stats-page operator-wiki-views-page" settings={<>
+    <PageOutputHeader band="breadcrumb"><PageBreadcrumbs parents={PARENTS} current={PAGE_TITLE} /></PageOutputHeader>
+    <section className="operator-wiki-views-filters" aria-label={FILTER_TITLE}>
+      <PageOutputHeader band="section" segments={[FILTER_TITLE]} actions={
         <FilterResetButton value={filters} onReset={() => changeFilters(EMPTY_OPERATOR_DATABASE_FILTERS)} />
-      }><h2>絞り込み</h2></PageOutputHeader>
+      }><h2>{FILTER_TITLE}</h2></PageOutputHeader>
       <Filters value={filters} professionOptions={PROFESSION_OPTIONS} onChange={changeFilters}
-        showNameInitial={false} searchFirst searchLabel="オペレーター名" searchPlaceholder="オペレーター名で検索" />
+        showNameInitial={false} searchFirst searchType="search" searchLabel="オペレーター名" searchPlaceholder="オペレーター名で検索" />
     </section>
-  }>
-    <PageOutputTabs tabs={TABS} activeTab={tab} onChange={next => {
+  </>}>
+    <PageOutputTabs withBand tabs={TABS} activeTab={tab} onChange={next => {
       setTab(next)
       if (next === 'comments') setCommentsOpened(true)
       if (next === 'analysis') setAnalysisOpened(true)
     }} idPrefix={id} label="Wiki 集計の表示" format={tab === 'analysis' ? viewLabel(WIKI_ANALYSIS_VIEWS, analysisView) : null} actions={canExport &&
       <OutputImageSaveButton onClick={() => {
         if (tab === 'analysis') analysisImage.current?.()
-        else setImage(activeImage.current?.() ?? null)
+        else {
+          const snapshot = activeImage.current?.()
+          if (snapshot) setImage({ ...snapshot, defaultOutput: TABLE_IMAGE_DEFAULT })
+        }
       }} />
     } />
     {rosterState.status === 'error' && <p className="error-box" role="alert">Wiki オペレーター一覧を読み込めませんでした。</p>}
@@ -142,7 +161,7 @@ export function OperatorWikiViewsPage({ operators, loading }: Props) {
       <a href="https://arknights.wikiru.jp/" target="_blank" rel="noopener noreferrer">アークナイツ攻略 Wiki</a>
     </footer>
     {image && <ComparisonTableImageDialog snapshot={image} onClose={() => setImage(null)} helpMode="none"
-      parentLocation={[STANDARD_PAGE_TITLES['operator-wiki-views'], viewLabel(TABS, tab)]} />}
+      parentLocation={[...ADDRESS_PARENTS, PAGE_TITLE, viewLabel(TABS, tab)]} />}
   </PageLayout>
 }
 
@@ -204,10 +223,11 @@ function WikiCommentPanel({ operators, allOperators, loading, page, setPage, sta
 
   if (loading || state.status === 'loading') return <p className="calculator-loading" role="status">読み込み中…</p>
 
-  const periodLabel = WIKI_COMMENT_PERIODS.find(({ days }) => days === period)?.label ?? '累計'
+  const periodLabel = viewLabel(COMMENT_PERIOD_VIEWS, String(period))
   return <>
-    <WikiPeriodButtons period={period} onChange={next => {
-      setPeriod(next)
+    <PageViewSwitch views={COMMENT_PERIOD_VIEWS} selected={String(period)} label="集計期間" onChange={next => {
+      if (next === String(period)) return
+      setPeriod(WIKI_COMMENT_PERIODS.find(({ days }) => String(days) === next)?.days ?? 'total')
       setPage(0)
     }} />
     <div className="wiki-stats-meta">
