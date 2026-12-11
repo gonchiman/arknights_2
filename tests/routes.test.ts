@@ -1,11 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { APP_NAV_ITEMS, DAMAGE_VERIFICATION_ITEM, GOLDENGLOW_ANALYSIS_ITEMS, SKILL_LEARNING_ITEMS, SKILL_DPS_ANALYSIS_ITEM, SKILL_NUMERIC_STATISTICS_ITEM, getStandardPageTitle, SURTR_ANALYSIS_ITEMS, SURTR_HOME_ITEMS, SURTR_HOME_LINK } from '../src/lib/navigation.ts'
+import { PHYSICAL_ARTS_LAB_ITEMS, PHYSICAL_ARTS_OPERATOR_COVERAGE_ITEM } from '../src/lib/navigation.ts'
 import {
   createDamageCalculatorThreeHash,
   createDamageCalculatorThreeAttributeHash,
   createOperatorDetailHash,
   createPhysicalArtsEnemyStatLevelHash,
+  createPhysicalArtsOperatorCoverageHash,
   createSkillEffectsHash,
   createSkillSummaryHash,
   createSkillStructureHash,
@@ -14,6 +16,7 @@ import {
   createSkillJsonHash,
   INK_PAVILION_HASH,
   parseHashRoute,
+  type PhysicalArtsVoteConditions,
   type SkillEffectsRouteSelection,
 } from '../src/lib/routes.ts'
 
@@ -33,6 +36,24 @@ test('グラフ出力の見本・受け渡し・分析結果への復帰をル�
     { view: 'ink-pavilion', exportReturn: 'example-draft' })
   assert.deepEqual(parseHashRoute(`${INK_PAVILION_HASH}?exportReturn=a&exportReturn=b`), { view: 'ink-pavilion' })
   assert.equal(getStandardPageTitle('graph-export'), 'グラフ出力')
+})
+
+test('集計対象オペレーターをラボから開き、得票の条件と出力の復帰先を引き継ぐ', () => {
+  const { href, label } = PHYSICAL_ARTS_OPERATOR_COVERAGE_ITEM
+  assert.equal(label, '集計対象オペレーター')
+  assert.equal(getStandardPageTitle('physical-arts-operator-coverage'), label)
+  assert.equal(PHYSICAL_ARTS_LAB_ITEMS.find(item => item.id === 'physical-arts-votes')?.children?.[0],
+    PHYSICAL_ARTS_OPERATOR_COVERAGE_ITEM)
+  assert.deepEqual(parseHashRoute(href), { view: 'physical-arts-operator-coverage' })
+  assert.deepEqual(parseHashRoute(`${href}?aggregationVersion=v12`),
+    { view: 'physical-arts-operator-coverage', conditions: { aggregationVersion: 'v12' } })
+  const conditions: PhysicalArtsVoteConditions = { aggregationVersion: 'v12', scope: 'all', kind: 'COUNTER', policy: 'apply' }
+  const hash = createPhysicalArtsOperatorCoverageHash(conditions)
+  assert.deepEqual(parseHashRoute(hash), { view: 'physical-arts-operator-coverage', conditions })
+  assert.deepEqual(parseHashRoute(`${hash}&exportReturn=example-draft`),
+    { view: 'physical-arts-operator-coverage', conditions, exportReturn: 'example-draft' })
+  assert.deepEqual(parseHashRoute(`${href}?scope=all&scope=main&kind=INVALID&policy=unknown`),
+    { view: 'physical-arts-operator-coverage' })
 })
 
 test('墨染めの書閣は旧URLの地形表示版を無視し、出力の復帰IDを保つ', () => {
@@ -177,6 +198,7 @@ test('主要ページと保管庫の全リンクが該当するページへ解�
     new Map([
       ['physical-arts-lab', 'physical-arts-lab'],
       ['physical-arts-votes', 'physical-arts-votes'],
+      ['physical-arts-operator-coverage', 'physical-arts-operator-coverage'],
       ['physical-arts-enemy-damage', 'physical-arts-enemy-damage'],
       ['physical-arts-enemy-stat-level', 'physical-arts-enemy-stat-level'],
       ['dc3-home', 'dc3-home'],

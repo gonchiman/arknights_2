@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { HOME_LINK, PHYSICAL_ARTS_LAB_ITEM, PHYSICAL_ARTS_VOTES_ITEM } from '../lib/navigation'
+import { HOME_LINK, PHYSICAL_ARTS_LAB_ITEM, PHYSICAL_ARTS_OPERATOR_COVERAGE_ITEM, PHYSICAL_ARTS_VOTES_ITEM } from '../lib/navigation'
 import { getProfessionLabel, PROFESSION_ORDER } from '../lib/operatorFilters'
 import { openGraphExport, readGraphExportDraft, type GraphExportVoteDocument, type GraphExportTableDocument, type VoteReturnView } from '../lib/graphExportDraft'
 import type { SkillRecord } from '../types/skill'
+import { createPhysicalArtsOperatorCoverageHash } from '../lib/routes'
 import { AnalysisTabPanel } from './AnalysisTabs'
 import { OperatorVotesTable, VOTE_DISPLAY_UNITS } from './DamageThreeOperatorVoteTables'
 import { GraphExportVoteBreakdown } from './GraphExportVoteBreakdown'
@@ -53,6 +54,9 @@ export default function PhysicalArtsVotesPage({ rows, operatorAppellations, load
   const skillOutputTitle = skillTitle + 'の得票内訳'
   const spawnCountLabel = `出現回数 ${result.spawnCount.toLocaleString('ja-JP')}`
   const population = `${spawnCountLabel}・${result.skillCount.toLocaleString('ja-JP')}スキル`
+  const coverageHash = createPhysicalArtsOperatorCoverageHash({
+    aggregationVersion: result.aggregation.selectedId, scope: result.scope, kind: result.kind, policy: result.policy,
+  })
   const imageConditions = [...result.imageConditions.source, ...result.imageConditions.settings]
   const hasDetail = Boolean(operator || skillTitle)
   const { query, profession, rarity } = browser.filters
@@ -147,8 +151,11 @@ export default function PhysicalArtsVotesPage({ rows, operatorAppellations, load
     />
     {failedTable && <p role="alert">得票表を出力に引き継げませんでした。ブラウザーの保存設定と空き容量を確認してください。</p>}
     <AnalysisTabPanel {...tabs} tab="overall">
+      <div className="physical-arts-vote-toolbar">
+        {!status && <span>{population}</span>}
+        <a className="button secondary" href={coverageHash}>{PHYSICAL_ARTS_OPERATOR_COVERAGE_ITEM.label}</a>
+      </div>
       {feedback ?? <>
-        <span>{population}</span>
         <div className="damage-two-table-wrap" ref={overall ? tableRef : undefined} role="region" aria-label="全体の優勢率" tabIndex={0}>
           <OverallVoteTable votes={result.totals} />
         </div>

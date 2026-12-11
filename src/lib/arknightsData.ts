@@ -1,4 +1,5 @@
 import type {
+  OperatorInitial,
   OperatorTalentRecord,
   RawAttributeKeyFrame,
   RawCharacterPhase,
@@ -58,8 +59,16 @@ interface UniequipTable {
 
 type BattleEquipTable = Record<string, Pick<RawOperatorModule, 'phases'>>
 
+export interface PlayableOperatorRecord extends OperatorTalentRecord {
+  displayNumber: string
+  profession: string
+  rarity: number
+  nameInitial: OperatorInitial
+  totalSkills: number
+}
+
 export interface OperatorAndSkillRecords {
-  operators: OperatorTalentRecord[]
+  operators: PlayableOperatorRecord[]
   rows: SkillRecord[]
   operatorAppellations: ReadonlyMap<string, string>
 }
@@ -77,21 +86,28 @@ export async function loadOperatorAndSkillRecords(client: GameDataClient = gameD
   const subProfessions = uniequip.subProfDict ?? {}
   const modulesByOperator = buildModulesByOperator(uniequip.equipDict ?? {}, battleEquips)
   const rows: SkillRecord[] = []
-  const operators: OperatorTalentRecord[] = []
+  const operators: PlayableOperatorRecord[] = []
   const operatorAppellations = new Map<string, string>()
 
   for (const [operatorId, operator] of Object.entries(characters)) {
     // 召喚物やステージギミックも character_table に含まれる。
     // displayNumber を持つプレイアブルなオペレーターだけを対象にする。
     if (!operator.name || !operator.displayNumber) continue
+    const skillRefs = Array.isArray(operator.skills) ? operator.skills : []
+    const profession = operator.profession ?? 'UNKNOWN'
+    const rarity = parseOperatorRarity(operator.rarity)
+    const nameInitial = getOperatorInitial(operator.name)
     const appellation = typeof operator.appellation === 'string' ? operator.appellation.trim() : ''
     if (appellation) operatorAppellations.set(operatorId, appellation)
     const passives = {
       phases: Array.isArray(operator.phases) ? operator.phases : [],
       talents: Array.isArray(operator.talents) ? operator.talents : [],
     }
-    operators.push({ operatorId, operatorName: operator.name, operatorProfile: passives })
-    if (!operator.skills?.length) continue
+    operators.push({
+      operatorId, operatorName: operator.name, operatorProfile: passives, displayNumber: operator.displayNumber,
+      profession, rarity, nameInitial, totalSkills: skillRefs.filter(ref => !!ref.skillId).length,
+    })
+    if (!skillRefs.length) continue
 
     const operatorProfile = {
       affiliation: getOperatorAffiliation(operator, affiliations),
@@ -106,13 +122,12 @@ export async function loadOperatorAndSkillRecords(client: GameDataClient = gameD
       ...buildSummonSources(operator, characters, skills),
     }
 
-    operator.skills.forEach((skillRef, index) => {
+    skillRefs.forEach((skillRef, index) => {
       const skillId = skillRef.skillId
       if (!skillId) return
       const skill = skills[skillId]
       const level = skill?.levels?.at(-1)
       if (!level) return
-      const profession = operator.profession ?? 'UNKNOWN'
       const subProfessionId = operator.subProfessionId ?? 'UNKNOWN'
 
       rows.push({
@@ -123,8 +138,8 @@ export async function loadOperatorAndSkillRecords(client: GameDataClient = gameD
         professionLabel: getProfessionLabel(profession),
         subProfessionId,
         subProfessionName: subProfessions[subProfessionId]?.subProfessionName ?? subProfessionId,
-        nameInitial: getOperatorInitial(operator.name ?? operatorId),
-        rarity: parseOperatorRarity(operator.rarity),
+        nameInitial,
+        rarity,
         skillIndex: index + 1,
         skillId,
         overrideTokenKey: skillRef.overrideTokenKey ?? null,

@@ -29,6 +29,43 @@ const skill = { key: 'surtr-1', skillIndex: 1, skillName: 'レーヴァテイン
 const list = { query: 'スルト', unit: 'rate', page: 2 } as const
 const sort = { key: 'skillIndex', direction: 'asc' } as const
 
+test('集計対象オペレーターの判定・表示範囲を保存して元の条件に戻る', t => {
+  const browser = mockBrowser(t)
+  const draft = {
+    sourceLab,
+    document: {
+      kind: 'operator-coverage', title: '集計対象オペレーター', conditions, columns: 3,
+      tiles: [
+        { operatorId: 'ash', operatorName: 'Ash', status: 'full' },
+        { operatorId: 'ifrit', operatorName: 'イフリータ', status: 'partial' },
+        { operatorId: '12f', operatorName: '12F', status: 'outside' },
+      ],
+      counts: { full: 240, partial: 44, outside: 68 },
+      range: { start: 25, end: 27, total: 30 },
+    },
+    returnView: {
+      tab: 'operator-coverage', aggregationVersion: 'v11', scope: 'all', kind: 'COUNTER', policy: 'apply',
+      query: '', rarity: 6, profession: 'CASTER', status: 'all', sort: 'skills',
+      offset: 24, selectedId: 'ifrit', scrollY: 282,
+    },
+  } satisfies GraphExportDraft
+  openGraphExport(draft)
+  const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
+  assert.deepEqual(readGraphExportDraft(id), draft)
+  assert.deepEqual(parseHashRoute(browser.history.replacedUrl), {
+    view: 'physical-arts-operator-coverage', conditions: { aggregationVersion: 'v11' }, exportReturn: id,
+  })
+  for (const invalid of [
+    { ...draft, returnView: { ...draft.returnView, offset: 0 } },
+    { ...draft, document: { ...draft.document, range: { start: 25, end: 28, total: 30 } } },
+    { ...draft, document: { ...draft.document,
+      tiles: [{ ...draft.document.tiles[0], status: 'pending' }, ...draft.document.tiles.slice(1)] } },
+  ]) {
+    browser.sessionStorage.setItem('arknights-graph-export:v1:' + id, JSON.stringify(invalid))
+    assert.equal(readGraphExportDraft(id), null)
+  }
+})
+
 test('メインストーリーの3種類の出力を復元し、元の分析ページへ戻る', t => {
   const browser = mockBrowser(t)
   const listView = {

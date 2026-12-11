@@ -10,7 +10,11 @@ import { ENEMY_STAT_LEVEL_CHART_VIEWS, type EnemyStatLevelChartMode, type EnemyS
 import { isInkPavilionAppearanceVersion, type InkPavilionAppearanceVersion } from './inkPavilionAppearance.ts'
 import { MAIN_STORY_SPAWN_AGGREGATION_VERSION, type MainStorySpawnChapterRow, type MainStorySpawnChapterSort, type MainStorySpawnSort } from './mainStoryEnemySpawns.ts'
 import { PROFESSION_ORDER, type ProfessionId } from './operatorFilters.ts'
-import { GRAPH_EXPORT_HASH, INK_PAVILION_HASH, MAIN_STORY_SPAWNS_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH, PHYSICAL_ARTS_VOTES_HASH } from './routes.ts'
+import type { OperatorCoverageRow, OperatorCoverageStatus } from './physicalArtsOperatorCoverage'
+import {
+  GRAPH_EXPORT_HASH, INK_PAVILION_HASH, MAIN_STORY_SPAWNS_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_HASH,
+  PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH, PHYSICAL_ARTS_OPERATOR_COVERAGE_HASH, PHYSICAL_ARTS_VOTES_HASH,
+} from './routes.ts'
 
 interface ImageDocument {
   title: string
@@ -62,6 +66,14 @@ export interface GraphExportEnemyStatLevelDocument extends ImageDocument {
   chartMode?: EnemyStatLevelChartMode
 }
 
+export interface GraphExportOperatorCoverageDocument extends ImageDocument {
+  kind: 'operator-coverage'
+  tiles: readonly Pick<OperatorCoverageRow, 'operatorId' | 'operatorName' | 'status'>[]
+  columns: number
+  counts: Readonly<Record<OperatorCoverageStatus, number>>
+  range: { start: number; end: number; total: number }
+}
+
 export interface GraphExportMainStorySpawnListDocument extends ImageDocument {
   kind: 'main-story-spawn-list'
   stageIds: readonly string[]
@@ -85,7 +97,7 @@ export interface GraphExportInkPavilionDocument extends ImageDocument {
 
 export type GraphExportVoteDocument = GraphExportBreakdownDocument | GraphExportOperatorVoteDocument | GraphExportTableDocument
 export type GraphExportDocument = GraphExportVoteDocument | GraphExportEnemyDamageDocument | GraphExportEnemyStatLevelDocument
-  | GraphExportMainStorySpawnListDocument | GraphExportMainStoryChapterDocument | GraphExportInkPavilionDocument
+  | GraphExportOperatorCoverageDocument | GraphExportMainStorySpawnListDocument | GraphExportMainStoryChapterDocument | GraphExportInkPavilionDocument
 export type GraphExportLabId = 'physical-arts'
 
 interface VoteReturnConditions {
@@ -97,13 +109,16 @@ interface VoteReturnConditions {
   scrollLeft: number
 }
 
-interface VoteListReturnView {
+interface VoteListSelection {
   query: string
-  unit: VoteDisplayUnit
-  page: number
   selectedId: string | null
   profession?: ProfessionId
   rarity?: number
+}
+
+interface VoteListReturnView extends VoteListSelection {
+  unit: VoteDisplayUnit
+  page: number
 }
 
 export type VoteReturnView = VoteReturnConditions & (
@@ -111,6 +126,13 @@ export type VoteReturnView = VoteReturnConditions & (
   | ({ tab: 'operators' } & VoteListReturnView)
   | ({ tab: 'skills'; sort: VoteSort } & VoteListReturnView)
 )
+
+export interface OperatorCoverageReturnView extends Omit<VoteReturnConditions, 'scrollLeft'>, VoteListSelection {
+  tab: 'operator-coverage'
+  status: 'all' | 'included' | 'outside'
+  sort: 'name' | 'skills'
+  offset: number
+}
 
 export interface EnemyDamageReturnView {
   tab: 'enemy-damage-comparison'
@@ -155,6 +177,7 @@ export type GraphExportDraft = (GraphExportDraftSource & (
   | { document: GraphExportVoteDocument; returnView: VoteReturnView }
   | { document: GraphExportEnemyDamageDocument; returnView: EnemyDamageReturnView }
   | { document: GraphExportEnemyStatLevelDocument; returnView: EnemyStatLevelReturnView }
+  | { document: GraphExportOperatorCoverageDocument; returnView: OperatorCoverageReturnView }
 )) | { sourceLab?: never; document: GraphExportMainStorySpawnListDocument | GraphExportMainStoryChapterDocument; returnView: MainStorySpawnReturnView }
   | { sourceLab?: never; document: GraphExportInkPavilionDocument; returnView: InkPavilionReturnView }
 
@@ -257,6 +280,17 @@ function validChapterSpawnSelection(value: unknown): boolean {
       && isIndex(row.chapter) && isIndex(row.count) && isIndex(row.stageCount) && isIndex(row.partialStageCount))
 }
 
+function validOperatorCoverageDocument(value: Record<string, unknown>): boolean {
+  const { tiles, columns, counts, range } = value
+  if (!isIndex(columns) || columns < 3 || columns > 8 || !Array.isArray(tiles) || !tiles.length || tiles.length > columns * 8
+    || !record(range) || !isIndex(range.start) || !isIndex(range.end) || !isIndex(range.total)
+    || range.start < 1 || range.end - range.start + 1 !== tiles.length || range.end > range.total || !record(counts)) return false
+  const { full, partial, outside } = counts
+  return isIndex(full) && isIndex(partial) && isIndex(outside) && full + partial + outside >= range.total
+    && tiles.every(tile => record(tile) && nonempty(tile.operatorId) && nonempty(tile.operatorName)
+      && (tile.status === 'full' || tile.status === 'partial' || tile.status === 'outside'))
+}
+
 function validDocument(value: unknown): value is GraphExportDocument {
   if (!record(value) || !nonempty(value.title) || !strings(value.conditions)) return false
   if (value.kind === 'ink-pavilion') {
@@ -273,6 +307,7 @@ function validDocument(value: unknown): value is GraphExportDocument {
     return nonempty(value.aggregationVersion) && validStatLevelResult(value.result)
       && (value.chartMode === undefined || ENEMY_STAT_LEVEL_CHART_VIEWS.some(([mode]) => mode === value.chartMode))
   }
+  if (value.kind === 'operator-coverage') return validOperatorCoverageDocument(value)
   if (value.kind === 'main-story-spawn-list') {
     const range = value.currentPageRange
     return Array.isArray(value.stageIds) && value.stageIds.length > 0 && value.stageIds.every(nonempty)
@@ -290,20 +325,33 @@ function validDocument(value: unknown): value is GraphExportDocument {
     : value.kind === 'vote-table' && validTable(value.table) && (value.filenameConditions === undefined || strings(value.filenameConditions))
 }
 
-function validView(value: unknown): value is VoteReturnView {
-  if (!record(value) || typeof value.aggregationVersion !== 'string' || !value.aggregationVersion
-    || (value.scope !== 'all' && value.scope !== 'main') || (value.policy !== 'apply' && value.policy !== 'excludeAttributeEffects')
-    || typeof value.kind !== 'string' || !['ALL', 'NORMAL', 'NEXT_ATTACK', 'COUNTER', 'SKILL_ACTION'].includes(value.kind)
-    || !nonnegative(value.scrollY) || !nonnegative(value.scrollLeft)) return false
-  if (value.tab === 'overall') return true
+function validVoteConditions(value: Record<string, unknown>): boolean {
+  return typeof value.aggregationVersion === 'string' && !!value.aggregationVersion
+    && (value.scope === 'all' || value.scope === 'main') && (value.policy === 'apply' || value.policy === 'excludeAttributeEffects')
+    && typeof value.kind === 'string' && ['ALL', 'NORMAL', 'NEXT_ATTACK', 'COUNTER', 'SKILL_ACTION'].includes(value.kind)
+    && nonnegative(value.scrollY)
+}
+
+function validVoteListSelection(value: Record<string, unknown>): boolean {
   const { profession, rarity } = value
-  if (typeof value.query !== 'string' || !isUnit(value.unit) || !isIndex(value.page)
-    || (value.selectedId !== null && (typeof value.selectedId !== 'string' || !value.selectedId))
-    || (profession !== undefined && !PROFESSION_ORDER.some(id => id === profession))
-    || (rarity !== undefined && (!isIndex(rarity) || rarity < 1 || rarity > 6))) return false
+  return typeof value.query === 'string' && (value.selectedId === null || (typeof value.selectedId === 'string' && !!value.selectedId))
+    && (profession === undefined || PROFESSION_ORDER.some(id => id === profession))
+    && (rarity === undefined || (isIndex(rarity) && rarity >= 1 && rarity <= 6))
+}
+
+function validView(value: unknown): value is VoteReturnView {
+  if (!record(value) || !validVoteConditions(value) || !nonnegative(value.scrollLeft)) return false
+  if (value.tab === 'overall') return true
+  if (!validVoteListSelection(value) || !isUnit(value.unit) || !isIndex(value.page)) return false
   return value.tab === 'operators' || (value.tab === 'skills' && record(value.sort)
     && typeof value.sort.key === 'string' && skillSortKeys.includes(value.sort.key)
     && (value.sort.direction === 'asc' || value.sort.direction === 'desc'))
+}
+
+function validOperatorCoverageView(value: Record<string, unknown>): value is Record<string, unknown> & OperatorCoverageReturnView {
+  return value.tab === 'operator-coverage' && validVoteConditions(value) && validVoteListSelection(value)
+    && (value.status === 'all' || value.status === 'included' || value.status === 'outside')
+    && (value.sort === 'name' || value.sort === 'skills') && isIndex(value.offset)
 }
 
 function validEnemyDamageView(value: Record<string, unknown>): value is Record<string, unknown> & EnemyDamageReturnView {
@@ -362,6 +410,10 @@ export function readGraphExportDraft(id: string): GraphExportDraft | null {
       return validEnemyStatLevelView(view) && view.aggregationVersion === draft.document.aggregationVersion
         ? { sourceLab, document: draft.document, returnView: view } : null
     }
+    if (draft.document.kind === 'operator-coverage') {
+      return validOperatorCoverageView(view) && view.offset === draft.document.range.start - 1
+        ? { sourceLab, document: draft.document, returnView: view } : null
+    }
     // The original v1 breakdown always opened from a selected row of the skills tab.
     const returnView = view.tab === undefined && draft.document.kind === 'vote-breakdown' && typeof view.selectedId === 'string'
       ? { ...view, tab: 'skills' } : view
@@ -375,7 +427,8 @@ export function graphExportReturnHash(id: string, aggregationVersion: string, ta
   if (tab === 'main-story-spawns') return MAIN_STORY_SPAWNS_HASH + '?' + new URLSearchParams({ exportReturn: id })
   if (tab === 'ink-pavilion') return INK_PAVILION_HASH + '?' + new URLSearchParams({ exportReturn: id })
   const hash = tab === 'enemy-damage-comparison' ? PHYSICAL_ARTS_ENEMY_DAMAGE_HASH
-    : tab === 'enemy-stat-level' ? PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH : PHYSICAL_ARTS_VOTES_HASH
+    : tab === 'enemy-stat-level' ? PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH
+      : tab === 'operator-coverage' ? PHYSICAL_ARTS_OPERATOR_COVERAGE_HASH : PHYSICAL_ARTS_VOTES_HASH
   return hash + '?' + new URLSearchParams({ exportReturn: id, aggregationVersion })
 }
 

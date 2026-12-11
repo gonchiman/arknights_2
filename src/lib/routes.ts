@@ -1,18 +1,33 @@
+import type { EnemyAggregationScope } from '../components/EnemyAggregationScopeSelector'
+import type { ADVANTAGE_POLICIES } from './damageThreeAdvantageChart'
+import type { DamageThreeSkillFilterValues } from './damageThreeSkillFilters'
+
 export type OperatorDetailSource = 'goldenglow-home' | 'surtr-home' | 'damage-three'
 
 export const GRAPH_EXPORT_HASH = '#/charts/export'
 export const INK_PAVILION_HASH = '#/maps/crisis-5/ink-pavilion'
 export const MAIN_STORY_SPAWNS_HASH = '#/analysis/enemies/main-spawns'
 export const PHYSICAL_ARTS_VOTES_HASH = '#/labs/physical-arts/votes'
+export const PHYSICAL_ARTS_OPERATOR_COVERAGE_HASH = '#/labs/physical-arts/operator-coverage'
 export const PHYSICAL_ARTS_ENEMY_DAMAGE_HASH = '#/labs/physical-arts/enemy-damage'
 export const PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH = '#/labs/physical-arts/enemy-stat-level'
 
 type PhysicalArtsAnalysisView = 'physical-arts-votes' | 'physical-arts-enemy-damage'
 
+export interface PhysicalArtsVoteConditions {
+  aggregationVersion: string
+  scope: EnemyAggregationScope
+  kind: DamageThreeSkillFilterValues['kind']
+  policy: typeof ADVANTAGE_POLICIES[number][0]
+}
+
+const PHYSICAL_ARTS_OUTPUT_KINDS = ['ALL', 'NORMAL', 'NEXT_ATTACK', 'COUNTER', 'SKILL_ACTION'] as const
+
 export type AppRoute =
   | { view: 'home' }
   | { view: 'physical-arts-lab' }
   | { view: PhysicalArtsAnalysisView; exportReturn?: string }
+  | { view: 'physical-arts-operator-coverage'; conditions?: Partial<PhysicalArtsVoteConditions>; exportReturn?: string }
   | { view: 'physical-arts-enemy-stat-level'; enemyId?: string; exportReturn?: string }
   | { view: 'graph-export'; draftId: string | null }
   | { view: 'dc3-home' }
@@ -203,6 +218,11 @@ export function createPhysicalArtsEnemyStatLevelHash(enemyId?: string): string {
   return `${PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH}?${query}`
 }
 
+export function createPhysicalArtsOperatorCoverageHash({ aggregationVersion, scope, kind, policy }: PhysicalArtsVoteConditions): string {
+  const query = new URLSearchParams({ aggregationVersion, scope, kind, policy })
+  return `${PHYSICAL_ARTS_OPERATOR_COVERAGE_HASH}?${query}`
+}
+
 export function parseHashRoute(hash: string): AppRoute {
   if (hash === '' || hash === '#' || hash === '#/') return { view: 'home' }
   if (hash === '#/labs/physical-arts') return { view: 'physical-arts-lab' }
@@ -214,6 +234,25 @@ export function parseHashRoute(hash: string): AppRoute {
   const physicalArtsAnalysis = parsePhysicalArtsAnalysisRoute(hash, PHYSICAL_ARTS_VOTES_HASH, 'physical-arts-votes')
     ?? parsePhysicalArtsAnalysisRoute(hash, PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, 'physical-arts-enemy-damage')
   if (physicalArtsAnalysis) return physicalArtsAnalysis
+  if (hash === PHYSICAL_ARTS_OPERATOR_COVERAGE_HASH) return { view: 'physical-arts-operator-coverage' }
+  if (hash.startsWith(`${PHYSICAL_ARTS_OPERATOR_COVERAGE_HASH}?`)) {
+    const params = new URLSearchParams(hash.slice(PHYSICAL_ARTS_OPERATOR_COVERAGE_HASH.length + 1))
+    const aggregationVersion = readRouteId(params, 'aggregationVersion')
+    const [scope] = params.getAll('scope')
+    const kind = PHYSICAL_ARTS_OUTPUT_KINDS.find(value => params.getAll('kind').length === 1 && value === params.get('kind'))
+    const [policy] = params.getAll('policy')
+    const exportReturn = readRouteId(params, 'exportReturn')
+    const conditions: Partial<PhysicalArtsVoteConditions> = {}
+    if (aggregationVersion !== null) conditions.aggregationVersion = aggregationVersion
+    if (params.getAll('scope').length === 1 && (scope === 'main' || scope === 'all')) conditions.scope = scope
+    if (kind !== undefined) conditions.kind = kind
+    if (params.getAll('policy').length === 1 && (policy === 'excludeAttributeEffects' || policy === 'apply')) conditions.policy = policy
+    return {
+      view: 'physical-arts-operator-coverage',
+      ...(Object.keys(conditions).length ? { conditions } : {}),
+      ...(exportReturn === null ? {} : { exportReturn }),
+    }
+  }
   if (hash === PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH) return { view: 'physical-arts-enemy-stat-level' }
   if (hash.startsWith(`${PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH}?`)) {
     const params = new URLSearchParams(hash.slice(PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH.length + 1))
@@ -422,7 +461,7 @@ function parseSkillSelectionRoute(view: 'skill-json' | 'skill-effects' | 'skill-
   }
 }
 
-function readRouteId(params: URLSearchParams, key: 'operatorId' | 'skillId' | 'moduleId' | 'draft' | 'exportReturn' | 'enemyId'): string | null {
+function readRouteId(params: URLSearchParams, key: 'operatorId' | 'skillId' | 'moduleId' | 'draft' | 'exportReturn' | 'enemyId' | 'aggregationVersion'): string | null {
   const values = params.getAll(key)
   if (values.length !== 1 || !isValidRouteId(values[0])) return null
   return values[0]

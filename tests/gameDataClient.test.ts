@@ -168,6 +168,8 @@ test('operator loading uses the pinned local module and affiliation data and sur
   } })
   const { rows, operators } = await loadOperatorAndSkillRecords(source())
   assert.deepEqual(operators.map((op: { operatorId: string }) => op.operatorId), ['char_test', 'char_passive'])
+  assert.deepEqual(operators.map(({ displayNumber, totalSkills }: { displayNumber: string; totalSkills: number }) =>
+    [displayNumber, totalSkills]), [['TEST', 1], ['ROBOT', 0]])
   assert.deepEqual(operators[1].operatorProfile.talents, [passive])
   assert.equal(rows.length, 1)
   assert.equal(rows[0].operatorProfile.affiliation, 'テスト所属')
