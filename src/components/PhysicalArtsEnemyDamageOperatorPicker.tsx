@@ -19,11 +19,14 @@ const COLUMNS = [
   ['name', 'オペレーター名'], ['profession', '職業'], ['rarity', 'レアリティ'], ['releaseDateJp', '日本版実装日'],
 ] as const
 type OperatorPickerColumn = (typeof COLUMNS)[number][0]
+export type PhysicalArtsOperatorPickerRow = Pick<SkillRecord,
+  'operatorId' | 'operatorName' | 'profession' | 'professionLabel' | 'rarity' | 'nameInitial' | 'subProfessionId' | 'subProfessionName'
+>
 
 export function PhysicalArtsEnemyDamageOperatorPicker({
   operators, operatorAppellations, selectedOperatorId, parentLocation, onSelect, onClose,
 }: {
-  operators: readonly SkillRecord[]
+  operators: readonly PhysicalArtsOperatorPickerRow[]
   operatorAppellations: ReadonlyMap<string, string>
   selectedOperatorId?: string
   parentLocation: readonly string[]

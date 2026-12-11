@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { summarizeEnemySpawnAdvantage } from '../src/lib/damageThreeEnemySpawnAdvantage.ts'
 import type { NamedSkillRankStageSample } from '../src/lib/damageThreeSkillRankStatistics.ts'
-import { RELATIVE_DAMAGE_OUTPUT_KINDS, summarizeRelativeDamageMargins } from '../src/lib/physicalArtsRelativeDamageMargin.ts'
 import {
-  getRelativeDamageOutputLabel, isRelativeDamageOutputSelection, RELATIVE_DAMAGE_OUTPUT_OPTIONS,
+  RELATIVE_DAMAGE_OUTPUT_KINDS, summarizeRelativeDamageMargins, type RelativeDamageMarginResult,
+} from '../src/lib/physicalArtsRelativeDamageMargin.ts'
+import {
+  getRelativeDamageOutputLabel, isRelativeDamageOutputSelection, RELATIVE_DAMAGE_OUTPUT_OPTIONS, type RelativeDamageOutputSelection,
 } from '../src/lib/physicalArtsRelativeDamageOutput.ts'
 
 function pairsFor(...weights: number[]) {
@@ -87,4 +90,23 @@ test('全出力型と個別の四種類を同じ出力型設定で指定でき�
   assert.ok(RELATIVE_DAMAGE_OUTPUT_OPTIONS.every(isRelativeDamageOutputSelection))
   assert.equal(getRelativeDamageOutputLabel('ALL'), '全出力型')
   assert.equal(isRelativeDamageOutputSelection(undefined), false)
+})
+
+test('オペレーター別の保存結果は従来の全体集計と整合し、該当スキルのある出力型だけを持つ', () => {
+  type Results = Partial<Record<RelativeDamageOutputSelection, RelativeDamageMarginResult>>
+  const previous = JSON.parse(readFileSync(new URL('../src/data/physicalArtsRelativeDamageV2.json', import.meta.url), 'utf8'))
+  const current = JSON.parse(readFileSync(new URL('../src/data/physicalArtsRelativeDamageV3.json', import.meta.url), 'utf8')) as {
+    results: Record<RelativeDamageOutputSelection, RelativeDamageMarginResult>
+    operators: { operatorId: string; results: Results }[]
+  }
+  assert.deepEqual(current.results, previous.results)
+  const operators = new Map(current.operators.map(({ operatorId, results }) => [operatorId, results]))
+  assert.equal(operators.size, current.operators.length)
+  assert.equal(operators.get('char_350_surtr')?.ALL?.totalVotes, 34227)
+  assert.equal(operators.get('char_350_surtr')?.COUNTER, undefined)
+  assert.ok(operators.get('char_293_thorns')?.COUNTER?.totalVotes)
+  for (const kind of RELATIVE_DAMAGE_OUTPUT_OPTIONS) {
+    const operatorVotes = current.operators.reduce((sum, { results }) => sum + (results[kind]?.totalVotes ?? 0), 0)
+    assert.equal(operatorVotes, current.results[kind].totalVotes)
+  }
 })

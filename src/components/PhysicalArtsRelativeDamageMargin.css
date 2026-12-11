@@ -12,6 +12,26 @@
   gap: 8px 16px;
 }
 
+.relative-damage-margin-operator {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: var(--text-soft);
+  font-size: 11px;
+}
+
+.relative-damage-margin-operator-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.relative-damage-margin-operator-actions > button {
+  min-height: 36px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
 .relative-damage-margin-meta {
   margin: 0;
   color: var(--text-muted);
@@ -137,5 +157,7 @@
 }
 
 @media (pointer: coarse) {
-  .relative-damage-margin-conditions .enemy-aggregation-selector select { min-height: 44px; font-size: 16px; }
+  .relative-damage-margin-conditions .enemy-aggregation-selector select,
+  .relative-damage-margin-operator-actions > button { min-height: 44px; }
+  .relative-damage-margin-conditions .enemy-aggregation-selector select { font-size: 16px; }
 }
