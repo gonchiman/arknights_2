@@ -1,5 +1,4 @@
 .wiki-analysis-panel { display: grid; gap: 10px; min-width: 0; }
-.wiki-analysis-panel > .page-view-switch { justify-self: start; }
 .wiki-analysis-tools, .wiki-analysis-relation-values {
   display: flex;
   flex-wrap: wrap;
@@ -17,6 +16,3 @@
 .wiki-analysis-legend, .wiki-analysis-empty { color: var(--text-soft); font-size: 12px; }
 .wiki-analysis-legend { text-align: right; }
 .wiki-analysis-empty { margin: 8px 0; }
-@media (pointer: coarse) {
-  .wiki-analysis-tools .button { min-height: 44px; }
-}

@@ -1,12 +1,13 @@
 import { useImperativeHandle, useMemo, useState, type RefObject } from 'react'
 import { getHpChartValueAxis } from '../lib/goldenglowTargetSwitchHpAxis'
-import { STANDARD_PAGE_TITLES } from '../lib/navigation'
+import { HOME_LINK, STANDARD_PAGE_TITLES } from '../lib/navigation'
 import { WIKI_ANALYSIS_VERSION, type OperatorWikiAnalysis, type WikiAnalysisPeriod } from '../lib/operatorWikiAnalysis'
 import { ComparisonTableImageDialog, type ComparisonTableImageSnapshot } from './ComparisonTableImageDialog'
 import {
   DamageCalculatorThreeAttributeChartImageDialog as ChartImageDialog,
   type DamageCalculatorThreeAttributeChartImageSnapshot as ChartImageSnapshot,
 } from './DamageCalculatorThreeAttributeChartImageDialog'
+import type { ChartImageAspectSettings } from './ChartImageSaveDialog'
 import { NumericScatterChart } from './NumericScatterChart'
 import { PageViewSwitch, viewLabel } from './PageViewSwitch'
 import { WikiDateRange } from './WikiStatsTable'
@@ -14,7 +15,9 @@ import './OperatorWikiAnalysisPanel.css'
 
 export const WIKI_ANALYSIS_VIEWS = [['summary', '基本統計'], ['relation', '閲覧数とコメント数の関係']] as const
 export type WikiAnalysisView = typeof WIKI_ANALYSIS_VIEWS[number][0]
-const PERIODS = [[1, '前日'], [7, '直近7日']] as const
+const PERIODS = [['1', '前日'], ['7', '直近7日']] as const
+const IMAGE_ASPECT: ChartImageAspectSettings = { preset: '16:9', width: '16', height: '9' }
+const IMAGE_WIDTH = 1920
 const X_LABEL = '閲覧数（回）'
 const Y_LABEL = 'コメント数（件）'
 const POINT_LEGEND = '点の面積＝同じ座標の人数'
@@ -90,14 +93,19 @@ function relationLabels(analysis: OperatorWikiAnalysis) {
 function createAnalysisImage(analysis: OperatorWikiAnalysis, view: WikiAnalysisView, period: WikiAnalysisPeriod, filters: readonly string[]): AnalysisImage {
   const { start, end } = analysis.range
   const dates = start === end ? end : `${start}〜${end}`
-  const conditions = [period === 1 ? '前日' : '直近7日', dates + ' JST', ...filters,
+  const conditions = [viewLabel(PERIODS, `${period}`), dates + ' JST', ...filters,
     `対象 ${NUMBER.format(analysis.totalCount)}人`, `集計 ${WIKI_ANALYSIS_VERSION}`]
   if (view === 'summary') {
-    return { view, snapshot: { title: 'オペレーター別 Wiki 集計　基本統計', conditions, table: <AnalysisTable analysis={analysis} image /> } }
+    return { view, snapshot: {
+      title: 'オペレーター別 Wiki 集計　基本統計', conditions,
+      defaultOutput: { width: IMAGE_WIDTH, aspect: IMAGE_ASPECT },
+      table: <AnalysisTable analysis={analysis} image />,
+    } }
   }
   const { correlation, counts } = relationLabels(analysis)
   return { view, snapshot: {
     title: 'オペレーター別 Wiki 閲覧数とコメント数の関係', axisTitle: X_LABEL, conditions: [...conditions, correlation, counts],
+    defaultAspect: IMAGE_ASPECT, outputWidth: IMAGE_WIDTH,
     filenameParts: conditions, legend: <span>{POINT_LEGEND}</span>,
     chart: size => <RelationChart analysis={analysis} imageSize={size} />,
   } }
@@ -112,15 +120,14 @@ export function OperatorWikiAnalysisPanel({ analysis, period, onPeriodChange, vi
     }
   })
   const labels = analysis && relationLabels(analysis)
-  const parentLocation = [STANDARD_PAGE_TITLES['operator-wiki-views'], '統計分析', viewLabel(WIKI_ANALYSIS_VIEWS, image?.view ?? view)]
+  const parentLocation = [HOME_LINK.label, STANDARD_PAGE_TITLES['operator-wiki-views'], '統計分析',
+    viewLabel(WIKI_ANALYSIS_VIEWS, image?.view ?? view)]
 
   return <div className="wiki-analysis-panel">
     <PageViewSwitch views={WIKI_ANALYSIS_VIEWS} selected={view} onChange={onViewChange} label="統計分析の表示形式" />
     <div className="wiki-analysis-tools">
-      <div className="wiki-stats-period" role="group" aria-label="統計分析の集計期間">
-        {PERIODS.map(([days, label]) => <button type="button" key={days} className="button secondary"
-          aria-pressed={period === days} onClick={() => onPeriodChange(days)}>{label}</button>)}
-      </div>
+      <PageViewSwitch views={PERIODS} selected={`${period}`} onChange={days => onPeriodChange(days === '1' ? 1 : 7)}
+        label="統計分析の集計期間" />
       {analysis && <span><WikiDateRange {...analysis.range} /> JST</span>}
     </div>
     {error ? <p role="alert" className="error-box">Wiki統計分析のデータを読み込めませんでした。</p>

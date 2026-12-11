@@ -314,6 +314,13 @@ export const PRIMARY_NAV_GROUPS: readonly NavigationGroup[] = [
     description: '',
     section: 'analysis',
   }] },
+  { label: 'オペレーターデータ', items: [{
+    id: 'operator-wiki-views',
+    href: '#/analysis/operators/wiki-views',
+    label: STANDARD_PAGE_TITLES['operator-wiki-views'],
+    description: '',
+    section: 'analysis',
+  }] },
   { label: '', items: [DC3_HOME_ITEM, {
     id: 'graph-export', href: GRAPH_EXPORT_HASH, label: STANDARD_PAGE_TITLES['graph-export'],
     description: '', section: 'analysis',
@@ -356,13 +363,6 @@ const OPERATOR_ITEMS: readonly NavigationItem[] = [
     id: 'operator-pca-two',
     href: '#/analysis/operators/pca-2',
     label: 'オペレーター主成分分析２',
-    description: '',
-    section: 'analysis',
-  },
-  {
-    id: 'operator-wiki-views',
-    href: '#/analysis/operators/wiki-views',
-    label: STANDARD_PAGE_TITLES['operator-wiki-views'],
     description: '',
     section: 'analysis',
   },
