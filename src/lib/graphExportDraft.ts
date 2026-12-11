@@ -7,6 +7,7 @@ import type { EnemyOperatorVoteSummary, EnemySkillVoteSummary, WeightedVotes } f
 import type { DamageThreeSkillFilterValues } from './damageThreeSkillFilters'
 import type { VoteSort } from './damageThreeVoteList'
 import { ENEMY_STAT_LEVEL_CHART_VIEWS, type EnemyStatLevelChartMode, type EnemyStatLevelResult } from './enemyStatLevel.ts'
+import { isInkPavilionAppearanceVersion, type InkPavilionAppearanceVersion } from './inkPavilionAppearance.ts'
 import { MAIN_STORY_SPAWN_AGGREGATION_VERSION, type MainStorySpawnChapterRow, type MainStorySpawnChapterSort, type MainStorySpawnSort } from './mainStoryEnemySpawns.ts'
 import { PROFESSION_ORDER, type ProfessionId } from './operatorFilters.ts'
 import { GRAPH_EXPORT_HASH, INK_PAVILION_HASH, MAIN_STORY_SPAWNS_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH, PHYSICAL_ARTS_VOTES_HASH } from './routes.ts'
@@ -79,6 +80,7 @@ export interface GraphExportInkPavilionDocument extends ImageDocument {
   mode: 'terrain' | 'enemies'
   dataVersion: 1
   includeConditional: boolean
+  appearanceVersion?: InkPavilionAppearanceVersion
 }
 
 export type GraphExportVoteDocument = GraphExportBreakdownDocument | GraphExportOperatorVoteDocument | GraphExportTableDocument
@@ -260,6 +262,8 @@ function validDocument(value: unknown): value is GraphExportDocument {
   if (value.kind === 'ink-pavilion') {
     return (value.mode === 'terrain' || value.mode === 'enemies') && value.dataVersion === 1
       && typeof value.includeConditional === 'boolean'
+      && (value.appearanceVersion === undefined
+        || (value.mode === 'terrain' && isInkPavilionAppearanceVersion(value.appearanceVersion)))
   }
   if (value.kind === 'enemy-damage-comparison') {
     return nonnegative(value.physical) && nonnegative(value.arts) && nonempty(value.unitLabel)
@@ -339,8 +343,9 @@ export function readGraphExportDraft(id: string): GraphExportDraft | null {
     if (!record(draft) || !validDocument(draft.document) || !record(draft.returnView)) return null
     const view = draft.returnView
     if (draft.document.kind === 'ink-pavilion') {
-      return draft.sourceLab === undefined && validInkPavilionView(view, draft.document)
-        ? { document: draft.document, returnView: view } : null
+      if (draft.sourceLab !== undefined || !validInkPavilionView(view, draft.document)) return null
+      const { tab, aggregationVersion, mode, includeConditional } = view
+      return { document: draft.document, returnView: { tab, aggregationVersion, mode, includeConditional } }
     }
     if (draft.document.kind === 'main-story-spawn-list' || draft.document.kind === 'main-story-chapter-spawns') {
       const section = draft.document.kind === 'main-story-spawn-list' ? 'list' : 'chapters'

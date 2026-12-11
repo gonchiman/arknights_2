@@ -54,3 +54,24 @@ test('TDの転送マスを識別し、配置可否と通行条件の優先順位
   assert.equal(tileKind({ ...walkOnly, tileKey: 'tile_unknown' }, true), 'special')
   assert.equal(tileKind(undefined, true), 'blocked')
 })
+
+test('通行条件のみの表示は特殊マスをまとめ、配置不可の描き分けを維持する', () => {
+  const tiles = inkPavilion.detail.tiles
+  assert.ok(tiles)
+  for (const [key, expected] of [
+    ['tile_fence_bound', 'special'],
+    ['tile_telin', 'special'],
+    ['tile_telout', 'special'],
+    ['tile_flystart', 'start'],
+  ] as const) {
+    const tile = tiles.find(candidate => candidate.tileKey === key)
+    assert.ok(tile, key)
+    assert.equal(tileKind(tile, true, false), expected)
+  }
+  const legacyKinds = inkPavilion.detail.grid.flat().map(index => tileKind(tiles[index], false))
+  assert.equal(legacyKinds.filter(kind => kind === 'blocked').length, 40)
+  const passabilityKinds = inkPavilion.detail.grid.flat().map(index => tileKind(tiles[index], true, false))
+  assert.ok(passabilityKinds.includes('ground-no-deploy'))
+  assert.ok(passabilityKinds.includes('fly-only'))
+  assert.equal(passabilityKinds.filter(kind => kind === 'ground-no-deploy' || kind === 'fly-only' || kind === 'blocked').length, 40)
+})

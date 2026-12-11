@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { openGraphExport, readGraphExportDraft, type GraphExportInkPavilionDocument } from '../lib/graphExportDraft'
 import { inkPavilion } from '../lib/inkPavilion'
+import { INK_PAVILION_CURRENT_APPEARANCE_VERSION } from '../lib/inkPavilionAppearance'
 import { ARCHIVE_ITEM, HOME_LINK, STANDARD_PAGE_TITLES } from '../lib/navigation'
 import { AnalysisTabPanel } from './AnalysisTabs'
 import {
@@ -16,6 +17,7 @@ import './InkPavilionPage.css'
 
 const PAGE = 'ink-pavilion'
 const TITLE = STANDARD_PAGE_TITLES[PAGE]
+const APPEARANCE_LABEL = `表示版 ${INK_PAVILION_CURRENT_APPEARANCE_VERSION}`
 const TABS = [['terrain', '地形'], ['enemies', '出現敵']] as const
 type Tab = typeof TABS[number][0]
 const PARENTS = [HOME_LINK, ARCHIVE_ITEM]
@@ -43,7 +45,8 @@ export default function InkPavilionPage({ exportReturn }: { exportReturn?: strin
     const document: GraphExportInkPavilionDocument = {
       kind: PAGE, mode: activeTab, dataVersion: 1, includeConditional,
       title: `${TITLE}の${terrain ? TABS[0][1] : TABS[1][1]}`,
-      conditions: terrain ? [INK_PAVILION_CONDITION, 'v1']
+      ...(terrain && { appearanceVersion: INK_PAVILION_CURRENT_APPEARANCE_VERSION }),
+      conditions: terrain ? [INK_PAVILION_CONDITION, '地形データ v1']
         : [INK_PAVILION_CONDITION, INK_PAVILION_ENEMY_SUMMARY, 'v1'],
     }
     setExportFailed(false)
@@ -61,10 +64,11 @@ export default function InkPavilionPage({ exportReturn }: { exportReturn?: strin
       <PageBreadcrumbs parents={PARENTS} current={TITLE} />
     </PageOutputHeader>
     <PageOutputTabs {...tabProps} withBand tabs={TABS} label={TITLE + 'の表示'} onChange={setTab}
+      format={terrain ? APPEARANCE_LABEL : null}
       actions={<OpenImageOutputButton ref={outputButton} label={terrain ? 'グラフ出力へ' : '表の画像出力へ'} onClick={exportImage} />} />
     {exportFailed && <p role="alert" className="chart-image-save-error">グラフ出力を開けませんでした。もう一度お試しください。</p>}
     <AnalysisTabPanel {...tabProps} tab="terrain">
-      <InkPavilionBoard />
+      <InkPavilionBoard appearanceVersion={INK_PAVILION_CURRENT_APPEARANCE_VERSION} headerNote={APPEARANCE_LABEL} />
     </AnalysisTabPanel>
     <AnalysisTabPanel {...tabProps} tab="enemies">
       <div className="ink-pavilion-enemy-meta"><span>{INK_PAVILION_CONDITION}</span><span>{INK_PAVILION_ENEMY_SUMMARY}</span></div>

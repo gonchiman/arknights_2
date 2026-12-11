@@ -141,11 +141,13 @@ export interface MapEntranceVisibility {
 interface MapBoardProps {
   detail: MapDetail
   name: string
+  headerNote?: string
   /** Labels for special tiles in display-grid row and column order. Empty strings mark unlabeled tiles. */
   tileMarks?: Readonly<Record<string, string>>
   tileMarkLegend?: { label: string; symbol?: string }
   showTerrainIcons?: boolean
   appearance?: 'td' | 'terrain-details'
+  terrainDetailLevel?: 'passability' | 'all'
   cellStates?: ReadonlyMap<string, 'candidate' | 'ally'>
   markedEntrance?: { row: number; col: number }
   showEntranceLabels?: boolean
@@ -198,14 +200,14 @@ function TdTileMarks({ kind, entrance, state, badgeMark, mark, fill }: {
   </>
 }
 
-function boardContents({ detail, name, appearance, tileMarks, tileMarkLegend, showTerrainIcons, cellStates, markedEntrance, showEntranceLabels, nonTileEntrances, routeDescription, routeLinks, routeLegend, showShogiCoordinates, children }: MapBoardProps, blockedPatternId: string) {
+function boardContents({ detail, name, appearance, terrainDetailLevel, tileMarks, tileMarkLegend, showTerrainIcons, cellStates, markedEntrance, showEntranceLabels, nonTileEntrances, routeDescription, routeLinks, routeLegend, showShogiCoordinates, children }: MapBoardProps, blockedPatternId: string) {
   if (!detail.grid[0]?.length) return null
   const rows = detail.grid.length
   const columns = detail.grid[0].length
   const td = appearance === 'td'
   const showTerrainDetails = td || appearance === 'terrain-details'
   const useIcons = showTerrainIcons && !td
-  const terrain = detail.grid.map(row => row.map(index => tileKind(detail.tiles[index], showTerrainDetails)))
+  const terrain = detail.grid.map(row => row.map(index => tileKind(detail.tiles[index], showTerrainDetails, terrainDetailLevel !== 'passability')))
   const cellLabel = (row: number, col: number) => showShogiCoordinates
     ? formatTdCell(columns, row, col)
     : `上から${row + 1}行、左から${col + 1}列`
@@ -299,17 +301,18 @@ function boardContents({ detail, name, appearance, tileMarks, tileMarkLegend, sh
   return { terrain: board, legend }
 }
 
-export function MapBoard({ detail, name, appearance, tileMarks, tileMarkLegend, showTerrainIcons, cellStates, markedEntrance, showEntranceLabels, nonTileEntrances, routeDescription, routeLinks, routeLegend, boardOverlay, showShogiCoordinates, highlightedCell, children }: MapBoardProps) {
+export function MapBoard({ detail, name, headerNote, appearance, terrainDetailLevel, tileMarks, tileMarkLegend, showTerrainIcons, cellStates, markedEntrance, showEntranceLabels, nonTileEntrances, routeDescription, routeLinks, routeLegend, boardOverlay, showShogiCoordinates, highlightedCell, children }: MapBoardProps) {
   const blockedPatternId = useId()
   // Moving markers can update many times per second over the same terrain.
-  const board = useMemo(() => boardContents({ detail, name, appearance, tileMarks, tileMarkLegend, showTerrainIcons, cellStates, markedEntrance, showEntranceLabels, nonTileEntrances, routeDescription, routeLinks, routeLegend, showShogiCoordinates, children }, blockedPatternId),
-    [detail, name, appearance, tileMarks, tileMarkLegend, showTerrainIcons, cellStates, markedEntrance, showEntranceLabels, nonTileEntrances, routeDescription, routeLinks, routeLegend, showShogiCoordinates, children, blockedPatternId])
+  const board = useMemo(() => boardContents({ detail, name, appearance, terrainDetailLevel, tileMarks, tileMarkLegend, showTerrainIcons, cellStates, markedEntrance, showEntranceLabels, nonTileEntrances, routeDescription, routeLinks, routeLegend, showShogiCoordinates, children }, blockedPatternId),
+    [detail, name, appearance, terrainDetailLevel, tileMarks, tileMarkLegend, showTerrainIcons, cellStates, markedEntrance, showEntranceLabels, nonTileEntrances, routeDescription, routeLinks, routeLegend, showShogiCoordinates, children, blockedPatternId])
   if (!board) return <p className="map-empty">マス配置のデータがありません</p>
   const terrain = boardOverlay == null ? board.terrain : <div className="map-board-layers">
     {board.terrain}
     <div className="map-board-overlay">{boardOverlay}</div>
   </div>
   return <figure className="map-board-figure" data-appearance={appearance}>
+    {headerNote && <p className="map-board-header-note">{headerNote}</p>}
     {showShogiCoordinates ? <div className="map-board-axes">
       <div className="map-board-files" aria-hidden="true">
         {detail.grid[0].map((_, col) => <span key={col} data-active={col === highlightedCell?.col || undefined}>{tdFile(detail.grid[0].length, col)}</span>)}
