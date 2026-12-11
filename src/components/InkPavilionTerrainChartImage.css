@@ -12,6 +12,6 @@
   background: transparent;
 }
 
-.ink-pavilion-terrain-chart-board .map-board {
+.ink-pavilion-terrain-chart-board :is(.map-board, .map-board-axes) {
   max-width: none;
 }

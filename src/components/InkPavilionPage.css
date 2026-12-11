@@ -1,3 +1,6 @@
+/* Let the map set the row height when the rank labels are taller than the tiles. */
+.ink-pavilion-page .map-board-ranks { contain: size; }
+
 .ink-pavilion-enemy-meta {
   display: flex;
   flex-wrap: wrap;
