@@ -147,12 +147,31 @@ test('墨染めの書閣の移動経路の出力は選択と表示版を保持�
   }
 })
 
-test('墨染めの書閣の移動経路の選択を別のタブからの画像出力後も復元できる', t => {
+test('墨染めの書閣の画像出力は移動経路の表示形式と旧形式を往復する', t => {
+  const browser = mockBrowser(t)
+  for (const [documentRouteView, returnRouteView] of [
+    ['estimate', 'estimate'], ['connections', 'connections'], ['connections', undefined], [undefined, 'connections'],
+  ] as const) {
+    const draft: GraphExportDraft = {
+      document: { kind: 'ink-pavilion', title: '墨染めの書閣の移動経路', conditions: [], mode: 'routes',
+        dataVersion: 1, includeConditional: true, appearanceVersion: 'v9', routeSelection: 'D',
+        ...(documentRouteView === undefined ? {} : { routeView: documentRouteView }) },
+      returnView: { tab: 'ink-pavilion', aggregationVersion: 'v1', mode: 'routes', includeConditional: true, routeSelection: 'D',
+        ...(returnRouteView === undefined ? {} : { routeView: returnRouteView }) },
+    }
+    openGraphExport(draft)
+    const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
+    assert.deepEqual(readGraphExportDraft(id), draft)
+  }
+})
+
+test('墨染めの書閣の地形だけを画像出力しても移動経路の選択を復元できる', t => {
   const browser = mockBrowser(t)
   const draft: GraphExportDraft = {
     document: { kind: 'ink-pavilion', title: '墨染めの書閣', conditions: [], mode: 'terrain',
       dataVersion: 1, includeConditional: false },
-    returnView: { tab: 'ink-pavilion', aggregationVersion: 'v1', mode: 'terrain', includeConditional: false, routeSelection: 'D' },
+    returnView: { tab: 'ink-pavilion', aggregationVersion: 'v1', mode: 'terrain',
+      includeConditional: false, routeSelection: 'D', routeView: 'estimate' },
   }
   openGraphExport(draft)
   const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
@@ -166,7 +185,7 @@ test('墨染めの書閣の出現敵を出力しても地形の移動経路の�
       document: { kind: 'ink-pavilion', title: '墨染めの書閣の出現敵', conditions: [], mode: 'enemies',
         dataVersion: 1, includeConditional: true },
       returnView: { tab: 'ink-pavilion', aggregationVersion: 'v1', mode: 'enemies',
-        includeConditional: true, routeSelection: 'D', showRoutes },
+        includeConditional: true, routeSelection: 'D', routeView: 'estimate', showRoutes },
     }
     openGraphExport(draft)
     const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
@@ -187,6 +206,10 @@ test('墨染めの書閣の移動経路の出力は選択と表示版を検証�
     { document, returnView: { ...returnView, routeSelection: undefined } },
     { document, returnView: { ...returnView, routeSelection: 'C' } },
     { document, returnView: { ...returnView, showRoutes: false } },
+    { document: { ...document, routeView: 'curve' }, returnView },
+    { document, returnView: { ...returnView, routeView: null } },
+    { document, returnView: { ...returnView, routeView: 'estimate' } },
+    { document: { ...document, routeView: 'estimate' }, returnView: { ...returnView, routeView: 'connections' } },
   ]) {
     sessionStorage.setItem('arknights-graph-export:v1:invalid-ink-pavilion-routes', JSON.stringify(invalid))
     assert.equal(readGraphExportDraft('invalid-ink-pavilion-routes'), null)
@@ -204,6 +227,8 @@ test('墨染めの書閣の出力は対象の版、表示、条件が復帰状�
     { ...draft, sourceLab },
     { ...draft, document: { ...document, mode: 'wave' } },
     { ...draft, document: { ...document, routeSelection: 'B' } },
+    { ...draft, document: { ...document, routeView: 'estimate' } },
+    { ...draft, returnView: { ...returnView, routeView: 'curve' } },
     { ...draft, returnView: { ...returnView, routeSelection: 'A' } },
     { ...draft, returnView: { ...returnView, showRoutes: 'true' } },
     { ...terrain, returnView: { ...terrain.returnView, showRoutes: true } },

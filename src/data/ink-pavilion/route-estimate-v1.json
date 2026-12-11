@@ -1,0 +1,325 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "publishedAt": "2026-12-11",
+  "ruleVersion": "ink-pavilion-ground-shortest-candidates-v1",
+  "change": {
+    "summary": "出現口B・Dの登録経由点間について、地上を通る最短経路の候補を集計。"
+  },
+  "sources": [
+    {
+      "path": "src/data/ink-pavilion/v1.json",
+      "version": 1,
+      "canonicalJsonSha256": "6856f8dce05e2df06b0ebe553eb16d055d4f28765447d9dfb5e4a72259a19e59"
+    },
+    {
+      "path": "src/data/ink-pavilion/route-overview-v1.json",
+      "version": 1,
+      "canonicalJsonSha256": "7a2f7c5dd9d1d40051d13a50da8def7e65421f6613527faceeeda23439ee775b"
+    }
+  ],
+  "assumptions": {
+    "coordinates": "screen-top-left",
+    "allowedHeight": "LOWLAND",
+    "passableMasks": [
+      "ALL",
+      "WALK_ONLY"
+    ],
+    "holesAllowed": false,
+    "orthogonalDistance": 1,
+    "diagonalDistance": "sqrt(2)",
+    "diagonalSideCellsMustBeWalkable": true,
+    "keepAllShortestCandidates": true
+  },
+  "segmentCounts": {
+    "B": 8,
+    "D": 4
+  },
+  "groups": {
+    "B": {
+      "links": [
+        {
+          "from": {
+            "row": 1,
+            "col": 5
+          },
+          "to": {
+            "row": 0,
+            "col": 5
+          },
+          "alternative": false
+        },
+        {
+          "from": {
+            "row": 1,
+            "col": 6
+          },
+          "to": {
+            "row": 1,
+            "col": 5
+          },
+          "alternative": false
+        },
+        {
+          "from": {
+            "row": 1,
+            "col": 7
+          },
+          "to": {
+            "row": 1,
+            "col": 6
+          },
+          "alternative": false
+        },
+        {
+          "from": {
+            "row": 1,
+            "col": 8
+          },
+          "to": {
+            "row": 1,
+            "col": 7
+          },
+          "alternative": false
+        },
+        {
+          "from": {
+            "row": 2,
+            "col": 8
+          },
+          "to": {
+            "row": 1,
+            "col": 8
+          },
+          "alternative": false
+        },
+        {
+          "from": {
+            "row": 3,
+            "col": 8
+          },
+          "to": {
+            "row": 2,
+            "col": 8
+          },
+          "alternative": false
+        },
+        {
+          "from": {
+            "row": 3,
+            "col": 10
+          },
+          "to": {
+            "row": 4,
+            "col": 10
+          },
+          "alternative": false
+        },
+        {
+          "from": {
+            "row": 3,
+            "col": 11
+          },
+          "to": {
+            "row": 3,
+            "col": 10
+          },
+          "alternative": false
+        },
+        {
+          "from": {
+            "row": 4,
+            "col": 8
+          },
+          "to": {
+            "row": 3,
+            "col": 8
+          },
+          "alternative": false
+        },
+        {
+          "from": {
+            "row": 4,
+            "col": 10
+          },
+          "to": {
+            "row": 5,
+            "col": 10
+          },
+          "alternative": false
+        },
+        {
+          "from": {
+            "row": 5,
+            "col": 8
+          },
+          "to": {
+            "row": 4,
+            "col": 8
+          },
+          "alternative": false
+        },
+        {
+          "from": {
+            "row": 5,
+            "col": 10
+          },
+          "to": {
+            "row": 6,
+            "col": 10
+          },
+          "alternative": false
+        },
+        {
+          "from": {
+            "row": 6,
+            "col": 8
+          },
+          "to": {
+            "row": 5,
+            "col": 8
+          },
+          "alternative": false
+        },
+        {
+          "from": {
+            "row": 6,
+            "col": 9
+          },
+          "to": {
+            "row": 6,
+            "col": 8
+          },
+          "alternative": false
+        },
+        {
+          "from": {
+            "row": 6,
+            "col": 10
+          },
+          "to": {
+            "row": 6,
+            "col": 9
+          },
+          "alternative": false
+        }
+      ],
+      "unresolvedCount": 0
+    },
+    "D": {
+      "links": [
+        {
+          "from": {
+            "row": 1,
+            "col": 4
+          },
+          "to": {
+            "row": 1,
+            "col": 5
+          },
+          "alternative": false
+        },
+        {
+          "from": {
+            "row": 1,
+            "col": 5
+          },
+          "to": {
+            "row": 0,
+            "col": 5
+          },
+          "alternative": false
+        },
+        {
+          "from": {
+            "row": 2,
+            "col": 4
+          },
+          "to": {
+            "row": 1,
+            "col": 4
+          },
+          "alternative": false
+        },
+        {
+          "from": {
+            "row": 3,
+            "col": 4
+          },
+          "to": {
+            "row": 2,
+            "col": 4
+          },
+          "alternative": false
+        },
+        {
+          "from": {
+            "row": 4,
+            "col": 5
+          },
+          "to": {
+            "row": 3,
+            "col": 4
+          },
+          "alternative": false
+        },
+        {
+          "from": {
+            "row": 4,
+            "col": 6
+          },
+          "to": {
+            "row": 4,
+            "col": 5
+          },
+          "alternative": false
+        },
+        {
+          "from": {
+            "row": 4,
+            "col": 7
+          },
+          "to": {
+            "row": 4,
+            "col": 6
+          },
+          "alternative": false
+        },
+        {
+          "from": {
+            "row": 5,
+            "col": 7
+          },
+          "to": {
+            "row": 4,
+            "col": 7
+          },
+          "alternative": false
+        },
+        {
+          "from": {
+            "row": 6,
+            "col": 6
+          },
+          "to": {
+            "row": 6,
+            "col": 7
+          },
+          "alternative": false
+        },
+        {
+          "from": {
+            "row": 6,
+            "col": 7
+          },
+          "to": {
+            "row": 5,
+            "col": 7
+          },
+          "alternative": false
+        }
+      ],
+      "unresolvedCount": 0
+    }
+  }
+}

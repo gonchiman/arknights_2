@@ -4,7 +4,10 @@ import {
 } from '../lib/graphExportDraft'
 import { inkPavilion } from '../lib/inkPavilion'
 import { INK_PAVILION_CURRENT_APPEARANCE_VERSION } from '../lib/inkPavilionAppearance'
-import { getInkPavilionRouteSummary, type InkPavilionRouteSelection } from '../lib/inkPavilionRoutes'
+import { INK_PAVILION_ROUTE_ESTIMATE_VERSION } from '../lib/inkPavilionRouteEstimate'
+import {
+  getInkPavilionRouteSummary, INK_PAVILION_ROUTE_VIEW_LABELS, type InkPavilionRouteSelection, type InkPavilionRouteView,
+} from '../lib/inkPavilionRoutes'
 import { ARCHIVE_ITEM, HOME_LINK, STANDARD_PAGE_TITLES } from '../lib/navigation'
 import { AnalysisTabPanel } from './AnalysisTabs'
 import {
@@ -27,6 +30,10 @@ const APPEARANCE_LABEL = `表示版 ${APPEARANCE}`
 const ROUTE_LABEL = '移動経路'
 const TABS = [['terrain', '地形'], ['enemies', '出現敵']] as const
 type Tab = typeof TABS[number][0]
+const ROUTE_VIEWS = [
+  ['connections', INK_PAVILION_ROUTE_VIEW_LABELS.connections],
+  ['estimate', INK_PAVILION_ROUTE_VIEW_LABELS.estimate],
+] as const
 const ENTRANCE_VIEWS = [['all', '全体'], ['B', 'B'], ['C', 'C'], ['D', 'D']] as const
 const PARENTS = [HOME_LINK, ARCHIVE_ITEM]
 const ADDRESS_PARENTS = PARENTS.map(parent => parent.label)
@@ -40,7 +47,12 @@ export default function InkPavilionPage({ exportReturn }: { exportReturn?: strin
   const [activeTab, setTab] = useState<Tab>(initial?.mode === 'enemies' ? 'enemies' : 'terrain')
   const [showRoutes, setShowRoutes] = useState(initial?.mode === 'routes' || initial?.showRoutes === true)
   const [routeSelection, setRouteSelection] = useState<InkPavilionRouteSelection>(initial?.routeSelection ?? 'all')
+  const [routeView, setRouteView] = useState<InkPavilionRouteView>(
+    initial?.routeView ?? (initial?.mode === 'routes' ? 'connections' : 'estimate'),
+  )
   const showRouteOverlay = activeTab === 'terrain' && showRoutes
+  const routeViewLabel = INK_PAVILION_ROUTE_VIEW_LABELS[routeView]
+  const terrainFormat = showRoutes ? [ROUTE_LABEL, routeViewLabel] : APPEARANCE_LABEL
   const [exportFailed, setExportFailed] = useState(false)
   const outputButton = useRef<HTMLButtonElement>(null)
   const conditionalDetails = useRef<HTMLDetailsElement>(null)
@@ -56,14 +68,17 @@ export default function InkPavilionPage({ exportReturn }: { exportReturn?: strin
     const includeConditional = conditionalDetails.current?.open ?? false
     const outputLabel = showRouteOverlay ? ROUTE_LABEL : viewLabel(TABS, activeTab)
     const common = { kind: PAGE, dataVersion: 1, title: `${TITLE}の${outputLabel}`, includeConditional } as const
-    const returnBase = { tab: PAGE, aggregationVersion: 'v1', includeConditional, routeSelection } as const
+    const returnBase = { tab: PAGE, aggregationVersion: 'v1', includeConditional, routeSelection, routeView } as const
     let document: GraphExportInkPavilionDocument
     let returnView: InkPavilionReturnView
     if (showRouteOverlay) {
       const selectionLabel = routeSelection === 'all' ? '全体' : `出現口${routeSelection}`
+      const viewCondition = routeView === 'estimate' ? `${routeViewLabel} v${INK_PAVILION_ROUTE_ESTIMATE_VERSION}` : routeViewLabel
       document = {
-        ...common, mode: 'routes', routeSelection, appearanceVersion: APPEARANCE,
-        conditions: [INK_PAVILION_CONDITION, selectionLabel, '経路データ v1'],
+        ...common, mode: 'routes', routeSelection, routeView, appearanceVersion: APPEARANCE,
+        conditions: routeView === 'estimate'
+          ? [INK_PAVILION_CONDITION, selectionLabel, viewCondition]
+          : [INK_PAVILION_CONDITION, selectionLabel, viewCondition, '経路データ v1'],
       }
       returnView = { ...returnBase, mode: 'routes' }
     } else {
@@ -87,7 +102,7 @@ export default function InkPavilionPage({ exportReturn }: { exportReturn?: strin
       <PageBreadcrumbs parents={PARENTS} current={TITLE} />
     </PageOutputHeader>
     <PageOutputTabs {...tabProps} withBand tabs={TABS} label={TITLE + 'の表示'} onChange={setTab}
-      format={activeTab === 'terrain' ? (showRoutes ? ROUTE_LABEL : APPEARANCE_LABEL) : null}
+      format={activeTab === 'terrain' ? terrainFormat : null}
       actions={<OpenImageOutputButton ref={outputButton} label={activeTab === 'enemies' ? '表の画像出力へ' : 'グラフ出力へ'} onClick={exportImage} />} />
     {exportFailed && <p role="alert" className="chart-image-save-error">グラフ出力を開けませんでした。もう一度お試しください。</p>}
     <AnalysisTabPanel {...tabProps} tab="terrain">
@@ -97,14 +112,17 @@ export default function InkPavilionPage({ exportReturn }: { exportReturn?: strin
             <input type="checkbox" checked={showRoutes} onChange={event => setShowRoutes(event.currentTarget.checked)} />
             移動経路を表示
           </label>
-          {showRoutes && <PageViewSwitch views={ENTRANCE_VIEWS} selected={routeSelection} onChange={setRouteSelection} label="出現口" />}
+          {showRoutes && <>
+            <PageViewSwitch views={ROUTE_VIEWS} selected={routeView} onChange={setRouteView} label="経路の表示" />
+            <PageViewSwitch views={ENTRANCE_VIEWS} selected={routeSelection} onChange={setRouteSelection} label="出現口" />
+          </>}
         </div>
         {showRoutes && <div className="ink-pavilion-enemy-meta" role="status">
           <span>{INK_PAVILION_CONDITION}</span><span>{routeSummary}</span>
         </div>}
       </div>
       {showRoutes ? <InkPavilionRouteBoard appearanceVersion={APPEARANCE} headerNote={APPEARANCE_LABEL}
-        selection={routeSelection} onSelect={setRouteSelection} />
+        selection={routeSelection} routeView={routeView} onSelect={setRouteSelection} />
         : <InkPavilionBoard appearanceVersion={APPEARANCE} headerNote={APPEARANCE_LABEL} />}
     </AnalysisTabPanel>
     <AnalysisTabPanel {...tabProps} tab="enemies">

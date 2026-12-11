@@ -15,6 +15,7 @@ import {
 import {
   getSelectedVoteListChartRange, getVoteListChartRanges, initialVoteListChartRange, initialVoteListSelectionPage,
 } from '../lib/graphExportVoteListRange'
+import { INK_PAVILION_ROUTE_VIEW_LABELS } from '../lib/inkPavilionRoutes'
 import { HOME_LINK, PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM, PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM, PHYSICAL_ARTS_LAB_ITEM, PHYSICAL_ARTS_VOTES_ITEM, STANDARD_PAGE_TITLES } from '../lib/navigation'
 import { GRAPH_EXPORT_HASH } from '../lib/routes'
 import { ComparisonTableImagePreview } from './ComparisonTableImageFrame'
@@ -474,8 +475,10 @@ export default function GraphExportPage({ draftId }: { draftId: string | null })
   const source = tableView === 'overall' ? '全体の優勢率'
     : tableView === 'operator-list' || tableView === 'operator-detail' || output.kind === 'operator-vote-breakdown'
       ? 'オペレーター別の得票' : 'スキル別の得票'
+  const inkPavilionRouteLabel = output.kind === 'ink-pavilion' && output.routeView
+    ? ' / ' + INK_PAVILION_ROUTE_VIEW_LABELS[output.routeView] : ''
   const inkPavilionTabLabel = output.kind === 'ink-pavilion'
-    ? (output.mode === 'routes' ? '地形 / 移動経路' : INK_PAVILION_MODE_LABELS[output.mode]) : null
+    ? (output.mode === 'routes' ? '地形 / 移動経路' + inkPavilionRouteLabel : INK_PAVILION_MODE_LABELS[output.mode]) : null
   const sourceLabel = inkPavilionTabLabel ? `${STANDARD_PAGE_TITLES['ink-pavilion']} / ${inkPavilionTabLabel}`
     : output.kind === 'enemy-damage-comparison' ? PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM.label
     : output.kind === 'enemy-stat-level' ? PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM.label

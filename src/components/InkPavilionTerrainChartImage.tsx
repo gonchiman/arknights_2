@@ -1,7 +1,7 @@
 import type { GraphExportInkPavilionDocument } from '../lib/graphExportDraft'
 import { inkPavilion } from '../lib/inkPavilion'
 import { INK_PAVILION_LEGACY_APPEARANCE_VERSION, type InkPavilionAppearanceVersion } from '../lib/inkPavilionAppearance'
-import { getInkPavilionRouteSummary, type InkPavilionRouteSelection } from '../lib/inkPavilionRoutes'
+import { getInkPavilionRouteSummary, type InkPavilionRouteSelection, type InkPavilionRouteView } from '../lib/inkPavilionRoutes'
 import type { DamageCalculatorThreeAttributeChartImageSnapshot as ChartImageConfig } from './DamageCalculatorThreeAttributeChartImageDialog'
 import { InkPavilionBoard, inkPavilionShowsCoordinates } from './InkPavilionBoard'
 import { InkPavilionRouteBoard } from './InkPavilionRouteBoard'
@@ -15,11 +15,12 @@ const ROUTE_LEGEND_HEIGHT = 96
 // A 12px label with a 1.75 line height and rank-column width in MapBoard.
 const COORDINATE_LABEL_SIZE = 21
 
-function InkPavilionBoardPlot({ width, height, appearanceVersion, routeSelection }: {
+function InkPavilionBoardPlot({ width, height, appearanceVersion, routeSelection, routeView }: {
   width: number
   height: number
   appearanceVersion: InkPavilionAppearanceVersion
   routeSelection?: InkPavilionRouteSelection
+  routeView: InkPavilionRouteView
 }) {
   const coordinateSize = inkPavilionShowsCoordinates(appearanceVersion) ? COORDINATE_LABEL_SIZE : 0
   const legendHeight = routeSelection === undefined ? LEGEND_HEIGHT : ROUTE_LEGEND_HEIGHT
@@ -28,7 +29,7 @@ function InkPavilionBoardPlot({ width, height, appearanceVersion, routeSelection
   return <div className="ink-pavilion-terrain-chart-plot" style={{ width, height }}>
     <div className="ink-pavilion-terrain-chart-board" style={{ width: boardWidth }}>
       {routeSelection === undefined ? <InkPavilionBoard appearanceVersion={appearanceVersion} />
-        : <InkPavilionRouteBoard appearanceVersion={appearanceVersion} selection={routeSelection} />}
+        : <InkPavilionRouteBoard appearanceVersion={appearanceVersion} selection={routeSelection} routeView={routeView} />}
     </div>
   </div>
 }
@@ -53,6 +54,7 @@ export function createInkPavilionBoardChartImage(
     axisTitle: '',
     legend: null,
     className: 'ink-pavilion-terrain-chart-image',
-    chart: size => <InkPavilionBoardPlot {...size} appearanceVersion={appearanceVersion} routeSelection={document.routeSelection} />,
+    chart: size => <InkPavilionBoardPlot {...size} appearanceVersion={appearanceVersion} routeSelection={document.routeSelection}
+      routeView={document.routeView ?? 'connections'} />,
   }
 }

@@ -37,6 +37,19 @@ node --use-system-ca --experimental-strip-types scripts/generateInkPavilionRoute
 node --experimental-strip-types --test tests/inkPavilionRoutes.test.ts
 ```
 
+### 推定経路 v1
+
+`src/data/ink-pavilion/route-estimate-v1.json` は、地形データv1と経路データv1を基に、B・Dの地上区間を通行可能なマスで結んだ初版。上下左右の移動距離を1、斜めを√2とし、地上通行可の平地を使う。斜めは隣り合う上下・左右のマスも通行できるときに限り、穴を経路から外す。この条件で、登録経由地点間の全12区間に最短候補を1つずつ確認した。
+
+同じ長さの最短候補が複数ある場合、全候補の共通区間を実線、分岐候補を破線で描く。候補がない区間は経由地点を表示する。Cの飛行区間には登録経由地点の接続と転送の切れ目を描く。推定線はマスの中心を結び、登録経由地点の間の通行候補を示す。
+
+地形タブで「移動経路を表示」をオンにしたときの初期表示は「推定経路」。隣の「経由地点の接続」で直線表示に切り替える。画像出力と「分析結果に戻る」には表示中の方式と出現口を引き継ぐ。
+
+```powershell
+node scripts/generateInkPavilionRouteEstimate.mjs
+node --experimental-strip-types --test tests/inkPavilionRouteEstimate.test.ts
+```
+
 ## 地形の表示版
 
 「地形」には現行の表示版 v9 を使い、地形図の右上に版を表示する。地形データ v1 と表示版は別に管理する。出力を開いた時点の表示版を記録し、プレビュー・PNG・既定のファイル名に反映する。
