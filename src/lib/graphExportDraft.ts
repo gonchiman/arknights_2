@@ -77,6 +77,7 @@ export interface GraphExportRelativeDamageMarginDocument extends ImageDocument {
   kind: 'relative-damage-margin'
   outputKind: RelativeDamageOutputSelection
   operator?: { id: string; name: string }
+  skill?: { key: string; name: string; index: number }
   result: RelativeDamageMarginResult
 }
 
@@ -171,6 +172,7 @@ export interface RelativeDamageMarginReturnView {
   aggregationVersion: string
   outputKind: RelativeDamageOutputSelection
   operatorId?: string
+  skillKey?: string
   scrollY: number
 }
 
@@ -311,6 +313,13 @@ function validRelativeMarginWinner(value: unknown): value is RelativeDamageMargi
     && value.median <= value.p90 && value.p90 <= 100
 }
 
+function validRelativeMarginSkill(value: unknown, operatorId: string): boolean {
+  if (!record(value) || !nonempty(value.key) || !nonempty(value.name) || !isIndex(value.index) || value.index === 0) return false
+  // createSkillJsonSelectionKey encodes the owning operator, slot, and skill ID.
+  const key: unknown = JSON.parse(value.key)
+  return Array.isArray(key) && key.length === 3 && key[0] === operatorId && key[1] === value.index && typeof key[2] === 'string'
+}
+
 function validRelativeDamageMarginResult(value: unknown): boolean {
   if (!record(value)) return false
   const { physical, arts, ties, totalVotes, stageCount, skillCount, bins } = value
@@ -371,8 +380,11 @@ function validDocument(value: unknown): value is GraphExportDocument {
       && (value.chartMode === undefined || ENEMY_STAT_LEVEL_CHART_VIEWS.some(([mode]) => mode === value.chartMode))
   }
   if (value.kind === 'relative-damage-margin') {
-    return isRelativeDamageOutputSelection(value.outputKind) && validRelativeDamageMarginResult(value.result)
-      && (value.operator === undefined || (record(value.operator) && nonempty(value.operator.id) && nonempty(value.operator.name)))
+    if (!isRelativeDamageOutputSelection(value.outputKind) || !validRelativeDamageMarginResult(value.result)) return false
+    const { operator, skill } = value
+    if (operator === undefined) return skill === undefined
+    return record(operator) && nonempty(operator.id) && nonempty(operator.name)
+      && (skill === undefined || validRelativeMarginSkill(skill, operator.id))
   }
   if (value.kind === 'operator-coverage') return validOperatorCoverageDocument(value)
   if (value.kind === 'main-story-spawn-list') {
@@ -435,6 +447,7 @@ function validRelativeDamageMarginView(value: Record<string, unknown>): value is
   return value.tab === 'relative-damage-margin' && nonempty(value.aggregationVersion)
     && isRelativeDamageOutputSelection(value.outputKind) && nonnegative(value.scrollY)
     && (value.operatorId === undefined || nonempty(value.operatorId))
+    && (value.skillKey === undefined || nonempty(value.skillKey))
 }
 
 function validMainStorySpawnView(value: Record<string, unknown>): value is Record<string, unknown> & MainStorySpawnReturnView {
@@ -499,6 +512,7 @@ export function readGraphExportDraft(id: string): GraphExportDraft | null {
     if (draft.document.kind === 'relative-damage-margin') {
       return validRelativeDamageMarginView(view) && view.outputKind === draft.document.outputKind
         && view.operatorId === draft.document.operator?.id
+        && view.skillKey === draft.document.skill?.key
         ? { sourceLab, document: draft.document, returnView: view } : null
     }
     if (draft.document.kind === 'operator-coverage') {

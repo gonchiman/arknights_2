@@ -159,14 +159,16 @@ function createGraphExportImage(
     }
   }
   if (document.kind === 'relative-damage-margin') {
-    const { result, outputKind, conditions } = document
+    const { result, outputKind, conditions, skill } = document
     const operatorName = document.operator?.name
+    const skillLabel = skill ? `S${skill.index} ${skill.name}` : undefined
+    const selectionLabels = [operatorName, skillLabel].filter(label => label !== undefined)
     const outputLabel = getRelativeDamageOutputLabel(outputKind)
     return {
       title: document.title,
-      conditions: operatorName ? [operatorName, ...conditions] : conditions,
-      filenameParts: operatorName
-        ? [operatorName, outputLabel, ...conditions.filter(condition => condition !== outputLabel)]
+      conditions: [...selectionLabels, ...conditions],
+      filenameParts: selectionLabels.length
+        ? [...selectionLabels, outputLabel, ...conditions.filter(condition => condition !== outputLabel)]
         : conditions,
       outputWidth: VOTE_EXPORT_WIDTH,
       naturalChartHeight: 360,
@@ -174,8 +176,8 @@ function createGraphExportImage(
       className: 'graph-export-relative-damage-image',
       legend: null,
       chart: () => <div className="graph-export-relative-damage-content">
-        <RelativeDamageMarginPlot result={result} outputKind={outputKind} operatorName={operatorName} image />
-        <RelativeDamageMarginTable result={result} operatorName={operatorName} />
+        <RelativeDamageMarginPlot result={result} outputKind={outputKind} operatorName={operatorName} skillLabel={skillLabel} image />
+        <RelativeDamageMarginTable result={result} operatorName={operatorName} skillLabel={skillLabel} />
       </div>,
     }
   }

@@ -17,10 +17,11 @@ function signedPercent(value: number) {
   return `${sign}${RATE_NUMBER.format(Math.abs(value))}%`
 }
 
-export function RelativeDamageMarginPlot({ result, outputKind, operatorName, image = false }: {
+export function RelativeDamageMarginPlot({ result, outputKind, operatorName, skillLabel, image = false }: {
   result: RelativeDamageMarginResult
   outputKind: RelativeDamageOutputSelection
   operatorName?: string
+  skillLabel?: string
   image?: boolean
 }) {
   if (!result.totalVotes) return <p role="status">ダメージを比較できるスキルがありません。</p>
@@ -31,7 +32,9 @@ export function RelativeDamageMarginPlot({ result, outputKind, operatorName, ima
   const maximum = step * 4
   const yTicks = createAdaptiveLinearTicks(0, maximum, 4)
   const tieRate = votePercentage(result.ties, result.totalVotes)
-  const scope = operatorName ? `${operatorName}の${getRelativeDamageOutputLabel(outputKind)}` : getRelativeDamageOutputLabel(outputKind)
+  const subject = [operatorName, skillLabel].filter(Boolean).join(' ')
+  const outputLabel = getRelativeDamageOutputLabel(outputKind)
+  const scope = subject ? `${subject}の${outputLabel}` : outputLabel
   const summary = `${scope}の${AXIS_LABEL}。${AXIS_DETAIL}。左が術優勢、右が物理優勢。同じは${tieRate}。各区間が有効票に占める割合。`
   const bins = result.bins.map(bin => `${signedPercent(bin.lower)}から${signedPercent(bin.upper)}は${votePercentage(bin.votes, result.totalVotes)}`)
 
@@ -65,15 +68,20 @@ export function RelativeDamageMarginPlot({ result, outputKind, operatorName, ima
   </div>
 }
 
-export function RelativeDamageMarginTable({ result, operatorName }: { result: RelativeDamageMarginResult; operatorName?: string }) {
+export function RelativeDamageMarginTable({ result, operatorName, skillLabel }: {
+  result: RelativeDamageMarginResult
+  operatorName?: string
+  skillLabel?: string
+}) {
   const rows = [
     { label: '物理優勢', ...result.physical },
     { label: '術優勢', ...result.arts },
   ]
   const formatDifference = (value: number | null) => value === null ? '—' : `${RATE_NUMBER.format(value)}%`
+  const subject = [operatorName, skillLabel].filter(Boolean).join(' ')
 
   return <div className="relative-damage-margin-table">
-    <table className="damage-two-table" aria-label={`${operatorName ? `${operatorName}の` : ''}優勢側ごとの相対ダメージ差の統計`}>
+    <table className="damage-two-table" aria-label={`${subject ? `${subject}の` : ''}優勢側ごとの相対ダメージ差の統計`}>
       <thead><tr>
         <th scope="col">優勢側</th><th scope="col">票数</th><th scope="col">中央値</th><th scope="col">90パーセンタイル</th>
       </tr></thead>
