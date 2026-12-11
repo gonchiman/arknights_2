@@ -140,9 +140,9 @@
 .map-tile-start text, .map-tile-end text { fill: #fff; }
 .map-tile-entrance text { fill: #fff; font-size: 12px; }
 .map-entrance-marker { fill: #b56861; }
-.map-tile-ground { --map-tile-fill: #e0e1df; }
+:is(.map-tile-ground, .map-tile-ground-no-deploy) { --map-tile-fill: #e0e1df; }
 .map-tile-high { --map-tile-fill: #b4bab8; }
-.map-tile-blocked { --map-tile-fill: #f0f0ee; }
+:is(.map-tile-blocked, .map-tile-fly-only) { --map-tile-fill: #f0f0ee; }
 .map-tile-start { --map-tile-fill: #b56861; }
 .map-tile-end { --map-tile-fill: #4d8197; }
 .map-tile-hole { --map-tile-fill: #9e9e9e; }
@@ -150,7 +150,21 @@
 .map-board-legend { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 14px; margin-top: 12px; font-size: 11px; color: var(--text-soft); }
 .map-board-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .map-board-legend i { width: 10px; height: 10px; background: var(--map-tile-fill); }
-.map-board-legend i.map-tile-blocked { background: repeating-linear-gradient(135deg, var(--map-tile-fill) 0 9px, var(--map-blocked-line) 9px 10px); }
+.map-board-legend i:is(.map-tile-blocked, .map-tile-fly-only) {
+  background: repeating-linear-gradient(135deg, var(--map-tile-fill) 0 9px, var(--map-blocked-line) 9px 10px);
+}
+.map-board-figure[data-appearance="terrain-details"] .map-board-legend i.map-tile-blocked { background: var(--map-tile-fill); }
+.map-board-legend i.map-legend-symbol {
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  color: #262626;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 1;
+}
+.map-tile-ground-no-deploy:not(.map-tile-entrance) text { fill: #262626; }
 .map-board-figure[data-appearance="td"] {
   --td-entrance-color: #ac6358;
   --td-ally-color: #205b4f;

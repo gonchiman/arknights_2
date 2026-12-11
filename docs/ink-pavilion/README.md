@@ -17,6 +17,8 @@
 
 地形には [MapBoard](../../src/components/MapInformation.tsx) と[グラフ画像フレーム](../../src/components/ChartImageFrame.tsx)を使う。出現敵には同じ敵の表と[表画像フレーム](../../src/components/ComparisonTableImageFrame.tsx)を使う。
 
+地形のページ・プレビュー・PNGでは、配置できず地上を通れる4マスを地上色の「×」、配置できず飛行だけが通れる36マスを斜線で表示する。地形と同じ「◇」「字」をそれぞれ特殊マスと字枠の凡例に入れる。
+
 ## 再確認
 
 ```powershell

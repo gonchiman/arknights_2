@@ -6,7 +6,8 @@ import { AnalysisTabPanel } from './AnalysisTabs'
 import {
   INK_PAVILION_CONDITION, INK_PAVILION_CONDITIONAL_TITLE, INK_PAVILION_ENEMY_SUMMARY, InkPavilionConditionalEnemyTable,
 } from './InkPavilionEnemyImage'
-import { MapBoard, MapEnemyTable } from './MapInformation'
+import { InkPavilionBoard } from './InkPavilionBoard'
+import { MapEnemyTable } from './MapInformation'
 import { OpenImageOutputButton } from './OutputImageSaveButton'
 import { PageBreadcrumbs } from './PageBreadcrumbs'
 import { PageLayout, PageOutputHeader, PageOutputTabs } from './PageLayout'
@@ -19,7 +20,7 @@ const TABS = [['terrain', '地形'], ['enemies', '出現敵']] as const
 type Tab = typeof TABS[number][0]
 const PARENTS = [HOME_LINK, ARCHIVE_ITEM]
 const ADDRESS_PARENTS = PARENTS.map(parent => parent.label)
-const { detail, index, conditionalEnemies, tileMarks } = inkPavilion
+const { detail, index, conditionalEnemies } = inkPavilion
 
 export default function InkPavilionPage({ exportReturn }: { exportReturn?: string }) {
   const [initial] = useState(() => {
@@ -63,7 +64,7 @@ export default function InkPavilionPage({ exportReturn }: { exportReturn?: strin
       actions={<OpenImageOutputButton ref={outputButton} label={terrain ? 'グラフ出力へ' : '表の画像出力へ'} onClick={exportImage} />} />
     {exportFailed && <p role="alert" className="chart-image-save-error">グラフ出力を開けませんでした。もう一度お試しください。</p>}
     <AnalysisTabPanel {...tabProps} tab="terrain">
-      <MapBoard detail={detail} name={TITLE} tileMarks={tileMarks} tileMarkLegend="字枠" />
+      <InkPavilionBoard />
     </AnalysisTabPanel>
     <AnalysisTabPanel {...tabProps} tab="enemies">
       <div className="ink-pavilion-enemy-meta"><span>{INK_PAVILION_CONDITION}</span><span>{INK_PAVILION_ENEMY_SUMMARY}</span></div>
