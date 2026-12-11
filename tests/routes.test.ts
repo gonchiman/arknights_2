@@ -35,6 +35,13 @@ test('グラフ出力の見本・受け渡し・分析結果への復帰をル�
   assert.equal(getStandardPageTitle('graph-export'), 'グラフ出力')
 })
 
+test('墨染めの書閣は旧URLの地形表示版を無視し、出力の復帰IDを保つ', () => {
+  assert.deepEqual(parseHashRoute(`${INK_PAVILION_HASH}?appearanceVersion=v2`), { view: 'ink-pavilion' })
+  assert.deepEqual(parseHashRoute(`${INK_PAVILION_HASH}?appearanceVersion=v2&exportReturn=example-draft`), {
+    view: 'ink-pavilion', exportReturn: 'example-draft',
+  })
+})
+
 test('敵の水準を開き、指定された敵IDだけを引き継ぐ', () => {
   const path = createPhysicalArtsEnemyStatLevelHash()
   assert.deepEqual(parseHashRoute(path), { view: 'physical-arts-enemy-stat-level' })

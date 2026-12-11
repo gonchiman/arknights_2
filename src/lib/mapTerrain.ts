@@ -42,9 +42,9 @@ function blockedTileKind(tile: MapTile, showTerrainDetails: boolean): TileKind {
 }
 
 /** Classifies display cells only. The source terrain remains the authority for deployment and enemy movement. */
-export function tileKind(tile: MapTile | undefined, showTerrainDetails: boolean): TileKind {
+export function tileKind(tile: MapTile | undefined, showTerrainDetails: boolean, showSpecialDetails = true): TileKind {
   if (!tile) return 'blocked'
-  if (showTerrainDetails) {
+  if (showTerrainDetails && showSpecialDetails) {
     const detailedKind = detailedKinds.get(tile.tileKey)
     if (detailedKind) return detailedKind
   }

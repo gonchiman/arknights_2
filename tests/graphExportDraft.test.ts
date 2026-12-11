@@ -72,12 +72,34 @@ test('墨染めの書閣へ戻ると出力元のタブと条件付き出現の�
   }
 })
 
+test('墨染めの書閣の地形表示版を出力データに残し、元ページへ戻る条件から除く', t => {
+  const browser = mockBrowser(t)
+  const appearanceVersion = 'v2'
+  for (const mode of ['terrain', 'enemies'] as const) {
+    const draft: GraphExportDraft = {
+      document: { kind: 'ink-pavilion', title: '墨染めの書閣', conditions: ['指標なし'], mode, dataVersion: 1, includeConditional: true,
+        ...(mode === 'terrain' ? { appearanceVersion } : {}) },
+      returnView: { tab: 'ink-pavilion', aggregationVersion: 'v1', mode, includeConditional: true },
+    }
+    openGraphExport(draft)
+    const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
+    assert.deepEqual(readGraphExportDraft(id), draft)
+    const returnHash = `#/maps/crisis-5/ink-pavilion?exportReturn=${id}`
+    assert.equal(browser.history.replacedUrl, returnHash)
+    assert.equal(graphExportReturnHash(id, 'v1', 'ink-pavilion'), returnHash)
+    browser.sessionStorage.setItem('arknights-graph-export:v1:' + id,
+      JSON.stringify({ ...draft, returnView: { ...draft.returnView, appearanceVersion } }))
+    assert.deepEqual(readGraphExportDraft(id), draft)
+  }
+})
+
 test('墨染めの書閣の出力は対象の版、表示、条件が復帰状態と合うものだけ受け付ける', t => {
   const { sessionStorage } = mockBrowser(t)
   const document = { kind: 'ink-pavilion', title: '墨染めの書閣', conditions: ['指標なし'], mode: 'enemies',
     dataVersion: 1, includeConditional: true } as const
   const returnView = { tab: 'ink-pavilion', aggregationVersion: 'v1', mode: 'enemies', includeConditional: true } as const
   const draft = { document, returnView }
+  const terrain = { document: { ...document, mode: 'terrain' }, returnView: { ...returnView, mode: 'terrain' } } as const
   for (const invalid of [
     { ...draft, sourceLab },
     { ...draft, document: { ...document, mode: 'wave' } },
@@ -87,6 +109,8 @@ test('墨染めの書閣の出力は対象の版、表示、条件が復帰状�
     { ...draft, returnView: { ...returnView, aggregationVersion: 'v2' } },
     { ...draft, returnView: { ...returnView, mode: 'terrain' } },
     { ...draft, returnView: { ...returnView, includeConditional: false } },
+    { document: { ...document, appearanceVersion: 'v1' }, returnView: { ...returnView, appearanceVersion: 'v1' } },
+    { ...terrain, document: { ...terrain.document, appearanceVersion: 'v5' } },
   ]) {
     sessionStorage.setItem('arknights-graph-export:v1:invalid-ink-pavilion', JSON.stringify(invalid))
     assert.equal(readGraphExportDraft('invalid-ink-pavilion'), null)
