@@ -30,7 +30,7 @@ const skill = { key: 'surtr-1', skillIndex: 1, skillName: 'レーヴァテイン
 const list = { query: 'スルト', unit: 'rate', page: 2 } as const
 const sort = { key: 'skillIndex', direction: 'asc' } as const
 
-test('相対ダメージ差の階級と出力型を保持し、分析ページへ戻る', t => {
+test('相対ダメージ差の階級・出力型・オペレーターを保持し、分析ページへ戻る', t => {
   const browser = mockBrowser(t)
   const width = RELATIVE_DAMAGE_MARGIN_BIN_WIDTH
   const bins = Array.from({ length: 200 / width }, (_, index) => {
@@ -51,11 +51,29 @@ test('相対ダメージ差の階級と出力型を保持し、分析ページ�
     const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
     assert.deepEqual(readGraphExportDraft(id), draft)
     assert.deepEqual(parseHashRoute(browser.history.replacedUrl), { view: 'physical-arts-relative-damage-margin', exportReturn: id })
+
+    const selection = { id: 'surtr', name: 'スルト' }
+    const selectedDraft = {
+      ...draft,
+      document: { ...draft.document, operator: selection },
+      returnView: { ...draft.returnView, operatorId: selection.id },
+    } satisfies GraphExportDraft
+    openGraphExport(selectedDraft)
+    const selectedId = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
+    assert.deepEqual(readGraphExportDraft(selectedId), selectedDraft)
+    assert.deepEqual(parseHashRoute(browser.history.replacedUrl), { view: 'physical-arts-relative-damage-margin', exportReturn: selectedId })
+
     for (const invalid of [
       { ...draft, returnView: { ...draft.returnView, outputKind: outputKind === 'ALL' ? 'COUNTER' : 'ALL' } },
       { ...draft, document: { ...draft.document, outputKind: 'UNKNOWN' }, returnView: { ...draft.returnView, outputKind: 'UNKNOWN' } },
       { ...draft, document: { ...draft.document, result: { ...result, bins: bins.slice(1) } } },
       { ...draft, document: { ...draft.document, result: { ...result, totalVotes: 9 } } },
+      { ...selectedDraft, returnView: { ...selectedDraft.returnView, operatorId: 'ash' } },
+      { ...selectedDraft, returnView: draft.returnView },
+      { ...selectedDraft, document: draft.document },
+      { ...selectedDraft, document: { ...selectedDraft.document, operator: { ...selection, name: ' ' } } },
+      { ...selectedDraft, document: { ...selectedDraft.document, operator: { ...selection, id: ' ' } },
+        returnView: { ...selectedDraft.returnView, operatorId: ' ' } },
     ]) {
       browser.sessionStorage.setItem('arknights-graph-export:v1:' + id, JSON.stringify(invalid))
       assert.equal(readGraphExportDraft(id), null)

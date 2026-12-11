@@ -17,6 +17,7 @@ import {
 } from '../lib/graphExportVoteListRange'
 import { INK_PAVILION_ROUTE_VIEW_LABELS } from '../lib/inkPavilionRoutes'
 import { HOME_LINK, PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM, PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM, PHYSICAL_ARTS_LAB_ITEM, PHYSICAL_ARTS_VOTES_ITEM, STANDARD_PAGE_TITLES } from '../lib/navigation'
+import { getRelativeDamageOutputLabel } from '../lib/physicalArtsRelativeDamageOutput'
 import { GRAPH_EXPORT_HASH } from '../lib/routes'
 import { ComparisonTableImagePreview } from './ComparisonTableImageFrame'
 import { fractionalVoteNote, VOTE_DISPLAY_UNITS } from './DamageThreeOperatorVoteTables'
@@ -159,18 +160,22 @@ function createGraphExportImage(
   }
   if (document.kind === 'relative-damage-margin') {
     const { result, outputKind, conditions } = document
+    const operatorName = document.operator?.name
+    const outputLabel = getRelativeDamageOutputLabel(outputKind)
     return {
       title: document.title,
-      conditions,
-      filenameParts: conditions,
+      conditions: operatorName ? [operatorName, ...conditions] : conditions,
+      filenameParts: operatorName
+        ? [operatorName, outputLabel, ...conditions.filter(condition => condition !== outputLabel)]
+        : conditions,
       outputWidth: VOTE_EXPORT_WIDTH,
       naturalChartHeight: 360,
       axisTitle: '',
       className: 'graph-export-relative-damage-image',
       legend: null,
       chart: () => <div className="graph-export-relative-damage-content">
-        <RelativeDamageMarginPlot result={result} outputKind={outputKind} image />
-        <RelativeDamageMarginTable result={result} />
+        <RelativeDamageMarginPlot result={result} outputKind={outputKind} operatorName={operatorName} image />
+        <RelativeDamageMarginTable result={result} operatorName={operatorName} />
       </div>,
     }
   }

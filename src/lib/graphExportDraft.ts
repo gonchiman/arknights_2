@@ -76,6 +76,7 @@ export interface GraphExportEnemyStatLevelDocument extends ImageDocument {
 export interface GraphExportRelativeDamageMarginDocument extends ImageDocument {
   kind: 'relative-damage-margin'
   outputKind: RelativeDamageOutputSelection
+  operator?: { id: string; name: string }
   result: RelativeDamageMarginResult
 }
 
@@ -168,6 +169,7 @@ export interface RelativeDamageMarginReturnView {
   tab: 'relative-damage-margin'
   aggregationVersion: string
   outputKind: RelativeDamageOutputSelection
+  operatorId?: string
   scrollY: number
 }
 
@@ -366,6 +368,7 @@ function validDocument(value: unknown): value is GraphExportDocument {
   }
   if (value.kind === 'relative-damage-margin') {
     return isRelativeDamageOutputSelection(value.outputKind) && validRelativeDamageMarginResult(value.result)
+      && (value.operator === undefined || (record(value.operator) && nonempty(value.operator.id) && nonempty(value.operator.name)))
   }
   if (value.kind === 'operator-coverage') return validOperatorCoverageDocument(value)
   if (value.kind === 'main-story-spawn-list') {
@@ -427,6 +430,7 @@ function validEnemyStatLevelView(value: Record<string, unknown>): value is Recor
 function validRelativeDamageMarginView(value: Record<string, unknown>): value is Record<string, unknown> & RelativeDamageMarginReturnView {
   return value.tab === 'relative-damage-margin' && nonempty(value.aggregationVersion)
     && isRelativeDamageOutputSelection(value.outputKind) && nonnegative(value.scrollY)
+    && (value.operatorId === undefined || nonempty(value.operatorId))
 }
 
 function validMainStorySpawnView(value: Record<string, unknown>): value is Record<string, unknown> & MainStorySpawnReturnView {
@@ -490,6 +494,7 @@ export function readGraphExportDraft(id: string): GraphExportDraft | null {
     }
     if (draft.document.kind === 'relative-damage-margin') {
       return validRelativeDamageMarginView(view) && view.outputKind === draft.document.outputKind
+        && view.operatorId === draft.document.operator?.id
         ? { sourceLab, document: draft.document, returnView: view } : null
     }
     if (draft.document.kind === 'operator-coverage') {
