@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test, { type TestContext } from 'node:test'
 import { graphExportReturnHash, openGraphExport, readGraphExportDraft, type GraphExportDraft } from '../src/lib/graphExportDraft.ts'
+import { RELATIVE_DAMAGE_MARGIN_BIN_WIDTH } from '../src/lib/physicalArtsRelativeDamageMargin.ts'
 import { parseHashRoute } from '../src/lib/routes.ts'
 
 function mockBrowser(t: TestContext) {
@@ -28,6 +29,39 @@ const operator = { operatorName: 'スルト', operatorId: 'surtr', votes }
 const skill = { key: 'surtr-1', skillIndex: 1, skillName: 'レーヴァテイン', votes }
 const list = { query: 'スルト', unit: 'rate', page: 2 } as const
 const sort = { key: 'skillIndex', direction: 'asc' } as const
+
+test('相対ダメージ差の階級と出力型を保持し、分析ページへ戻る', t => {
+  const browser = mockBrowser(t)
+  const width = RELATIVE_DAMAGE_MARGIN_BIN_WIDTH
+  const bins = Array.from({ length: 200 / width }, (_, index) => {
+    const lower = -100 + index * width
+    return { lower, upper: lower + width, votes: lower === 0 ? 6.5 : lower === -80 ? 2.5 : 0 }
+  })
+  const result = {
+    bins, physical: { votes: 6.5, median: 5, p90: 5 }, arts: { votes: 2.5, median: 75, p90: 75 },
+    ties: 1, totalVotes: 10, skillCount: 2, stageCount: 3,
+  }
+  for (const [outputKind, outputLabel] of [['COUNTER', '反撃型'], ['ALL', '全出力型']] as const) {
+    const draft = {
+      sourceLab,
+      document: { kind: 'relative-damage-margin', title: 'ダメージ差', conditions: [...conditions, outputLabel], outputKind, result },
+      returnView: { tab: 'relative-damage-margin', outputKind, aggregationVersion: 'v12', scrollY: 140 },
+    } satisfies GraphExportDraft
+    openGraphExport(draft)
+    const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
+    assert.deepEqual(readGraphExportDraft(id), draft)
+    assert.deepEqual(parseHashRoute(browser.history.replacedUrl), { view: 'physical-arts-relative-damage-margin', exportReturn: id })
+    for (const invalid of [
+      { ...draft, returnView: { ...draft.returnView, outputKind: outputKind === 'ALL' ? 'COUNTER' : 'ALL' } },
+      { ...draft, document: { ...draft.document, outputKind: 'UNKNOWN' }, returnView: { ...draft.returnView, outputKind: 'UNKNOWN' } },
+      { ...draft, document: { ...draft.document, result: { ...result, bins: bins.slice(1) } } },
+      { ...draft, document: { ...draft.document, result: { ...result, totalVotes: 9 } } },
+    ]) {
+      browser.sessionStorage.setItem('arknights-graph-export:v1:' + id, JSON.stringify(invalid))
+      assert.equal(readGraphExportDraft(id), null)
+    }
+  }
+})
 
 test('集計対象オペレーターの判定・表示範囲を保存して元の条件に戻る', t => {
   const browser = mockBrowser(t)

@@ -11,7 +11,9 @@ const entryPoints = [
   'src/lib/damageThreeEnemySpawnAdvantage.ts', 'src/lib/enemyAggregationData.ts',
 ]
 
-export function getEnemySpawnCalculationHash(root = fileURLToPath(new URL('../../', import.meta.url)), watch = () => {}) {
+export function getEnemySpawnCalculationHash(
+  root = fileURLToPath(new URL('../../', import.meta.url)), watch = () => {}, additionalEntryPoints = [],
+) {
   const sources = new Map()
   function collect(file) {
     const key = relative(root, file).replaceAll('\\', '/')
@@ -27,6 +29,6 @@ export function getEnemySpawnCalculationHash(root = fileURLToPath(new URL('../..
       if (specifier?.startsWith('.')) collect(resolve(dirname(file), extname(specifier) ? specifier : specifier + '.ts'))
     }
   }
-  for (const entry of entryPoints) collect(resolve(root, entry))
+  for (const entry of [...entryPoints, ...additionalEntryPoints]) collect(resolve(root, entry))
   return createHash('sha256').update(JSON.stringify([...sources].sort(([a], [b]) => a < b ? -1 : 1))).digest('hex')
 }

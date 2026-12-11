@@ -52,6 +52,23 @@
   --operator-coverage-legend-size: 10px;
 }
 .graph-export-operator-coverage-image .chart-image-frame-plot { padding-top: 10px; }
+.graph-export-relative-damage-image {
+  color-scheme: only light;
+  --text: #222;
+  --text-muted: #666;
+  --text-soft: #444;
+  --border: #d2d2d2;
+  --surface-soft: #f5f5f5;
+}
+.graph-export-relative-damage-image .chart-image-frame-conditions { text-wrap: balance; }
+.graph-export-relative-damage-content {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  box-sizing: border-box;
+  height: 100%;
+  gap: 14px;
+  padding-top: 12px;
+}
 .graph-export-unavailable p { margin: 0 0 8px; }
 @media (max-width: 600px) {
   .graph-export-filename { grid-template-columns: minmax(0, 1fr) auto; }
