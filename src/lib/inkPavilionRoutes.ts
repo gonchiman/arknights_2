@@ -4,6 +4,16 @@ import type { MapPosition } from '../types/map.ts'
 export const INK_PAVILION_ROUTE_SELECTIONS = ['all', 'B', 'C', 'D'] as const
 export type InkPavilionRouteSelection = typeof INK_PAVILION_ROUTE_SELECTIONS[number]
 
+export const INK_PAVILION_ROUTE_VIEW_LABELS = {
+  connections: '経由地点の接続',
+  estimate: '推定経路',
+} as const
+export type InkPavilionRouteView = keyof typeof INK_PAVILION_ROUTE_VIEW_LABELS
+
+export function isInkPavilionRouteView(value: unknown): value is InkPavilionRouteView {
+  return typeof value === 'string' && Object.hasOwn(INK_PAVILION_ROUTE_VIEW_LABELS, value)
+}
+
 interface InkPavilionRouteLink {
   readonly from: Readonly<MapPosition>
   readonly to: Readonly<MapPosition>

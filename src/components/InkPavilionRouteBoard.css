@@ -1,7 +1,7 @@
 .ink-pavilion-route-layer[data-muted] { opacity: 0.19; }
 .ink-pavilion-route-key-entry[data-muted] svg { opacity: 0.32; }
 
-.map-board-legend .ink-pavilion-route-key { gap: 8px; }
+.map-board-legend .ink-pavilion-route-key { flex-wrap: wrap; justify-content: center; gap: 5px 8px; }
 .map-board-legend .ink-pavilion-route-key-entry { gap: 3px; }
 
 .ink-pavilion-route-gate {
