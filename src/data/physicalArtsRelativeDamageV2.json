@@ -1,0 +1,605 @@
+{
+  "version": "v2",
+  "summary": "複数の出力型にまたがる段階をスキルごとにまとめた「全出力型」の集計を追加した。",
+  "scope": "main",
+  "comparisonPolicy": "excludeAttributeEffects",
+  "unit": "skill",
+  "aggregationVersion": "v12",
+  "aggregationPayloadSha256": "f5e3c2ded9c19144541fae7093e0df2f11eba7a399bfcf7d73b277e5db012a77",
+  "gameDataRevision": "270115d3ef5dc0e97530bedc168eb3ddb3d14bc6",
+  "skillDataSha256": "cd70c1e641874c657bbe46ca80b35e8228640f30a58f93841d7a86e29ac000f4",
+  "calculationSha256": "b292e1b7cfb6bfe703282b52dcfefb1e7ada76c18ff724aa7533f2f5904eb372",
+  "spawnCount": 11409,
+  "results": {
+    "ALL": {
+      "bins": [
+        {
+          "lower": -100,
+          "upper": -90,
+          "votes": 163120.3333333333
+        },
+        {
+          "lower": -90,
+          "upper": -80,
+          "votes": 132570.33333333334
+        },
+        {
+          "lower": -80,
+          "upper": -70,
+          "votes": 77832.5
+        },
+        {
+          "lower": -70,
+          "upper": -60,
+          "votes": 57532.16666666666
+        },
+        {
+          "lower": -60,
+          "upper": -50,
+          "votes": 123792.00000000004
+        },
+        {
+          "lower": -50,
+          "upper": -40,
+          "votes": 109378.49999999997
+        },
+        {
+          "lower": -40,
+          "upper": -30,
+          "votes": 169778.1666666667
+        },
+        {
+          "lower": -30,
+          "upper": -20,
+          "votes": 285382.33333333355
+        },
+        {
+          "lower": -20,
+          "upper": -10,
+          "votes": 634686.6666666667
+        },
+        {
+          "lower": -10,
+          "upper": 0,
+          "votes": 1496736
+        },
+        {
+          "lower": 0,
+          "upper": 10,
+          "votes": 837625.6666666663
+        },
+        {
+          "lower": 10,
+          "upper": 20,
+          "votes": 1522017.6666666674
+        },
+        {
+          "lower": 20,
+          "upper": 30,
+          "votes": 1001928.3333333331
+        },
+        {
+          "lower": 30,
+          "upper": 40,
+          "votes": 539889.1666666667
+        },
+        {
+          "lower": 40,
+          "upper": 50,
+          "votes": 660313.0000000001
+        },
+        {
+          "lower": 50,
+          "upper": 60,
+          "votes": 25944.000000000007
+        },
+        {
+          "lower": 60,
+          "upper": 70,
+          "votes": 29265.333333333336
+        },
+        {
+          "lower": 70,
+          "upper": 80,
+          "votes": 882.3333333333333
+        },
+        {
+          "lower": 80,
+          "upper": 90,
+          "votes": 437.99999999999994
+        },
+        {
+          "lower": 90,
+          "upper": 100,
+          "votes": 0
+        }
+      ],
+      "physical": {
+        "votes": 4618303.500000026,
+        "median": 19.47089947089946,
+        "p90": 45.126705653021446
+      },
+      "arts": {
+        "votes": 3250808.9999999963,
+        "median": 11.465786094294625,
+        "p90": 75
+      },
+      "ties": 710455.5,
+      "totalVotes": 8579568,
+      "skillCount": 752,
+      "stageCount": 847
+    },
+    "NORMAL": {
+      "bins": [
+        {
+          "lower": -100,
+          "upper": -90,
+          "votes": 130361.49999999994
+        },
+        {
+          "lower": -90,
+          "upper": -80,
+          "votes": 102593.66666666666
+        },
+        {
+          "lower": -80,
+          "upper": -70,
+          "votes": 58811.5
+        },
+        {
+          "lower": -70,
+          "upper": -60,
+          "votes": 44631.66666666666
+        },
+        {
+          "lower": -60,
+          "upper": -50,
+          "votes": 92149.16666666669
+        },
+        {
+          "lower": -50,
+          "upper": -40,
+          "votes": 84532
+        },
+        {
+          "lower": -40,
+          "upper": -30,
+          "votes": 133418.66666666666
+        },
+        {
+          "lower": -30,
+          "upper": -20,
+          "votes": 222393
+        },
+        {
+          "lower": -20,
+          "upper": -10,
+          "votes": 484243.33333333314
+        },
+        {
+          "lower": -10,
+          "upper": 0,
+          "votes": 1019285.8333333334
+        },
+        {
+          "lower": 0,
+          "upper": 10,
+          "votes": 618906.8333333334
+        },
+        {
+          "lower": 10,
+          "upper": 20,
+          "votes": 1000846.8333333329
+        },
+        {
+          "lower": 20,
+          "upper": 30,
+          "votes": 662282.3333333334
+        },
+        {
+          "lower": 30,
+          "upper": 40,
+          "votes": 360003.5
+        },
+        {
+          "lower": 40,
+          "upper": 50,
+          "votes": 432914.50000000006
+        },
+        {
+          "lower": 50,
+          "upper": 60,
+          "votes": 17771.16666666667
+        },
+        {
+          "lower": 60,
+          "upper": 70,
+          "votes": 18773.5
+        },
+        {
+          "lower": 70,
+          "upper": 80,
+          "votes": 499.3333333333333
+        },
+        {
+          "lower": 80,
+          "upper": 90,
+          "votes": 213.66666666666669
+        },
+        {
+          "lower": 90,
+          "upper": 100,
+          "votes": 0
+        }
+      ],
+      "physical": {
+        "votes": 3112211.666666664,
+        "median": 19.19452887537993,
+        "p90": 44.640943193997856
+      },
+      "arts": {
+        "votes": 2372420.33333333,
+        "median": 12.632821723730814,
+        "p90": 78.58546168958742
+      },
+      "ties": 505093,
+      "totalVotes": 5989725,
+      "skillCount": 525,
+      "stageCount": 552
+    },
+    "NEXT_ATTACK": {
+      "bins": [
+        {
+          "lower": -100,
+          "upper": -90,
+          "votes": 11978
+        },
+        {
+          "lower": -90,
+          "upper": -80,
+          "votes": 17010
+        },
+        {
+          "lower": -80,
+          "upper": -70,
+          "votes": 9601
+        },
+        {
+          "lower": -70,
+          "upper": -60,
+          "votes": 6309
+        },
+        {
+          "lower": -60,
+          "upper": -50,
+          "votes": 14379
+        },
+        {
+          "lower": -50,
+          "upper": -40,
+          "votes": 12157
+        },
+        {
+          "lower": -40,
+          "upper": -30,
+          "votes": 17979
+        },
+        {
+          "lower": -30,
+          "upper": -20,
+          "votes": 30094
+        },
+        {
+          "lower": -20,
+          "upper": -10,
+          "votes": 75428
+        },
+        {
+          "lower": -10,
+          "upper": 0,
+          "votes": 215303
+        },
+        {
+          "lower": 0,
+          "upper": 10,
+          "votes": 112827
+        },
+        {
+          "lower": 10,
+          "upper": 20,
+          "votes": 227981
+        },
+        {
+          "lower": 20,
+          "upper": 30,
+          "votes": 149175
+        },
+        {
+          "lower": 30,
+          "upper": 40,
+          "votes": 75489
+        },
+        {
+          "lower": 40,
+          "upper": 50,
+          "votes": 98440
+        },
+        {
+          "lower": 50,
+          "upper": 60,
+          "votes": 3410
+        },
+        {
+          "lower": 60,
+          "upper": 70,
+          "votes": 4534
+        },
+        {
+          "lower": 70,
+          "upper": 80,
+          "votes": 169
+        },
+        {
+          "lower": 80,
+          "upper": 90,
+          "votes": 61
+        },
+        {
+          "lower": 90,
+          "upper": 100,
+          "votes": 0
+        }
+      ],
+      "physical": {
+        "votes": 672086,
+        "median": 19.523752827717576,
+        "p90": 45.43899657924744
+      },
+      "arts": {
+        "votes": 410238,
+        "median": 9.228187919463087,
+        "p90": 66.04292790313706
+      },
+      "ties": 92803,
+      "totalVotes": 1175127,
+      "skillCount": 103,
+      "stageCount": 104
+    },
+    "COUNTER": {
+      "bins": [
+        {
+          "lower": -100,
+          "upper": -90,
+          "votes": 208
+        },
+        {
+          "lower": -90,
+          "upper": -80,
+          "votes": 286
+        },
+        {
+          "lower": -80,
+          "upper": -70,
+          "votes": 196
+        },
+        {
+          "lower": -70,
+          "upper": -60,
+          "votes": 98
+        },
+        {
+          "lower": -60,
+          "upper": -50,
+          "votes": 153
+        },
+        {
+          "lower": -50,
+          "upper": -40,
+          "votes": 89
+        },
+        {
+          "lower": -40,
+          "upper": -30,
+          "votes": 278
+        },
+        {
+          "lower": -30,
+          "upper": -20,
+          "votes": 274
+        },
+        {
+          "lower": -20,
+          "upper": -10,
+          "votes": 1626
+        },
+        {
+          "lower": -10,
+          "upper": 0,
+          "votes": 1547
+        },
+        {
+          "lower": 0,
+          "upper": 10,
+          "votes": 1290
+        },
+        {
+          "lower": 10,
+          "upper": 20,
+          "votes": 1956
+        },
+        {
+          "lower": 20,
+          "upper": 30,
+          "votes": 967
+        },
+        {
+          "lower": 30,
+          "upper": 40,
+          "votes": 739
+        },
+        {
+          "lower": 40,
+          "upper": 50,
+          "votes": 750
+        },
+        {
+          "lower": 50,
+          "upper": 60,
+          "votes": 0
+        },
+        {
+          "lower": 60,
+          "upper": 70,
+          "votes": 51
+        },
+        {
+          "lower": 70,
+          "upper": 80,
+          "votes": 0
+        },
+        {
+          "lower": 80,
+          "upper": 90,
+          "votes": 0
+        },
+        {
+          "lower": 90,
+          "upper": 100,
+          "votes": 0
+        }
+      ],
+      "physical": {
+        "votes": 5753,
+        "median": 18.275862068965505,
+        "p90": 44.10377358490566
+      },
+      "arts": {
+        "votes": 4755,
+        "median": 12.447257383966237,
+        "p90": 80.48523206751055
+      },
+      "ties": 901,
+      "totalVotes": 11409,
+      "skillCount": 1,
+      "stageCount": 1
+    },
+    "SKILL_ACTION": {
+      "bins": [
+        {
+          "lower": -100,
+          "upper": -90,
+          "votes": 35670.49999999999
+        },
+        {
+          "lower": -90,
+          "upper": -80,
+          "votes": 19489
+        },
+        {
+          "lower": -80,
+          "upper": -70,
+          "votes": 12739
+        },
+        {
+          "lower": -70,
+          "upper": -60,
+          "votes": 9635
+        },
+        {
+          "lower": -60,
+          "upper": -50,
+          "votes": 24567.499999999993
+        },
+        {
+          "lower": -50,
+          "upper": -40,
+          "votes": 19017
+        },
+        {
+          "lower": -40,
+          "upper": -30,
+          "votes": 25973.5
+        },
+        {
+          "lower": -30,
+          "upper": -20,
+          "votes": 47859
+        },
+        {
+          "lower": -20,
+          "upper": -10,
+          "votes": 109157.5
+        },
+        {
+          "lower": -10,
+          "upper": 0,
+          "votes": 339308.5
+        },
+        {
+          "lower": 0,
+          "upper": 10,
+          "votes": 146808.5
+        },
+        {
+          "lower": 10,
+          "upper": 20,
+          "votes": 369938.0000000001
+        },
+        {
+          "lower": 20,
+          "upper": 30,
+          "votes": 241579.00000000006
+        },
+        {
+          "lower": 30,
+          "upper": 40,
+          "votes": 132504.5
+        },
+        {
+          "lower": 40,
+          "upper": 50,
+          "votes": 163116.5
+        },
+        {
+          "lower": 50,
+          "upper": 60,
+          "votes": 6422.5
+        },
+        {
+          "lower": 60,
+          "upper": 70,
+          "votes": 7436.5
+        },
+        {
+          "lower": 70,
+          "upper": 80,
+          "votes": 279.5
+        },
+        {
+          "lower": 80,
+          "upper": 90,
+          "votes": 220.5
+        },
+        {
+          "lower": 90,
+          "upper": 100,
+          "votes": 0
+        }
+      ],
+      "physical": {
+        "votes": 1068305.4999999998,
+        "median": 19.999999999999996,
+        "p90": 46.27143922445936
+      },
+      "arts": {
+        "votes": 643416.5000000006,
+        "median": 9.00900900900901,
+        "p90": 74.99999999999999
+      },
+      "ties": 159354,
+      "totalVotes": 1871076,
+      "skillCount": 164,
+      "stageCount": 190
+    }
+  }
+}

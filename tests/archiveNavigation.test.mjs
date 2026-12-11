@@ -6,7 +6,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
 import {
   APP_NAV_ITEMS, ATTRIBUTE_EFFECTS_ITEM, DAMAGE_THREE_SKILL_ATTRIBUTE_MATRIX_ITEM, PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM,
-  PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM, PHYSICAL_ARTS_OPERATOR_COVERAGE_ITEM, PHYSICAL_ARTS_VOTES_ITEM, PRIMARY_NAV_GROUPS, getStandardPageTitle,
+  PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM, PHYSICAL_ARTS_OPERATOR_COVERAGE_ITEM, PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_ITEM,
+  PHYSICAL_ARTS_VOTES_ITEM, PRIMARY_NAV_GROUPS, getStandardPageTitle,
 } from '../src/lib/navigation.ts'
 import { parseHashRoute } from '../src/lib/routes.ts'
 
@@ -50,16 +51,16 @@ test('ホームとサイドバーに敵・オペレーターデータとグラ�
   assert.deepEqual(sidebar.filter(href => href !== '#/'), entries)
 })
 
-test('物理・術比較ラボに研究テーマとコピーがあり、得票から集計対象と敵別ダメージ比較へ進める', () => {
+test('物理・術比較ラボに研究テーマとコピーがあり、得票に関連する分析へ進める', () => {
   const markup = renderToStaticMarkup(createElement(PhysicalArtsLabPage))
   assert.match(markup, /物理属性と術属性はどちらのほうが強いのか？/)
   assert.match(markup, /aria-label="物理・術比較ラボの場所をコピー"/)
   assert.deepEqual(linkTargets(PhysicalArtsLabPage), [
     '#/', ATTRIBUTE_EFFECTS_ITEM.href, PHYSICAL_ARTS_VOTES_ITEM.href, PHYSICAL_ARTS_OPERATOR_COVERAGE_ITEM.href,
-    PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM.href,
+    PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_ITEM.href, PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM.href,
     PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM.href,
   ])
-  assert.match(markup, /出現敵に対する物理・術の得票<\/a><ul><li><a[^>]*>集計対象オペレーター<\/a><\/li><li><a[^>]*>敵別の物理・術ダメージ<\/a>/)
+  assert.match(markup, /出現敵に対する物理・術の得票<\/a><ul><li><a[^>]*>集計対象オペレーター<\/a><\/li><li><a[^>]*>出現敵に対する物理・術のダメージ差<\/a><\/li><li><a[^>]*>敵別の物理・術ダメージ<\/a>/)
   assert.match(markup, /敵別の物理・術ダメージ<\/a><ul><li><a[^>]*>敵の防御力・術耐性の水準<\/a>/)
   assert.equal(getStandardPageTitle('physical-arts-enemy-damage'), PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM.label)
   assert.equal(getStandardPageTitle('physical-arts-enemy-stat-level'), PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM.label)
@@ -89,7 +90,8 @@ test('保管庫から全ての保管対象を重複なく開け、ホームに�
   const targets = linkTargets(ArchivePage)
   assert.ok(targets.includes('#/'))
   const outsideArchive = [
-    'physical-arts-lab', 'attribute-effects', 'physical-arts-votes', 'physical-arts-operator-coverage', 'physical-arts-enemy-damage',
+    'physical-arts-lab', 'attribute-effects', 'physical-arts-votes', 'physical-arts-operator-coverage',
+    'physical-arts-relative-damage-margin', 'physical-arts-enemy-damage',
     'physical-arts-enemy-stat-level', 'main-enemy-spawns', 'dc3-home', 'damage-three-comparison', 'damage-three-coverage',
     'operator-wiki-views', 'graph-export', 'archive',
   ]

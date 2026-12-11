@@ -15,8 +15,12 @@ import { MAIN_STORY_SPAWN_AGGREGATION_VERSION, type MainStorySpawnChapterRow, ty
 import { PROFESSION_ORDER, type ProfessionId } from './operatorFilters.ts'
 import type { OperatorCoverageRow, OperatorCoverageStatus } from './physicalArtsOperatorCoverage'
 import {
+  RELATIVE_DAMAGE_MARGIN_BIN_WIDTH, type RelativeDamageMarginResult, type RelativeDamageMarginWinner,
+} from './physicalArtsRelativeDamageMargin.ts'
+import { isRelativeDamageOutputSelection, type RelativeDamageOutputSelection } from './physicalArtsRelativeDamageOutput.ts'
+import {
   GRAPH_EXPORT_HASH, INK_PAVILION_HASH, MAIN_STORY_SPAWNS_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_HASH,
-  PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH, PHYSICAL_ARTS_OPERATOR_COVERAGE_HASH, PHYSICAL_ARTS_VOTES_HASH,
+  PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH, PHYSICAL_ARTS_OPERATOR_COVERAGE_HASH, PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_HASH, PHYSICAL_ARTS_VOTES_HASH,
 } from './routes.ts'
 
 interface ImageDocument {
@@ -69,6 +73,12 @@ export interface GraphExportEnemyStatLevelDocument extends ImageDocument {
   chartMode?: EnemyStatLevelChartMode
 }
 
+export interface GraphExportRelativeDamageMarginDocument extends ImageDocument {
+  kind: 'relative-damage-margin'
+  outputKind: RelativeDamageOutputSelection
+  result: RelativeDamageMarginResult
+}
+
 export interface GraphExportOperatorCoverageDocument extends ImageDocument {
   kind: 'operator-coverage'
   tiles: readonly Pick<OperatorCoverageRow, 'operatorId' | 'operatorName' | 'status'>[]
@@ -102,7 +112,8 @@ export type GraphExportInkPavilionDocument = ImageDocument & {
 
 export type GraphExportVoteDocument = GraphExportBreakdownDocument | GraphExportOperatorVoteDocument | GraphExportTableDocument
 export type GraphExportDocument = GraphExportVoteDocument | GraphExportEnemyDamageDocument | GraphExportEnemyStatLevelDocument
-  | GraphExportOperatorCoverageDocument | GraphExportMainStorySpawnListDocument | GraphExportMainStoryChapterDocument | GraphExportInkPavilionDocument
+  | GraphExportRelativeDamageMarginDocument | GraphExportOperatorCoverageDocument | GraphExportMainStorySpawnListDocument
+  | GraphExportMainStoryChapterDocument | GraphExportInkPavilionDocument
 export type GraphExportLabId = 'physical-arts'
 
 interface VoteReturnConditions {
@@ -153,6 +164,13 @@ export interface EnemyStatLevelReturnView {
   scope: EnemyAggregationScope
 }
 
+export interface RelativeDamageMarginReturnView {
+  tab: 'relative-damage-margin'
+  aggregationVersion: string
+  outputKind: RelativeDamageOutputSelection
+  scrollY: number
+}
+
 export interface MainStorySpawnReturnView {
   tab: 'main-story-spawns'
   aggregationVersion: typeof MAIN_STORY_SPAWN_AGGREGATION_VERSION
@@ -186,6 +204,7 @@ export type GraphExportDraft = (GraphExportDraftSource & (
   | { document: GraphExportVoteDocument; returnView: VoteReturnView }
   | { document: GraphExportEnemyDamageDocument; returnView: EnemyDamageReturnView }
   | { document: GraphExportEnemyStatLevelDocument; returnView: EnemyStatLevelReturnView }
+  | { document: GraphExportRelativeDamageMarginDocument; returnView: RelativeDamageMarginReturnView }
   | { document: GraphExportOperatorCoverageDocument; returnView: OperatorCoverageReturnView }
 )) | { sourceLab?: never; document: GraphExportMainStorySpawnListDocument | GraphExportMainStoryChapterDocument; returnView: MainStorySpawnReturnView }
   | { sourceLab?: never; document: GraphExportInkPavilionDocument; returnView: InkPavilionReturnView }
@@ -282,6 +301,30 @@ function validStatLevelResult(value: unknown): boolean {
     && (defense.value !== null || resistance.value !== null)
 }
 
+function validRelativeMarginWinner(value: unknown): value is RelativeDamageMarginWinner {
+  if (!record(value) || !nonnegative(value.votes)) return false
+  if (value.votes === 0) return value.median === null && value.p90 === null
+  return nonnegative(value.median) && value.median > 0 && nonnegative(value.p90)
+    && value.median <= value.p90 && value.p90 <= 100
+}
+
+function validRelativeDamageMarginResult(value: unknown): boolean {
+  if (!record(value)) return false
+  const { physical, arts, ties, totalVotes, stageCount, skillCount, bins } = value
+  if (!validRelativeMarginWinner(physical) || !validRelativeMarginWinner(arts)
+    || !validVotes({ physicalWins: physical.votes, artsWins: arts.votes, ties, count: totalVotes })
+    || !isIndex(stageCount) || !isIndex(skillCount) || skillCount > stageCount
+    || !Array.isArray(bins) || bins.length !== 200 / RELATIVE_DAMAGE_MARGIN_BIN_WIDTH) return false
+  if (!bins.every((bin, index) => {
+    const lower = index * RELATIVE_DAMAGE_MARGIN_BIN_WIDTH - 100
+    return record(bin) && bin.lower === lower && bin.upper === lower + RELATIVE_DAMAGE_MARGIN_BIN_WIDTH && nonnegative(bin.votes)
+  })) return false
+  const sum = (side: readonly { votes: number }[]) => side.reduce((total, bin) => total + bin.votes, 0)
+  const half = bins.length / 2
+  return Math.abs(sum(bins.slice(0, half)) - arts.votes) <= 1e-8 * Math.max(1, arts.votes)
+    && Math.abs(sum(bins.slice(half)) - physical.votes) <= 1e-8 * Math.max(1, physical.votes)
+}
+
 function validChapterSpawnSelection(value: unknown): boolean {
   return record(value) && typeof value.query === 'string' && nonempty(value.sortLabel) && nonempty(value.scopeLabel)
     && isIndex(value.confirmedCount) && isIndex(value.stageCount) && isIndex(value.partialStageCount)
@@ -320,6 +363,9 @@ function validDocument(value: unknown): value is GraphExportDocument {
   if (value.kind === 'enemy-stat-level') {
     return nonempty(value.aggregationVersion) && validStatLevelResult(value.result)
       && (value.chartMode === undefined || ENEMY_STAT_LEVEL_CHART_VIEWS.some(([mode]) => mode === value.chartMode))
+  }
+  if (value.kind === 'relative-damage-margin') {
+    return isRelativeDamageOutputSelection(value.outputKind) && validRelativeDamageMarginResult(value.result)
   }
   if (value.kind === 'operator-coverage') return validOperatorCoverageDocument(value)
   if (value.kind === 'main-story-spawn-list') {
@@ -376,6 +422,11 @@ function validEnemyDamageView(value: Record<string, unknown>): value is Record<s
 function validEnemyStatLevelView(value: Record<string, unknown>): value is Record<string, unknown> & EnemyStatLevelReturnView {
   return value.tab === 'enemy-stat-level' && nonempty(value.aggregationVersion)
     && nonempty(value.enemyId) && (value.scope === 'main' || value.scope === 'all')
+}
+
+function validRelativeDamageMarginView(value: Record<string, unknown>): value is Record<string, unknown> & RelativeDamageMarginReturnView {
+  return value.tab === 'relative-damage-margin' && nonempty(value.aggregationVersion)
+    && isRelativeDamageOutputSelection(value.outputKind) && nonnegative(value.scrollY)
 }
 
 function validMainStorySpawnView(value: Record<string, unknown>): value is Record<string, unknown> & MainStorySpawnReturnView {
@@ -437,6 +488,10 @@ export function readGraphExportDraft(id: string): GraphExportDraft | null {
       return validEnemyStatLevelView(view) && view.aggregationVersion === draft.document.aggregationVersion
         ? { sourceLab, document: draft.document, returnView: view } : null
     }
+    if (draft.document.kind === 'relative-damage-margin') {
+      return validRelativeDamageMarginView(view) && view.outputKind === draft.document.outputKind
+        ? { sourceLab, document: draft.document, returnView: view } : null
+    }
     if (draft.document.kind === 'operator-coverage') {
       return validOperatorCoverageView(view) && view.offset === draft.document.range.start - 1
         ? { sourceLab, document: draft.document, returnView: view } : null
@@ -453,6 +508,7 @@ export function readGraphExportDraft(id: string): GraphExportDraft | null {
 export function graphExportReturnHash(id: string, aggregationVersion: string, tab?: GraphExportDraft['returnView']['tab']) {
   if (tab === 'main-story-spawns') return MAIN_STORY_SPAWNS_HASH + '?' + new URLSearchParams({ exportReturn: id })
   if (tab === 'ink-pavilion') return INK_PAVILION_HASH + '?' + new URLSearchParams({ exportReturn: id })
+  if (tab === 'relative-damage-margin') return PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_HASH + '?' + new URLSearchParams({ exportReturn: id })
   const hash = tab === 'enemy-damage-comparison' ? PHYSICAL_ARTS_ENEMY_DAMAGE_HASH
     : tab === 'enemy-stat-level' ? PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH
       : tab === 'operator-coverage' ? PHYSICAL_ARTS_OPERATOR_COVERAGE_HASH : PHYSICAL_ARTS_VOTES_HASH

@@ -49,6 +49,7 @@ import { OutputImageSaveButton } from './OutputImageSaveButton'
 import { PageBreadcrumbs } from './PageBreadcrumbs'
 import { PageLayout, PageOutputHeader } from './PageLayout'
 import { PageViewSwitch, viewLabel } from './PageViewSwitch'
+import { RelativeDamageMarginPlot, RelativeDamageMarginTable } from './PhysicalArtsRelativeDamageMarginResult'
 import { generatePreparedTableImagePng, prepareComparisonTableImage, savePreparedTableImage } from './prepareComparisonTableImage'
 import { generateChartImageBatchPng, useImageBatchSave, type ChartImageBatchOutput } from './useChartImageBatchSave'
 import './GraphExportPage.css'
@@ -154,6 +155,23 @@ function createGraphExportImage(
       className: 'graph-export-enemy-damage-image',
       legend: null,
       chart: () => <GraphExportEnemyDamage physical={document.physical} arts={document.arts} unitLabel={document.unitLabel} />,
+    }
+  }
+  if (document.kind === 'relative-damage-margin') {
+    const { result, outputKind, conditions } = document
+    return {
+      title: document.title,
+      conditions,
+      filenameParts: conditions,
+      outputWidth: VOTE_EXPORT_WIDTH,
+      naturalChartHeight: 360,
+      axisTitle: '',
+      className: 'graph-export-relative-damage-image',
+      legend: null,
+      chart: () => <div className="graph-export-relative-damage-content">
+        <RelativeDamageMarginPlot result={result} outputKind={outputKind} image />
+        <RelativeDamageMarginTable result={result} />
+      </div>,
     }
   }
   if (document.kind === 'operator-vote-breakdown') {
@@ -482,6 +500,7 @@ export default function GraphExportPage({ draftId }: { draftId: string | null })
   const sourceLabel = inkPavilionTabLabel ? `${STANDARD_PAGE_TITLES['ink-pavilion']} / ${inkPavilionTabLabel}`
     : output.kind === 'enemy-damage-comparison' ? PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM.label
     : output.kind === 'enemy-stat-level' ? PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM.label
+    : output.kind === 'relative-damage-margin' ? STANDARD_PAGE_TITLES['physical-arts-relative-damage-margin']
     : output.kind === 'operator-coverage' ? STANDARD_PAGE_TITLES['physical-arts-operator-coverage']
       : output.kind === 'main-story-spawn-list' ? `${STANDARD_PAGE_TITLES['main-enemy-spawns']} / 出現一覧`
         : output.kind === 'main-story-chapter-spawns' ? `${STANDARD_PAGE_TITLES['main-enemy-spawns']} / 章別の出現回数`
@@ -491,6 +510,7 @@ export default function GraphExportPage({ draftId }: { draftId: string | null })
     ? returnView : undefined
   const composition = output.kind === 'ink-pavilion' ? (output.mode === 'enemies' ? 'テーブル' : INK_PAVILION_MODE_LABELS[output.mode])
     : output.kind === 'operator-coverage' ? 'オペレーター一覧'
+    : output.kind === 'relative-damage-margin' ? 'ヒストグラム＋テーブル'
     : output.kind === 'main-story-chapter-spawns' && output.format === 'chart' ? '棒グラフ'
       : output.kind === 'vote-table' || output.kind === 'main-story-spawn-list' || output.kind === 'main-story-chapter-spawns'
       ? 'テーブル' : '棒グラフ＋テーブル'
