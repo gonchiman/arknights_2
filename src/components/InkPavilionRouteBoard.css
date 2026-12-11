@@ -1,0 +1,22 @@
+.ink-pavilion-route-layer[data-muted] { opacity: 0.19; }
+.ink-pavilion-route-key-entry[data-muted] svg { opacity: 0.32; }
+
+.map-board-legend .ink-pavilion-route-key { gap: 8px; }
+.map-board-legend .ink-pavilion-route-key-entry { gap: 3px; }
+
+.ink-pavilion-route-gate {
+  position: absolute;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+}
+
+.ink-pavilion-route-gate:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+}
+
+.ink-pavilion-route-gate:focus-visible {
+  box-shadow: inset 0 0 0 3px #333;
+}

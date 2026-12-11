@@ -9,7 +9,8 @@ import {
 } from '../lib/graphExportDirectory'
 import {
   graphExportReturnHash, readGraphExportDraft, type GraphExportDocument, type GraphExportLabId,
-  type GraphExportMainStorySpawnListDocument, type GraphExportOperatorVoteDocument, type GraphExportTableDocument, type VoteReturnView,
+  type GraphExportInkPavilionDocument, type GraphExportMainStorySpawnListDocument,
+  type GraphExportOperatorVoteDocument, type GraphExportTableDocument, type VoteReturnView,
 } from '../lib/graphExportDraft'
 import {
   getSelectedVoteListChartRange, getVoteListChartRanges, initialVoteListChartRange, initialVoteListSelectionPage,
@@ -36,7 +37,7 @@ import {
 import { createGraphExportVoteListChartImage } from './GraphExportVoteListChart'
 import { GraphExportVoteListSelection } from './GraphExportVoteListSelection'
 import { createInkPavilionEnemyImage } from './InkPavilionEnemyImage'
-import { createInkPavilionTerrainChartImage } from './InkPavilionTerrainChartImage'
+import { createInkPavilionBoardChartImage } from './InkPavilionTerrainChartImage'
 import { createMainStoryChapterSpawnChartImage } from './MainStoryChapterSpawnChart'
 import { createMainStoryChapterSpawnImage } from './mainStoryChapterSpawnImage'
 import { MainStoryChapterSpawnTable } from './MainStoryChapterSpawnTable'
@@ -55,6 +56,9 @@ const PAGE = STANDARD_PAGE_TITLES['graph-export']
 const SETTINGS = '出力設定'
 const PREVIEW = 'プレビュー'
 const COMPOSITION = '画像の構成'
+const INK_PAVILION_MODE_LABELS: Record<GraphExportInkPavilionDocument['mode'], string> = {
+  terrain: '地形', enemies: '出現敵', routes: '移動経路',
+}
 const VOTE_COMPOSITIONS = [['combined', '棒グラフ＋テーブル'], ['chart', '棒グラフのみ'], ['table', 'テーブルのみ']] as const
 const ASPECT_RATIO = VOTE_EXPORT_WIDTH / VOTE_EXPORT_HEIGHT
 const IMAGE_SIZE = `${VOTE_EXPORT_WIDTH.toLocaleString('ja-JP')} × ${VOTE_EXPORT_HEIGHT.toLocaleString('ja-JP')} px（16:9）`
@@ -100,7 +104,7 @@ function createGraphExportImage(
   composition: VoteComposition,
 ): DamageCalculatorThreeAttributeChartImageSnapshot | null {
   if (document.kind === 'ink-pavilion') {
-    return document.mode === 'terrain' ? createInkPavilionTerrainChartImage(document) : null
+    return document.mode === 'enemies' ? null : createInkPavilionBoardChartImage(document)
   }
   if (document.kind === 'main-story-chapter-spawns') {
     return document.format === 'chart' ? createMainStoryChapterSpawnChartImage(document.selection) : null
@@ -470,7 +474,8 @@ export default function GraphExportPage({ draftId }: { draftId: string | null })
   const source = tableView === 'overall' ? '全体の優勢率'
     : tableView === 'operator-list' || tableView === 'operator-detail' || output.kind === 'operator-vote-breakdown'
       ? 'オペレーター別の得票' : 'スキル別の得票'
-  const inkPavilionTabLabel = output.kind === 'ink-pavilion' ? (output.mode === 'terrain' ? '地形' : '出現敵') : null
+  const inkPavilionTabLabel = output.kind === 'ink-pavilion'
+    ? (output.mode === 'routes' ? '地形 / 移動経路' : INK_PAVILION_MODE_LABELS[output.mode]) : null
   const sourceLabel = inkPavilionTabLabel ? `${STANDARD_PAGE_TITLES['ink-pavilion']} / ${inkPavilionTabLabel}`
     : output.kind === 'enemy-damage-comparison' ? PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM.label
     : output.kind === 'enemy-stat-level' ? PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM.label
@@ -481,7 +486,7 @@ export default function GraphExportPage({ draftId }: { draftId: string | null })
   const returnView = draft?.returnView
   const voteView = returnView?.tab === 'overall' || returnView?.tab === 'operators' || returnView?.tab === 'skills'
     ? returnView : undefined
-  const composition = output.kind === 'ink-pavilion' ? (output.mode === 'terrain' ? '地形' : 'テーブル')
+  const composition = output.kind === 'ink-pavilion' ? (output.mode === 'enemies' ? 'テーブル' : INK_PAVILION_MODE_LABELS[output.mode])
     : output.kind === 'operator-coverage' ? 'オペレーター一覧'
     : output.kind === 'main-story-chapter-spawns' && output.format === 'chart' ? '棒グラフ'
       : output.kind === 'vote-table' || output.kind === 'main-story-spawn-list' || output.kind === 'main-story-chapter-spawns'

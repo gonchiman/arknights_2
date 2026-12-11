@@ -1,0 +1,302 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "publishedAt": "2026-12-11",
+  "ruleVersion": "ink-pavilion-waypoint-connections-v1",
+  "change": {
+    "summary": "指標なしの基本出現を出現口ごとに集計し、登録経由点を結ぶ線と転送の関係を保存。"
+  },
+  "source": {
+    "repository": "ArknightsAssets/ArknightsGamedata",
+    "locale": "jp",
+    "revision": "d2b8f07783b60d920573e1cf5b2cd8f3e36e1891",
+    "file": {
+      "path": "levels/obt/crisis/v2/level_crisis_v2_05-01.json",
+      "sha256": "e3c230118309de210ea2247f38168e93450737c0ec0cfbfdab0e01f6c1e9dd8c"
+    }
+  },
+  "scope": {
+    "criteria": "none",
+    "spawnScope": "unconditional-main-wave-only",
+    "connectionBasis": "registered-waypoints"
+  },
+  "groups": [
+    {
+      "entrance": "B",
+      "position": {
+        "row": 3,
+        "col": 11
+      },
+      "routeCount": 3,
+      "spawnCount": 9,
+      "links": [
+        {
+          "from": {
+            "row": 3,
+            "col": 10
+          },
+          "to": {
+            "row": 4,
+            "col": 10
+          }
+        },
+        {
+          "from": {
+            "row": 3,
+            "col": 10
+          },
+          "to": {
+            "row": 5,
+            "col": 10
+          }
+        },
+        {
+          "from": {
+            "row": 3,
+            "col": 10
+          },
+          "to": {
+            "row": 6,
+            "col": 10
+          }
+        },
+        {
+          "from": {
+            "row": 3,
+            "col": 11
+          },
+          "to": {
+            "row": 3,
+            "col": 10
+          }
+        },
+        {
+          "from": {
+            "row": 4,
+            "col": 10
+          },
+          "to": {
+            "row": 6,
+            "col": 10
+          }
+        },
+        {
+          "from": {
+            "row": 5,
+            "col": 10
+          },
+          "to": {
+            "row": 6,
+            "col": 10
+          }
+        },
+        {
+          "from": {
+            "row": 6,
+            "col": 8
+          },
+          "to": {
+            "row": 0,
+            "col": 5
+          }
+        },
+        {
+          "from": {
+            "row": 6,
+            "col": 10
+          },
+          "to": {
+            "row": 6,
+            "col": 8
+          }
+        }
+      ],
+      "transfers": []
+    },
+    {
+      "entrance": "C",
+      "position": {
+        "row": 5,
+        "col": 9
+      },
+      "routeCount": 2,
+      "spawnCount": 4,
+      "links": [
+        {
+          "from": {
+            "row": 1,
+            "col": 2
+          },
+          "to": {
+            "row": 1,
+            "col": 3
+          }
+        },
+        {
+          "from": {
+            "row": 1,
+            "col": 3
+          },
+          "to": {
+            "row": 6,
+            "col": 3
+          }
+        },
+        {
+          "from": {
+            "row": 2,
+            "col": 1
+          },
+          "to": {
+            "row": 6,
+            "col": 1
+          }
+        },
+        {
+          "from": {
+            "row": 4,
+            "col": 9
+          },
+          "to": {
+            "row": 4,
+            "col": 10
+          }
+        },
+        {
+          "from": {
+            "row": 4,
+            "col": 10
+          },
+          "to": {
+            "row": 5,
+            "col": 10
+          }
+        },
+        {
+          "from": {
+            "row": 5,
+            "col": 9
+          },
+          "to": {
+            "row": 4,
+            "col": 9
+          }
+        },
+        {
+          "from": {
+            "row": 5,
+            "col": 9
+          },
+          "to": {
+            "row": 5,
+            "col": 10
+          }
+        },
+        {
+          "from": {
+            "row": 5,
+            "col": 10
+          },
+          "to": {
+            "row": 5,
+            "col": 11
+          }
+        },
+        {
+          "from": {
+            "row": 6,
+            "col": 1
+          },
+          "to": {
+            "row": 6,
+            "col": 2
+          }
+        },
+        {
+          "from": {
+            "row": 6,
+            "col": 2
+          },
+          "to": {
+            "row": 1,
+            "col": 2
+          }
+        },
+        {
+          "from": {
+            "row": 6,
+            "col": 3
+          },
+          "to": {
+            "row": 6,
+            "col": 4
+          }
+        }
+      ],
+      "transfers": [
+        {
+          "from": {
+            "row": 5,
+            "col": 11
+          },
+          "to": {
+            "row": 2,
+            "col": 1
+          }
+        }
+      ]
+    },
+    {
+      "entrance": "D",
+      "position": {
+        "row": 6,
+        "col": 6
+      },
+      "routeCount": 1,
+      "spawnCount": 26,
+      "links": [
+        {
+          "from": {
+            "row": 4,
+            "col": 6
+          },
+          "to": {
+            "row": 0,
+            "col": 5
+          }
+        },
+        {
+          "from": {
+            "row": 4,
+            "col": 7
+          },
+          "to": {
+            "row": 4,
+            "col": 6
+          }
+        },
+        {
+          "from": {
+            "row": 6,
+            "col": 6
+          },
+          "to": {
+            "row": 6,
+            "col": 7
+          }
+        },
+        {
+          "from": {
+            "row": 6,
+            "col": 7
+          },
+          "to": {
+            "row": 4,
+            "col": 7
+          }
+        }
+      ],
+      "transfers": []
+    }
+  ]
+}

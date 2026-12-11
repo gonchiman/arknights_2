@@ -28,3 +28,28 @@
 @media (pointer: coarse) {
   .ink-pavilion-conditional summary { min-height: 44px; align-content: center; }
 }
+
+.ink-pavilion-route-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-bottom: 8px;
+}
+
+.ink-pavilion-route-options, .ink-pavilion-route-options label {
+  display: flex;
+  align-items: center;
+}
+
+.ink-pavilion-route-options { flex-wrap: wrap; gap: 4px 12px; }
+.ink-pavilion-route-options label { gap: 5px; min-height: 32px; font-size: 12px; cursor: pointer; }
+.ink-pavilion-route-options input { margin: 0; }
+
+@media (pointer: coarse) {
+  .ink-pavilion-route-options label { min-height: 44px; }
+}
+
+.ink-pavilion-route-controls .ink-pavilion-enemy-meta { margin: 0; }
+.ink-pavilion-route-controls .page-view-switch button { min-width: 36px; font-size: 12px; }
