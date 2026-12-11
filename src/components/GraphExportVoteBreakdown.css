@@ -18,6 +18,11 @@
 .graph-export-vote-image .chart-image-frame-heading > strong { font-size: 22px; line-height: 29px; }
 .graph-export-vote-image .chart-image-frame-conditions { font-size: 14px; }
 .graph-export-vote-image.has-vote-table { grid-template-rows: auto auto 1fr; }
+.graph-export-vote-image.has-vote-table .chart-image-frame-heading {
+  box-sizing: border-box;
+  min-height: 56px;
+  padding-block-start: 20px;
+}
 .graph-export-vote-image.has-vote-table .chart-image-frame-heading > :is(.chart-image-frame-legends, .chart-image-frame-conditions):empty {
   display: none;
 }
@@ -31,7 +36,7 @@
   align-items: center;
 }
 .graph-export-vote-image-content { display: grid; gap: 14px; }
-.graph-export-vote-image.has-vote-table .graph-export-vote-image-content { padding-top: 16px; }
+.graph-export-vote-image.has-vote-table .graph-export-vote-image-content { padding-block-start: 24px; }
 .graph-export-vote-empty {
   display: grid;
   place-items: center;
