@@ -4,7 +4,7 @@ import {
 } from '../lib/graphExportDraft'
 import { inkPavilion } from '../lib/inkPavilion'
 import { INK_PAVILION_CURRENT_APPEARANCE_VERSION } from '../lib/inkPavilionAppearance'
-import { INK_PAVILION_ROUTE_ESTIMATE_VERSION } from '../lib/inkPavilionRouteEstimate'
+import { INK_PAVILION_CONNECTION_TRAFFIC_VERSION, INK_PAVILION_ROUTE_TRAFFIC_VERSION } from '../lib/inkPavilionRouteTraffic'
 import {
   getInkPavilionRouteSummary, INK_PAVILION_ROUTE_VIEW_LABELS, type InkPavilionRouteSelection, type InkPavilionRouteView,
 } from '../lib/inkPavilionRoutes'
@@ -73,12 +73,11 @@ export default function InkPavilionPage({ exportReturn }: { exportReturn?: strin
     let returnView: InkPavilionReturnView
     if (showRouteOverlay) {
       const selectionLabel = routeSelection === 'all' ? '全体' : `出現口${routeSelection}`
-      const viewCondition = routeView === 'estimate' ? `${routeViewLabel} v${INK_PAVILION_ROUTE_ESTIMATE_VERSION}` : routeViewLabel
+      const trafficVersion = routeView === 'estimate' ? INK_PAVILION_ROUTE_TRAFFIC_VERSION : INK_PAVILION_CONNECTION_TRAFFIC_VERSION
+      const trafficLabel = routeView === 'estimate' ? '推定通過数' : '経由地点の通過数'
       document = {
-        ...common, mode: 'routes', routeSelection, routeView, appearanceVersion: APPEARANCE,
-        conditions: routeView === 'estimate'
-          ? [INK_PAVILION_CONDITION, selectionLabel, viewCondition]
-          : [INK_PAVILION_CONDITION, selectionLabel, viewCondition, '経路データ v1'],
+        ...common, mode: 'routes', routeSelection, routeView, trafficVersion, appearanceVersion: APPEARANCE,
+        conditions: [INK_PAVILION_CONDITION, selectionLabel, `${trafficLabel} v${trafficVersion}`],
       }
       returnView = { ...returnBase, mode: 'routes' }
     } else {
@@ -122,7 +121,7 @@ export default function InkPavilionPage({ exportReturn }: { exportReturn?: strin
         </div>}
       </div>
       {showRoutes ? <InkPavilionRouteBoard appearanceVersion={APPEARANCE} headerNote={APPEARANCE_LABEL}
-        selection={routeSelection} routeView={routeView} onSelect={setRouteSelection} />
+        selection={routeSelection} routeView={routeView} showTraffic onSelect={setRouteSelection} />
         : <InkPavilionBoard appearanceVersion={APPEARANCE} headerNote={APPEARANCE_LABEL} />}
     </AnalysisTabPanel>
     <AnalysisTabPanel {...tabProps} tab="enemies">

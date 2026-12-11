@@ -50,6 +50,30 @@ node scripts/generateInkPavilionRouteEstimate.mjs
 node --experimental-strip-types --test tests/inkPavilionRouteEstimate.test.ts
 ```
 
+### 推定通過数 v1
+
+`src/data/ink-pavilion/route-traffic-v1.json` は、推定経路 v1 の地上区間に指標なしの通常出現数を割り当てた初版。元の出現データにある各敵の経路を参照し、同じ敵が同じ向きの区間を繰り返す場合も、その区間では1体として数える。最短候補が複数ある区間では、全候補で通る体数と、いずれかの候補で通りうる体数を保存する。線幅は上限に比例し、差がある区間は破線で示す。
+
+「推定経路」では、Bの地上区間が9体、Dが26体。全体表示で両方が通る上側防衛地点の直前は35体に合算する。B・Dの出現口付近と合流区間に体数を表示する。Cの飛行は凡例に出現数4体を表示する。体数は指標なしの通常出現を通した集計。
+
+画像出力では通過数の版を保存する。以前の推定経路の出力は、保存時の均一な線幅で表示する。
+
+```powershell
+node --use-system-ca --experimental-strip-types scripts/generateInkPavilionRouteTraffic.mjs
+node --experimental-strip-types --test tests/inkPavilionRouteTraffic.test.ts
+```
+
+### 通過数 v2（経由地点の接続）
+
+`src/data/ink-pavilion/route-traffic-v2.json` に、登録された経由地点を直線で結ぶ場合の通過数を追加した。始点・終点・向きが一致する接続ごとに、指標なしの通常出現の各敵を1回数える。転送中は線を引かない。線幅は推定経路と共通の尺度を使い、途中で重なる別々の接続は平行にずらして表示する。
+
+Bの8区間には3体または9体、Cの11区間には2体または4体、Dの4区間には26体が通る。地上の推定経路には通過数 v1 を使い、経由地点の接続には v2 を使う。画像出力ではそれぞれの版を保存する。
+
+```powershell
+node --use-system-ca --experimental-strip-types scripts/generateInkPavilionConnectionTraffic.mjs
+node --experimental-strip-types --test tests/inkPavilionConnectionTraffic.test.ts
+```
+
 ## 地形の表示版
 
 「地形」には現行の表示版 v9 を使い、地形図の右上に版を表示する。地形データ v1 と表示版は別に管理する。出力を開いた時点の表示版を記録し、プレビュー・PNG・既定のファイル名に反映する。

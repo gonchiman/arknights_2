@@ -165,6 +165,24 @@ test('墨染めの書閣の画像出力は移動経路の表示形式と旧形�
   }
 })
 
+test('墨染めの書閣の各経路表示の出力は通過数の版を保持し、旧出力の版は補わない', t => {
+  const browser = mockBrowser(t)
+  for (const [routeView, trafficVersion] of [
+    ['estimate', 1], ['estimate', undefined], ['connections', 2], ['connections', undefined],
+  ] as const) {
+    const draft: GraphExportDraft = {
+      document: { kind: 'ink-pavilion', title: '墨染めの書閣の移動経路', conditions: [], mode: 'routes',
+        dataVersion: 1, includeConditional: false, appearanceVersion: 'v9', routeSelection: 'all', routeView,
+        ...(trafficVersion === undefined ? {} : { trafficVersion }) },
+      returnView: { tab: 'ink-pavilion', aggregationVersion: 'v1', mode: 'routes',
+        includeConditional: false, routeSelection: 'all', routeView },
+    }
+    openGraphExport(draft)
+    const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
+    assert.deepEqual(readGraphExportDraft(id), draft)
+  }
+})
+
 test('墨染めの書閣の地形だけを画像出力しても移動経路の選択を復元できる', t => {
   const browser = mockBrowser(t)
   const draft: GraphExportDraft = {
@@ -210,6 +228,16 @@ test('墨染めの書閣の移動経路の出力は選択と表示版を検証�
     { document, returnView: { ...returnView, routeView: null } },
     { document, returnView: { ...returnView, routeView: 'estimate' } },
     { document: { ...document, routeView: 'estimate' }, returnView: { ...returnView, routeView: 'connections' } },
+    { document: { ...document, trafficVersion: 1 }, returnView },
+    { document: { ...document, trafficVersion: 2 }, returnView },
+    ...[1, 3, '2', null].map(trafficVersion => ({
+      document: { ...document, routeView: 'connections', trafficVersion },
+      returnView: { ...returnView, routeView: 'connections' },
+    })),
+    ...[2, '1', null].map(trafficVersion => ({
+      document: { ...document, routeView: 'estimate', trafficVersion },
+      returnView: { ...returnView, routeView: 'estimate' },
+    })),
   ]) {
     sessionStorage.setItem('arknights-graph-export:v1:invalid-ink-pavilion-routes', JSON.stringify(invalid))
     assert.equal(readGraphExportDraft('invalid-ink-pavilion-routes'), null)
@@ -228,6 +256,8 @@ test('墨染めの書閣の出力は対象の版、表示、条件が復帰状�
     { ...draft, document: { ...document, mode: 'wave' } },
     { ...draft, document: { ...document, routeSelection: 'B' } },
     { ...draft, document: { ...document, routeView: 'estimate' } },
+    { ...draft, document: { ...document, trafficVersion: 1 } },
+    { ...terrain, document: { ...terrain.document, trafficVersion: 1 } },
     { ...draft, returnView: { ...returnView, routeView: 'curve' } },
     { ...draft, returnView: { ...returnView, routeSelection: 'A' } },
     { ...draft, returnView: { ...returnView, showRoutes: 'true' } },

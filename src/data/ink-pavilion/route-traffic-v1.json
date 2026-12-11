@@ -1,0 +1,350 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "publishedAt": "2026-12-11",
+  "ruleVersion": "ink-pavilion-ground-edge-traffic-v1",
+  "change": {
+    "summary": "指標なしの地上ルートについて、出現口ごとに各移動区間を通る敵の推定数を集計。"
+  },
+  "source": {
+    "repository": "ArknightsAssets/ArknightsGamedata",
+    "locale": "jp",
+    "revision": "d2b8f07783b60d920573e1cf5b2cd8f3e36e1891",
+    "file": {
+      "path": "levels/obt/crisis/v2/level_crisis_v2_05-01.json",
+      "sha256": "e3c230118309de210ea2247f38168e93450737c0ec0cfbfdab0e01f6c1e9dd8c"
+    }
+  },
+  "inputs": [
+    {
+      "path": "src/data/ink-pavilion/v1.json",
+      "version": 1,
+      "canonicalJsonSha256": "6856f8dce05e2df06b0ebe553eb16d055d4f28765447d9dfb5e4a72259a19e59"
+    },
+    {
+      "path": "src/data/ink-pavilion/route-overview-v1.json",
+      "version": 1,
+      "canonicalJsonSha256": "7a2f7c5dd9d1d40051d13a50da8def7e65421f6613527faceeeda23439ee775b"
+    },
+    {
+      "path": "src/data/ink-pavilion/route-estimate-v1.json",
+      "version": 1,
+      "canonicalJsonSha256": "1606079012c6b8f7ad8050b511948d7244914a206e21c91eee5a9ccc0278fb3a"
+    }
+  ],
+  "assumptions": {
+    "criteria": "none",
+    "spawnScope": "unconditional-main-wave-only",
+    "coordinates": "screen-top-left",
+    "routeRule": "ink-pavilion-ground-shortest-candidates-v1",
+    "units": "enemies",
+    "countOncePerSpawnAndDirectedEdge": true,
+    "range": "all-to-any-shortest-candidates"
+  },
+  "groups": {
+    "B": [
+      {
+        "from": {
+          "row": 1,
+          "col": 5
+        },
+        "to": {
+          "row": 0,
+          "col": 5
+        },
+        "min": 9,
+        "max": 9
+      },
+      {
+        "from": {
+          "row": 1,
+          "col": 6
+        },
+        "to": {
+          "row": 1,
+          "col": 5
+        },
+        "min": 9,
+        "max": 9
+      },
+      {
+        "from": {
+          "row": 1,
+          "col": 7
+        },
+        "to": {
+          "row": 1,
+          "col": 6
+        },
+        "min": 9,
+        "max": 9
+      },
+      {
+        "from": {
+          "row": 1,
+          "col": 8
+        },
+        "to": {
+          "row": 1,
+          "col": 7
+        },
+        "min": 9,
+        "max": 9
+      },
+      {
+        "from": {
+          "row": 2,
+          "col": 8
+        },
+        "to": {
+          "row": 1,
+          "col": 8
+        },
+        "min": 9,
+        "max": 9
+      },
+      {
+        "from": {
+          "row": 3,
+          "col": 8
+        },
+        "to": {
+          "row": 2,
+          "col": 8
+        },
+        "min": 9,
+        "max": 9
+      },
+      {
+        "from": {
+          "row": 3,
+          "col": 10
+        },
+        "to": {
+          "row": 4,
+          "col": 10
+        },
+        "min": 9,
+        "max": 9
+      },
+      {
+        "from": {
+          "row": 3,
+          "col": 11
+        },
+        "to": {
+          "row": 3,
+          "col": 10
+        },
+        "min": 9,
+        "max": 9
+      },
+      {
+        "from": {
+          "row": 4,
+          "col": 8
+        },
+        "to": {
+          "row": 3,
+          "col": 8
+        },
+        "min": 9,
+        "max": 9
+      },
+      {
+        "from": {
+          "row": 4,
+          "col": 10
+        },
+        "to": {
+          "row": 5,
+          "col": 10
+        },
+        "min": 9,
+        "max": 9
+      },
+      {
+        "from": {
+          "row": 5,
+          "col": 8
+        },
+        "to": {
+          "row": 4,
+          "col": 8
+        },
+        "min": 9,
+        "max": 9
+      },
+      {
+        "from": {
+          "row": 5,
+          "col": 10
+        },
+        "to": {
+          "row": 6,
+          "col": 10
+        },
+        "min": 9,
+        "max": 9
+      },
+      {
+        "from": {
+          "row": 6,
+          "col": 8
+        },
+        "to": {
+          "row": 5,
+          "col": 8
+        },
+        "min": 9,
+        "max": 9
+      },
+      {
+        "from": {
+          "row": 6,
+          "col": 9
+        },
+        "to": {
+          "row": 6,
+          "col": 8
+        },
+        "min": 9,
+        "max": 9
+      },
+      {
+        "from": {
+          "row": 6,
+          "col": 10
+        },
+        "to": {
+          "row": 6,
+          "col": 9
+        },
+        "min": 9,
+        "max": 9
+      }
+    ],
+    "D": [
+      {
+        "from": {
+          "row": 1,
+          "col": 4
+        },
+        "to": {
+          "row": 1,
+          "col": 5
+        },
+        "min": 26,
+        "max": 26
+      },
+      {
+        "from": {
+          "row": 1,
+          "col": 5
+        },
+        "to": {
+          "row": 0,
+          "col": 5
+        },
+        "min": 26,
+        "max": 26
+      },
+      {
+        "from": {
+          "row": 2,
+          "col": 4
+        },
+        "to": {
+          "row": 1,
+          "col": 4
+        },
+        "min": 26,
+        "max": 26
+      },
+      {
+        "from": {
+          "row": 3,
+          "col": 4
+        },
+        "to": {
+          "row": 2,
+          "col": 4
+        },
+        "min": 26,
+        "max": 26
+      },
+      {
+        "from": {
+          "row": 4,
+          "col": 5
+        },
+        "to": {
+          "row": 3,
+          "col": 4
+        },
+        "min": 26,
+        "max": 26
+      },
+      {
+        "from": {
+          "row": 4,
+          "col": 6
+        },
+        "to": {
+          "row": 4,
+          "col": 5
+        },
+        "min": 26,
+        "max": 26
+      },
+      {
+        "from": {
+          "row": 4,
+          "col": 7
+        },
+        "to": {
+          "row": 4,
+          "col": 6
+        },
+        "min": 26,
+        "max": 26
+      },
+      {
+        "from": {
+          "row": 5,
+          "col": 7
+        },
+        "to": {
+          "row": 4,
+          "col": 7
+        },
+        "min": 26,
+        "max": 26
+      },
+      {
+        "from": {
+          "row": 6,
+          "col": 6
+        },
+        "to": {
+          "row": 6,
+          "col": 7
+        },
+        "min": 26,
+        "max": 26
+      },
+      {
+        "from": {
+          "row": 6,
+          "col": 7
+        },
+        "to": {
+          "row": 5,
+          "col": 7
+        },
+        "min": 26,
+        "max": 26
+      }
+    ]
+  }
+}

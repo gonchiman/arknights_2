@@ -1,0 +1,328 @@
+{
+  "schemaVersion": 1,
+  "version": 2,
+  "publishedAt": "2026-12-11",
+  "ruleVersion": "ink-pavilion-waypoint-connection-traffic-v1",
+  "change": {
+    "summary": "通過数の集計対象に出現口B・C・Dの登録経由地点間の接続を追加。"
+  },
+  "source": {
+    "repository": "ArknightsAssets/ArknightsGamedata",
+    "locale": "jp",
+    "revision": "d2b8f07783b60d920573e1cf5b2cd8f3e36e1891",
+    "file": {
+      "path": "levels/obt/crisis/v2/level_crisis_v2_05-01.json",
+      "sha256": "e3c230118309de210ea2247f38168e93450737c0ec0cfbfdab0e01f6c1e9dd8c"
+    }
+  },
+  "inputs": [
+    {
+      "path": "src/data/ink-pavilion/v1.json",
+      "version": 1,
+      "canonicalJsonSha256": "6856f8dce05e2df06b0ebe553eb16d055d4f28765447d9dfb5e4a72259a19e59"
+    },
+    {
+      "path": "src/data/ink-pavilion/route-overview-v1.json",
+      "version": 1,
+      "canonicalJsonSha256": "7a2f7c5dd9d1d40051d13a50da8def7e65421f6613527faceeeda23439ee775b"
+    },
+    {
+      "path": "src/data/ink-pavilion/route-traffic-v1.json",
+      "version": 1,
+      "canonicalJsonSha256": "99afa2c1da4934e35fd58c67ab3115c71a218167fec81fc1d989a0f5f72221f0"
+    }
+  ],
+  "assumptions": {
+    "criteria": "none",
+    "spawnScope": "unconditional-main-wave-only",
+    "coordinates": "screen-top-left",
+    "connectionBasis": "registered-waypoints",
+    "transfersIncluded": false,
+    "units": "enemies",
+    "countOncePerSpawnAndDirectedEdge": true
+  },
+  "groups": {
+    "B": [
+      {
+        "from": {
+          "row": 3,
+          "col": 10
+        },
+        "to": {
+          "row": 4,
+          "col": 10
+        },
+        "min": 3,
+        "max": 3
+      },
+      {
+        "from": {
+          "row": 3,
+          "col": 10
+        },
+        "to": {
+          "row": 5,
+          "col": 10
+        },
+        "min": 3,
+        "max": 3
+      },
+      {
+        "from": {
+          "row": 3,
+          "col": 10
+        },
+        "to": {
+          "row": 6,
+          "col": 10
+        },
+        "min": 3,
+        "max": 3
+      },
+      {
+        "from": {
+          "row": 3,
+          "col": 11
+        },
+        "to": {
+          "row": 3,
+          "col": 10
+        },
+        "min": 9,
+        "max": 9
+      },
+      {
+        "from": {
+          "row": 4,
+          "col": 10
+        },
+        "to": {
+          "row": 6,
+          "col": 10
+        },
+        "min": 3,
+        "max": 3
+      },
+      {
+        "from": {
+          "row": 5,
+          "col": 10
+        },
+        "to": {
+          "row": 6,
+          "col": 10
+        },
+        "min": 3,
+        "max": 3
+      },
+      {
+        "from": {
+          "row": 6,
+          "col": 8
+        },
+        "to": {
+          "row": 0,
+          "col": 5
+        },
+        "min": 9,
+        "max": 9
+      },
+      {
+        "from": {
+          "row": 6,
+          "col": 10
+        },
+        "to": {
+          "row": 6,
+          "col": 8
+        },
+        "min": 9,
+        "max": 9
+      }
+    ],
+    "C": [
+      {
+        "from": {
+          "row": 1,
+          "col": 2
+        },
+        "to": {
+          "row": 1,
+          "col": 3
+        },
+        "min": 4,
+        "max": 4
+      },
+      {
+        "from": {
+          "row": 1,
+          "col": 3
+        },
+        "to": {
+          "row": 6,
+          "col": 3
+        },
+        "min": 4,
+        "max": 4
+      },
+      {
+        "from": {
+          "row": 2,
+          "col": 1
+        },
+        "to": {
+          "row": 6,
+          "col": 1
+        },
+        "min": 4,
+        "max": 4
+      },
+      {
+        "from": {
+          "row": 4,
+          "col": 9
+        },
+        "to": {
+          "row": 4,
+          "col": 10
+        },
+        "min": 2,
+        "max": 2
+      },
+      {
+        "from": {
+          "row": 4,
+          "col": 10
+        },
+        "to": {
+          "row": 5,
+          "col": 10
+        },
+        "min": 2,
+        "max": 2
+      },
+      {
+        "from": {
+          "row": 5,
+          "col": 9
+        },
+        "to": {
+          "row": 4,
+          "col": 9
+        },
+        "min": 2,
+        "max": 2
+      },
+      {
+        "from": {
+          "row": 5,
+          "col": 9
+        },
+        "to": {
+          "row": 5,
+          "col": 10
+        },
+        "min": 2,
+        "max": 2
+      },
+      {
+        "from": {
+          "row": 5,
+          "col": 10
+        },
+        "to": {
+          "row": 5,
+          "col": 11
+        },
+        "min": 4,
+        "max": 4
+      },
+      {
+        "from": {
+          "row": 6,
+          "col": 1
+        },
+        "to": {
+          "row": 6,
+          "col": 2
+        },
+        "min": 4,
+        "max": 4
+      },
+      {
+        "from": {
+          "row": 6,
+          "col": 2
+        },
+        "to": {
+          "row": 1,
+          "col": 2
+        },
+        "min": 4,
+        "max": 4
+      },
+      {
+        "from": {
+          "row": 6,
+          "col": 3
+        },
+        "to": {
+          "row": 6,
+          "col": 4
+        },
+        "min": 4,
+        "max": 4
+      }
+    ],
+    "D": [
+      {
+        "from": {
+          "row": 4,
+          "col": 6
+        },
+        "to": {
+          "row": 0,
+          "col": 5
+        },
+        "min": 26,
+        "max": 26
+      },
+      {
+        "from": {
+          "row": 4,
+          "col": 7
+        },
+        "to": {
+          "row": 4,
+          "col": 6
+        },
+        "min": 26,
+        "max": 26
+      },
+      {
+        "from": {
+          "row": 6,
+          "col": 6
+        },
+        "to": {
+          "row": 6,
+          "col": 7
+        },
+        "min": 26,
+        "max": 26
+      },
+      {
+        "from": {
+          "row": 6,
+          "col": 7
+        },
+        "to": {
+          "row": 4,
+          "col": 7
+        },
+        "min": 26,
+        "max": 26
+      }
+    ]
+  }
+}

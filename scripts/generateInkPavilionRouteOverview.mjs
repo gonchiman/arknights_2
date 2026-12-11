@@ -14,7 +14,7 @@ const linkKey = ({ from, to }) => `${positionKey(from)}>${positionKey(to)}`
 const comparePosition = (left, right) => left.row - right.row || left.col - right.col
 const compareLink = (left, right) => comparePosition(left.from, right.from) || comparePosition(left.to, right.to)
 
-function describeConnections(route, { grid, tiles }) {
+export function describeConnections(route, { grid, tiles }) {
   const screenPosition = source => {
     if (!Number.isSafeInteger(source?.row) || !Number.isSafeInteger(source?.col)) {
       throw new Error('Invalid Ink Pavilion route position')
@@ -66,6 +66,27 @@ function describeConnections(route, { grid, tiles }) {
   return { links, transfers }
 }
 
+/** Read positive ordinary spawn cohorts before the waypoint connections are deduplicated. */
+export function* readInkPavilionOrdinaryRouteSpawns(level) {
+  for (const wave of level.waves) {
+    if (wave.advancedWaveTag) throw new Error('Unreviewed Ink Pavilion wave condition')
+    for (const fragment of wave.fragments) {
+      const actions = readEnemySpawnActions(fragment.actions)
+      if (!actions) throw new Error('Invalid Ink Pavilion wave actions')
+      for (const action of actions) {
+        if (action.actionType !== 'SPAWN' || action.hiddenGroup) continue
+        if (action.managedByScheduler !== true || action.randomSpawnGroupKey || action.randomSpawnGroupPackKey
+          || !Number.isSafeInteger(action.count) || action.count < 0) throw new Error('Unreviewed Ink Pavilion spawn')
+        if (!action.count) continue
+        if (!Number.isSafeInteger(action.routeIndex) || action.routeIndex < 0) throw new Error('Invalid Ink Pavilion route reference')
+        const route = level.routes[action.routeIndex]
+        if (!route?.startPosition) throw new Error('Ink Pavilion spawn route missing a known entrance')
+        yield { route, count: action.count }
+      }
+    }
+  }
+}
+
 /** Aggregate the visible waypoint connections without retaining individual routes or spawn schedules. */
 export function buildInkPavilionRouteOverview(level) {
   const geometry = extractMapGeometry(level)
@@ -79,27 +100,14 @@ export function buildInkPavilionRouteOverview(level) {
     transfers: new Map(),
   }]))
 
-  for (const wave of level.waves) {
-    if (wave.advancedWaveTag) throw new Error('Unreviewed Ink Pavilion wave condition')
-    for (const fragment of wave.fragments) {
-      const actions = readEnemySpawnActions(fragment.actions)
-      if (!actions) throw new Error('Invalid Ink Pavilion wave actions')
-      for (const action of actions) {
-        if (action.actionType !== 'SPAWN' || action.hiddenGroup) continue
-        if (action.managedByScheduler !== true || action.randomSpawnGroupKey || action.randomSpawnGroupPackKey
-          || !Number.isSafeInteger(action.count) || action.count < 0) throw new Error('Unreviewed Ink Pavilion spawn')
-        if (!action.count) continue
-        if (!Number.isSafeInteger(action.routeIndex) || action.routeIndex < 0) throw new Error('Invalid Ink Pavilion route reference')
-        const route = level.routes[action.routeIndex]
-        const group = route?.startPosition && entranceGroups.get(positionKey(route.startPosition))
-        if (!group) throw new Error('Ink Pavilion spawn route missing a known entrance')
-        const { links, transfers } = describeConnections(route, geometry)
-        group.shapes.add(JSON.stringify([links, transfers]))
-        group.spawnCount += action.count
-        for (const link of links) group.links.set(linkKey(link), link)
-        for (const link of transfers) group.transfers.set(linkKey(link), link)
-      }
-    }
+  for (const { route, count } of readInkPavilionOrdinaryRouteSpawns(level)) {
+    const group = entranceGroups.get(positionKey(route.startPosition))
+    if (!group) throw new Error('Ink Pavilion spawn route missing a known entrance')
+    const { links, transfers } = describeConnections(route, geometry)
+    group.shapes.add(JSON.stringify([links, transfers]))
+    group.spawnCount += count
+    for (const link of links) group.links.set(linkKey(link), link)
+    for (const link of transfers) group.transfers.set(linkKey(link), link)
   }
   const groups = [...entranceGroups.values()].filter(group => group.spawnCount > 0).map(group => ({
     entrance: group.entrance,
@@ -121,14 +129,18 @@ export function buildInkPavilionRouteOverview(level) {
   }
 }
 
-export async function generateInkPavilionRouteOverview({ write = false, fetchImpl = fetch } = {}) {
+export async function readPinnedInkPavilionLevel(fetchImpl = fetch) {
   const url = `https://raw.githubusercontent.com/${repository}/${revision}/${locale}/gamedata/${sourceFile.path}`
   const response = await fetchImpl(url, { signal: AbortSignal.timeout(30000) })
   if (!response.ok) throw new Error(`Public game data: HTTP ${response.status}`)
   const bytes = Buffer.from(await response.arrayBuffer())
   if (createHash('sha256').update(bytes).digest('hex') !== sourceFile.sha256) throw new Error('Unexpected Ink Pavilion level SHA-256')
 
-  const snapshot = buildInkPavilionRouteOverview(JSON.parse(bytes.toString('utf8')))
+  return JSON.parse(bytes.toString('utf8'))
+}
+
+export async function generateInkPavilionRouteOverview({ write = false, fetchImpl = fetch } = {}) {
+  const snapshot = buildInkPavilionRouteOverview(await readPinnedInkPavilionLevel(fetchImpl))
   const output = `${JSON.stringify(snapshot, null, 2)}\n`
   let previous
   try {
