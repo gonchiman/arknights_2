@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react'
 import { inkPavilion } from '../lib/inkPavilion'
 import type { InkPavilionAppearanceVersion } from '../lib/inkPavilionAppearance'
 import { MapBoard } from './MapInformation'
@@ -45,12 +46,12 @@ export function inkPavilionShowsCoordinates(appearanceVersion: InkPavilionAppear
   return APPEARANCE_PRESETS[appearanceVersion].showShogiCoordinates === true
 }
 
-export function InkPavilionBoard({ appearanceVersion, headerNote }: {
+export function InkPavilionBoard({ appearanceVersion, headerNote, ...overlay }: {
   appearanceVersion: InkPavilionAppearanceVersion
   headerNote?: string
-}) {
+} & Pick<ComponentProps<typeof MapBoard>, 'routeLinks' | 'routeDescription' | 'routeLegend' | 'boardOverlay'>) {
   const preset = APPEARANCE_PRESETS[appearanceVersion]
-  return <MapBoard detail={inkPavilion.detail} name={inkPavilion.map.name} headerNote={headerNote}
+  return <MapBoard {...overlay} detail={inkPavilion.detail} name={inkPavilion.map.name} headerNote={headerNote}
     appearance={preset.appearance} terrainDetailLevel={preset.terrainDetailLevel} showTerrainIcons={preset.icons}
     uniformGroundColor={preset.uniformGroundColor} fenceIcon={preset.fenceIcon}
     showShogiCoordinates={preset.showShogiCoordinates} hatchLineColor={preset.hatchLineColor}

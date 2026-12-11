@@ -8,6 +8,7 @@ import type { DamageThreeSkillFilterValues } from './damageThreeSkillFilters'
 import type { VoteSort } from './damageThreeVoteList'
 import { ENEMY_STAT_LEVEL_CHART_VIEWS, type EnemyStatLevelChartMode, type EnemyStatLevelResult } from './enemyStatLevel.ts'
 import { isInkPavilionAppearanceVersion, type InkPavilionAppearanceVersion } from './inkPavilionAppearance.ts'
+import { isInkPavilionRouteSelection, type InkPavilionRouteSelection } from './inkPavilionRoutes.ts'
 import { MAIN_STORY_SPAWN_AGGREGATION_VERSION, type MainStorySpawnChapterRow, type MainStorySpawnChapterSort, type MainStorySpawnSort } from './mainStoryEnemySpawns.ts'
 import { PROFESSION_ORDER, type ProfessionId } from './operatorFilters.ts'
 import { GRAPH_EXPORT_HASH, INK_PAVILION_HASH, MAIN_STORY_SPAWNS_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH, PHYSICAL_ARTS_VOTES_HASH } from './routes.ts'
@@ -75,13 +76,15 @@ export interface GraphExportMainStoryChapterDocument extends ImageDocument {
   selection: MainStoryChapterSpawnConditions & { rows: readonly MainStorySpawnChapterRow[] }
 }
 
-export interface GraphExportInkPavilionDocument extends ImageDocument {
+export type GraphExportInkPavilionDocument = ImageDocument & {
   kind: 'ink-pavilion'
-  mode: 'terrain' | 'enemies'
   dataVersion: 1
   includeConditional: boolean
-  appearanceVersion?: InkPavilionAppearanceVersion
-}
+} & (
+  | { mode: 'terrain'; appearanceVersion?: InkPavilionAppearanceVersion; routeSelection?: never }
+  | { mode: 'enemies'; appearanceVersion?: never; routeSelection?: never }
+  | { mode: 'routes'; appearanceVersion: InkPavilionAppearanceVersion; routeSelection: InkPavilionRouteSelection }
+)
 
 export type GraphExportVoteDocument = GraphExportBreakdownDocument | GraphExportOperatorVoteDocument | GraphExportTableDocument
 export type GraphExportDocument = GraphExportVoteDocument | GraphExportEnemyDamageDocument | GraphExportEnemyStatLevelDocument
@@ -140,12 +143,15 @@ export interface MainStorySpawnReturnView {
   page: number
 }
 
-export interface InkPavilionReturnView {
+export type InkPavilionReturnView = {
   tab: 'ink-pavilion'
   aggregationVersion: 'v1'
-  mode: GraphExportInkPavilionDocument['mode']
   includeConditional: boolean
-}
+} & (
+  | { mode: 'terrain'; routeSelection?: InkPavilionRouteSelection; showRoutes?: never }
+  | { mode: 'enemies'; routeSelection?: InkPavilionRouteSelection; showRoutes?: boolean }
+  | { mode: 'routes'; routeSelection: InkPavilionRouteSelection; showRoutes?: never }
+)
 
 type GraphExportDraftSource = {
   sourceLab: GraphExportLabId
@@ -260,10 +266,14 @@ function validChapterSpawnSelection(value: unknown): boolean {
 function validDocument(value: unknown): value is GraphExportDocument {
   if (!record(value) || !nonempty(value.title) || !strings(value.conditions)) return false
   if (value.kind === 'ink-pavilion') {
-    return (value.mode === 'terrain' || value.mode === 'enemies') && value.dataVersion === 1
-      && typeof value.includeConditional === 'boolean'
-      && (value.appearanceVersion === undefined
-        || (value.mode === 'terrain' && isInkPavilionAppearanceVersion(value.appearanceVersion)))
+    if (value.dataVersion !== 1 || typeof value.includeConditional !== 'boolean') return false
+    if (value.mode === 'routes') {
+      return isInkPavilionRouteSelection(value.routeSelection) && isInkPavilionAppearanceVersion(value.appearanceVersion)
+    }
+    if (value.routeSelection !== undefined) return false
+    return value.mode === 'terrain'
+      ? value.appearanceVersion === undefined || isInkPavilionAppearanceVersion(value.appearanceVersion)
+      : value.mode === 'enemies' && value.appearanceVersion === undefined
   }
   if (value.kind === 'enemy-damage-comparison') {
     return nonnegative(value.physical) && nonnegative(value.arts) && nonempty(value.unitLabel)
@@ -334,6 +344,9 @@ function validInkPavilionView(value: Record<string, unknown>, document: GraphExp
   value is Record<string, unknown> & InkPavilionReturnView {
   return value.tab === 'ink-pavilion' && value.aggregationVersion === 'v1' && value.mode === document.mode
     && value.includeConditional === document.includeConditional
+    && (value.showRoutes === undefined || (document.mode === 'enemies' && typeof value.showRoutes === 'boolean'))
+    && (document.mode === 'routes' ? value.routeSelection === document.routeSelection
+      : value.routeSelection === undefined || isInkPavilionRouteSelection(value.routeSelection))
 }
 
 export function readGraphExportDraft(id: string): GraphExportDraft | null {
@@ -344,8 +357,16 @@ export function readGraphExportDraft(id: string): GraphExportDraft | null {
     const view = draft.returnView
     if (draft.document.kind === 'ink-pavilion') {
       if (draft.sourceLab !== undefined || !validInkPavilionView(view, draft.document)) return null
-      const { tab, aggregationVersion, mode, includeConditional } = view
-      return { document: draft.document, returnView: { tab, aggregationVersion, mode, includeConditional } }
+      const { tab, aggregationVersion, mode, includeConditional, routeSelection } = view
+      const common = { tab, aggregationVersion, includeConditional }
+      const returnView: InkPavilionReturnView = mode === 'routes'
+        ? { ...common, mode, routeSelection }
+        : {
+            ...common,
+            ...(routeSelection === undefined ? {} : { routeSelection }),
+            ...(mode === 'enemies' && view.showRoutes !== undefined ? { mode, showRoutes: view.showRoutes } : { mode }),
+          }
+      return { document: draft.document, returnView }
     }
     if (draft.document.kind === 'main-story-spawn-list' || draft.document.kind === 'main-story-chapter-spawns') {
       const section = draft.document.kind === 'main-story-spawn-list' ? 'list' : 'chapters'
