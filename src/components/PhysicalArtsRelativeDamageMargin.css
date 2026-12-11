@@ -32,6 +32,8 @@
   overflow-wrap: anywhere;
 }
 
+.relative-damage-margin-conditions .relative-damage-margin-skill-select { width: 220px; }
+
 .relative-damage-margin-meta {
   margin: 0;
   color: var(--text-muted);

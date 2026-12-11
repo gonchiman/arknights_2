@@ -110,3 +110,28 @@ test('オペレーター別の保存結果は従来の全体集計と整合し�
     assert.equal(operatorVotes, current.results[kind].totalVotes)
   }
 })
+
+test('スキル別の保存結果は1スキル単位で、オペレーターの得票と全体の票数に一致する', () => {
+  type CompactResult = Omit<RelativeDamageMarginResult, 'bins'> & { bins: number[] }
+  type ArchivedSkill = { key: string; name: string; index: number; results: { ALL: CompactResult } }
+  const current = JSON.parse(readFileSync(new URL('../src/data/physicalArtsRelativeDamageV4.json', import.meta.url), 'utf8')) as {
+    version: string
+    skillsByOperator: Record<string, ArchivedSkill[]>
+  }
+  const previous = JSON.parse(readFileSync(new URL('../src/data/physicalArtsRelativeDamageV3.json', import.meta.url), 'utf8'))
+  assert.equal(current.version, 'v4')
+  assert.deepEqual(Object.keys(current.skillsByOperator).sort(), previous.operators.map(({ operatorId }) => operatorId).sort())
+  const allSkills = Object.values(current.skillsByOperator).flat()
+  assert.equal(allSkills.length, previous.results.ALL.skillCount)
+  assert.equal(new Set(allSkills.map(({ key }) => key)).size, allSkills.length)
+  assert.equal(allSkills.reduce((sum, { results }) => sum + results.ALL.totalVotes, 0), previous.results.ALL.totalVotes)
+
+  const ragnarok = current.skillsByOperator.char_350_surtr.find(({ index }) => index === 3)
+  assert.equal(ragnarok?.name, 'ラグナロク')
+  assert.equal(ragnarok?.results.ALL.bins.length, 20)
+  assert.equal(ragnarok?.results.ALL.totalVotes, 11409)
+  assert.deepEqual(
+    [ragnarok?.results.ALL.physical.votes, ragnarok?.results.ALL.ties, ragnarok?.results.ALL.arts.votes],
+    [7558, 901, 2950],
+  )
+})

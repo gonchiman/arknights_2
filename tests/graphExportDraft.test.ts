@@ -3,6 +3,7 @@ import test, { type TestContext } from 'node:test'
 import { graphExportReturnHash, openGraphExport, readGraphExportDraft, type GraphExportDraft } from '../src/lib/graphExportDraft.ts'
 import { RELATIVE_DAMAGE_MARGIN_BIN_WIDTH } from '../src/lib/physicalArtsRelativeDamageMargin.ts'
 import { parseHashRoute } from '../src/lib/routes.ts'
+import { createSkillJsonSelectionKey } from '../src/lib/skillJsonAnalysis.ts'
 
 function mockBrowser(t: TestContext) {
   const items = new Map<string, string>()
@@ -29,18 +30,18 @@ const operator = { operatorName: 'スルト', operatorId: 'surtr', votes }
 const skill = { key: 'surtr-1', skillIndex: 1, skillName: 'レーヴァテイン', votes }
 const list = { query: 'スルト', unit: 'rate', page: 2 } as const
 const sort = { key: 'skillIndex', direction: 'asc' } as const
+const marginBins = Array.from({ length: 200 / RELATIVE_DAMAGE_MARGIN_BIN_WIDTH }, (_, index) => {
+  const lower = -100 + index * RELATIVE_DAMAGE_MARGIN_BIN_WIDTH
+  return { lower, upper: lower + RELATIVE_DAMAGE_MARGIN_BIN_WIDTH, votes: lower === 0 ? 6.5 : lower === -80 ? 2.5 : 0 }
+})
+const marginResult = {
+  bins: marginBins, physical: { votes: 6.5, median: 5, p90: 5 }, arts: { votes: 2.5, median: 75, p90: 75 },
+  ties: 1, totalVotes: 10, skillCount: 2, stageCount: 3,
+}
 
 test('相対ダメージ差の階級・出力型・オペレーターを保持し、分析ページへ戻る', t => {
   const browser = mockBrowser(t)
-  const width = RELATIVE_DAMAGE_MARGIN_BIN_WIDTH
-  const bins = Array.from({ length: 200 / width }, (_, index) => {
-    const lower = -100 + index * width
-    return { lower, upper: lower + width, votes: lower === 0 ? 6.5 : lower === -80 ? 2.5 : 0 }
-  })
-  const result = {
-    bins, physical: { votes: 6.5, median: 5, p90: 5 }, arts: { votes: 2.5, median: 75, p90: 75 },
-    ties: 1, totalVotes: 10, skillCount: 2, stageCount: 3,
-  }
+  const result = marginResult
   for (const [outputKind, outputLabel] of [['COUNTER', '反撃型'], ['ALL', '全出力型']] as const) {
     const draft = {
       sourceLab,
@@ -66,7 +67,7 @@ test('相対ダメージ差の階級・出力型・オペレーターを保持�
     for (const invalid of [
       { ...draft, returnView: { ...draft.returnView, outputKind: outputKind === 'ALL' ? 'COUNTER' : 'ALL' } },
       { ...draft, document: { ...draft.document, outputKind: 'UNKNOWN' }, returnView: { ...draft.returnView, outputKind: 'UNKNOWN' } },
-      { ...draft, document: { ...draft.document, result: { ...result, bins: bins.slice(1) } } },
+      { ...draft, document: { ...draft.document, result: { ...result, bins: marginBins.slice(1) } } },
       { ...draft, document: { ...draft.document, result: { ...result, totalVotes: 9 } } },
       { ...selectedDraft, returnView: { ...selectedDraft.returnView, operatorId: 'ash' } },
       { ...selectedDraft, returnView: draft.returnView },
@@ -78,6 +79,47 @@ test('相対ダメージ差の階級・出力型・オペレーターを保持�
       browser.sessionStorage.setItem('arknights-graph-export:v1:' + id, JSON.stringify(invalid))
       assert.equal(readGraphExportDraft(id), null)
     }
+  }
+})
+
+test('相対ダメージ差の個別スキルを保存し、不整合な選択を復元しない', t => {
+  const browser = mockBrowser(t)
+  const selectedOperator = { id: 'surtr', name: 'スルト' }
+  const identity = { operatorId: selectedOperator.id, skillIndex: 3, skillId: 'surtr-s3' }
+  const selectedSkill = { key: createSkillJsonSelectionKey(identity), name: 'ラグナロク', index: identity.skillIndex }
+  const draft = {
+    sourceLab,
+    document: {
+      kind: 'relative-damage-margin', title: 'ダメージ差', conditions: [...conditions, '全出力型'], outputKind: 'ALL',
+      operator: selectedOperator, skill: selectedSkill, result: { ...marginResult, skillCount: 1 },
+    },
+    returnView: {
+      tab: 'relative-damage-margin', outputKind: 'ALL', aggregationVersion: 'v12', scrollY: 140,
+      operatorId: selectedOperator.id, skillKey: selectedSkill.key,
+    },
+  } satisfies GraphExportDraft
+  openGraphExport(draft)
+  const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
+  assert.deepEqual(readGraphExportDraft(id), draft)
+  assert.deepEqual(parseHashRoute(browser.history.replacedUrl), { view: 'physical-arts-relative-damage-margin', exportReturn: id })
+
+  const differentSkillKey = createSkillJsonSelectionKey({ ...identity, skillIndex: 2, skillId: 'surtr-s2' })
+  const differentOperatorKey = createSkillJsonSelectionKey({ ...identity, operatorId: 'ash' })
+  for (const invalid of [
+    { ...draft, returnView: { ...draft.returnView, skillKey: differentSkillKey } },
+    { ...draft, returnView: { ...draft.returnView, skillKey: undefined } },
+    { ...draft, document: { ...draft.document, skill: undefined } },
+    { ...draft, document: { ...draft.document, operator: undefined }, returnView: { ...draft.returnView, operatorId: undefined } },
+    { ...draft, document: { ...draft.document, skill: { ...selectedSkill, name: ' ' } } },
+    { ...draft, document: { ...draft.document, skill: { ...selectedSkill, index: 0 } } },
+    { ...draft, document: { ...draft.document, skill: { ...selectedSkill, index: 1.5 } } },
+    { ...draft, document: { ...draft.document, skill: { ...selectedSkill, index: 2 } } },
+    ...[differentOperatorKey, 'not-json', ' '].map(key => ({
+      ...draft, document: { ...draft.document, skill: { ...selectedSkill, key } }, returnView: { ...draft.returnView, skillKey: key },
+    })),
+  ]) {
+    browser.sessionStorage.setItem('arknights-graph-export:v1:' + id, JSON.stringify(invalid))
+    assert.equal(readGraphExportDraft(id), null)
   }
 })
 
