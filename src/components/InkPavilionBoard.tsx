@@ -15,6 +15,7 @@ const APPEARANCE_PRESETS: Record<InkPavilionAppearanceVersion, {
   legendSymbol: string | undefined
   uniformGroundColor?: boolean
   fenceIcon?: FenceTerrainIconKind
+  showShogiCoordinates?: boolean
 }> = {
   v1: { appearance: undefined, terrainDetailLevel: 'all', icons: false, legendSymbol: undefined },
   v2: { appearance: 'terrain-details', terrainDetailLevel: 'passability', icons: false, legendSymbol: '字' },
@@ -29,6 +30,14 @@ const APPEARANCE_PRESETS: Record<InkPavilionAppearanceVersion, {
     appearance: 'terrain-details', terrainDetailLevel: 'all', icons: true, legendSymbol: undefined,
     uniformGroundColor: true, fenceIcon: 'fence-rails',
   },
+  v8: {
+    appearance: 'terrain-details', terrainDetailLevel: 'all', icons: true, legendSymbol: undefined,
+    uniformGroundColor: true, fenceIcon: 'fence-rails', showShogiCoordinates: true,
+  },
+}
+
+export function inkPavilionShowsCoordinates(appearanceVersion: InkPavilionAppearanceVersion): boolean {
+  return APPEARANCE_PRESETS[appearanceVersion].showShogiCoordinates === true
 }
 
 export function InkPavilionBoard({ appearanceVersion, headerNote }: {
@@ -39,6 +48,7 @@ export function InkPavilionBoard({ appearanceVersion, headerNote }: {
   return <MapBoard detail={inkPavilion.detail} name={inkPavilion.map.name} headerNote={headerNote}
     appearance={preset.appearance} terrainDetailLevel={preset.terrainDetailLevel} showTerrainIcons={preset.icons}
     uniformGroundColor={preset.uniformGroundColor} fenceIcon={preset.fenceIcon}
+    showShogiCoordinates={preset.showShogiCoordinates}
     tileMarks={preset.icons ? CHARACTER_TILE_MARKS : inkPavilion.tileMarks}
     tileMarkLegend={{ label: '字枠', symbol: preset.legendSymbol }} />
 }

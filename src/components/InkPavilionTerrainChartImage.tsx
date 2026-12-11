@@ -2,21 +2,23 @@ import type { GraphExportInkPavilionDocument } from '../lib/graphExportDraft'
 import { inkPavilion } from '../lib/inkPavilion'
 import { INK_PAVILION_LEGACY_APPEARANCE_VERSION, type InkPavilionAppearanceVersion } from '../lib/inkPavilionAppearance'
 import type { DamageCalculatorThreeAttributeChartImageSnapshot as ChartImageConfig } from './DamageCalculatorThreeAttributeChartImageDialog'
-import { InkPavilionBoard } from './InkPavilionBoard'
+import { InkPavilionBoard, inkPavilionShowsCoordinates } from './InkPavilionBoard'
 import './InkPavilionTerrainChartImage.css'
 
 const { detail } = inkPavilion
 const GRID_ASPECT = detail.grid[0].length / detail.grid.length
 const LEGEND_HEIGHT = 56
+// A 12px label with a 1.75 line height and rank-column width in MapBoard.
+const COORDINATE_LABEL_SIZE = 21
 
 function InkPavilionTerrainPlot({ width, height, appearanceVersion }: {
   width: number
   height: number
   appearanceVersion: InkPavilionAppearanceVersion
 }) {
-  // Keep square tiles and reserve the existing legend's two possible rows.
-  // This deterministic layout has no measurement observer or size feedback.
-  const boardWidth = Math.max(1, Math.min(width, (height - LEGEND_HEIGHT) * GRID_ASPECT))
+  const coordinateSize = inkPavilionShowsCoordinates(appearanceVersion) ? COORDINATE_LABEL_SIZE : 0
+  const gridHeight = height - LEGEND_HEIGHT - coordinateSize
+  const boardWidth = Math.max(1, Math.min(width, gridHeight * GRID_ASPECT + coordinateSize))
   return <div className="ink-pavilion-terrain-chart-plot" style={{ width, height }}>
     <div className="ink-pavilion-terrain-chart-board" style={{ width: boardWidth }}>
       <InkPavilionBoard appearanceVersion={appearanceVersion} />
