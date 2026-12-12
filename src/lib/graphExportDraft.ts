@@ -11,6 +11,9 @@ import { isInkPavilionAppearanceVersion, type InkPavilionAppearanceVersion } fro
 import {
   isInkPavilionRouteSelection, isInkPavilionRouteView, type InkPavilionRouteSelection, type InkPavilionRouteView,
 } from './inkPavilionRoutes.ts'
+import {
+  getInkPavilionRouteData, INK_PAVILION_ROUTE_SECTION_VERSION, isInkPavilionRouteSection, type InkPavilionRouteSection,
+} from './inkPavilionRouteSections.ts'
 import { MAIN_STORY_SPAWN_AGGREGATION_VERSION, type MainStorySpawnChapterRow, type MainStorySpawnChapterSort, type MainStorySpawnSort } from './mainStoryEnemySpawns.ts'
 import { isOperatorCoverageDensity, MAX_OPERATOR_COVERAGE_COLUMNS, MAX_OPERATOR_COVERAGE_ROWS } from './operatorCoverageLayout.ts'
 import { PROFESSION_ORDER, type ProfessionId } from './operatorFilters.ts'
@@ -108,11 +111,15 @@ export type GraphExportInkPavilionDocument = ImageDocument & {
   dataVersion: 1
   includeConditional: boolean
 } & (
-  | { mode: 'terrain'; appearanceVersion?: InkPavilionAppearanceVersion; routeSelection?: never; routeView?: never; trafficVersion?: never }
-  | { mode: 'enemies'; appearanceVersion?: never; routeSelection?: never; routeView?: never; trafficVersion?: never }
-  | { mode: 'waves'; appearanceVersion?: never; routeSelection?: never; routeView?: never; trafficVersion?: never }
+  | { mode: 'terrain'; appearanceVersion?: InkPavilionAppearanceVersion; routeSelection?: never; routeView?: never
+      trafficVersion?: never; routeSection?: never; routeSectionVersion?: never }
+  | { mode: 'enemies'; appearanceVersion?: never; routeSelection?: never; routeView?: never
+      trafficVersion?: never; routeSection?: never; routeSectionVersion?: never }
+  | { mode: 'waves'; appearanceVersion?: never; routeSelection?: never; routeView?: never
+      trafficVersion?: never; routeSection?: never; routeSectionVersion?: never }
   | { mode: 'routes'; appearanceVersion: InkPavilionAppearanceVersion; routeSelection: InkPavilionRouteSelection
-      routeView?: InkPavilionRouteView; trafficVersion?: 1 | 2 }
+      routeView?: InkPavilionRouteView; trafficVersion?: 1 | 2
+      routeSection?: InkPavilionRouteSection; routeSectionVersion?: typeof INK_PAVILION_ROUTE_SECTION_VERSION }
 )
 
 export type GraphExportVoteDocument = GraphExportBreakdownDocument | GraphExportOperatorVoteDocument | GraphExportTableDocument
@@ -198,6 +205,7 @@ export type InkPavilionReturnView = {
   aggregationVersion: 'v1'
   includeConditional: boolean
   routeView?: InkPavilionRouteView
+  routeSection?: InkPavilionRouteSection
 } & (
   | { mode: 'terrain'; routeSelection?: InkPavilionRouteSelection; showRoutes?: never }
   | { mode: 'enemies' | 'waves'; routeSelection?: InkPavilionRouteSelection; showRoutes?: boolean }
@@ -364,13 +372,19 @@ function validDocument(value: unknown): value is GraphExportDocument {
   if (value.kind === 'ink-pavilion') {
     if (value.dataVersion !== 1 || typeof value.includeConditional !== 'boolean') return false
     if (value.mode === 'routes') {
-      return isInkPavilionRouteSelection(value.routeSelection) && isInkPavilionAppearanceVersion(value.appearanceVersion)
-        && (value.routeView === undefined || isInkPavilionRouteView(value.routeView))
-        && (value.trafficVersion === undefined
-          || (value.routeView === 'estimate' && value.trafficVersion === 1)
-          || (value.routeView === 'connections' && value.trafficVersion === 2))
+      const { routeSelection, appearanceVersion, routeView, trafficVersion, routeSection, routeSectionVersion } = value
+      return isInkPavilionRouteSelection(routeSelection) && isInkPavilionAppearanceVersion(appearanceVersion)
+        && (routeView === undefined || isInkPavilionRouteView(routeView))
+        && (trafficVersion === undefined
+          || (routeView === 'estimate' && trafficVersion === 1)
+          || (routeView === 'connections' && trafficVersion === 2))
+        && (routeSection === undefined ? routeSectionVersion === undefined
+          : isInkPavilionRouteSection(routeSection) && routeSectionVersion === INK_PAVILION_ROUTE_SECTION_VERSION
+            && (routeSection === 'all' || trafficVersion !== undefined)
+            && (routeSelection === 'all' || getInkPavilionRouteData(routeSection).groups.some(group => group.entrance === routeSelection)))
     }
-    if (value.routeSelection !== undefined || value.routeView !== undefined || value.trafficVersion !== undefined) return false
+    if (value.routeSelection !== undefined || value.routeView !== undefined || value.trafficVersion !== undefined
+      || value.routeSection !== undefined || value.routeSectionVersion !== undefined) return false
     return value.mode === 'terrain'
       ? value.appearanceVersion === undefined || isInkPavilionAppearanceVersion(value.appearanceVersion)
       : (value.mode === 'enemies' || value.mode === 'waves') && value.appearanceVersion === undefined
@@ -476,8 +490,10 @@ function validInkPavilionView(value: Record<string, unknown>, document: GraphExp
     && (value.showRoutes === undefined
       || ((document.mode === 'enemies' || document.mode === 'waves') && typeof value.showRoutes === 'boolean'))
     && (value.routeView === undefined || isInkPavilionRouteView(value.routeView))
+    && (value.routeSection === undefined || isInkPavilionRouteSection(value.routeSection))
     && (document.mode === 'routes' ? value.routeSelection === document.routeSelection
       && (value.routeView ?? 'connections') === (document.routeView ?? 'connections')
+      && (value.routeSection ?? 'all') === (document.routeSection ?? 'all')
       : value.routeSelection === undefined || isInkPavilionRouteSelection(value.routeSelection))
 }
 
@@ -489,8 +505,11 @@ export function readGraphExportDraft(id: string): GraphExportDraft | null {
     const view = draft.returnView
     if (draft.document.kind === 'ink-pavilion') {
       if (draft.sourceLab !== undefined || !validInkPavilionView(view, draft.document)) return null
-      const { tab, aggregationVersion, mode, includeConditional, routeSelection, routeView } = view
-      const common = { tab, aggregationVersion, includeConditional, ...(routeView === undefined ? {} : { routeView }) }
+      const { tab, aggregationVersion, mode, includeConditional, routeSelection, routeView, routeSection } = view
+      const common = { tab, aggregationVersion, includeConditional,
+        ...(routeView === undefined ? {} : { routeView }),
+        ...(routeSection === undefined ? {} : { routeSection }),
+      }
       const returnView: InkPavilionReturnView = mode === 'routes'
         ? { ...common, mode, routeSelection }
         : {

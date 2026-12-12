@@ -241,7 +241,7 @@ test('墨染めの書閣のウェーブ表を出力し、閲覧状態と元の�
     document: { kind: 'ink-pavilion', mode: 'waves', title: '墨染めの書閣のウェーブ',
       conditions: ['指標なし'], dataVersion: 1, includeConditional: true },
     returnView: { tab: 'ink-pavilion', mode: 'waves', aggregationVersion: 'v1', includeConditional: true,
-      routeSelection: 'D', routeView: 'estimate', showRoutes: true },
+      routeSelection: 'D', routeView: 'estimate', routeSection: '3', showRoutes: true },
   }
   openGraphExport(draft)
   const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
@@ -252,8 +252,11 @@ test('墨染めの書閣のウェーブ表を出力し、閲覧状態と元の�
   for (const invalid of [
     { document: { ...document, appearanceVersion: 'v9' }, returnView },
     { document: { ...document, routeSelection: 'B' }, returnView },
+    { document: { ...document, routeSection: '3' }, returnView },
+    { document: { ...document, routeSectionVersion: 1 }, returnView },
     { document, returnView: { ...returnView, mode: 'enemies' } },
     { document, returnView: { ...returnView, showRoutes: 'true' } },
+    { document, returnView: { ...returnView, routeSection: '4' } },
   ]) {
     browser.sessionStorage.setItem('arknights-graph-export:v1:' + id, JSON.stringify(invalid))
     assert.equal(readGraphExportDraft(id), null)
@@ -334,13 +337,33 @@ test('墨染めの書閣の各経路表示の出力は通過数の版を保持�
   }
 })
 
+test('墨染めの書閣は区間別経路の区間・集計版と出現口を出力から復元する', t => {
+  const browser = mockBrowser(t)
+  for (const [routeView, trafficVersion, routeSection, routeSelection] of [
+    ['estimate', 1, 'all', 'all'], ['estimate', 1, '1', 'B'],
+    ['connections', 2, '2', 'C'], ['estimate', 1, '3', 'D'],
+  ] as const) {
+    const draft: GraphExportDraft = {
+      document: { kind: 'ink-pavilion', title: '墨染めの書閣の移動経路', conditions: [], mode: 'routes',
+        dataVersion: 1, includeConditional: false, appearanceVersion: 'v9', routeSelection, routeView,
+        trafficVersion, routeSection, routeSectionVersion: 1 },
+      returnView: { tab: 'ink-pavilion', aggregationVersion: 'v1', mode: 'routes',
+        includeConditional: false, routeSelection, routeView, routeSection },
+    }
+    openGraphExport(draft)
+    const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
+    assert.deepEqual(readGraphExportDraft(id), draft)
+    assert.deepEqual(parseHashRoute(browser.history.replacedUrl), { view: 'ink-pavilion', exportReturn: id })
+  }
+})
+
 test('墨染めの書閣の地形だけを画像出力しても移動経路の選択を復元できる', t => {
   const browser = mockBrowser(t)
   const draft: GraphExportDraft = {
     document: { kind: 'ink-pavilion', title: '墨染めの書閣', conditions: [], mode: 'terrain',
       dataVersion: 1, includeConditional: false },
     returnView: { tab: 'ink-pavilion', aggregationVersion: 'v1', mode: 'terrain',
-      includeConditional: false, routeSelection: 'D', routeView: 'estimate' },
+      includeConditional: false, routeSelection: 'D', routeView: 'estimate', routeSection: '2' },
   }
   openGraphExport(draft)
   const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
@@ -354,7 +377,7 @@ test('墨染めの書閣の出現敵を出力しても地形の移動経路の�
       document: { kind: 'ink-pavilion', title: '墨染めの書閣の出現敵', conditions: [], mode: 'enemies',
         dataVersion: 1, includeConditional: true },
       returnView: { tab: 'ink-pavilion', aggregationVersion: 'v1', mode: 'enemies',
-        includeConditional: true, routeSelection: 'D', routeView: 'estimate', showRoutes },
+        includeConditional: true, routeSelection: 'D', routeView: 'estimate', routeSection: '1', showRoutes },
     }
     openGraphExport(draft)
     const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
@@ -392,6 +415,28 @@ test('墨染めの書閣の移動経路の出力は選択と表示版を検証�
   ]) {
     sessionStorage.setItem('arknights-graph-export:v1:invalid-ink-pavilion-routes', JSON.stringify(invalid))
     assert.equal(readGraphExportDraft('invalid-ink-pavilion-routes'), null)
+  }
+})
+
+test('墨染めの書閣の出力は復帰区間と集計版が揃い、区間に存在する経路を受け付ける', t => {
+  const { sessionStorage } = mockBrowser(t)
+  const document = { kind: 'ink-pavilion', title: '墨染めの書閣の移動経路', conditions: [], mode: 'routes',
+    dataVersion: 1, includeConditional: false, appearanceVersion: 'v9', routeSelection: 'C',
+    routeView: 'connections', trafficVersion: 2, routeSection: '2', routeSectionVersion: 1 } as const
+  const returnView = { tab: 'ink-pavilion', aggregationVersion: 'v1', mode: 'routes', includeConditional: false,
+    routeSelection: 'C', routeView: 'connections', routeSection: '2' } as const
+  for (const invalid of [
+    { document: { ...document, routeSection: '4' }, returnView },
+    { document: { ...document, routeSection: undefined }, returnView },
+    { document: { ...document, routeSectionVersion: undefined }, returnView },
+    { document: { ...document, routeSectionVersion: 2 }, returnView },
+    { document: { ...document, trafficVersion: undefined }, returnView },
+    { document, returnView: { ...returnView, routeSection: '1' } },
+    { document, returnView: { ...returnView, routeSection: undefined } },
+    { document: { ...document, routeSection: '3' }, returnView: { ...returnView, routeSection: '3' } },
+  ]) {
+    sessionStorage.setItem('arknights-graph-export:v1:invalid-ink-pavilion-section', JSON.stringify(invalid))
+    assert.equal(readGraphExportDraft('invalid-ink-pavilion-section'), null)
   }
 })
 
