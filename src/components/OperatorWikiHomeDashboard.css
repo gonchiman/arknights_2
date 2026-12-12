@@ -1,0 +1,271 @@
+.operator-wiki-home-dashboard {
+  min-width: 0;
+}
+
+.operator-wiki-home-heading,
+.operator-wiki-home-metric {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+
+.operator-wiki-home-heading {
+  padding-block: 4px;
+}
+
+.operator-wiki-home-dashboard .page-output-heading {
+  flex: 1 1 auto;
+}
+
+.operator-wiki-home-heading h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.operator-wiki-home-date,
+.operator-wiki-home-coverage {
+  margin-inline-start: auto;
+  color: var(--text-soft);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.operator-wiki-home-trends {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-areas:
+    "views comments"
+    "ranking-heading ranking-heading"
+    "views-ranking comments-ranking";
+  border-bottom: 1px solid var(--border);
+}
+
+.operator-wiki-home-trend[data-metric='views'] { grid-area: views; }
+.operator-wiki-home-trend[data-metric='comments'] { grid-area: comments; }
+.operator-wiki-home-rankings-heading { grid-area: ranking-heading; }
+.operator-wiki-home-trends .operator-wiki-home-ranking-metric[data-metric='views'] { grid-area: views-ranking; }
+.operator-wiki-home-trends .operator-wiki-home-ranking-metric[data-metric='comments'] { grid-area: comments-ranking; }
+
+.operator-wiki-home-trend {
+  min-width: 0;
+  padding: 8px 10px 6px;
+}
+
+.operator-wiki-home-trend[data-metric='comments'],
+.operator-wiki-home-trends .operator-wiki-home-ranking-metric[data-metric='comments'] {
+  border-inline-start: 1px solid var(--border);
+}
+
+.operator-wiki-home-metric {
+  margin-bottom: 4px;
+}
+
+.operator-wiki-home-metric h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.operator-wiki-home-total {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.operator-wiki-home-total strong {
+  font-size: 23px;
+  line-height: 1.15;
+}
+
+.operator-wiki-home-plot {
+  min-width: 0;
+}
+
+.operator-wiki-home-chart {
+  display: block;
+  width: 100%;
+}
+
+.operator-wiki-home-rankings-heading .page-output-header {
+  align-items: center;
+  padding-inline: 10px 8px;
+}
+
+.operator-wiki-home-rankings-heading h3 {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 12px;
+}
+
+.operator-wiki-home-trends .operator-wiki-home-rankings { display: contents; }
+
+.operator-wiki-home-ranking-periods {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 6px 10px;
+}
+
+.operator-wiki-home-rankings-image {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 8px;
+}
+
+.operator-wiki-home-ranking-metric {
+  min-width: 0;
+  padding: 4px 10px 6px;
+  container-type: inline-size;
+}
+
+.operator-wiki-home-rankings-image .operator-wiki-home-ranking-metric h3 {
+  margin: 0 0 4px;
+}
+
+.operator-wiki-home-ranking-period { min-width: 0; }
+
+.operator-wiki-home-ranking-period-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 5px;
+  margin-bottom: 4px;
+  font-size: 12px;
+}
+
+.operator-wiki-home-ranking-period-heading span,
+.operator-wiki-home-ranking-coverage {
+  color: var(--text-soft);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.operator-wiki-home-ranking-coverage { margin: 3px 0 0; }
+
+.operator-wiki-home-ranking-period table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+  border-collapse: collapse;
+  border: 1px solid var(--border);
+  font-size: 12px;
+}
+
+.operator-wiki-home-ranking-period :is(th, td) {
+  padding: 3px 5px;
+  border: 1px solid var(--border);
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.operator-wiki-home-ranking-period thead th {
+  position: static;
+  background: var(--surface-soft);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.operator-wiki-home-ranking-period tbody th { font-weight: 400; }
+.operator-wiki-home-ranking-period tbody tr { cursor: default; }
+.operator-wiki-home-ranking-period tbody tr:hover { background: transparent; }
+.operator-wiki-home-ranking-period td { font-variant-numeric: tabular-nums; }
+
+.operator-wiki-home-ranking-period tr > :first-child {
+  width: 36px;
+  text-align: center;
+}
+
+.operator-wiki-home-rankings-image .operator-wiki-home-ranking-period tr > :first-child {
+  width: 54px;
+}
+
+.operator-wiki-home-rankings-image .operator-wiki-home-ranking-period thead th:first-child {
+  white-space: nowrap;
+}
+
+.operator-wiki-home-ranking-period tr > :last-child {
+  width: 50px;
+  text-align: right;
+}
+
+.operator-wiki-home-ranking-period .operator-wiki-home-ranking-empty {
+  width: auto;
+  color: var(--text-soft);
+  text-align: center;
+}
+
+.operator-wiki-home-ranking-period-heading time {
+  font-variant-numeric: tabular-nums;
+}
+
+.operator-wiki-home-footer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding-inline: 10px;
+  font-size: 12px;
+}
+
+.operator-wiki-home-footer details {
+  grid-area: 1 / 1 / 2 / -1;
+  min-width: 0;
+}
+
+.operator-wiki-home-footer summary {
+  width: fit-content;
+  min-height: 28px;
+  padding-block: 5px;
+  color: var(--link);
+}
+
+.operator-wiki-home-footer > a {
+  grid-area: 1 / 2;
+  align-self: start;
+  padding-block: 5px;
+  text-underline-offset: 3px;
+}
+
+.operator-wiki-home-numbers table {
+  width: 100%;
+  min-width: 0;
+}
+
+.operator-wiki-home-numbers thead th {
+  padding: 4px 6px;
+  text-align: right;
+}
+
+.operator-wiki-home-numbers thead th:first-child {
+  text-align: left;
+}
+
+.operator-wiki-home-numbers tbody :is(th, td) {
+  padding: 4px 6px;
+}
+
+@media (max-width: 620px) {
+  .operator-wiki-home-trends {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "views" "ranking-heading" "views-ranking" "comments" "comments-ranking";
+  }
+
+  .operator-wiki-home-trend[data-metric='comments'] {
+    border-inline-start: 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .operator-wiki-home-trends .operator-wiki-home-ranking-metric[data-metric='comments'] { border-inline-start: 0; }
+}
+
+@container (max-width: 340px) {
+  .operator-wiki-home-trends .operator-wiki-home-ranking-periods { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (pointer: coarse) {
+  .operator-wiki-home-footer summary,
+  .operator-wiki-home-footer > a {
+    min-height: 44px;
+    align-content: center;
+  }
+}
