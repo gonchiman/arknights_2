@@ -211,10 +211,10 @@ function createGraphExportImage(
   })
 }
 
-function GraphExportEditor({ document, returnView, labDirectory, spawnSelection = null }: {
+function GraphExportEditor({ document, returnView, subfolderName, spawnSelection = null }: {
   document: GraphExportDocument
   returnView?: VoteReturnView
-  labDirectory?: string
+  subfolderName?: string
   spawnSelection?: MainStorySpawnImageSelection | null
 }) {
   const table = document.kind === 'vote-table' ? document : null
@@ -250,7 +250,7 @@ function GraphExportEditor({ document, returnView, labDirectory, spawnSelection 
   const [directoryPicker] = useState(getGraphExportDirectoryPicker)
   const [folderRegistration, setFolderRegistration] = useState<GraphExportDirectory | null | 'unreadable'>()
   const folder = folderRegistration === 'unreadable' ? null : folderRegistration
-  const destinationLabel = folder && (labDirectory ? `${folder.label} / ${labDirectory}` : folder.label)
+  const destinationLabel = folder && (subfolderName ? `${folder.label} / ${subfolderName}` : folder.label)
   const filenameInput = useRef<HTMLInputElement>(null)
   const filenameId = useId()
   const rangeId = useId()
@@ -386,7 +386,7 @@ function GraphExportEditor({ document, returnView, labDirectory, spawnSelection 
         const registeredFolder = folder ?? await selectGraphExportDirectory(directoryPicker)
         if (!registeredFolder) return
         if (!folder) setFolderRegistration(registeredFolder)
-        const writer = await getGraphExportDirectoryDestination(registeredFolder, format, labDirectory)
+        const writer = await getGraphExportDirectoryDestination(registeredFolder, format, subfolderName)
         destination = {
           type: 'file',
           async write(blob) {
@@ -501,6 +501,8 @@ function GraphExportEditor({ document, returnView, labDirectory, spawnSelection 
 export default function GraphExportPage({ draftId }: { draftId: string | null }) {
   const draft = useMemo(() => draftId !== null ? readGraphExportDraft(draftId) : null, [draftId])
   const output = draft?.document ?? SAMPLE
+  const subfolderName = output.kind === 'ink-pavilion' ? STANDARD_PAGE_TITLES['ink-pavilion']
+    : draft?.sourceLab ? LAB_DIRECTORIES[draft.sourceLab] : undefined
   const tableView = draft?.document.kind === 'vote-table' ? draft.document.table.view : undefined
   const source = tableView === 'overall' ? '全体の優勢率'
     : tableView === 'operator-list' || tableView === 'operator-detail' || output.kind === 'operator-vote-breakdown'
@@ -549,8 +551,7 @@ export default function GraphExportPage({ draftId }: { draftId: string | null })
         ? <MainStorySpawnExportData key={draftId} document={output} returnView={returnView}>
           {selection => <GraphExportEditor document={output} spawnSelection={selection} />}
         </MainStorySpawnExportData>
-        : <GraphExportEditor key={draftId} document={output} returnView={voteView}
-          labDirectory={draft?.sourceLab ? LAB_DIRECTORIES[draft.sourceLab] : undefined} />}
+        : <GraphExportEditor key={draftId} document={output} returnView={voteView} subfolderName={subfolderName} />}
     </>}
   </PageLayout>
 }
