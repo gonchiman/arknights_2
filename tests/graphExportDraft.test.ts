@@ -160,6 +160,38 @@ test('集計対象オペレーターの判定・表示範囲を保存して元�
   }
 })
 
+test('集計対象オペレーターの表示密度と10列×10行の画像を復元する', t => {
+  const browser = mockBrowser(t)
+  const tiles = Array.from({ length: 100 }, (_, index) => ({
+    operatorId: `operator-${index + 101}`,
+    operatorName: `オペレーター ${index + 101}`,
+    status: 'full' as const,
+  }))
+  const draft = {
+    sourceLab,
+    document: {
+      kind: 'operator-coverage', title: '集計対象オペレーター', conditions, columns: 10, tiles,
+      counts: { full: 240, partial: 44, outside: 68 }, range: { start: 101, end: 200, total: 352 },
+    },
+    returnView: {
+      tab: 'operator-coverage', aggregationVersion: 'v11', scope: 'all', kind: 'ALL', policy: 'apply',
+      query: '', status: 'all', sort: 'name', offset: 100, selectedId: tiles[0].operatorId, scrollY: 0, density: 10,
+    },
+  } satisfies GraphExportDraft
+  openGraphExport(draft)
+  const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
+  assert.deepEqual(readGraphExportDraft(id), draft)
+
+  for (const invalid of [
+    { ...draft, document: { ...draft.document, columns: 11 } },
+    { ...draft, document: { ...draft.document, columns: 9 } },
+    ...[0, 11, 5.5, '5', null].map(density => ({ ...draft, returnView: { ...draft.returnView, density } })),
+  ]) {
+    browser.sessionStorage.setItem('arknights-graph-export:v1:' + id, JSON.stringify(invalid))
+    assert.equal(readGraphExportDraft(id), null)
+  }
+})
+
 test('メインストーリーの3種類の出力を復元し、元の分析ページへ戻る', t => {
   const browser = mockBrowser(t)
   const listView = {

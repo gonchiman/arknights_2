@@ -12,6 +12,7 @@ import {
   isInkPavilionRouteSelection, isInkPavilionRouteView, type InkPavilionRouteSelection, type InkPavilionRouteView,
 } from './inkPavilionRoutes.ts'
 import { MAIN_STORY_SPAWN_AGGREGATION_VERSION, type MainStorySpawnChapterRow, type MainStorySpawnChapterSort, type MainStorySpawnSort } from './mainStoryEnemySpawns.ts'
+import { isOperatorCoverageDensity, MAX_OPERATOR_COVERAGE_COLUMNS, MAX_OPERATOR_COVERAGE_ROWS } from './operatorCoverageLayout.ts'
 import { PROFESSION_ORDER, type ProfessionId } from './operatorFilters.ts'
 import type { OperatorCoverageRow, OperatorCoverageStatus } from './physicalArtsOperatorCoverage'
 import {
@@ -152,6 +153,7 @@ export interface OperatorCoverageReturnView extends Omit<VoteReturnConditions, '
   status: 'all' | 'included' | 'outside'
   sort: 'name' | 'skills'
   offset: number
+  density?: number
 }
 
 export interface EnemyDamageReturnView {
@@ -347,7 +349,8 @@ function validChapterSpawnSelection(value: unknown): boolean {
 
 function validOperatorCoverageDocument(value: Record<string, unknown>): boolean {
   const { tiles, columns, counts, range } = value
-  if (!isIndex(columns) || columns < 3 || columns > 8 || !Array.isArray(tiles) || !tiles.length || tiles.length > columns * 8
+  if (!isIndex(columns) || columns < 3 || columns > MAX_OPERATOR_COVERAGE_COLUMNS
+    || !Array.isArray(tiles) || !tiles.length || tiles.length > columns * MAX_OPERATOR_COVERAGE_ROWS
     || !record(range) || !isIndex(range.start) || !isIndex(range.end) || !isIndex(range.total)
     || range.start < 1 || range.end - range.start + 1 !== tiles.length || range.end > range.total || !record(counts)) return false
   const { full, partial, outside } = counts
@@ -432,6 +435,7 @@ function validOperatorCoverageView(value: Record<string, unknown>): value is Rec
   return value.tab === 'operator-coverage' && validVoteConditions(value) && validVoteListSelection(value)
     && (value.status === 'all' || value.status === 'included' || value.status === 'outside')
     && (value.sort === 'name' || value.sort === 'skills') && isIndex(value.offset)
+    && (value.density === undefined || isOperatorCoverageDensity(value.density))
 }
 
 function validEnemyDamageView(value: Record<string, unknown>): value is Record<string, unknown> & EnemyDamageReturnView {
