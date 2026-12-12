@@ -8,6 +8,7 @@ import { INK_PAVILION_CONNECTION_TRAFFIC_VERSION, INK_PAVILION_ROUTE_TRAFFIC_VER
 import {
   getInkPavilionRouteSummary, INK_PAVILION_ROUTE_VIEW_LABELS, type InkPavilionRouteSelection, type InkPavilionRouteView,
 } from '../lib/inkPavilionRoutes'
+import { INK_PAVILION_WAVE_DATA_VERSION } from '../lib/inkPavilionWaves'
 import { ARCHIVE_ITEM, HOME_LINK, STANDARD_PAGE_TITLES } from '../lib/navigation'
 import { AnalysisTabPanel } from './AnalysisTabs'
 import {
@@ -15,6 +16,7 @@ import {
 } from './InkPavilionEnemyImage'
 import { InkPavilionBoard } from './InkPavilionBoard'
 import { InkPavilionRouteBoard } from './InkPavilionRouteBoard'
+import { INK_PAVILION_WAVE_LABEL, InkPavilionWaveTable } from './InkPavilionWaveTable'
 import { MapEnemyTable } from './MapInformation'
 import { OpenImageOutputButton } from './OutputImageSaveButton'
 import { PageBreadcrumbs } from './PageBreadcrumbs'
@@ -28,7 +30,7 @@ const TITLE = STANDARD_PAGE_TITLES[PAGE]
 const APPEARANCE = INK_PAVILION_CURRENT_APPEARANCE_VERSION
 const APPEARANCE_LABEL = `表示版 ${APPEARANCE}`
 const ROUTE_LABEL = '移動経路'
-const TABS = [['terrain', '地形'], ['enemies', '出現敵']] as const
+const TABS = [['terrain', '地形'], ['enemies', '出現敵'], ['waves', 'ウェーブ']] as const
 type Tab = typeof TABS[number][0]
 const ROUTE_VIEWS = [
   ['connections', INK_PAVILION_ROUTE_VIEW_LABELS.connections],
@@ -44,7 +46,7 @@ export default function InkPavilionPage({ exportReturn }: { exportReturn?: strin
     const draft = exportReturn ? readGraphExportDraft(exportReturn) : null
     return draft?.returnView.tab === PAGE ? draft.returnView : null
   })
-  const [activeTab, setTab] = useState<Tab>(initial?.mode === 'enemies' ? 'enemies' : 'terrain')
+  const [activeTab, setTab] = useState<Tab>(initial?.mode === 'routes' ? 'terrain' : initial?.mode ?? 'terrain')
   const [showRoutes, setShowRoutes] = useState(initial?.mode === 'routes' || initial?.showRoutes === true)
   const [routeSelection, setRouteSelection] = useState<InkPavilionRouteSelection>(initial?.routeSelection ?? 'all')
   const [routeView, setRouteView] = useState<InkPavilionRouteView>(
@@ -80,6 +82,12 @@ export default function InkPavilionPage({ exportReturn }: { exportReturn?: strin
         conditions: [INK_PAVILION_CONDITION, selectionLabel, `${trafficLabel} v${trafficVersion}`],
       }
       returnView = { ...returnBase, mode: 'routes' }
+    } else if (activeTab === 'waves') {
+      document = {
+        ...common, mode: 'waves', dataVersion: INK_PAVILION_WAVE_DATA_VERSION,
+        conditions: [INK_PAVILION_WAVE_LABEL, INK_PAVILION_CONDITION, `集計データ v${INK_PAVILION_WAVE_DATA_VERSION}`],
+      }
+      returnView = { ...returnBase, mode: 'waves', showRoutes }
     } else {
       document = activeTab === 'terrain'
         ? { ...common, mode: 'terrain', appearanceVersion: APPEARANCE, conditions: [INK_PAVILION_CONDITION, '地形データ v1'] }
@@ -102,7 +110,7 @@ export default function InkPavilionPage({ exportReturn }: { exportReturn?: strin
     </PageOutputHeader>
     <PageOutputTabs {...tabProps} withBand tabs={TABS} label={TITLE + 'の表示'} onChange={setTab}
       format={activeTab === 'terrain' ? terrainFormat : null}
-      actions={<OpenImageOutputButton ref={outputButton} label={activeTab === 'enemies' ? '表の画像出力へ' : 'グラフ出力へ'} onClick={exportImage} />} />
+      actions={<OpenImageOutputButton ref={outputButton} label={activeTab === 'terrain' ? 'グラフ出力へ' : '表の画像出力へ'} onClick={exportImage} />} />
     {exportFailed && <p role="alert" className="chart-image-save-error">グラフ出力を開けませんでした。もう一度お試しください。</p>}
     <AnalysisTabPanel {...tabProps} tab="terrain">
       <div className="ink-pavilion-route-controls">
@@ -131,6 +139,12 @@ export default function InkPavilionPage({ exportReturn }: { exportReturn?: strin
         <summary>{INK_PAVILION_CONDITIONAL_TITLE} <span>{conditionalEnemies.length}種</span></summary>
         <InkPavilionConditionalEnemyTable />
       </details>
+    </AnalysisTabPanel>
+    <AnalysisTabPanel {...tabProps} tab="waves">
+      <div className="map-wave-overview ink-pavilion-wave-overview">
+        <h2>{INK_PAVILION_WAVE_LABEL}</h2><span>{INK_PAVILION_CONDITION}</span>
+      </div>
+      <InkPavilionWaveTable />
     </AnalysisTabPanel>
   </PageLayout>
 }

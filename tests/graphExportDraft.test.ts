@@ -203,6 +203,31 @@ test('墨染めの書閣へ戻ると出力元のタブと条件付き出現の�
   }
 })
 
+test('墨染めの書閣のウェーブ表を出力し、閲覧状態と元のタブを復元する', t => {
+  const browser = mockBrowser(t)
+  const draft: GraphExportDraft = {
+    document: { kind: 'ink-pavilion', mode: 'waves', title: '墨染めの書閣のウェーブ',
+      conditions: ['指標なし'], dataVersion: 1, includeConditional: true },
+    returnView: { tab: 'ink-pavilion', mode: 'waves', aggregationVersion: 'v1', includeConditional: true,
+      routeSelection: 'D', routeView: 'estimate', showRoutes: true },
+  }
+  openGraphExport(draft)
+  const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
+  assert.deepEqual(readGraphExportDraft(id), draft)
+  assert.deepEqual(parseHashRoute(browser.history.replacedUrl), { view: 'ink-pavilion', exportReturn: id })
+
+  const { document, returnView } = draft
+  for (const invalid of [
+    { document: { ...document, appearanceVersion: 'v9' }, returnView },
+    { document: { ...document, routeSelection: 'B' }, returnView },
+    { document, returnView: { ...returnView, mode: 'enemies' } },
+    { document, returnView: { ...returnView, showRoutes: 'true' } },
+  ]) {
+    browser.sessionStorage.setItem('arknights-graph-export:v1:' + id, JSON.stringify(invalid))
+    assert.equal(readGraphExportDraft(id), null)
+  }
+})
+
 test('墨染めの書閣の地形表示版を出力データに残し、元ページへ戻る条件から除く', t => {
   const browser = mockBrowser(t)
   for (const [mode, appearanceVersion] of [

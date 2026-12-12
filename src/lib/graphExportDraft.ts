@@ -109,6 +109,7 @@ export type GraphExportInkPavilionDocument = ImageDocument & {
 } & (
   | { mode: 'terrain'; appearanceVersion?: InkPavilionAppearanceVersion; routeSelection?: never; routeView?: never; trafficVersion?: never }
   | { mode: 'enemies'; appearanceVersion?: never; routeSelection?: never; routeView?: never; trafficVersion?: never }
+  | { mode: 'waves'; appearanceVersion?: never; routeSelection?: never; routeView?: never; trafficVersion?: never }
   | { mode: 'routes'; appearanceVersion: InkPavilionAppearanceVersion; routeSelection: InkPavilionRouteSelection
       routeView?: InkPavilionRouteView; trafficVersion?: 1 | 2 }
 )
@@ -197,7 +198,7 @@ export type InkPavilionReturnView = {
   routeView?: InkPavilionRouteView
 } & (
   | { mode: 'terrain'; routeSelection?: InkPavilionRouteSelection; showRoutes?: never }
-  | { mode: 'enemies'; routeSelection?: InkPavilionRouteSelection; showRoutes?: boolean }
+  | { mode: 'enemies' | 'waves'; routeSelection?: InkPavilionRouteSelection; showRoutes?: boolean }
   | { mode: 'routes'; routeSelection: InkPavilionRouteSelection; showRoutes?: never }
 )
 
@@ -369,7 +370,7 @@ function validDocument(value: unknown): value is GraphExportDocument {
     if (value.routeSelection !== undefined || value.routeView !== undefined || value.trafficVersion !== undefined) return false
     return value.mode === 'terrain'
       ? value.appearanceVersion === undefined || isInkPavilionAppearanceVersion(value.appearanceVersion)
-      : value.mode === 'enemies' && value.appearanceVersion === undefined
+      : (value.mode === 'enemies' || value.mode === 'waves') && value.appearanceVersion === undefined
   }
   if (value.kind === 'enemy-damage-comparison') {
     return nonnegative(value.physical) && nonnegative(value.arts) && nonempty(value.unitLabel)
@@ -468,7 +469,8 @@ function validInkPavilionView(value: Record<string, unknown>, document: GraphExp
   value is Record<string, unknown> & InkPavilionReturnView {
   return value.tab === 'ink-pavilion' && value.aggregationVersion === 'v1' && value.mode === document.mode
     && value.includeConditional === document.includeConditional
-    && (value.showRoutes === undefined || (document.mode === 'enemies' && typeof value.showRoutes === 'boolean'))
+    && (value.showRoutes === undefined
+      || ((document.mode === 'enemies' || document.mode === 'waves') && typeof value.showRoutes === 'boolean'))
     && (value.routeView === undefined || isInkPavilionRouteView(value.routeView))
     && (document.mode === 'routes' ? value.routeSelection === document.routeSelection
       && (value.routeView ?? 'connections') === (document.routeView ?? 'connections')
@@ -490,7 +492,7 @@ export function readGraphExportDraft(id: string): GraphExportDraft | null {
         : {
             ...common,
             ...(routeSelection === undefined ? {} : { routeSelection }),
-            ...(mode === 'enemies' && view.showRoutes !== undefined ? { mode, showRoutes: view.showRoutes } : { mode }),
+            ...(mode !== 'terrain' && view.showRoutes !== undefined ? { mode, showRoutes: view.showRoutes } : { mode }),
           }
       return { document: draft.document, returnView }
     }
