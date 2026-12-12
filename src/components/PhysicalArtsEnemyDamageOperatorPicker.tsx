@@ -2,12 +2,15 @@ import { useMemo, useRef, useState } from 'react'
 import { getProfessionLabel, PROFESSION_ORDER } from '../lib/operatorFilters'
 import { getOperatorReleaseDateJp } from '../lib/operatorReleaseDates'
 import {
-  buildSubProfessionOptions, createOperatorNameMatcher, EMPTY_OPERATOR_FILTERS, matchesOperatorAttributes, type FilterState,
+  buildSubProfessionOptions, createOperatorNameMatcher, EMPTY_OPERATOR_FILTERS, getRecentOperatorRows, hasActiveOperatorFilters,
+  matchesOperatorAttributes, type FilterState,
 } from '../lib/operatorSearchFilters'
 import type { SkillRecord } from '../types/skill'
+import { DamageChoiceButtons } from './DamageChoiceButtons'
 import { FilterResetButton, Filters } from './Filters'
 import { GoldenglowDetailModal } from './GoldenglowDetailModal'
 import { TableSortHeader, type TableSort } from './TableSortHeader'
+import { useRecentOperators } from './useRecentOperators'
 import './PhysicalArtsPicker.css'
 import './PhysicalArtsEnemyDamageOperatorPicker.css'
 
@@ -37,6 +40,8 @@ export function PhysicalArtsEnemyDamageOperatorPicker({
   const [limit, setLimit] = useState(PICKER_PAGE_SIZE)
   const [sort, setSort] = useState<TableSort<OperatorPickerColumn> | null>(null)
   const searchRef = useRef<HTMLInputElement>(null)
+  const { recentOperatorIds, rememberOperator } = useRecentOperators()
+  const recentOperators = useMemo(() => getRecentOperatorRows(operators, recentOperatorIds), [operators, recentOperatorIds])
   const subProfessionOptions = useMemo(() => filters.profession === 'ALL'
     ? undefined : buildSubProfessionOptions(operators, filters.profession), [operators, filters.profession])
   const candidates = useMemo(() => {
@@ -68,6 +73,11 @@ export function PhysicalArtsEnemyDamageOperatorPicker({
     setLimit(PICKER_PAGE_SIZE)
   }
 
+  function selectOperator(operatorId: string) {
+    rememberOperator(operatorId)
+    onSelect(operatorId)
+  }
+
   function changeSort(key: OperatorPickerColumn) {
     setSort(current => ({
       key,
@@ -92,6 +102,10 @@ export function PhysicalArtsEnemyDamageOperatorPicker({
     </div>
     <Filters value={filters} professionOptions={PROFESSION_OPTIONS} subProfessionOptions={subProfessionOptions} onChange={changeFilters}
       showSearch={false} showNameInitial={false} headingLabel={null} />
+    {!hasActiveOperatorFilters(filters) && recentOperators.length > 0 && <DamageChoiceButtons
+      title="最近選んだオペレーター" selectedId={selectedOperatorId}
+      options={recentOperators.map(operator => ({ id: operator.operatorId, label: operator.operatorName }))}
+      onSelect={selectOperator} />}
     <table className="physical-arts-damage-picker-table" aria-label="オペレーターの候補">
       <colgroup>
         <col /><col className="physical-arts-damage-operator-profession-column" />
@@ -105,7 +119,7 @@ export function PhysicalArtsEnemyDamageOperatorPicker({
           const isCurrent = operator.operatorId === selectedOperatorId
           const releaseDate = getOperatorReleaseDateJp(operator.operatorId)
           return <tr key={operator.operatorId} className={isCurrent ? 'is-selected' : undefined}
-            onClick={() => onSelect(operator.operatorId)}>
+            onClick={() => selectOperator(operator.operatorId)}>
             <th scope="row" className="physical-arts-damage-picker-name">
               <button type="button" aria-current={isCurrent ? 'true' : undefined} aria-label={`${operator.operatorName}を選択`}>
                 {operator.operatorName}
