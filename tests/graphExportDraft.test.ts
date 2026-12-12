@@ -398,18 +398,21 @@ test('墨染めの書閣の地形だけを画像出力しても移動経路の�
   assert.deepEqual(readGraphExportDraft(id), draft)
 })
 
-test('墨染めの書閣の出現敵を出力しても地形の移動経路の表示と選択を復元できる', t => {
+test('墨染めの書閣の出現敵は区分版の有無を保持し、地形の移動経路の表示と選択を復元できる', t => {
   const browser = mockBrowser(t)
-  for (const showRoutes of [true, false] as const) {
+  for (const [showRoutes, enemyClassVersion] of [[true, undefined], [false, 1]] as const) {
     const draft: GraphExportDraft = {
       document: { kind: 'ink-pavilion', title: '墨染めの書閣の出現敵', conditions: [], mode: 'enemies',
-        dataVersion: 1, includeConditional: true },
+        dataVersion: 1, includeConditional: true, ...(enemyClassVersion === undefined ? {} : { enemyClassVersion }) },
       returnView: { tab: 'ink-pavilion', aggregationVersion: 'v1', mode: 'enemies',
         includeConditional: true, routeSelection: 'D', routeView: 'estimate', routeSection: '1', showRoutes },
     }
     openGraphExport(draft)
     const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
     assert.deepEqual(readGraphExportDraft(id), draft)
+    browser.sessionStorage.setItem('arknights-graph-export:v1:' + id,
+      JSON.stringify({ ...draft, document: { ...draft.document, enemyClassVersion: 99 } }))
+    assert.equal(readGraphExportDraft(id), null)
   }
 })
 
@@ -419,6 +422,7 @@ test('墨染めの書閣の移動経路の出力は選択と表示版を検証�
     dataVersion: 1, includeConditional: true, appearanceVersion: 'v9', routeSelection: 'B' } as const
   const returnView = { tab: 'ink-pavilion', aggregationVersion: 'v1', mode: 'routes', includeConditional: true, routeSelection: 'B' } as const
   for (const invalid of [
+    { document: { ...document, enemyClassVersion: 1 }, returnView },
     { document: { ...document, appearanceVersion: undefined }, returnView },
     { document: { ...document, appearanceVersion: 'v10' }, returnView },
     { document: { ...document, routeSelection: undefined }, returnView },

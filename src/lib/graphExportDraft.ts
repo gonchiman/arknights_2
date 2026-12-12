@@ -8,6 +8,7 @@ import type { DamageThreeSkillFilterValues } from './damageThreeSkillFilters'
 import type { VoteSort } from './damageThreeVoteList'
 import { ENEMY_STAT_LEVEL_CHART_VIEWS, type EnemyStatLevelChartMode, type EnemyStatLevelResult } from './enemyStatLevel.ts'
 import { isInkPavilionAppearanceVersion, type InkPavilionAppearanceVersion } from './inkPavilionAppearance.ts'
+import { INK_PAVILION_ENEMY_CLASS_VERSION } from './inkPavilionEnemyClasses.ts'
 import {
   isInkPavilionRouteSelection, isInkPavilionRouteView, type InkPavilionRouteSelection, type InkPavilionRouteView,
 } from './inkPavilionRoutes.ts'
@@ -123,14 +124,15 @@ export type GraphExportInkPavilionDocument = ImageDocument & {
   includeConditional: boolean
 } & (
   | { mode: 'terrain'; appearanceVersion?: InkPavilionAppearanceVersion; routeSelection?: never; routeView?: never
-      trafficVersion?: never; routeSection?: never; routeSectionVersion?: never }
+      trafficVersion?: never; routeSection?: never; routeSectionVersion?: never; enemyClassVersion?: never }
   | { mode: 'enemies'; appearanceVersion?: never; routeSelection?: never; routeView?: never
-      trafficVersion?: never; routeSection?: never; routeSectionVersion?: never }
+      trafficVersion?: never; routeSection?: never; routeSectionVersion?: never
+      enemyClassVersion?: typeof INK_PAVILION_ENEMY_CLASS_VERSION }
   | { mode: 'waves'; appearanceVersion?: never; routeSelection?: never; routeView?: never
-      trafficVersion?: never; routeSection?: never; routeSectionVersion?: never }
+      trafficVersion?: never; routeSection?: never; routeSectionVersion?: never; enemyClassVersion?: never }
   | { mode: 'routes'; appearanceVersion: InkPavilionAppearanceVersion; routeSelection: InkPavilionRouteSelection
       routeView?: InkPavilionRouteView; trafficVersion?: 1 | 2
-      routeSection?: InkPavilionRouteSection; routeSectionVersion?: typeof INK_PAVILION_ROUTE_SECTION_VERSION }
+      routeSection?: InkPavilionRouteSection; routeSectionVersion?: typeof INK_PAVILION_ROUTE_SECTION_VERSION; enemyClassVersion?: never }
 )
 
 export type GraphExportVoteDocument = GraphExportBreakdownDocument | GraphExportOperatorVoteDocument | GraphExportTableDocument
@@ -403,6 +405,8 @@ function validDocument(value: unknown): value is GraphExportDocument {
   if (!record(value) || !nonempty(value.title) || !strings(value.conditions)) return false
   if (value.kind === 'ink-pavilion') {
     if (value.dataVersion !== 1 || typeof value.includeConditional !== 'boolean') return false
+    if (value.enemyClassVersion !== undefined
+      && (value.mode !== 'enemies' || value.enemyClassVersion !== INK_PAVILION_ENEMY_CLASS_VERSION)) return false
     if (value.mode === 'routes') {
       const { routeSelection, appearanceVersion, routeView, trafficVersion, routeSection, routeSectionVersion } = value
       return isInkPavilionRouteSelection(routeSelection) && isInkPavilionAppearanceVersion(appearanceVersion)

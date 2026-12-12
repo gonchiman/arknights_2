@@ -4,6 +4,7 @@ import {
 } from '../lib/graphExportDraft'
 import { inkPavilion } from '../lib/inkPavilion'
 import { INK_PAVILION_CURRENT_APPEARANCE_VERSION } from '../lib/inkPavilionAppearance'
+import { getInkPavilionEnemyClass, INK_PAVILION_ENEMY_CLASS_VERSION } from '../lib/inkPavilionEnemyClasses'
 import {
   getInkPavilionRouteData, INK_PAVILION_ROUTE_SECTION_VERSION, INK_PAVILION_ROUTE_SECTION_VIEWS, type InkPavilionRouteSection,
 } from '../lib/inkPavilionRouteSections'
@@ -121,7 +122,8 @@ export default function InkPavilionPage({ exportReturn }: { exportReturn?: strin
     } else {
       document = activeTab === 'terrain'
         ? { ...common, mode: 'terrain', appearanceVersion: APPEARANCE, conditions: [INK_PAVILION_CONDITION, '地形データ v1'] }
-        : { ...common, mode: 'enemies', conditions: [INK_PAVILION_CONDITION, INK_PAVILION_ENEMY_SUMMARY, 'v1'] }
+        : { ...common, mode: 'enemies', enemyClassVersion: INK_PAVILION_ENEMY_CLASS_VERSION,
+          conditions: [INK_PAVILION_CONDITION, INK_PAVILION_ENEMY_SUMMARY, 'v1'] }
       returnView = activeTab === 'enemies'
         ? { ...returnBase, mode: 'enemies', showRoutes }
         : { ...returnBase, mode: 'terrain' }
@@ -176,10 +178,10 @@ export default function InkPavilionPage({ exportReturn }: { exportReturn?: strin
     </AnalysisTabPanel>
     <AnalysisTabPanel {...tabProps} tab="enemies">
       <div className="ink-pavilion-enemy-meta"><span>{INK_PAVILION_CONDITION}</span><span>{INK_PAVILION_ENEMY_SUMMARY}</span></div>
-      <MapEnemyTable detail={detail} index={index} heading="出現敵" />
+      <MapEnemyTable detail={detail} index={index} heading="出現敵" enemyClassForId={getInkPavilionEnemyClass} />
       <details className="ink-pavilion-conditional" ref={conditionalDetails} open={initial?.includeConditional ?? false}>
         <summary>{INK_PAVILION_CONDITIONAL_TITLE} <span>{conditionalEnemies.length}種</span></summary>
-        <InkPavilionConditionalEnemyTable />
+        <InkPavilionConditionalEnemyTable showEnemyClass />
       </details>
     </AnalysisTabPanel>
     <AnalysisTabPanel {...tabProps} tab="waves">

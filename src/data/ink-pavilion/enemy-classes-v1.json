@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "publishedAt": "2026-12-12",
+  "ruleVersion": "ink-pavilion-enemy-classes-v1",
+  "change": {
+    "summary": "基本出現と条件付き出現の敵8種について、敵図鑑での区分を保存。"
+  },
+  "enemySnapshotVersion": 1,
+  "source": {
+    "repository": "ArknightsAssets/ArknightsGamedata",
+    "locale": "jp",
+    "revision": "d2b8f07783b60d920573e1cf5b2cd8f3e36e1891",
+    "file": {
+      "path": "excel/enemy_handbook_table.json",
+      "sha256": "bb72d29464e5b72993a744f0374d026070f7e09b911dc410b1b815f161dfbfa1"
+    }
+  },
+  "levels": {
+    "enemy_1123_spsbr_2": "NORMAL",
+    "enemy_10166_tjgdlb": "ELITE",
+    "enemy_10167_tjgsfj_2": "ELITE",
+    "enemy_10169_tjgtsz_2": "ELITE",
+    "enemy_10168_tjgly": "ELITE",
+    "enemy_3012_tjgcb": "NORMAL",
+    "enemy_10164_tjgxb": "NORMAL",
+    "enemy_10058_cjfrog": "ELITE"
+  }
+}
