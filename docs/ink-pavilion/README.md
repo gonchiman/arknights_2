@@ -13,7 +13,7 @@
 
 ## 画像出力
 
-「地形」「出現敵」「ウェーブ」の各タブの右矢印から共通の[グラフ出力](../chart-image/README.md#グラフ出力)で開く。PNGは1,920×1,080 px。「地形」は「移動経路を表示」のチェック状態に応じて、地形図または経路を重ねた地形図を出力する。「出現敵」は通常出現の表を出力し、「条件付き出現」を開いていればその表も含める。「ウェーブ」は区間別の出現数の表を出力する。「分析結果に戻る」で、元のタブ、条件付き出現の開閉、移動経路のチェック状態と出現口の選択を復元する。
+「地形」「出現敵」「ウェーブ」の各タブの右矢印から共通の[グラフ出力](../chart-image/README.md#グラフ出力)で開く。PNGは1,920×1,080 px。「地形」は「移動経路を表示」のチェック状態に応じて、地形図または経路を重ねた地形図を出力する。「出現敵」は通常出現の表を出力し、「条件付き出現」を開いていればその表も含める。「ウェーブ」は区間別の出現数の表を出力する。「分析結果に戻る」で、元のタブ、条件付き出現の開閉、移動経路のチェック状態、出現区間と出現口の選択を復元する。
 
 地形には [MapBoard](../../src/components/MapInformation.tsx) と[グラフ画像フレーム](../../src/components/ChartImageFrame.tsx)を使う。出現敵には同じ敵の表と[表画像フレーム](../../src/components/ComparisonTableImageFrame.tsx)を使う。
 
@@ -41,7 +41,7 @@ node --experimental-strip-types --test tests/inkPavilionWaves.test.ts
 
 待機時間だけが異なる経路は同じ形として数え、同じ出現口で重複する線は1本にまとめる。矢印は登録された経由地点の接続を示す。転送入口と出口の間は線を切る。出現口Aからの通常出現は0体。
 
-「地形」の「移動経路を表示」にチェックを入れると、地形図に経路が重なる。「全体」では全出現口の経路を表示する。出現口を選ぶと対応する経路を強調し、集計欄を切り替える。
+「地形」の「移動経路を表示」にチェックを入れると、地形図に経路が重なる。「全出現口」では選択中の区間のすべての経路を表示する。出現口を選ぶと対応する経路を強調し、集計欄を切り替える。
 
 ```powershell
 node --use-system-ca --experimental-strip-types scripts/generateInkPavilionRouteOverview.mjs
@@ -83,6 +83,19 @@ Bの8区間には3体または9体、Cの11区間には2体または4体、Dの4
 ```powershell
 node --use-system-ca --experimental-strip-types scripts/generateInkPavilionConnectionTraffic.mjs
 node --experimental-strip-types --test tests/inkPavilionConnectionTraffic.test.ts
+```
+
+### 区間別経路 v1
+
+`src/data/ink-pavilion/route-sections-v1.json` は、固定版の出現アクションをウェーブと出現区間で分け、出現口別の経路、地上の推定線、表示方式ごとの通過数を集計した初版。ウェーブ1の区間1・2・3は14体・17体・8体で、推定経路のB・Dには上側防衛地点の直前にそれぞれ14体・13体・8体の合流がある。Cの飛行経路は区間2に表示する。
+
+初期選択は「全区間」。出現区間を選ぶと、その区間に出現する敵の経路全体を表示する。線幅は全区間で同じ尺度を使う。選択中の出現口に通常出現がない区間へ移ると「全出現口」に戻る。PNGとファイル名にはウェーブ、出現区間、出現口、通過数の版を含める。個別の区間では区間別経路の版も含める。
+
+「地形」で移動経路を表示し、「区間 2」「全出現口」「推定経路」を選ぶ。右矢印でグラフ出力を開き、初期設定の16:9・幅1,920pxでダウンロードすると、[区間2のPNG見本](examples/route-section-2-v1.png)を再現できる。
+
+```powershell
+node --use-system-ca --experimental-strip-types scripts/generateInkPavilionRouteSections.mjs
+node --experimental-strip-types --test tests/inkPavilionRouteSections.test.ts
 ```
 
 ## 地形の表示版

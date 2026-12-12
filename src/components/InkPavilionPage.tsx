@@ -4,6 +4,9 @@ import {
 } from '../lib/graphExportDraft'
 import { inkPavilion } from '../lib/inkPavilion'
 import { INK_PAVILION_CURRENT_APPEARANCE_VERSION } from '../lib/inkPavilionAppearance'
+import {
+  getInkPavilionRouteData, INK_PAVILION_ROUTE_SECTION_VERSION, INK_PAVILION_ROUTE_SECTION_VIEWS, type InkPavilionRouteSection,
+} from '../lib/inkPavilionRouteSections'
 import { INK_PAVILION_CONNECTION_TRAFFIC_VERSION, INK_PAVILION_ROUTE_TRAFFIC_VERSION } from '../lib/inkPavilionRouteTraffic'
 import {
   getInkPavilionRouteSummary, INK_PAVILION_ROUTE_VIEW_LABELS, type InkPavilionRouteSelection, type InkPavilionRouteView,
@@ -36,7 +39,7 @@ const ROUTE_VIEWS = [
   ['connections', INK_PAVILION_ROUTE_VIEW_LABELS.connections],
   ['estimate', INK_PAVILION_ROUTE_VIEW_LABELS.estimate],
 ] as const
-const ENTRANCE_VIEWS = [['all', '全体'], ['B', 'B'], ['C', 'C'], ['D', 'D']] as const
+const ENTRANCE_VIEWS = [['all', '全出現口'], ['B', 'B'], ['C', 'C'], ['D', 'D']] as const
 const PARENTS = [HOME_LINK, ARCHIVE_ITEM]
 const ADDRESS_PARENTS = PARENTS.map(parent => parent.label)
 const { detail, index, conditionalEnemies } = inkPavilion
@@ -48,7 +51,16 @@ export default function InkPavilionPage({ exportReturn }: { exportReturn?: strin
   })
   const [activeTab, setTab] = useState<Tab>(initial?.mode === 'routes' ? 'terrain' : initial?.mode ?? 'terrain')
   const [showRoutes, setShowRoutes] = useState(initial?.mode === 'routes' || initial?.showRoutes === true)
-  const [routeSelection, setRouteSelection] = useState<InkPavilionRouteSelection>(initial?.routeSelection ?? 'all')
+  const [{ routeSection, routeSelection }, setRouteFilters] = useState<{
+    routeSection: InkPavilionRouteSection; routeSelection: InkPavilionRouteSelection
+  }>(() => {
+    const section = initial?.routeSection ?? 'all'
+    const gate = initial?.routeSelection ?? 'all'
+    return {
+      routeSection: section,
+      routeSelection: getInkPavilionRouteData(section).groups.some(group => group.entrance === gate) ? gate : 'all',
+    }
+  })
   const [routeView, setRouteView] = useState<InkPavilionRouteView>(
     initial?.routeView ?? (initial?.mode === 'routes' ? 'connections' : 'estimate'),
   )
@@ -59,8 +71,24 @@ export default function InkPavilionPage({ exportReturn }: { exportReturn?: strin
   const outputButton = useRef<HTMLButtonElement>(null)
   const conditionalDetails = useRef<HTMLDetailsElement>(null)
   const tabProps = { activeTab, idPrefix: PAGE }
-  const { routeCount, spawnCount } = getInkPavilionRouteSummary(routeSelection)
+  const { groups } = getInkPavilionRouteData(routeSection)
+  const unavailableEntrances = ENTRANCE_VIEWS.map(([entrance]) => entrance)
+    .filter(entrance => entrance !== 'all' && !groups.some(group => group.entrance === entrance))
+  const sectionLabel = viewLabel(INK_PAVILION_ROUTE_SECTION_VIEWS, routeSection)
+  const { routeCount, spawnCount } = getInkPavilionRouteSummary(routeSelection, groups)
   const routeSummary = `${routeCount}経路・${spawnCount}体`
+
+  function changeRouteSection(section: InkPavilionRouteSection) {
+    const { groups: nextGroups } = getInkPavilionRouteData(section)
+    setRouteFilters(previous => ({
+      routeSection: section,
+      routeSelection: nextGroups.some(group => group.entrance === previous.routeSelection) ? previous.routeSelection : 'all',
+    }))
+  }
+
+  function setRouteSelection(selection: InkPavilionRouteSelection) {
+    setRouteFilters(previous => ({ ...previous, routeSelection: selection }))
+  }
 
   useEffect(() => {
     if (initial) outputButton.current?.focus({ preventScroll: true })
@@ -70,16 +98,18 @@ export default function InkPavilionPage({ exportReturn }: { exportReturn?: strin
     const includeConditional = conditionalDetails.current?.open ?? false
     const outputLabel = showRouteOverlay ? ROUTE_LABEL : viewLabel(TABS, activeTab)
     const common = { kind: PAGE, dataVersion: 1, title: `${TITLE}の${outputLabel}`, includeConditional } as const
-    const returnBase = { tab: PAGE, aggregationVersion: 'v1', includeConditional, routeSelection, routeView } as const
+    const returnBase = { tab: PAGE, aggregationVersion: 'v1', includeConditional, routeSelection, routeView, routeSection } as const
     let document: GraphExportInkPavilionDocument
     let returnView: InkPavilionReturnView
     if (showRouteOverlay) {
-      const selectionLabel = routeSelection === 'all' ? '全体' : `出現口${routeSelection}`
+      const selectionLabel = routeSelection === 'all' ? '全出現口' : `出現口${routeSelection}`
       const trafficVersion = routeView === 'estimate' ? INK_PAVILION_ROUTE_TRAFFIC_VERSION : INK_PAVILION_CONNECTION_TRAFFIC_VERSION
       const trafficLabel = routeView === 'estimate' ? '推定通過数' : '経由地点の通過数'
       document = {
         ...common, mode: 'routes', routeSelection, routeView, trafficVersion, appearanceVersion: APPEARANCE,
-        conditions: [INK_PAVILION_CONDITION, selectionLabel, `${trafficLabel} v${trafficVersion}`],
+        routeSection, routeSectionVersion: INK_PAVILION_ROUTE_SECTION_VERSION,
+        conditions: [INK_PAVILION_CONDITION, INK_PAVILION_WAVE_LABEL, sectionLabel, selectionLabel,
+          `${trafficLabel} v${trafficVersion}`, ...(routeSection === 'all' ? [] : [`区間別経路 v${INK_PAVILION_ROUTE_SECTION_VERSION}`])],
       }
       returnView = { ...returnBase, mode: 'routes' }
     } else if (activeTab === 'waves') {
@@ -120,16 +150,28 @@ export default function InkPavilionPage({ exportReturn }: { exportReturn?: strin
             移動経路を表示
           </label>
           {showRoutes && <>
-            <PageViewSwitch views={ROUTE_VIEWS} selected={routeView} onChange={setRouteView} label="経路の表示" />
-            <PageViewSwitch views={ENTRANCE_VIEWS} selected={routeSelection} onChange={setRouteSelection} label="出現口" />
+            <div className="ink-pavilion-route-section">
+              <span>{INK_PAVILION_WAVE_LABEL}</span>
+              <PageViewSwitch views={INK_PAVILION_ROUTE_SECTION_VIEWS} selected={routeSection}
+                onChange={changeRouteSection} label="出現区間" />
+            </div>
+            <div className="ink-pavilion-route-control">
+              <span>出現口</span>
+              <PageViewSwitch views={ENTRANCE_VIEWS} selected={routeSelection} onChange={setRouteSelection}
+                label="出現口" disabledViews={unavailableEntrances} />
+            </div>
+            <div className="ink-pavilion-route-control">
+              <span>経路の表示</span>
+              <PageViewSwitch views={ROUTE_VIEWS} selected={routeView} onChange={setRouteView} label="経路の表示" />
+            </div>
           </>}
         </div>
         {showRoutes && <div className="ink-pavilion-enemy-meta" role="status">
-          <span>{INK_PAVILION_CONDITION}</span><span>{routeSummary}</span>
+          <span>{INK_PAVILION_CONDITION}</span><span>{sectionLabel}</span><span>{routeSummary}</span>
         </div>}
       </div>
       {showRoutes ? <InkPavilionRouteBoard appearanceVersion={APPEARANCE} headerNote={APPEARANCE_LABEL}
-        selection={routeSelection} routeView={routeView} showTraffic onSelect={setRouteSelection} />
+        section={routeSection} selection={routeSelection} routeView={routeView} showTraffic onSelect={setRouteSelection} />
         : <InkPavilionBoard appearanceVersion={APPEARANCE} headerNote={APPEARANCE_LABEL} />}
     </AnalysisTabPanel>
     <AnalysisTabPanel {...tabProps} tab="enemies">

@@ -34,9 +34,9 @@ export function isInkPavilionRouteSelection(value: unknown): value is InkPavilio
   return INK_PAVILION_ROUTE_SELECTIONS.some(selection => selection === value)
 }
 
-export function getInkPavilionRouteSummary(selection: InkPavilionRouteSelection) {
-  const groups = selection === 'all' ? inkPavilionRoutes : inkPavilionRoutes.filter(group => group.entrance === selection)
-  return groups.reduce((summary, group) => ({
+export function getInkPavilionRouteSummary(selection: InkPavilionRouteSelection, groups = inkPavilionRoutes) {
+  const selectedGroups = selection === 'all' ? groups : groups.filter(group => group.entrance === selection)
+  return selectedGroups.reduce((summary, group) => ({
     routeCount: summary.routeCount + group.routeCount,
     spawnCount: summary.spawnCount + group.spawnCount,
   }), { routeCount: 0, spawnCount: 0 })

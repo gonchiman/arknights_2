@@ -51,7 +51,7 @@
   align-items: center;
 }
 
-.ink-pavilion-route-options { flex-wrap: wrap; gap: 4px 12px; }
+.ink-pavilion-route-options { flex-wrap: wrap; gap: 4px 12px; min-width: 0; }
 .ink-pavilion-route-options label { gap: 5px; min-height: 32px; font-size: 12px; cursor: pointer; }
 .ink-pavilion-route-options input { margin: 0; }
 
@@ -61,3 +61,14 @@
 
 .ink-pavilion-route-controls .ink-pavilion-enemy-meta { margin: 0; }
 .ink-pavilion-route-controls .page-view-switch button { min-width: 36px; font-size: 12px; }
+.ink-pavilion-route-controls .page-view-switch button:disabled { opacity: .55; cursor: default; }
+.ink-pavilion-route-section, .ink-pavilion-route-control {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 7px;
+  min-width: 0;
+  font-size: 12px;
+}
+.ink-pavilion-route-options:has(.ink-pavilion-route-section),
+.ink-pavilion-route-section { flex-basis: 100%; }

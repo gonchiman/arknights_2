@@ -2,6 +2,7 @@ import type { GraphExportInkPavilionDocument } from '../lib/graphExportDraft'
 import { inkPavilion } from '../lib/inkPavilion'
 import { INK_PAVILION_LEGACY_APPEARANCE_VERSION, type InkPavilionAppearanceVersion } from '../lib/inkPavilionAppearance'
 import { getInkPavilionRouteSummary, type InkPavilionRouteSelection, type InkPavilionRouteView } from '../lib/inkPavilionRoutes'
+import { getInkPavilionRouteData, type InkPavilionRouteSection } from '../lib/inkPavilionRouteSections'
 import type { DamageCalculatorThreeAttributeChartImageSnapshot as ChartImageConfig } from './DamageCalculatorThreeAttributeChartImageDialog'
 import { InkPavilionBoard, inkPavilionShowsCoordinates } from './InkPavilionBoard'
 import { InkPavilionRouteBoard } from './InkPavilionRouteBoard'
@@ -15,11 +16,12 @@ const ROUTE_LEGEND_HEIGHT = 96
 // A 12px label with a 1.75 line height and rank-column width in MapBoard.
 const COORDINATE_LABEL_SIZE = 21
 
-function InkPavilionBoardPlot({ width, height, appearanceVersion, routeSelection, routeView, showTraffic }: {
+function InkPavilionBoardPlot({ width, height, appearanceVersion, routeSelection, routeSection, routeView, showTraffic }: {
   width: number
   height: number
   appearanceVersion: InkPavilionAppearanceVersion
   routeSelection?: InkPavilionRouteSelection
+  routeSection?: InkPavilionRouteSection
   routeView: InkPavilionRouteView
   showTraffic: boolean
 }) {
@@ -31,19 +33,19 @@ function InkPavilionBoardPlot({ width, height, appearanceVersion, routeSelection
     <div className="ink-pavilion-terrain-chart-board" style={{ width: boardWidth }}>
       {routeSelection === undefined ? <InkPavilionBoard appearanceVersion={appearanceVersion} />
         : <InkPavilionRouteBoard appearanceVersion={appearanceVersion} selection={routeSelection}
-          routeView={routeView} showTraffic={showTraffic} />}
+          section={routeSection} routeView={routeView} showTraffic={showTraffic} />}
     </div>
   </div>
 }
 
 export function createInkPavilionBoardChartImage(
-  document: Exclude<GraphExportInkPavilionDocument, { mode: 'enemies' }>,
+  document: Extract<GraphExportInkPavilionDocument, { mode: 'terrain' | 'routes' }>,
 ): ChartImageConfig {
   const appearanceVersion = document.appearanceVersion ?? INK_PAVILION_LEGACY_APPEARANCE_VERSION
   const filenameParts = [...document.conditions, `表示版 ${appearanceVersion}`]
   const conditions = [...filenameParts]
   if (document.mode === 'routes') {
-    const { routeCount, spawnCount } = getInkPavilionRouteSummary(document.routeSelection)
+    const { routeCount, spawnCount } = getInkPavilionRouteSummary(document.routeSelection, getInkPavilionRouteData(document.routeSection).groups)
     conditions.push(`${routeCount}経路・${spawnCount}体`)
   }
   return {
@@ -57,6 +59,7 @@ export function createInkPavilionBoardChartImage(
     legend: null,
     className: 'ink-pavilion-terrain-chart-image',
     chart: size => <InkPavilionBoardPlot {...size} appearanceVersion={appearanceVersion} routeSelection={document.routeSelection}
-      routeView={document.routeView ?? 'connections'} showTraffic={document.trafficVersion !== undefined} />,
+      routeSection={document.routeSection} routeView={document.routeView ?? 'connections'}
+      showTraffic={document.trafficVersion !== undefined} />,
   }
 }

@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
 import { inkPavilion } from '../lib/inkPavilion'
 import type { InkPavilionAppearanceVersion } from '../lib/inkPavilionAppearance'
-import { inkPavilionGroundEstimates } from '../lib/inkPavilionRouteEstimate'
-import { inkPavilionConnectionTraffic, inkPavilionRouteTraffic } from '../lib/inkPavilionRouteTraffic'
-import { INK_PAVILION_ROUTE_VIEW_LABELS, inkPavilionRoutes, type InkPavilionRouteSelection, type InkPavilionRouteView } from '../lib/inkPavilionRoutes'
+import { getInkPavilionRouteData, type InkPavilionRouteSection } from '../lib/inkPavilionRouteSections'
+import type { InkPavilionRouteTrafficEdge } from '../lib/inkPavilionRouteTraffic'
+import { INK_PAVILION_ROUTE_VIEW_LABELS, type InkPavilionRouteSelection, type InkPavilionRouteView } from '../lib/inkPavilionRoutes'
 import type { MapPosition } from '../types/map'
 import { InkPavilionBoard } from './InkPavilionBoard'
 import './InkPavilionRouteBoard.css'
@@ -20,19 +20,12 @@ const routeStyles = {
   C: { color: '#744092', dash: '1 2.7' },
   D: { color: '#146a52', dash: '6 2.4' },
 }
-type RouteGroup = typeof inkPavilionRoutes[number]
-type TrafficLink = typeof inkPavilionRouteTraffic.B[number]
+type RouteData = ReturnType<typeof getInkPavilionRouteData>
+type RouteGroup = RouteData['groups'][number]
+type GroundEstimate = RouteData['groundEstimates']['B']
+type TrafficLink = InkPavilionRouteTrafficEdge
 type TrafficCounts = Pick<TrafficLink, 'min' | 'max'>
 const edgeKey = ({ from, to }: Pick<TrafficLink, 'from' | 'to'>) => `${positionKey(from)}>${positionKey(to)}`
-const trafficByEntrance = {
-  B: new Map(inkPavilionRouteTraffic.B.map(link => [edgeKey(link), link])),
-  D: new Map(inkPavilionRouteTraffic.D.map(link => [edgeKey(link), link])),
-}
-const connectionTraffic = {
-  B: new Map(inkPavilionConnectionTraffic.B.map(link => [edgeKey(link), link])),
-  C: new Map(inkPavilionConnectionTraffic.C.map(link => [edgeKey(link), link])),
-  D: new Map(inkPavilionConnectionTraffic.D.map(link => [edgeKey(link), link])),
-}
 
 function connectionsOverlap(link: TrafficLink, other: TrafficLink) {
   const columns = link.to.col - link.from.col
@@ -46,12 +39,12 @@ function connectionsOverlap(link: TrafficLink, other: TrafficLink) {
   return Math.max(start, otherStart) < Math.min(end, otherEnd)
 }
 
-function getConnectionOffsets() {
+function getConnectionOffsets(traffic: RouteData['connectionTraffic']) {
   const offsets = new Map<string, number>()
   const lanes: TrafficLink[][] = []
   const length = (link: TrafficLink) =>
     Math.hypot(link.to.row - link.from.row, link.to.col - link.from.col)
-  const links = Object.values(inkPavilionConnectionTraffic).flat().sort((a, b) => length(b) - length(a))
+  const links = Object.values(traffic).flat().sort((a, b) => length(b) - length(a))
   for (const link of links) {
     const lane = lanes.findIndex(used => used.every(other => !connectionsOverlap(link, other)))
     const index = lane === -1 ? lanes.length : lane
@@ -64,12 +57,14 @@ function getConnectionOffsets() {
   return offsets
 }
 
-const connectionOffsets = getConnectionOffsets()
-const sharedTraffic = new Map(inkPavilionRouteTraffic.B.flatMap(link => {
-  const key = edgeKey(link)
-  const fromD = trafficByEntrance.D.get(key)
-  return fromD ? [[key, { ...link, min: link.min + fromD.min, max: link.max + fromD.max }] as const] : []
-}))
+function getSharedTraffic(traffic: RouteData['groundTraffic']) {
+  const fromD = new Map(traffic.D.map(link => [edgeKey(link), link]))
+  return new Map(traffic.B.flatMap(link => {
+    const key = edgeKey(link)
+    const other = fromD.get(key)
+    return other ? [[key, { ...link, min: link.min + other.min, max: link.max + other.max }] as const] : []
+  }))
+}
 const trafficStrokeWidth = (count: number) => count * 0.18
 const SHARED_ROUTE_COLOR = '#36596b'
 const trafficLabel = ({ min, max }: TrafficCounts) => min === max ? `${min}体` : `${min}〜${max}体`
@@ -81,22 +76,16 @@ function TrafficLabel({ link, shared = false }: { link: TrafficLink; shared?: bo
     style={{ left: `${left}%`, top: `${top}%` }} aria-hidden="true">{trafficLabel(link)}</span>
 }
 
-function getGroundEstimate(entrance: RouteGroup['entrance'], routeView: InkPavilionRouteView) {
-  return routeView === 'estimate' && entrance !== 'C' ? inkPavilionGroundEstimates[entrance] : null
-}
-
-function RouteOverlay({ group, muted, routeView, showTraffic, combineTraffic }: {
+function RouteOverlay({ group, muted, estimate, trafficEdges, sharedTraffic, connectionOffsets }: {
   group: RouteGroup
   muted: boolean
-  routeView: InkPavilionRouteView
-  showTraffic: boolean
-  combineTraffic: boolean
+  estimate: GroundEstimate | null
+  trafficEdges?: readonly TrafficLink[]
+  sharedTraffic?: ReadonlyMap<string, TrafficLink>
+  connectionOffsets?: ReadonlyMap<string, number>
 }) {
   const { color, dash } = routeStyles[group.entrance]
-  const estimate = getGroundEstimate(group.entrance, routeView)
-  const traffic = showTraffic
-    ? (routeView === 'connections' ? connectionTraffic[group.entrance] : group.entrance === 'C' ? null : trafficByEntrance[group.entrance])
-    : null
+  const traffic = trafficEdges && new Map(trafficEdges.map(link => [edgeKey(link), link]))
   const links = estimate?.links ?? group.links.map(link => ({ ...link, alternative: false }))
   const ends = new Set([...baseKeys, positionKey(group.position)])
   const transferPositions = new Map(group.transfers.flatMap(({ from, to }) =>
@@ -112,7 +101,7 @@ function RouteOverlay({ group, muted, routeView, showTraffic, combineTraffic }: 
   const segments = links.flatMap(link => {
     const { from, to, alternative } = link
     const key = edgeKey(link)
-    const shared = traffic && combineTraffic ? sharedTraffic.get(key) : undefined
+    const shared = traffic && sharedTraffic?.get(key)
     if (shared && group.entrance === 'B') return []
     const count = shared ?? traffic?.get(key)
     const strokeWidth = count ? trafficStrokeWidth(count.max) : 1.9
@@ -123,7 +112,7 @@ function RouteOverlay({ group, muted, routeView, showTraffic, combineTraffic }: 
     const start = inset(from)
     const end = length - inset(to)
     const branching = count ? count.min !== count.max : alternative
-    const offset = traffic && routeView === 'connections' ? connectionOffsets.get(key) ?? 0 : 0
+    const offset = connectionOffsets?.get(key) ?? 0
     const join = Math.min(7, (end - start) / 4)
     const path = offset ? `M${start} 0 L${start + join} ${offset} H${end - join} L${end} 0` : undefined
     return [{
@@ -136,7 +125,7 @@ function RouteOverlay({ group, muted, routeView, showTraffic, combineTraffic }: 
   return <g className="ink-pavilion-route-layer" data-entrance={group.entrance} data-muted={muted || undefined}
     data-route-kind={estimate ? 'estimate' : 'connections'} color={color} aria-hidden="true">
     {traffic && segments.map(({ key, start, end, path, transform, strokeWidth, strokeDash }) => {
-      const haloDash = routeView === 'connections' ? strokeDash : undefined
+      const haloDash = connectionOffsets ? strokeDash : undefined
       const haloCap = haloDash ? 'butt' : 'round'
       return path
         ? <path key={key} d={path} fill="none" transform={transform} stroke="white" strokeWidth={strokeWidth + 1.4}
@@ -167,47 +156,60 @@ function RouteOverlay({ group, muted, routeView, showTraffic, combineTraffic }: 
   </g>
 }
 
-export function InkPavilionRouteBoard({ appearanceVersion, headerNote, selection, routeView, showTraffic = false, onSelect }: {
+export function InkPavilionRouteBoard({ appearanceVersion, headerNote, selection, routeView, section, showTraffic = false, onSelect }: {
   appearanceVersion: InkPavilionAppearanceVersion
   headerNote?: string
   selection: InkPavilionRouteSelection
   routeView: InkPavilionRouteView
+  section?: InkPavilionRouteSection
   showTraffic?: boolean
   onSelect?: (selection: InkPavilionRouteSelection) => void
 }) {
+  const { groups, groundEstimates, groundTraffic, connectionTraffic } = getInkPavilionRouteData(section)
   const isMuted = (entrance: RouteGroup['entrance']) => selection !== 'all' && entrance !== selection
-  const orderedGroups = [...inkPavilionRoutes].sort((a, b) => Number(isMuted(b.entrance)) - Number(isMuted(a.entrance)))
+  const getGroundEstimate = (entrance: RouteGroup['entrance']) => routeView === 'estimate' && entrance !== 'C'
+    ? groundEstimates[entrance]
+    : null
+  const orderedGroups = [...groups].sort((a, b) => Number(isMuted(b.entrance)) - Number(isMuted(a.entrance)))
   const estimateTraffic = showTraffic && routeView === 'estimate'
   const waypointTraffic = showTraffic && routeView === 'connections'
-  const combineTraffic = estimateTraffic && (selection === 'all' || selection === 'C')
-  const routeLinks = orderedGroups.map(group =>
-    <RouteOverlay key={group.entrance} group={group} muted={isMuted(group.entrance)} routeView={routeView}
-      showTraffic={waypointTraffic || (estimateTraffic && (!isMuted(group.entrance) || combineTraffic))} combineTraffic={combineTraffic} />)
-  const visibleGroups = inkPavilionRoutes.filter(({ entrance }) => !isMuted(entrance))
+  const sharedTraffic = estimateTraffic && (selection === 'all' || selection === 'C')
+    ? getSharedTraffic(groundTraffic)
+    : undefined
+  const connectionOffsets = waypointTraffic ? getConnectionOffsets(connectionTraffic) : undefined
+  const routeLinks = orderedGroups.map(group => {
+    const { entrance } = group
+    const muted = isMuted(entrance)
+    const trafficEdges = waypointTraffic ? connectionTraffic[entrance]
+      : estimateTraffic && entrance !== 'C' && (!muted || sharedTraffic) ? groundTraffic[entrance] : undefined
+    return <RouteOverlay key={entrance} group={group} muted={muted} estimate={getGroundEstimate(entrance)}
+      trafficEdges={trafficEdges} sharedTraffic={sharedTraffic} connectionOffsets={connectionOffsets} />
+  })
+  const visibleGroups = groups.filter(({ entrance }) => !isMuted(entrance))
   const entranceCounts = estimateTraffic ? visibleGroups.flatMap(group => {
     if (group.entrance === 'C') return []
     const position = positionKey(group.position)
-    return inkPavilionRouteTraffic[group.entrance].filter(link => positionKey(link.from) === position)
+    return groundTraffic[group.entrance].filter(link => positionKey(link.from) === position)
   }) : []
-  const sharedCounts = estimateTraffic && selection === 'all' ? [...sharedTraffic.values()] : []
+  const sharedCounts = selection === 'all' && sharedTraffic ? [...sharedTraffic.values()] : []
   const hasAlternatives = visibleGroups.some(({ entrance }) =>
-    getGroundEstimate(entrance, routeView)?.links.some(link => link.alternative))
+    getGroundEstimate(entrance)?.links.some(link => link.alternative))
   const unresolvedCount = visibleGroups.reduce((count, { entrance }) =>
-    count + (getGroundEstimate(entrance, routeView)?.unresolvedCount ?? 0), 0)
+    count + (getGroundEstimate(entrance)?.unresolvedCount ?? 0), 0)
   const description = visibleGroups.map(({ entrance, routeCount, spawnCount, transfers }) => {
-    const mode = getGroundEstimate(entrance, routeView) ? '推定経路' : '経由地点の接続'
+    const mode = getGroundEstimate(entrance) ? '推定経路' : '経由地点の接続'
     return `出現口${entrance}、${mode}、${routeCount}経路、${spawnCount}体${transfers.length ? '、転送あり' : ''}`
   })
   for (const count of sharedCounts) description.push(`B・Dの合流区間、推定通過数${trafficLabel(count)}`)
   const routeLegend = <span className="ink-pavilion-route-key">
     <span>{estimateTraffic ? '地上の推定通過数' : waypointTraffic ? '経由地点の通過数' : INK_PAVILION_ROUTE_VIEW_LABELS[routeView]}</span>
-    {inkPavilionRoutes.map(({ entrance, spawnCount }) => <span key={entrance} className="ink-pavilion-route-key-entry"
+    {groups.map(({ entrance, spawnCount }) => <span key={entrance} className="ink-pavilion-route-key-entry"
       data-muted={isMuted(entrance) || undefined}>
       <svg width="17" height="10" viewBox="0 0 17 10" aria-hidden="true">
         <path d="M1 5H16" stroke={routeStyles[entrance].color} strokeWidth="2.3"
-          strokeDasharray={getGroundEstimate(entrance, routeView) ? undefined : routeStyles[entrance].dash} strokeLinecap="round" />
+          strokeDasharray={getGroundEstimate(entrance) ? undefined : routeStyles[entrance].dash} strokeLinecap="round" />
       </svg>{entrance}{routeView === 'estimate' && entrance === 'C' && (estimateTraffic ? `（飛行・出現${spawnCount}体）` : '（飛行・経由地点）')}
-      {waypointTraffic && `（${[...new Set(inkPavilionConnectionTraffic[entrance].map(link => link.max))].sort((a, b) => a - b).join('・')}体）`}
+      {waypointTraffic && `（${[...new Set(connectionTraffic[entrance].map(link => link.max))].sort((a, b) => a - b).join('・')}体）`}
     </span>)}
     {sharedCounts.length > 0 && <span className="ink-pavilion-route-key-entry">
       <svg width="17" height="10" viewBox="0 0 17 10" aria-hidden="true">
@@ -220,7 +222,7 @@ export function InkPavilionRouteBoard({ appearanceVersion, headerNote, selection
   let boardOverlay: ReactNode
   if (onSelect || entranceCounts.length || sharedCounts.length) {
     boardOverlay = <>
-      {onSelect && inkPavilionRoutes.map(({ entrance, position: { row, col } }) => <button
+      {onSelect && groups.map(({ entrance, position: { row, col } }) => <button
         className="ink-pavilion-route-gate" key={entrance} type="button" aria-label={`地図上の出現口${entrance}`}
         aria-pressed={selection === entrance}
         style={{ left: `${col / columns * 100}%`, top: `${row / rows * 100}%`, width: `${100 / columns}%`, height: `${100 / rows}%` }}
