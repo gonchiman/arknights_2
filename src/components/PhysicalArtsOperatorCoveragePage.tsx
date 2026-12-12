@@ -167,11 +167,12 @@ export default function PhysicalArtsOperatorCoveragePage({
     ]
     setExportFailed(false)
     try {
+      const filteredTiles = matches.map(({ operatorId, operatorName, status }) => ({ operatorId, operatorName, status }))
       openGraphExport({
         sourceLab: 'physical-arts',
         document: {
-          kind: 'operator-coverage', title: TITLE, conditions, columns, counts,
-          tiles: visible.map(({ operatorId, operatorName, status }) => ({ operatorId, operatorName, status })),
+          kind: 'operator-coverage', title: TITLE, conditions, columns, counts, filteredTiles,
+          tiles: filteredTiles.slice(start, start + visible.length),
           range: { start: start + 1, end: start + visible.length, total: matches.length },
         },
         returnView: {

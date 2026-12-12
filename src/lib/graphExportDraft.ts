@@ -88,6 +88,7 @@ export interface GraphExportRelativeDamageMarginDocument extends ImageDocument {
 export interface GraphExportOperatorCoverageDocument extends ImageDocument {
   kind: 'operator-coverage'
   tiles: readonly Pick<OperatorCoverageRow, 'operatorId' | 'operatorName' | 'status'>[]
+  filteredTiles?: GraphExportOperatorCoverageDocument['tiles']
   columns: number
   counts: Readonly<Record<OperatorCoverageStatus, number>>
   range: { start: number; end: number; total: number }
@@ -355,16 +356,29 @@ function validChapterSpawnSelection(value: unknown): boolean {
       && isIndex(row.chapter) && isIndex(row.count) && isIndex(row.stageCount) && isIndex(row.partialStageCount))
 }
 
+function validOperatorCoverageTile(tile: unknown): boolean {
+  return record(tile) && nonempty(tile.operatorId) && nonempty(tile.operatorName)
+    && (tile.status === 'full' || tile.status === 'partial' || tile.status === 'outside')
+}
+
 function validOperatorCoverageDocument(value: Record<string, unknown>): boolean {
-  const { tiles, columns, counts, range } = value
+  const { tiles, filteredTiles, columns, counts, range } = value
   if (!isIndex(columns) || columns < 3 || columns > MAX_OPERATOR_COVERAGE_COLUMNS
     || !Array.isArray(tiles) || !tiles.length || tiles.length > columns * MAX_OPERATOR_COVERAGE_ROWS
     || !record(range) || !isIndex(range.start) || !isIndex(range.end) || !isIndex(range.total)
     || range.start < 1 || range.end - range.start + 1 !== tiles.length || range.end > range.total || !record(counts)) return false
   const { full, partial, outside } = counts
-  return isIndex(full) && isIndex(partial) && isIndex(outside) && full + partial + outside >= range.total
-    && tiles.every(tile => record(tile) && nonempty(tile.operatorId) && nonempty(tile.operatorName)
-      && (tile.status === 'full' || tile.status === 'partial' || tile.status === 'outside'))
+  if (!isIndex(full) || !isIndex(partial) || !isIndex(outside) || full + partial + outside < range.total
+    || !tiles.every(validOperatorCoverageTile)) return false
+  if (filteredTiles === undefined) return true
+  const pageStart = range.start - 1
+  return Array.isArray(filteredTiles) && filteredTiles.length === range.total
+    && filteredTiles.every(validOperatorCoverageTile)
+    && tiles.every((tile, index) => {
+      const filteredTile = filteredTiles[pageStart + index]
+      return filteredTile.operatorId === tile.operatorId && filteredTile.operatorName === tile.operatorName
+        && filteredTile.status === tile.status
+    })
 }
 
 function validDocument(value: unknown): value is GraphExportDocument {

@@ -52,6 +52,18 @@
   --operator-coverage-legend-size: 10px;
 }
 .graph-export-operator-coverage-image .chart-image-frame-plot { padding-top: 10px; }
+.graph-export-operator-coverage-image.is-maximum-density { --operator-coverage-name-size: 7px; }
+.graph-export-operator-coverage-image.is-maximum-density .chart-image-frame-plot { padding-top: 6px; }
+.graph-export-operator-coverage-image.is-maximum-density .operator-coverage-grid {
+  gap: 1.5px;
+  grid-auto-rows: 19px;
+}
+.graph-export-operator-coverage-image.is-maximum-density .operator-coverage-tile {
+  min-height: 0;
+  padding: 0 1.25px;
+  line-height: 8px;
+  text-wrap: balance;
+}
 .graph-export-relative-damage-image {
   color-scheme: only light;
   --text: #222;
