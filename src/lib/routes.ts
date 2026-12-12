@@ -10,10 +10,12 @@ export const MAIN_STORY_SPAWNS_HASH = '#/analysis/enemies/main-spawns'
 export const PHYSICAL_ARTS_VOTES_HASH = '#/labs/physical-arts/votes'
 export const PHYSICAL_ARTS_OPERATOR_COVERAGE_HASH = '#/labs/physical-arts/operator-coverage'
 export const PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_HASH = '#/labs/physical-arts/relative-damage-margin'
+export const PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_HASH = '#/labs/physical-arts/enemy-damage-totals'
 export const PHYSICAL_ARTS_ENEMY_DAMAGE_HASH = '#/labs/physical-arts/enemy-damage'
 export const PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH = '#/labs/physical-arts/enemy-stat-level'
 
-type PhysicalArtsAnalysisView = 'physical-arts-votes' | 'physical-arts-enemy-damage' | 'physical-arts-relative-damage-margin'
+type PhysicalArtsAnalysisView = 'physical-arts-votes' | 'physical-arts-enemy-damage'
+  | 'physical-arts-relative-damage-margin' | 'physical-arts-enemy-damage-totals'
 
 export interface PhysicalArtsVoteConditions {
   aggregationVersion: string
@@ -235,6 +237,7 @@ export function parseHashRoute(hash: string): AppRoute {
   const physicalArtsAnalysis = parsePhysicalArtsAnalysisRoute(hash, PHYSICAL_ARTS_VOTES_HASH, 'physical-arts-votes')
     ?? parsePhysicalArtsAnalysisRoute(hash, PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, 'physical-arts-enemy-damage')
     ?? parsePhysicalArtsAnalysisRoute(hash, PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_HASH, 'physical-arts-relative-damage-margin')
+    ?? parsePhysicalArtsAnalysisRoute(hash, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_HASH, 'physical-arts-enemy-damage-totals')
   if (physicalArtsAnalysis) return physicalArtsAnalysis
   if (hash === PHYSICAL_ARTS_OPERATOR_COVERAGE_HASH) return { view: 'physical-arts-operator-coverage' }
   if (hash.startsWith(`${PHYSICAL_ARTS_OPERATOR_COVERAGE_HASH}?`)) {

@@ -123,6 +123,34 @@ test('相対ダメージ差の個別スキルを保存し、不整合な選択�
   }
 })
 
+test('合計ダメージの出力は選択したスキル段階を保持し、不整合な選択を復元しない', t => {
+  const browser = mockBrowser(t)
+  const aggregationVersion = 'v12'
+  const entryId = 'eyjafjalla-s2-splash'
+  const draft = {
+    sourceLab,
+    document: {
+      kind: 'enemy-damage-totals', title: 'エイヤフィヤトラ S2 イグニッション', aggregationVersion, entryId,
+      conditions: ['周囲', 'メインストーリー'], unitLabel: '強化攻撃1回', footerConditions: ['分析版 v1'],
+      result: { physical: 15_208_362.8, arts: 13_846_627.0125, votes: { physicalWins: 7_015, artsWins: 3_493, ties: 901, count: 11_409 } },
+    },
+    returnView: { tab: 'enemy-damage-totals', aggregationVersion, entryId, scrollY: 140 },
+  } satisfies GraphExportDraft
+  openGraphExport(draft)
+  const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
+  assert.deepEqual(readGraphExportDraft(id), draft)
+  assert.deepEqual(parseHashRoute(browser.history.replacedUrl), { view: 'physical-arts-enemy-damage-totals', exportReturn: id })
+
+  for (const invalid of [
+    { ...draft, returnView: { ...draft.returnView, entryId: 'eyjafjalla-s2-main' } },
+    { ...draft, returnView: { ...draft.returnView, aggregationVersion: 'v11' } },
+    { ...draft, document: { ...draft.document, result: { ...draft.document.result, votes: { ...draft.document.result.votes, count: 1 } } } },
+  ]) {
+    browser.sessionStorage.setItem('arknights-graph-export:v1:' + id, JSON.stringify(invalid))
+    assert.equal(readGraphExportDraft(id), null)
+  }
+})
+
 test('集計対象オペレーターの判定・表示範囲を保存して元の条件に戻る', t => {
   const browser = mockBrowser(t)
   const draft = {
