@@ -13,9 +13,20 @@
 
 ## 画像出力
 
-「地形」「出現敵」の各タブの右矢印から共通の[グラフ出力](../chart-image/README.md#グラフ出力)で開く。PNGは1,920×1,080 px。「地形」は「移動経路を表示」のチェック状態に応じて、地形図または経路を重ねた地形図を出力する。「出現敵」は通常出現の表を出力し、「条件付き出現」を開いていればその表も含める。「分析結果に戻る」で、元のタブ、条件付き出現の開閉、移動経路のチェック状態と出現口の選択を復元する。
+「地形」「出現敵」「ウェーブ」の各タブの右矢印から共通の[グラフ出力](../chart-image/README.md#グラフ出力)で開く。PNGは1,920×1,080 px。「地形」は「移動経路を表示」のチェック状態に応じて、地形図または経路を重ねた地形図を出力する。「出現敵」は通常出現の表を出力し、「条件付き出現」を開いていればその表も含める。「ウェーブ」は区間別の出現数の表を出力する。「分析結果に戻る」で、元のタブ、条件付き出現の開閉、移動経路のチェック状態と出現口の選択を復元する。
 
 地形には [MapBoard](../../src/components/MapInformation.tsx) と[グラフ画像フレーム](../../src/components/ChartImageFrame.tsx)を使う。出現敵には同じ敵の表と[表画像フレーム](../../src/components/ComparisonTableImageFrame.tsx)を使う。
+
+## 区間別出現数 v1
+
+`src/data/ink-pavilion/wave-counts-v1.json` は、地形・出現敵データ v1 と同じ固定版を使い、指標なしの通常出現を敵・ウェーブ・区間ごとに合計する。1ウェーブの3区間は14体・17体・8体で、敵別の合計は既存の出現敵一覧と一致する。指標や印字による追加出現は集計対象外。
+
+「ウェーブ」タブは左から敵名・区間1〜3・合計の順に表示する。表は画面と画像で [InkPavilionWaveTable](../../src/components/InkPavilionWaveTable.tsx) を共有する。見本は「ウェーブ」の右矢印からグラフ出力を開き、初期設定のまま「ダウンロード」で保存する。 [区間別出現数 v1 のPNG](examples/wave-counts-v1.png)
+
+```powershell
+node --use-system-ca --experimental-strip-types scripts/generateInkPavilionWaveCounts.mjs
+node --experimental-strip-types --test tests/inkPavilionWaves.test.ts
+```
 
 ## 移動経路
 

@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "publishedAt": "2026-12-11",
+  "ruleVersion": "ink-pavilion-ordinary-wave-counts-v1",
+  "change": {
+    "summary": "指標なしの通常出現数をウェーブ内の区間別・敵別に集計。"
+  },
+  "source": {
+    "repository": "ArknightsAssets/ArknightsGamedata",
+    "locale": "jp",
+    "revision": "d2b8f07783b60d920573e1cf5b2cd8f3e36e1891",
+    "file": {
+      "path": "levels/obt/crisis/v2/level_crisis_v2_05-01.json",
+      "sha256": "e3c230118309de210ea2247f38168e93450737c0ec0cfbfdab0e01f6c1e9dd8c"
+    },
+    "terrainDataVersion": 1
+  },
+  "scope": {
+    "criteria": "none",
+    "spawnScope": "unconditional-main-wave-only"
+  },
+  "waveCount": 1,
+  "fragments": [
+    {
+      "waveNumber": 1,
+      "fragmentNumber": 1,
+      "spawnCount": 14,
+      "enemies": [
+        {
+          "id": "enemy_1123_spsbr_2",
+          "count": 8
+        },
+        {
+          "id": "enemy_10166_tjgdlb",
+          "count": 3
+        },
+        {
+          "id": "enemy_10167_tjgsfj_2",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "waveNumber": 1,
+      "fragmentNumber": 2,
+      "spawnCount": 17,
+      "enemies": [
+        {
+          "id": "enemy_1123_spsbr_2",
+          "count": 2
+        },
+        {
+          "id": "enemy_10166_tjgdlb",
+          "count": 5
+        },
+        {
+          "id": "enemy_10167_tjgsfj_2",
+          "count": 3
+        },
+        {
+          "id": "enemy_10169_tjgtsz_2",
+          "count": 4
+        },
+        {
+          "id": "enemy_10168_tjgly",
+          "count": 3
+        }
+      ]
+    },
+    {
+      "waveNumber": 1,
+      "fragmentNumber": 3,
+      "spawnCount": 8,
+      "enemies": [
+        {
+          "id": "enemy_1123_spsbr_2",
+          "count": 2
+        },
+        {
+          "id": "enemy_10166_tjgdlb",
+          "count": 2
+        },
+        {
+          "id": "enemy_10167_tjgsfj_2",
+          "count": 3
+        },
+        {
+          "id": "enemy_10168_tjgly",
+          "count": 1
+        }
+      ]
+    }
+  ]
+}

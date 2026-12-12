@@ -20,6 +20,14 @@
 .ink-pavilion-image-tables { display: grid; gap: 8px; }
 .ink-pavilion-image-subheading { padding: 4px 8px; border: 1px solid var(--border); background: var(--surface-soft); }
 
+.ink-pavilion-wave-overview { justify-content: space-between; margin-bottom: 8px; }
+.ink-pavilion-wave-overview h2 { margin: 0; font-size: 13px; font-weight: 500; }
+.ink-pavilion-wave-enemy-column { width: 39%; }
+.map-database-page .ink-pavilion-wave-table tfoot :is(th, td) {
+  background: var(--surface-soft);
+  font-weight: 600;
+}
+
 @media (max-width: 520px) {
   .ink-pavilion-page .map-enemy-table :is(th, td) { padding: 6px 4px; font-size: 12px; }
   .ink-pavilion-page .map-enemy-table th { white-space: normal; }
