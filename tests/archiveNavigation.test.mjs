@@ -47,7 +47,7 @@ test('ホームとサイドバーに敵・オペレーターデータとグラ�
   const operatorData = PRIMARY_NAV_GROUPS.find(group => group.label === 'オペレーターデータ')
   assert.deepEqual(operatorData?.items.map(item => item.href), [operatorWikiViews])
   assert.equal(APP_NAV_ITEMS.filter(item => item.id === 'main-enemy-spawns').length, 1)
-  assert.deepEqual(linkTargets(HomePage), entries)
+  assert.deepEqual(linkTargets(HomePage), [operatorWikiViews, ...entries])
   const sidebar = linkTargets(AppSidebar, { activePage: 'archive', open: true, onClose() {} })
   assert.deepEqual(sidebar.filter(href => href !== '#/'), entries)
 })

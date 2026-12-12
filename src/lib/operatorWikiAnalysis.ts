@@ -4,7 +4,7 @@ import { getWikiCommentCount, getWikiCommentRange, type OperatorWikiCommentSnaps
 import { matchOperatorWikiDisplayEntries, type OperatorWikiDisplayEntry } from './operatorWikiDisplay.ts'
 import {
   isCalendarDate, parseOperatorWikiViewHistory, type OperatorWikiViewHistory,
-  type OperatorWikiViewEntry, type OperatorWikiViewSnapshot,
+  type OperatorWikiViewSnapshot,
 } from './operatorWikiViews.ts'
 
 export const WIKI_ANALYSIS_VERSION = 'v2'
@@ -24,7 +24,7 @@ export function getWikiAnalysisThroughDate(views: OperatorWikiViewSnapshot, comm
   return views.yesterdayDate < comments.throughDate ? views.yesterdayDate : comments.throughDate
 }
 
-function periodDates(throughDate: string, period: WikiAnalysisPeriod): string[] {
+export function getWikiAnalysisDates(throughDate: string, period: WikiAnalysisPeriod): string[] {
   const start = Date.parse(getWikiCommentRange(throughDate, period).start)
   return Array.from({ length: period }, (_, index) => new Date(start + index * 86_400_000).toISOString().slice(0, 10))
 }
@@ -32,7 +32,7 @@ function periodDates(throughDate: string, period: WikiAnalysisPeriod): string[] 
 export async function loadOperatorWikiAnalysisHistory(throughDate: string, signal?: AbortSignal): Promise<WikiAnalysisHistory> {
   if (!isCalendarDate(throughDate)) throw new Error('Wiki 閲覧数の履歴の日付が不正です。')
   const base = import.meta.env?.BASE_URL ?? '/'
-  const days = await Promise.all(periodDates(throughDate, 7).map(async date => {
+  const days = await Promise.all(getWikiAnalysisDates(throughDate, 7).map(async date => {
     const response = await fetch(`${base.replace(/\/?$/, '/')}data/operator-wiki-views-history/${date}.json`, {
       signal, cache: 'no-store', headers: { Accept: 'application/json' },
     })
@@ -43,19 +43,38 @@ export async function loadOperatorWikiAnalysisHistory(throughDate: string, signa
   return new Map(days.flatMap(day => day ? [[day.date, day] as const] : []))
 }
 
+export function createWikiAnalysisDailyViewReader(
+  operators: readonly OperatorWikiDisplayEntry[], snapshot: OperatorWikiViewSnapshot, history: WikiAnalysisHistory,
+) {
+  const viewEntries = matchOperatorWikiDisplayEntries(operators, snapshot.entries)
+  const snapshotIds = new Set(snapshot.entries.map(entry => entry.operatorId))
+  const sources = new Map(operators.map(operator => {
+    const entry = viewEntries.get(operator.operatorId)
+    // History only carries IDs. Exclude known IDs that now point to a different Wiki page.
+    const ids = operator.sourceIds.filter(id => !snapshotIds.has(id))
+    if (entry) ids.unshift(entry.operatorId)
+    return [operator.operatorId, { ids, entry }] as const
+  }))
+  const observedAt = Date.parse(snapshot.observedAt)
+  return (operatorId: string, date: string): number | null => {
+    const source = sources.get(operatorId)
+    if (!source) return null
+    const day = history.get(date)
+    const archived = source.ids.map(id => day?.counts[id]).find(value => typeof value === 'number')
+    const yesterday = date === snapshot.yesterdayDate ? source.entry?.yesterday : null
+    // The archive can preserve known counts from an earlier, more complete collection.
+    // A newer snapshot can also be visible before the corresponding archive is published.
+    return yesterday != null && (!day || observedAt > Date.parse(day.observedAt))
+      ? yesterday : archived ?? yesterday ?? null
+  }
+}
+
 function periodViews(
-  dates: readonly string[], history: WikiAnalysisHistory, sourceIds: readonly string[],
-  snapshot: OperatorWikiViewSnapshot, entry: OperatorWikiViewEntry | undefined,
+  dates: readonly string[], readDay: ReturnType<typeof createWikiAnalysisDailyViewReader>, operatorId: string,
 ): number | null {
   let total = 0
   for (const date of dates) {
-    const day = history.get(date)
-    const archived = sourceIds.map(id => day?.counts[id]).find(value => typeof value === 'number')
-    const yesterday = date === snapshot.yesterdayDate ? entry?.yesterday : null
-    // The archive can preserve known counts from an earlier, more complete collection.
-    // A newer snapshot can also be visible before the corresponding archive is published.
-    const value = yesterday != null && (!day || Date.parse(snapshot.observedAt) > Date.parse(day.observedAt))
-      ? yesterday : archived ?? yesterday
+    const value = readDay(operatorId, date)
     if (value == null) return null
     total += value
   }
@@ -86,20 +105,15 @@ export function calculateOperatorWikiAnalysis(
 ): OperatorWikiAnalysis {
   const throughDate = getWikiAnalysisThroughDate(views, comments)
   const range = getWikiCommentRange(throughDate, period)
-  const dates = periodDates(throughDate, period)
+  const dates = getWikiAnalysisDates(throughDate, period)
   const commentsRetained = range.start >= getWikiCommentRange(comments.throughDate, 30).start
-  const viewEntries = matchOperatorWikiDisplayEntries(operators, views.entries)
+  const readViewDay = createWikiAnalysisDailyViewReader(operators, views, history)
   const commentEntries = matchOperatorWikiDisplayEntries(operators, comments.entries)
-  const snapshotIds = new Set(views.entries.map(entry => entry.operatorId))
   const viewValues: (number | null)[] = []
   const commentValues: (number | null)[] = []
   const points: OperatorWikiAnalysis['points'] = []
   for (const operator of operators) {
-    const entry = viewEntries.get(operator.operatorId)
-    // History only carries IDs. Exclude known IDs that now point to a different Wiki page.
-    const ids = operator.sourceIds.filter(id => !snapshotIds.has(id))
-    if (entry) ids.unshift(entry.operatorId)
-    const viewCount = periodViews(dates, history, ids, views, entry)
+    const viewCount = periodViews(dates, readViewDay, operator.operatorId)
     const commentCount = commentsRetained ? getWikiCommentCount(commentEntries.get(operator.operatorId), range) : null
     viewValues.push(viewCount)
     commentValues.push(commentCount)

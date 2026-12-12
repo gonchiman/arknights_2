@@ -6,6 +6,7 @@ import {
 } from '../src/lib/operatorWikiAnalysis.ts'
 import { type OperatorWikiCommentSnapshot } from '../src/lib/operatorWikiComments.ts'
 import { buildOperatorWikiDisplayRoster } from '../src/lib/operatorWikiDisplay.ts'
+import { calculateOperatorWikiHomeDashboard } from '../src/lib/operatorWikiHomeDashboard.ts'
 import { parseOperatorWikiViewHistory, type OperatorWikiViewSnapshot } from '../src/lib/operatorWikiViews.ts'
 
 const ids = ['a', 'b', 'c', 'd']
@@ -57,6 +58,65 @@ test('日別履歴を合計し、1日の欠損を週全体の0として扱わな
   assert.deepEqual([partial.views.interquartileRange, partial.views.standardDeviation], [null, null])
   assert.equal(partial.comments.count, 4)
   assert.equal(partial.spearman, null)
+})
+
+test('ホームの日別合計は日ごとに測定値を足し、最新日の対象・順位と一致する', () => {
+  const observedAt = views.observedAt
+  const history: WikiAnalysisHistory = new Map([
+    ['2026-11-20', { date: '2026-11-20', observedAt, counts: { a: 0 } }],
+    ['2026-11-24', { date: '2026-11-24', observedAt, counts: { a: 100, c: 30 } }],
+    ['2026-11-25', { date: '2026-11-25', observedAt, counts: { a: 9, b: 9, c: null, d: 4 } }],
+  ])
+  const partialComments: OperatorWikiCommentSnapshot = { ...comments, entries: [
+    { ...comments.entries[0], coveredFrom: '2026-11-20', counts: {} },
+    { ...comments.entries[1], coveredFrom: '2026-11-25', counts: { '2026-11-25': 2 } },
+    { ...comments.entries[2], coveredFrom: null },
+  ] }
+  const now = Date.parse('2026-11-26T01:00:00Z')
+  const result = calculateOperatorWikiHomeDashboard(roster, views, partialComments, history, now)
+  assert.equal(result.latestDate, '2026-11-25')
+  assert.deepEqual(result.days.map(({ views, comments }) => [views, comments]), [
+    [null, null], [0, 0], [null, 0], [null, 0], [null, 0], [130, 0], [24, 2],
+  ])
+  assert.deepEqual([result.views.total, result.views.covered, result.views.eligible], [24, 4, 4])
+  assert.deepEqual(result.views.ranking.map(({ operatorId, count, rank }) => [operatorId, count, rank]),
+    [['a', 9, 1], ['b', 9, 1], ['d', 4, 3]])
+  assert.deepEqual([result.comments.total, result.comments.covered, result.comments.eligible], [2, 2, 4])
+  assert.deepEqual(result.comments.ranking.map(({ operatorId, count, rank }) => [operatorId, count, rank]),
+    [['b', 2, 1], ['a', 0, 2]])
+
+  const delayed = calculateOperatorWikiHomeDashboard(roster, views, { ...comments, throughDate: '2026-11-24' }, new Map(), now)
+  assert.equal(delayed.latestDate, '2026-11-24')
+  assert.deepEqual(delayed.views, { total: null, covered: 0, eligible: 4, ranking: [] })
+  assert.equal(delayed.comments.total, 0)
+})
+
+test('ホームの7日間の順位は全日取得できた人の合計で付ける', () => {
+  const dates = [19, 20, 21, 22, 23, 24, 25].map(day => `2026-11-${day}`)
+  const history: WikiAnalysisHistory = new Map(dates.map(date => [date, {
+    date, observedAt: views.observedAt,
+    counts: { a: 0, b: date === '2026-11-20' ? null : 100, c: 2, d: 2 },
+  }]))
+  const partialComments = { ...comments, entries: comments.entries.map((entry, index) =>
+    index === 1 ? { ...entry, coveredFrom: '2026-11-20' } : entry) }
+  const result = calculateOperatorWikiHomeDashboard(roster, views, partialComments, history, Date.parse('2026-11-26T01:00:00Z'))
+  assert.equal(result.views.ranking[0].operatorId, 'b')
+  assert.deepEqual([result.weekly.views.covered, result.weekly.comments.covered], [3, 3])
+  assert.deepEqual(result.weekly.views.ranking.map(({ operatorId, count, rank }) => [operatorId, count, rank]),
+    [['c', 14, 1], ['d', 14, 1], ['a', 0, 3]])
+  assert.deepEqual(result.weekly.comments.ranking.map(({ operatorId, count }) => [operatorId, count]),
+    [['d', 3], ['c', 2], ['a', 0]])
+})
+
+test('ホームの基準日は日本時間の前日を上限にし、取得が遅れたときは実際の集計日にそろえる', () => {
+  const beforeMidnight = Date.parse('2026-11-25T14:59:59Z')
+  const afterMidnight = Date.parse('2026-11-25T15:00:00Z')
+  const before = calculateOperatorWikiHomeDashboard(roster, views, comments, new Map(), beforeMidnight)
+  const after = calculateOperatorWikiHomeDashboard(roster, views, comments, new Map(), afterMidnight)
+  assert.deepEqual([before.previousDate, before.latestDate, before.days[0].date], ['2026-11-24', '2026-11-24', '2026-11-18'])
+  assert.deepEqual([after.previousDate, after.latestDate, after.days[0].date], ['2026-11-25', '2026-11-25', '2026-11-19'])
+  const delayed = calculateOperatorWikiHomeDashboard(roster, views, { ...comments, throughDate: '2026-11-23' }, new Map(), afterMidnight)
+  assert.deepEqual([delayed.previousDate, delayed.latestDate, delayed.days[0].date], ['2026-11-25', '2026-11-23', '2026-11-17'])
 })
 
 test('終了日は2つの確定日の早い方とし、コメントの30日保持期間と個別収録期間を守る', () => {

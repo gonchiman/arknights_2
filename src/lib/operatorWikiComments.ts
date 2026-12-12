@@ -27,6 +27,10 @@ export type OperatorWikiCommentSnapshot = {
   entries: readonly OperatorWikiCommentEntry[]
 }
 
+export function getPreviousWikiDate(time: number): string {
+  return new Date(time + JST_OFFSET_MS - DAY_MS).toISOString().slice(0, 10)
+}
+
 export function getWikiCommentRange(throughDate: string, days: WikiCommentPeriod): CommentRange {
   const start = new Date(Date.parse(throughDate) - (days - 1) * DAY_MS).toISOString().slice(0, 10)
   return { start, end: throughDate }
@@ -46,7 +50,7 @@ export function parseOperatorWikiCommentSnapshot(value: unknown): OperatorWikiCo
   if (!isRecord(value)) throw new Error(INVALID_SNAPSHOT)
   const { observedAt, throughDate, entries } = value
   if (!isTimestamp(observedAt) || !isCalendarDate(throughDate) || !Array.isArray(entries)
-    || new Date(Date.parse(observedAt) + JST_OFFSET_MS - DAY_MS).toISOString().slice(0, 10) !== throughDate) {
+    || getPreviousWikiDate(Date.parse(observedAt)) !== throughDate) {
     throw new Error(INVALID_SNAPSHOT)
   }
   const earliestDate = getWikiCommentRange(throughDate, 30).start
