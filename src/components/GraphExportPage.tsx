@@ -16,6 +16,7 @@ import {
   getSelectedVoteListChartRange, getVoteListChartRanges, initialVoteListChartRange, initialVoteListSelectionPage,
 } from '../lib/graphExportVoteListRange'
 import { INK_PAVILION_ROUTE_VIEW_LABELS } from '../lib/inkPavilionRoutes'
+import { readLocalGraphExportLabel, writeLocalGraphExport } from '../lib/localGraphExport'
 import { HOME_LINK, PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM, PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM, PHYSICAL_ARTS_LAB_ITEM, PHYSICAL_ARTS_VOTES_ITEM, STANDARD_PAGE_TITLES } from '../lib/navigation'
 import { MAX_OPERATOR_COVERAGE_IMAGE_COLUMNS, MAX_OPERATOR_COVERAGE_IMAGE_TILES } from '../lib/operatorCoverageLayout'
 import { getRelativeDamageOutputLabel } from '../lib/physicalArtsRelativeDamageOutput'
@@ -40,6 +41,7 @@ import {
 import { createGraphExportVoteListChartImage } from './GraphExportVoteListChart'
 import { GraphExportVoteListSelection } from './GraphExportVoteListSelection'
 import { createInkPavilionEnemyImage } from './InkPavilionEnemyImage'
+import { createInkPavilionRouteTimelineChartImage, INK_PAVILION_ROUTE_TIMELINE_LABEL } from './InkPavilionRouteTimelineChartImage'
 import { createInkPavilionBoardChartImage } from './InkPavilionTerrainChartImage'
 import { createInkPavilionWaveImage } from './InkPavilionWaveTable'
 import { createMainStoryChapterSpawnChartImage } from './MainStoryChapterSpawnChart'
@@ -66,13 +68,17 @@ const INK_PAVILION_MODE_LABELS: Record<GraphExportInkPavilionDocument['mode'], s
   terrain: '地形', enemies: '出現敵', routes: '移動経路', waves: 'ウェーブ',
 }
 const VOTE_COMPOSITIONS = [['combined', '棒グラフ＋テーブル'], ['chart', '棒グラフのみ'], ['table', 'テーブルのみ']] as const
+const INK_PAVILION_ROUTE_COMPOSITIONS = [
+  ['current', '表示中の経路'], ['timeline', INK_PAVILION_ROUTE_TIMELINE_LABEL],
+] as const
 const ASPECT_RATIO = VOTE_EXPORT_WIDTH / VOTE_EXPORT_HEIGHT
 const IMAGE_SIZE = `${VOTE_EXPORT_WIDTH.toLocaleString('ja-JP')} × ${VOTE_EXPORT_HEIGHT.toLocaleString('ja-JP')} px（16:9）`
 const LAB_DIRECTORIES: Record<GraphExportLabId, string> = { 'physical-arts': PHYSICAL_ARTS_LAB_ITEM.label }
 type FileAction = 'save' | 'change'
 type VoteComposition = typeof VOTE_COMPOSITIONS[number][0]
+type InkPavilionRouteComposition = typeof INK_PAVILION_ROUTE_COMPOSITIONS[number][0]
 type FileFormat = 'png' | 'zip'
-type FilenameKey = FileFormat | `${VoteComposition}:${FileFormat}`
+type FilenameKey = FileFormat | `${VoteComposition | InkPavilionRouteComposition}:${FileFormat}`
 type VoteArchiveOutput = ChartImageBatchOutput | { filename: string; prepared: ReturnType<typeof prepareVoteTableImage> }
 const SAMPLE: GraphExportDocument = {
   kind: 'vote-breakdown',
@@ -83,6 +89,10 @@ const SAMPLE: GraphExportDocument = {
 
 function canChooseVoteComposition(document: GraphExportDocument) {
   return document.kind === 'operator-vote-breakdown' || (document.kind === 'vote-table' && document.table.view !== 'operator-detail')
+}
+
+function isInkPavilionRouteExport(document: GraphExportDocument): document is Extract<GraphExportInkPavilionDocument, { mode: 'routes' }> {
+  return document.kind === 'ink-pavilion' && document.mode === 'routes'
 }
 
 function operatorVoteFilenameParts(document: GraphExportOperatorVoteDocument, composition: VoteComposition) {
@@ -248,7 +258,11 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
   const table = document.kind === 'vote-table' ? document : null
   const list = table?.table.view === 'operator-list' || table?.table.view === 'skill-list' ? table.table : null
   const [composition, setComposition] = useState<VoteComposition>(table ? 'table' : 'combined')
-  const compositionLabel = canChooseVoteComposition(document) ? viewLabel(VOTE_COMPOSITIONS, composition) : null
+  const [routeComposition, setRouteComposition] = useState<InkPavilionRouteComposition>('current')
+  const chooseRouteComposition = isInkPavilionRouteExport(document)
+  const chooseVoteComposition = canChooseVoteComposition(document)
+  const compositionLabel = chooseRouteComposition ? viewLabel(INK_PAVILION_ROUTE_COMPOSITIONS, routeComposition)
+    : chooseVoteComposition ? viewLabel(VOTE_COMPOSITIONS, composition) : null
   const showVoteTableChart = Boolean(table && composition !== 'table')
   const coverageCount = document.kind === 'operator-coverage' ? document.filteredTiles?.length ?? 0 : 0
   const coveragePageCount = Math.ceil(coverageCount / MAX_OPERATOR_COVERAGE_IMAGE_TILES)
@@ -271,7 +285,8 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
   const chartPage = choosingRows ? selectedChartRange : chartRanges.find(option => option.id === chartPreviewRange)
   const archive = range === 'all'
   const format = archive ? 'zip' : 'png'
-  const filenameKey: FilenameKey = compositionLabel ? `${composition}:${format}` : format
+  const selectedComposition = chooseRouteComposition ? routeComposition : composition
+  const filenameKey: FilenameKey = compositionLabel ? `${selectedComposition}:${format}` : format
   const [readyTable, setReadyTable] = useState<ReturnType<typeof prepareVoteTableImage> | null>(null)
   const [customFilenames, setCustomFilenames] = useState<Partial<Record<FilenameKey, string | null>>>({})
   const [fileAction, setFileAction] = useState<FileAction | null>(null)
@@ -280,9 +295,11 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
   const [saveError, setSaveError] = useState<{ action: FileAction; message: string } | null>(null)
   const fileActionInProgress = useRef(false)
   const [directoryPicker] = useState(getGraphExportDirectoryPicker)
+  const [localDirectory, setLocalDirectory] = useState<string | null>()
   const [folderRegistration, setFolderRegistration] = useState<GraphExportDirectory | null | 'unreadable'>()
   const folder = folderRegistration === 'unreadable' ? null : folderRegistration
-  const destinationLabel = folder && (subfolderName ? `${folder.label} / ${subfolderName}` : folder.label)
+  const baseDestinationLabel = localDirectory ?? folder?.label
+  const destinationLabel = baseDestinationLabel && (subfolderName ? `${baseDestinationLabel} / ${subfolderName}` : baseDestinationLabel)
   const filenameInput = useRef<HTMLInputElement>(null)
   const filenameId = useId()
   const rangeId = useId()
@@ -295,8 +312,11 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
         composition, voteListFilenameParts(document, composition, chartPage?.label))
     }
     if (document.kind === 'main-story-spawn-list') return null
+    if (isInkPavilionRouteExport(document) && routeComposition === 'timeline') {
+      return createInkPavilionRouteTimelineChartImage(document)
+    }
     return createGraphExportImage(document, composition, coveragePage)
-  }, [chartPage, composition, coveragePage, document, list])
+  }, [chartPage, composition, coveragePage, document, list, routeComposition])
   const preparedChart = useMemo(() => chart && prepareChartImage(chart, VOTE_EXPORT_ASPECT), [chart])
   const preparedTable = useMemo(() => {
     if (table) return showVoteTableChart ? null : prepareVoteTableImage(table, previewRange)
@@ -352,21 +372,25 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
   const batch = useImageBatchSave({
     outputs: archiveOutputs, archive: true, folderExport: false, invalid, onClose: () => setSaveStatus('ZIPを出力しました。'),
   }, output => 'prepared' in output ? generatePreparedTableImagePng(output.prepared, output.filename) : generateChartImageBatchPng(output))
-  const loadingFolder = directoryPicker !== undefined && folder === undefined
+  const loadingFolder = localDirectory === undefined || (!localDirectory && directoryPicker !== undefined && folder === undefined)
   const saveDisabled = saving || invalid
   const pageOptions = ranges.map(option => <option key={option.id} value={option.id}>{option.label}</option>)
   const location = compositionLabel ? [PREVIEW, document.title, compositionLabel] : [PREVIEW, document.title]
-  const chartKey = compositionLabel ? [composition, chartPage?.rowIndices.join(',')].join(':')
+  const chartKey = compositionLabel ? [selectedComposition, chartPage?.rowIndices.join(',')].join(':')
     : coveragePage ?? undefined
 
   useEffect(() => {
-    if (!directoryPicker) return
-    let active = true
-    void readGraphExportDirectory().then(
-      savedFolder => { if (active) setFolderRegistration(savedFolder) },
-      () => { if (active) setFolderRegistration('unreadable') },
-    )
-    return () => { active = false }
+    const controller = new AbortController()
+    async function readDestination() {
+      const label = await readLocalGraphExportLabel(controller.signal).catch(() => null)
+      if (controller.signal.aborted) return
+      setLocalDirectory(label)
+      if (label || !directoryPicker) return
+      const savedFolder = await readGraphExportDirectory().catch(() => 'unreadable' as const)
+      if (!controller.signal.aborted) setFolderRegistration(savedFolder)
+    }
+    void readDestination()
+    return () => controller.abort()
   }, [directoryPicker])
 
   function clearSaveStatus() {
@@ -415,16 +439,23 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
       let destination: ChartImageFileDestination | undefined
       let savedFilename: string | undefined
       let directoryWriteError: GraphExportDirectoryError | undefined
-      if (chooseLocation && directoryPicker) {
+      let writeFile: ((blob: Blob) => Promise<string>) | undefined
+      if (chooseLocation && localDirectory) {
+        writeFile = blob => writeLocalGraphExport(selectedFilename, blob, format, subfolderName)
+      } else if (chooseLocation && directoryPicker) {
         const registeredFolder = folder ?? await selectGraphExportDirectory(directoryPicker)
         if (!registeredFolder) return
         if (!folder) setFolderRegistration(registeredFolder)
         const writer = await getGraphExportDirectoryDestination(registeredFolder, format, subfolderName)
+        writeFile = blob => writer.write(selectedFilename, blob)
+      }
+      if (writeFile) {
+        const write = writeFile
         destination = {
           type: 'file',
           async write(blob) {
             try {
-              savedFilename = await writer.write(selectedFilename, blob)
+              savedFilename = await write(blob)
             } catch (cause) {
               if (cause instanceof GraphExportDirectoryError) directoryWriteError = cause
               throw cause
@@ -451,8 +482,15 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
       <div className="graph-export-options">
         {compositionLabel && <div className="graph-export-composition-choice">
           <span>{COMPOSITION}</span>
-          <PageViewSwitch label={COMPOSITION} views={VOTE_COMPOSITIONS} selected={composition}
-            disabled={saving} onChange={changeComposition} />
+          {chooseRouteComposition
+            ? <PageViewSwitch label={COMPOSITION} views={INK_PAVILION_ROUTE_COMPOSITIONS} selected={routeComposition}
+              disabled={saving} onChange={value => {
+                if (value === routeComposition) return
+                setRouteComposition(value)
+                clearSaveStatus()
+              }} />
+            : <PageViewSwitch label={COMPOSITION} views={VOTE_COMPOSITIONS} selected={composition}
+              disabled={saving} onChange={changeComposition} />}
         </div>}
         {coveragePageCount > 0 && <label><span id={rangeId}>出力範囲</span>
           <select aria-labelledby={rangeId} value={coveragePage ?? ''} disabled={saving} onChange={event => {
@@ -509,14 +547,14 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
         }}>自動名に戻す</button>}
         {filenameError && <p id={`${filenameId}-error`} role="alert" className="chart-image-save-error">{filenameError}</p>}
       </div>
-      {directoryPicker && <div className="graph-export-folder">
+      {(localDirectory || directoryPicker) && <div className="graph-export-folder">
         <span>保存先</span>
         <span className="graph-export-folder-name">
           {loadingFolder ? '確認中…' : destinationLabel ?? (folderRegistration === 'unreadable' ? '確認できません' : '未登録')}
         </span>
-        {folder && <button type="button" className="button secondary" aria-label="保存先を変更" aria-haspopup="dialog"
+        {!localDirectory && folder && <button type="button" className="button secondary" aria-label="保存先を変更" aria-haspopup="dialog"
           disabled={saving} onClick={() => void changeFolder()}>変更</button>}
-        {!loadingFolder && !folder && <span className="graph-export-folder-name">
+        {!loadingFolder && !localDirectory && !folder && <span className="graph-export-folder-name">
           ドキュメント内に「{GRAPH_EXPORT_DIRECTORY_NAME}」を作成して選択
         </span>}
       </div>}
@@ -526,8 +564,8 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
       <PageOutputHeader band="section" segments={location} actions={<>
         <button type="button" className="button secondary graph-export-download" disabled={saveDisabled}
           onClick={() => void saveImage()}>{archive ? 'ZIPをダウンロード' : 'ダウンロード'}</button>
-        {(directoryPicker || batch.picker) && <OutputImageSaveButton disabled={saveDisabled || loadingFolder}
-          opensDialog={!folder}
+        {(localDirectory || directoryPicker || batch.picker) && <OutputImageSaveButton disabled={saveDisabled || loadingFolder}
+          opensDialog={!localDirectory && !folder}
           label={archive ? 'ZIPを保存' : undefined} onClick={() => void saveImage(true)} />}
       </>}>
         <h2>{PREVIEW}</h2>
@@ -588,7 +626,7 @@ export default function GraphExportPage({ draftId }: { draftId: string | null })
       <div className="graph-export-source">
         <div>
           <span>{draft ? sourceLabel : '見本データ'}</span>
-          {!canChooseVoteComposition(output) && <dl className="graph-export-composition">
+          {!canChooseVoteComposition(output) && !isInkPavilionRouteExport(output) && <dl className="graph-export-composition">
             <dt>{COMPOSITION}</dt>
             <dd>{composition}</dd>
           </dl>}

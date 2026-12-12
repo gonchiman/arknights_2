@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { inkPavilion } from '../lib/inkPavilion'
 import type { InkPavilionAppearanceVersion } from '../lib/inkPavilionAppearance'
 import { getInkPavilionRouteData, type InkPavilionRouteSection } from '../lib/inkPavilionRouteSections'
@@ -15,7 +15,7 @@ const positionKey = ({ row, col }: MapPosition) => `${row}:${col}`
 const tileCenter = ({ row, col }: MapPosition) => ({ x: (col + 0.5) * 32, y: (row + 0.5) * 32 })
 const baseKeys = new Set(grid.flatMap((row, y) => row.flatMap((tile, x) =>
   tiles[tile].tileKey === 'tile_end' ? [positionKey({ row: y, col: x })] : [])))
-const routeStyles = {
+export const INK_PAVILION_ROUTE_STYLES = {
   B: { color: '#1d5f9a', dash: '4 2' },
   C: { color: '#744092', dash: '1 2.7' },
   D: { color: '#146a52', dash: '6 2.4' },
@@ -84,7 +84,7 @@ function RouteOverlay({ group, muted, estimate, trafficEdges, sharedTraffic, con
   sharedTraffic?: ReadonlyMap<string, TrafficLink>
   connectionOffsets?: ReadonlyMap<string, number>
 }) {
-  const { color, dash } = routeStyles[group.entrance]
+  const { color, dash } = INK_PAVILION_ROUTE_STYLES[group.entrance]
   const traffic = trafficEdges && new Map(trafficEdges.map(link => [edgeKey(link), link]))
   const links = estimate?.links ?? group.links.map(link => ({ ...link, alternative: false }))
   const ends = new Set([...baseKeys, positionKey(group.position)])
@@ -156,13 +156,17 @@ function RouteOverlay({ group, muted, estimate, trafficEdges, sharedTraffic, con
   </g>
 }
 
-export function InkPavilionRouteBoard({ appearanceVersion, headerNote, selection, routeView, section, showTraffic = false, onSelect }: {
+export function InkPavilionRouteBoard({
+  appearanceVersion, headerNote, selection, routeView, section, part, showTraffic = false, showLegendCounts = true, onSelect,
+}: {
   appearanceVersion: InkPavilionAppearanceVersion
   headerNote?: string
   selection: InkPavilionRouteSelection
   routeView: InkPavilionRouteView
   section?: InkPavilionRouteSection
+  part?: ComponentProps<typeof InkPavilionBoard>['part']
   showTraffic?: boolean
+  showLegendCounts?: boolean
   onSelect?: (selection: InkPavilionRouteSelection) => void
 }) {
   const { groups, groundEstimates, groundTraffic, connectionTraffic } = getInkPavilionRouteData(section)
@@ -176,8 +180,8 @@ export function InkPavilionRouteBoard({ appearanceVersion, headerNote, selection
   const sharedTraffic = estimateTraffic && (selection === 'all' || selection === 'C')
     ? getSharedTraffic(groundTraffic)
     : undefined
-  const connectionOffsets = waypointTraffic ? getConnectionOffsets(connectionTraffic) : undefined
-  const routeLinks = orderedGroups.map(group => {
+  const connectionOffsets = waypointTraffic && part !== 'legend' ? getConnectionOffsets(connectionTraffic) : undefined
+  const routeLinks = part === 'legend' ? undefined : orderedGroups.map(group => {
     const { entrance } = group
     const muted = isMuted(entrance)
     const trafficEdges = waypointTraffic ? connectionTraffic[entrance]
@@ -201,26 +205,27 @@ export function InkPavilionRouteBoard({ appearanceVersion, headerNote, selection
     return `出現口${entrance}、${mode}、${routeCount}経路、${spawnCount}体${transfers.length ? '、転送あり' : ''}`
   })
   for (const count of sharedCounts) description.push(`B・Dの合流区間、推定通過数${trafficLabel(count)}`)
-  const routeLegend = <span className="ink-pavilion-route-key">
+  const routeLegend = part === 'terrain' ? undefined : <span className="ink-pavilion-route-key">
     <span>{estimateTraffic ? '地上の推定通過数' : waypointTraffic ? '経由地点の通過数' : INK_PAVILION_ROUTE_VIEW_LABELS[routeView]}</span>
     {groups.map(({ entrance, spawnCount }) => <span key={entrance} className="ink-pavilion-route-key-entry"
       data-muted={isMuted(entrance) || undefined}>
       <svg width="17" height="10" viewBox="0 0 17 10" aria-hidden="true">
-        <path d="M1 5H16" stroke={routeStyles[entrance].color} strokeWidth="2.3"
-          strokeDasharray={getGroundEstimate(entrance) ? undefined : routeStyles[entrance].dash} strokeLinecap="round" />
-      </svg>{entrance}{routeView === 'estimate' && entrance === 'C' && (estimateTraffic ? `（飛行・出現${spawnCount}体）` : '（飛行・経由地点）')}
-      {waypointTraffic && `（${[...new Set(connectionTraffic[entrance].map(link => link.max))].sort((a, b) => a - b).join('・')}体）`}
+        <path d="M1 5H16" stroke={INK_PAVILION_ROUTE_STYLES[entrance].color} strokeWidth="2.3"
+          strokeDasharray={getGroundEstimate(entrance) ? undefined : INK_PAVILION_ROUTE_STYLES[entrance].dash} strokeLinecap="round" />
+      </svg>{entrance}{routeView === 'estimate' && entrance === 'C' && (showLegendCounts
+        ? (estimateTraffic ? `（飛行・出現${spawnCount}体）` : '（飛行・経由地点）') : '（飛行）')}
+      {waypointTraffic && showLegendCounts && `（${[...new Set(connectionTraffic[entrance].map(link => link.max))].sort((a, b) => a - b).join('・')}体）`}
     </span>)}
     {sharedCounts.length > 0 && <span className="ink-pavilion-route-key-entry">
       <svg width="17" height="10" viewBox="0 0 17 10" aria-hidden="true">
         <path d="M2 5H15" stroke={SHARED_ROUTE_COLOR} strokeWidth="3.5" strokeLinecap="round" />
-      </svg>合流
+      </svg>{showLegendCounts ? '合流' : 'B・D 合流'}
     </span>}
     {hasAlternatives && <span>{estimateTraffic ? '破線は分岐候補・線幅は上限' : '破線の地上区間は分岐候補'}</span>}
     {unresolvedCount > 0 && <span>候補なし {unresolvedCount}区間</span>}
   </span>
   let boardOverlay: ReactNode
-  if (onSelect || entranceCounts.length || sharedCounts.length) {
+  if (part !== 'legend' && (onSelect || entranceCounts.length || sharedCounts.length)) {
     boardOverlay = <>
       {onSelect && groups.map(({ entrance, position: { row, col } }) => <button
         className="ink-pavilion-route-gate" key={entrance} type="button" aria-label={`地図上の出現口${entrance}`}
@@ -232,6 +237,6 @@ export function InkPavilionRouteBoard({ appearanceVersion, headerNote, selection
     </>
   }
 
-  return <InkPavilionBoard appearanceVersion={appearanceVersion} headerNote={headerNote} routeLinks={routeLinks}
+  return <InkPavilionBoard appearanceVersion={appearanceVersion} headerNote={headerNote} part={part} routeLinks={routeLinks}
     routeDescription={description.join('。')} routeLegend={routeLegend} boardOverlay={boardOverlay} />
 }

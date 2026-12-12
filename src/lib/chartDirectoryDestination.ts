@@ -47,7 +47,7 @@ function errorName(error: unknown): string | undefined {
     ? error.name : undefined
 }
 
-function directoryFilename(filename: string, copy: number, format: ChartDirectoryFileFormat): string {
+export function getChartDirectoryFilename(filename: string, copy: number, format: ChartDirectoryFileFormat): string {
   const name = filename.trim()
   const extension = name.slice(-4)
   if (extension.toLowerCase() !== `.${format}` || /[<>:"/\\|?*\u0000-\u001f\u007f]/u.test(filename)) {
@@ -93,8 +93,8 @@ async function writeChartFile(
   directory: ChartDirectoryHandle, filename: string, blob: Blob, format: ChartDirectoryFileFormat,
 ): Promise<string> {
   let copy = 1
-  let availableName = directoryFilename(filename, copy, format)
-  while (await isOccupied(directory, availableName)) availableName = directoryFilename(filename, ++copy, format)
+  let availableName = getChartDirectoryFilename(filename, copy, format)
+  while (await isOccupied(directory, availableName)) availableName = getChartDirectoryFilename(filename, ++copy, format)
   const handle = await directory.getFileHandle(availableName, { create: true })
   let writable: ChartDirectoryWritable | undefined
   try {

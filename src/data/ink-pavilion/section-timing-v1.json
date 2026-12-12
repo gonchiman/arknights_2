@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "publishedAt": "2026-12-12",
+  "ruleVersion": "ink-pavilion-section-spawn-window-v1",
+  "change": {
+    "summary": "指標なしの通常出現の最初と最後の時刻を、作戦開始からの目安として区間ごとに集計。"
+  },
+  "source": {
+    "repository": "ArknightsAssets/ArknightsGamedata",
+    "locale": "jp",
+    "revision": "d2b8f07783b60d920573e1cf5b2cd8f3e36e1891",
+    "file": {
+      "path": "levels/obt/crisis/v2/level_crisis_v2_05-01.json",
+      "sha256": "e3c230118309de210ea2247f38168e93450737c0ec0cfbfdab0e01f6c1e9dd8c"
+    },
+    "terrainDataVersion": 1
+  },
+  "waveCountsVersion": 1,
+  "scope": {
+    "criteria": "none",
+    "spawnScope": "unconditional-main-wave-only",
+    "clock": "nominal-seconds-since-stage-start",
+    "advanceAfter": "last-ordinary-spawn"
+  },
+  "sections": [
+    {
+      "waveNumber": 1,
+      "fragmentNumber": 1,
+      "firstSpawnSeconds": 5,
+      "lastSpawnSeconds": 94
+    },
+    {
+      "waveNumber": 1,
+      "fragmentNumber": 2,
+      "firstSpawnSeconds": 102,
+      "lastSpawnSeconds": 195
+    },
+    {
+      "waveNumber": 1,
+      "fragmentNumber": 3,
+      "firstSpawnSeconds": 199,
+      "lastSpawnSeconds": 238
+    }
+  ]
+}
