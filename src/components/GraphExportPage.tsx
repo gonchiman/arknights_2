@@ -17,6 +17,7 @@ import {
 } from '../lib/graphExportVoteListRange'
 import { INK_PAVILION_ROUTE_VIEW_LABELS } from '../lib/inkPavilionRoutes'
 import { HOME_LINK, PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM, PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM, PHYSICAL_ARTS_LAB_ITEM, PHYSICAL_ARTS_VOTES_ITEM, STANDARD_PAGE_TITLES } from '../lib/navigation'
+import { MAX_OPERATOR_COVERAGE_IMAGE_COLUMNS, MAX_OPERATOR_COVERAGE_IMAGE_TILES } from '../lib/operatorCoverageLayout'
 import { GRAPH_EXPORT_HASH } from '../lib/routes'
 import { ComparisonTableImagePreview } from './ComparisonTableImageFrame'
 import { fractionalVoteNote, VOTE_DISPLAY_UNITS } from './DamageThreeOperatorVoteTables'
@@ -103,6 +104,7 @@ function voteListFilenameParts(document: GraphExportTableDocument, composition: 
 function createGraphExportImage(
   document: Exclude<GraphExportDocument, GraphExportTableDocument | GraphExportMainStorySpawnListDocument>,
   composition: VoteComposition,
+  coveragePage: number | null,
 ): DamageCalculatorThreeAttributeChartImageSnapshot | null {
   if (document.kind === 'ink-pavilion') {
     return document.mode === 'enemies' ? null : createInkPavilionBoardChartImage(document)
@@ -112,18 +114,28 @@ function createGraphExportImage(
   }
   if (document.kind === 'operator-coverage') {
     const { tiles, columns, counts, range } = document
-    const rangeLabel = `全${range.total.toLocaleString('ja-JP')}人のうち${range.start.toLocaleString('ja-JP')}–${range.end.toLocaleString('ja-JP')}人目`
+    const start = coveragePage === null ? 0 : coveragePage * MAX_OPERATOR_COVERAGE_IMAGE_TILES
+    const maximumTiles = coveragePage === null ? undefined
+      : document.filteredTiles?.slice(start, start + MAX_OPERATOR_COVERAGE_IMAGE_TILES)
+    const imageTiles = maximumTiles ?? tiles
+    const imageColumns = maximumTiles ? Math.min(MAX_OPERATOR_COVERAGE_IMAGE_COLUMNS, imageTiles.length) : columns
+    const rowCount = Math.ceil(imageTiles.length / imageColumns)
+    const total = range.total.toLocaleString('ja-JP')
+    const rangeLabel = maximumTiles
+      ? maximumTiles.length === range.total ? `全${total}人`
+        : `全${total}人のうち${(start + 1).toLocaleString('ja-JP')}–${(start + imageTiles.length).toLocaleString('ja-JP')}人目`
+      : `全${total}人のうち${range.start.toLocaleString('ja-JP')}–${range.end.toLocaleString('ja-JP')}人目`
     return {
       title: document.title,
       conditions: [...document.conditions.slice(0, 2), rangeLabel],
       footerNote: document.conditions.slice(2).join('・'),
-      filenameParts: [rangeLabel, ...document.conditions],
+      filenameParts: maximumTiles ? [rangeLabel, '最大密度', ...document.conditions] : [rangeLabel, ...document.conditions],
       outputWidth: VOTE_EXPORT_WIDTH,
-      naturalChartHeight: Math.ceil(tiles.length / columns) * 44 + 16,
+      naturalChartHeight: maximumTiles ? rowCount * 20.5 + 6 : rowCount * 44 + 16,
       axisTitle: '',
-      className: 'graph-export-operator-coverage-image',
+      className: maximumTiles ? 'graph-export-operator-coverage-image is-maximum-density' : 'graph-export-operator-coverage-image',
       legend: <OperatorCoverageLegend counts={counts} />,
-      chart: () => <OperatorCoverageGrid tiles={tiles} columns={columns} />,
+      chart: () => <OperatorCoverageGrid tiles={imageTiles} columns={imageColumns} />,
     }
   }
   if (document.kind === 'enemy-stat-level') {
@@ -196,6 +208,10 @@ function GraphExportEditor({ document, returnView, labDirectory, spawnSelection 
   const [composition, setComposition] = useState<VoteComposition>(table ? 'table' : 'combined')
   const compositionLabel = canChooseVoteComposition(document) ? viewLabel(VOTE_COMPOSITIONS, composition) : null
   const showVoteTableChart = Boolean(table && composition !== 'table')
+  const coverageCount = document.kind === 'operator-coverage' ? document.filteredTiles?.length ?? 0 : 0
+  const coveragePageCount = Math.ceil(coverageCount / MAX_OPERATOR_COVERAGE_IMAGE_TILES)
+  const [coveragePage, setCoveragePage] = useState<number | null>(null)
+
   const tableRanges = useMemo(() => table ? getTableExportRanges(table) : [], [table])
   const chartRanges = useMemo(() => list ? getVoteListChartRanges(list.rows.length) : [], [list])
   const [tableRange, setTableRange] = useState(() => table ? initialTableExportRange(table, returnView) : '0')
@@ -237,8 +253,8 @@ function GraphExportEditor({ document, returnView, labDirectory, spawnSelection 
         composition, voteListFilenameParts(document, composition, chartPage?.label))
     }
     if (document.kind === 'main-story-spawn-list') return null
-    return createGraphExportImage(document, composition)
-  }, [chartPage, composition, document, list])
+    return createGraphExportImage(document, composition, coveragePage)
+  }, [chartPage, composition, coveragePage, document, list])
   const preparedChart = useMemo(() => chart && prepareChartImage(chart, VOTE_EXPORT_ASPECT), [chart])
   const preparedTable = useMemo(() => {
     if (table) return showVoteTableChart ? null : prepareVoteTableImage(table, previewRange)
@@ -294,7 +310,8 @@ function GraphExportEditor({ document, returnView, labDirectory, spawnSelection 
   const saveDisabled = saving || invalid
   const pageOptions = ranges.map(option => <option key={option.id} value={option.id}>{option.label}</option>)
   const location = compositionLabel ? [PREVIEW, document.title, compositionLabel] : [PREVIEW, document.title]
-  const chartKey = compositionLabel ? [composition, chartPage?.rowIndices.join(',')].join(':') : undefined
+  const chartKey = compositionLabel ? [composition, chartPage?.rowIndices.join(',')].join(':')
+    : coveragePage ?? undefined
 
   useEffect(() => {
     if (!directoryPicker) return
@@ -391,6 +408,20 @@ function GraphExportEditor({ document, returnView, labDirectory, spawnSelection 
           <PageViewSwitch label={COMPOSITION} views={VOTE_COMPOSITIONS} selected={composition}
             disabled={saving} onChange={changeComposition} />
         </div>}
+        {coveragePageCount > 0 && <label><span id={rangeId}>出力範囲</span>
+          <select aria-labelledby={rangeId} value={coveragePage ?? ''} disabled={saving} onChange={event => {
+            setCoveragePage(event.target.value === '' ? null : Number(event.target.value))
+            clearSaveStatus()
+          }}>
+            <option value="">現在のページ</option>
+            {Array.from({ length: coveragePageCount }, (_, index) => {
+              const first = index * MAX_OPERATOR_COVERAGE_IMAGE_TILES + 1
+              const last = Math.min(first + MAX_OPERATOR_COVERAGE_IMAGE_TILES - 1, coverageCount)
+              return <option value={index} key={index}>{coveragePageCount === 1
+                ? `最大（全${coverageCount}人）` : `最大（${first}–${last} / ${coverageCount}人）`}</option>
+            })}
+          </select>
+        </label>}
         {ranges.length > 0 && <label><span id={rangeId}>出力範囲</span>
           <select aria-labelledby={rangeId} value={range} disabled={saving} onChange={event => {
             const next = event.target.value
