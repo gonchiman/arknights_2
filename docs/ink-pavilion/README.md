@@ -15,7 +15,9 @@
 
 「地形」「出現敵」「ウェーブ」の各タブの右矢印から共通の[グラフ出力](../chart-image/README.md#グラフ出力)で開く。PNGは1,920×1,080 px。「地形」は「移動経路を表示」のチェック状態に応じて、地形図または経路を重ねた地形図を出力する。「出現敵」は通常出現の表を出力し、「条件付き出現」を開いていればその表も含める。「ウェーブ」は区間別の出現数の表を出力する。「分析結果に戻る」で、元のタブ、条件付き出現の開閉、移動経路のチェック状態、出現区間と出現口の選択を復元する。
 
-グラフ出力の「画像を保存」は、登録した `Arknights Analyze Tool` の中に `墨染めの書閣` フォルダーを作成または再利用し、各PNGをそこへ保存する。「出力設定」の「保存先」にサブフォルダーまで表示する。
+グラフ出力の「画像を保存」は、`Arknights Analyze Tool` の中に `墨染めの書閣` フォルダーを作成または再利用し、各PNGをそこへ保存する。ローカルの開発サーバーとプレビューでは、ドキュメント内のフォルダーへ直接保存する。「出力設定」の「保存先」にサブフォルダーまで表示する。
+
+移動経路の「画像の構成」は「表示中の経路」が初期値。「区間別の経路＋数直線」に切り替えると、全区間・全出現口を対象に、戦闘開始からの出現時間帯の目安と区間ごとの地形図を1枚にまとめる。経路の表示方式は地形タブの選択を引き継ぐ。全区間版の既定名には「区間別の経路＋数直線」を含める。プレビュー見出しのアドレスコピーに選択中の構成を反映し、手入力のファイル名は構成ごとに保持する。
 
 地形には [MapBoard](../../src/components/MapInformation.tsx) と[グラフ画像フレーム](../../src/components/ChartImageFrame.tsx)を使う。出現敵には同じ敵の表と[表画像フレーム](../../src/components/ComparisonTableImageFrame.tsx)を使う。
 
@@ -98,6 +100,14 @@ node --experimental-strip-types --test tests/inkPavilionConnectionTraffic.test.t
 ```powershell
 node --use-system-ca --experimental-strip-types scripts/generateInkPavilionRouteSections.mjs
 node --experimental-strip-types --test tests/inkPavilionRouteSections.test.ts
+```
+
+### 区間別の出現時間 v1
+
+`src/data/ink-pavilion/section-timing-v1.json` は、区間別経路 v1 と同じ日本版の固定データから、指標なしの通常出現の開始・終了を集計する。各区間の開始時刻は、直前の区間の最終出現時刻に開始前の待ち時間を加えて求める。そこに区間内の最初と最後の通常出現の設定時刻を加える。戦闘開始からの目安は区間1が約5〜94秒、区間2が約102〜195秒、区間3が約199〜238秒。条件付きの追加出現やプレイ中の経過は集計に含めない。
+
+```powershell
+node --use-system-ca --experimental-strip-types scripts/generateInkPavilionSectionTiming.mjs
 ```
 
 ## 地形の表示版

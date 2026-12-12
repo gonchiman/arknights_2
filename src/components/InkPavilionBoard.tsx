@@ -49,7 +49,7 @@ export function inkPavilionShowsCoordinates(appearanceVersion: InkPavilionAppear
 export function InkPavilionBoard({ appearanceVersion, headerNote, ...overlay }: {
   appearanceVersion: InkPavilionAppearanceVersion
   headerNote?: string
-} & Pick<ComponentProps<typeof MapBoard>, 'routeLinks' | 'routeDescription' | 'routeLegend' | 'boardOverlay'>) {
+} & Pick<ComponentProps<typeof MapBoard>, 'part' | 'routeLinks' | 'routeDescription' | 'routeLegend' | 'boardOverlay'>) {
   const preset = APPEARANCE_PRESETS[appearanceVersion]
   return <MapBoard {...overlay} detail={inkPavilion.detail} name={inkPavilion.map.name} headerNote={headerNote}
     appearance={preset.appearance} terrainDetailLevel={preset.terrainDetailLevel} showTerrainIcons={preset.icons}
