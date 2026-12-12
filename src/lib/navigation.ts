@@ -1,5 +1,5 @@
 import {
-  GRAPH_EXPORT_HASH, INK_PAVILION_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH,
+  GRAPH_EXPORT_HASH, INK_PAVILION_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_HASH, PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH,
   PHYSICAL_ARTS_OPERATOR_COVERAGE_HASH, PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_HASH, PHYSICAL_ARTS_VOTES_HASH, type AppRoute,
 } from './routes.ts'
 
@@ -23,6 +23,7 @@ export type NavigationPage = 'home' | 'operators' | 'operator-pca' | 'operator-w
   | 'physical-arts-lab'
   | 'physical-arts-votes'
   | 'physical-arts-relative-damage-margin'
+  | 'physical-arts-enemy-damage-totals'
   | 'physical-arts-operator-coverage'
   | 'physical-arts-enemy-damage'
   | 'physical-arts-enemy-stat-level'
@@ -67,6 +68,7 @@ export const STANDARD_PAGE_TITLES = {
   'physical-arts-lab': '物理・術比較ラボ',
   'physical-arts-votes': '出現敵に対する物理・術の得票',
   'physical-arts-relative-damage-margin': '出現敵に対する物理・術のダメージ差',
+  'physical-arts-enemy-damage-totals': '出現敵への物理・術の合計ダメージ',
   'physical-arts-operator-coverage': '集計対象オペレーター',
   'physical-arts-enemy-damage': '敵別の物理・術ダメージ',
   'physical-arts-enemy-stat-level': '敵の防御力・術耐性の水準',
@@ -277,12 +279,21 @@ export const PHYSICAL_ARTS_OPERATOR_COVERAGE_ITEM: NavigationItem = {
   section: 'analysis',
 }
 
+export const PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_ITEM: NavigationItem = {
+  id: 'physical-arts-enemy-damage-totals',
+  href: PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_HASH,
+  label: STANDARD_PAGE_TITLES['physical-arts-enemy-damage-totals'],
+  description: '',
+  section: 'analysis',
+}
+
 export const PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_ITEM: NavigationItem = {
   id: 'physical-arts-relative-damage-margin',
   href: PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_HASH,
   label: STANDARD_PAGE_TITLES['physical-arts-relative-damage-margin'],
   description: '',
   section: 'analysis',
+  children: [PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_ITEM],
 }
 
 export const PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM: NavigationItem = {

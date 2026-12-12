@@ -9,11 +9,12 @@ export function formatEnemyDamageValue(value: number) {
   return DAMAGE_NUMBER.format(value)
 }
 
-export function PhysicalArtsEnemyDamageChart({ physical, arts, unitLabel, showValues = true }: {
+export function PhysicalArtsEnemyDamageChart({ physical, arts, unitLabel, showValues = true, formatTick = formatEnemyDamageValue }: {
   physical: number
   arts: number
   unitLabel: string
   showValues?: boolean
+  formatTick?: (value: number) => string
 }) {
   const largest = Math.max(1, physical, arts)
   const roughStep = largest / 4
@@ -24,7 +25,7 @@ export function PhysicalArtsEnemyDamageChart({ physical, arts, unitLabel, showVa
   const labels = createAdaptiveLinearTicks(0, 1, intervals).map(position => {
     return {
       position: `${position * 100}%`,
-      value: formatEnemyDamageValue(position * maximum),
+      value: formatTick(position * maximum),
       edge: position === 0 ? 'start' : position === 1 ? 'end' : undefined,
     }
   })

@@ -52,7 +52,8 @@
   --operator-coverage-legend-size: 10px;
 }
 .graph-export-operator-coverage-image .chart-image-frame-plot { padding-top: 10px; }
-.graph-export-relative-damage-image {
+.graph-export-relative-damage-image,
+.graph-export-enemy-damage-totals-image {
   color-scheme: only light;
   --text: #222;
   --text-muted: #666;
@@ -61,6 +62,16 @@
   --surface-soft: #f5f5f5;
 }
 .graph-export-relative-damage-image .chart-image-frame-conditions { text-wrap: balance; }
+.graph-export-enemy-damage-totals-image .chart-image-frame-heading {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+.graph-export-enemy-damage-totals-image .chart-image-frame-legends:empty { display: none; }
+.graph-export-enemy-damage-totals-image .chart-image-frame-conditions {
+  justify-self: center;
+  text-align: center;
+}
+.graph-export-enemy-damage-totals-image .chart-image-frame-plot { padding-top: 12px; }
 .graph-export-relative-damage-content {
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;

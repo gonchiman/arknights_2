@@ -51,6 +51,7 @@ import { OutputImageSaveButton } from './OutputImageSaveButton'
 import { PageBreadcrumbs } from './PageBreadcrumbs'
 import { PageLayout, PageOutputHeader } from './PageLayout'
 import { PageViewSwitch, viewLabel } from './PageViewSwitch'
+import { PhysicalArtsEnemyDamageTotalsResult } from './PhysicalArtsEnemyDamageTotalsResult'
 import { RelativeDamageMarginPlot, RelativeDamageMarginTable } from './PhysicalArtsRelativeDamageMarginResult'
 import { generatePreparedTableImagePng, prepareComparisonTableImage, savePreparedTableImage } from './prepareComparisonTableImage'
 import { generateChartImageBatchPng, useImageBatchSave, type ChartImageBatchOutput } from './useChartImageBatchSave'
@@ -157,6 +158,21 @@ function createGraphExportImage(
       className: 'graph-export-enemy-damage-image',
       legend: null,
       chart: () => <GraphExportEnemyDamage physical={document.physical} arts={document.arts} unitLabel={document.unitLabel} />,
+    }
+  }
+  if (document.kind === 'enemy-damage-totals') {
+    const { title, conditions, footerConditions = [], result, unitLabel } = document
+    return {
+      title,
+      conditions,
+      footerNote: footerConditions.join('・'),
+      filenameParts: [...conditions, unitLabel, ...footerConditions],
+      outputWidth: VOTE_EXPORT_WIDTH,
+      naturalChartHeight: 360,
+      axisTitle: '',
+      className: 'graph-export-enemy-damage-totals-image',
+      legend: null,
+      chart: () => <PhysicalArtsEnemyDamageTotalsResult result={result} unitLabel={unitLabel} image />,
     }
   }
   if (document.kind === 'relative-damage-margin') {
@@ -513,6 +529,7 @@ export default function GraphExportPage({ draftId }: { draftId: string | null })
     ? (output.mode === 'routes' ? '地形 / 移動経路' + inkPavilionRouteLabel : INK_PAVILION_MODE_LABELS[output.mode]) : null
   const sourceLabel = inkPavilionTabLabel ? `${STANDARD_PAGE_TITLES['ink-pavilion']} / ${inkPavilionTabLabel}`
     : output.kind === 'enemy-damage-comparison' ? PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM.label
+    : output.kind === 'enemy-damage-totals' ? STANDARD_PAGE_TITLES['physical-arts-enemy-damage-totals']
     : output.kind === 'enemy-stat-level' ? PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM.label
     : output.kind === 'relative-damage-margin' ? STANDARD_PAGE_TITLES['physical-arts-relative-damage-margin']
     : output.kind === 'operator-coverage' ? STANDARD_PAGE_TITLES['physical-arts-operator-coverage']

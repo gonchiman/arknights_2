@@ -1,0 +1,58 @@
+.physical-arts-damage-totals-conditions {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 8px 20px;
+}
+
+.physical-arts-damage-totals-operator { display: grid; justify-items: start; gap: 4px; }
+.physical-arts-damage-totals-operator > button { min-height: 32px; overflow-wrap: anywhere; text-align: start; }
+.physical-arts-damage-totals-choices { display: grid; gap: 8px; }
+.physical-arts-damage-totals-choices .physical-arts-damage-choice-row {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+.physical-arts-damage-totals-choices .physical-arts-damage-choice-row > .physical-arts-damage-meta { padding: 0; }
+
+.physical-arts-damage-totals-result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.physical-arts-damage-totals-meta,
+.physical-arts-damage-totals-difference {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.physical-arts-damage-totals-meta {
+  justify-content: space-between;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.physical-arts-damage-totals-axis { text-align: center; font-size: 12px; color: var(--text-muted); }
+.damage-two-table.physical-arts-damage-totals-table { width: 100%; min-width: 0; border: 1px solid var(--border); }
+.physical-arts-damage-totals-table thead th:first-child,
+.physical-arts-damage-totals-table tbody th { text-align: start; }
+.physical-arts-damage-totals-table td,
+.physical-arts-damage-totals-table thead th:not(:first-child) { text-align: end; }
+.physical-arts-damage-totals-swatch { display: inline-block; width: 0.65em; height: 0.65em; margin-inline-end: 0.45em; }
+.physical-arts-damage-totals-difference > span { color: var(--text-muted); }
+
+.physical-arts-damage-totals-result[data-image] { gap: 14px; }
+.physical-arts-damage-totals-result[data-image] .physical-arts-damage-totals-meta { font-size: 14px; }
+.physical-arts-damage-totals-result[data-image] .physical-arts-enemy-damage-track { height: 36px; }
+.physical-arts-damage-totals-result[data-image] .physical-arts-damage-totals-table :is(th, td) { padding-block: 9px; }
+
+@container (max-width: 340px) {
+  .physical-arts-damage-totals-result .physical-arts-enemy-damage-ticks span:not([data-edge]) { display: none; }
+}
+@media (max-width: 520px) {
+  .physical-arts-damage-totals-conditions { grid-template-columns: minmax(0, 1fr); }
+  .physical-arts-damage-totals-table :is(th, td) { padding-inline: 6px; overflow-wrap: anywhere; }
+}
+@media (pointer: coarse) {
+  .physical-arts-damage-totals-operator > button { min-height: 44px; }
+}

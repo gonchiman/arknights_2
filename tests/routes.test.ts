@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { APP_NAV_ITEMS, DAMAGE_VERIFICATION_ITEM, GOLDENGLOW_ANALYSIS_ITEMS, SKILL_LEARNING_ITEMS, SKILL_DPS_ANALYSIS_ITEM, SKILL_NUMERIC_STATISTICS_ITEM, getStandardPageTitle, SURTR_ANALYSIS_ITEMS, SURTR_HOME_ITEMS, SURTR_HOME_LINK } from '../src/lib/navigation.ts'
-import { PHYSICAL_ARTS_LAB_ITEMS, PHYSICAL_ARTS_OPERATOR_COVERAGE_ITEM, PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_ITEM } from '../src/lib/navigation.ts'
+import { PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_ITEM, PHYSICAL_ARTS_LAB_ITEMS, PHYSICAL_ARTS_OPERATOR_COVERAGE_ITEM, PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_ITEM } from '../src/lib/navigation.ts'
 import {
   createDamageCalculatorThreeHash,
   createDamageCalculatorThreeAttributeHash,
@@ -62,6 +62,17 @@ test('ラボの得票に関連するページとして相対ダメージ差を�
   assert.equal(getStandardPageTitle(id), label)
   assert.ok(PHYSICAL_ARTS_LAB_ITEMS.find(item => item.id === 'physical-arts-votes')?.children?.includes(PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_ITEM))
   assert.deepEqual(parseHashRoute(href), { view: 'physical-arts-relative-damage-margin' })
+})
+
+test('合計ダメージをラボから開き、画像出力からの復帰IDを引き継ぐ', () => {
+  const { id, href, label } = PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_ITEM
+  assert.equal(label, '出現敵への物理・術の合計ダメージ')
+  assert.equal(getStandardPageTitle(id), label)
+  assert.ok(PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_ITEM.children?.includes(PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_ITEM))
+  assert.deepEqual(parseHashRoute(href), { view: 'physical-arts-enemy-damage-totals' })
+  assert.deepEqual(parseHashRoute(`${href}?exportReturn=example-draft`), {
+    view: 'physical-arts-enemy-damage-totals', exportReturn: 'example-draft',
+  })
 })
 
 test('墨染めの書閣は旧URLの地形表示版を無視し、出力の復帰IDを保つ', () => {
@@ -208,6 +219,7 @@ test('主要ページと保管庫の全リンクが該当するページへ解�
       ['physical-arts-votes', 'physical-arts-votes'],
       ['physical-arts-operator-coverage', 'physical-arts-operator-coverage'],
       ['physical-arts-relative-damage-margin', 'physical-arts-relative-damage-margin'],
+      ['physical-arts-enemy-damage-totals', 'physical-arts-enemy-damage-totals'],
       ['physical-arts-enemy-damage', 'physical-arts-enemy-damage'],
       ['physical-arts-enemy-stat-level', 'physical-arts-enemy-stat-level'],
       ['dc3-home', 'dc3-home'],

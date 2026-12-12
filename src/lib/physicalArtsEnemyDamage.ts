@@ -14,6 +14,14 @@ const UNIT_LABELS: Record<DamageThreeAttributeEntry['kind'], string> = {
   SKILL_ACTION: '1発動分の主攻撃',
 }
 
+export function getPhysicalArtsEnemyDamageUnitLabel(kind: DamageThreeAttributeEntry['kind']) {
+  return UNIT_LABELS[kind]
+}
+
+export function getPhysicalArtsEnemyDamageStageLabel(entry: Pick<DamageThreeAttributeEntry, 'stageId' | 'stageLabel'>) {
+  return entry.stageId === 'active' && entry.stageLabel === '通常' ? '発動中' : entry.stageLabel
+}
+
 type EnemyDamageStats = Pick<EnemyStats, 'defense' | 'magicResistance'>
 
 export type PhysicalArtsEnemyDamageResult = { unitLabel: string; isExpectedValue: boolean } & (
@@ -28,7 +36,7 @@ export function hasPhysicalArtsEnemyDamageStats(stats: EnemyDamageStats): stats 
 }
 
 export function evaluatePhysicalArtsEnemyDamage(entry: DamageThreeAttributeEntry, stats: EnemyDamageStats): PhysicalArtsEnemyDamageResult {
-  const unitLabel = UNIT_LABELS[entry.kind]
+  const unitLabel = getPhysicalArtsEnemyDamageUnitLabel(entry.kind)
   const unavailable = { physical: null, arts: null, unitLabel, isExpectedValue: false }
   if (!hasPhysicalArtsEnemyDamageStats(stats)) return { ...unavailable, error: '敵の防御力または術耐性を取得できません。' }
   if (!entry.capability.supported) return { ...unavailable, error: entry.capability.reason ?? 'この段階の属性変更は未対応です。' }

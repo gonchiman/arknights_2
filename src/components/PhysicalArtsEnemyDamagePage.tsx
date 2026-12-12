@@ -5,7 +5,7 @@ import { EMPTY_ENEMY_PICKER_RANGES, filterEnemyPickerRows } from '../lib/enemyPi
 import { openGraphExport, readGraphExportDraft } from '../lib/graphExportDraft'
 import { HOME_LINK, PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM, PHYSICAL_ARTS_LAB_ITEM } from '../lib/navigation'
 import {
-  evaluatePhysicalArtsEnemyDamage, hasPhysicalArtsEnemyDamageStats,
+  evaluatePhysicalArtsEnemyDamage, getPhysicalArtsEnemyDamageStageLabel as stageLabel, hasPhysicalArtsEnemyDamageStats,
   PHYSICAL_ARTS_ENEMY_DAMAGE_AGGREGATION_VERSION, PHYSICAL_ARTS_ENEMY_DAMAGE_VERSION,
 } from '../lib/physicalArtsEnemyDamage'
 import {
@@ -16,6 +16,7 @@ import { getSkillLevelLabel } from '../lib/skillJsonAnalysis'
 import { useEnemyAggregation } from '../lib/useEnemyAggregation'
 import type { EnemyRecord } from '../types/enemy'
 import type { SkillRecord } from '../types/skill'
+import { DamageChoiceButtons } from './DamageChoiceButtons'
 import { EnemyAggregationStatus } from './EnemyAggregationSelector'
 import { EnemySelectionDialog, enemySelectionLabel, formatEnemySelectionStat as statLabel } from './EnemySelectionDialog'
 import { OpenImageOutputButton } from './OutputImageSaveButton'
@@ -35,19 +36,9 @@ const CONDITIONS_ADDRESS = [...ADDRESS_PARENTS, PAGE_TITLE, CONDITIONS]
 const EMPTY_ENEMIES: readonly EnemyRecord[] = []
 type PickerKind = 'operator' | 'enemy'
 
-interface DamageChoiceOption {
-  id: string
-  label: string
-  disabledReason?: string | null
-}
-
 function skillName(entry: DamageThreeAttributeEntry) {
   const { operatorName, skillIndex, skillName } = entry.skill
   return `${operatorName} S${skillIndex} ${skillName}`
-}
-
-function stageLabel(entry: DamageThreeAttributeEntry) {
-  return entry.stageId === 'active' && entry.stageLabel === '通常' ? '発動中' : entry.stageLabel
 }
 
 function skillTraining(entry: DamageThreeAttributeEntry) {
@@ -55,26 +46,6 @@ function skillTraining(entry: DamageThreeAttributeEntry) {
     `昇進${entry.phaseIndex} Lv${entry.operatorLevel}`,
     getSkillLevelLabel(entry.levelIndex, entry.skill.skillLevels.length),
   ].join(' · ')
-}
-
-function DamageChoiceButtons({ title, options, selectedId, onSelect }: {
-  title: string
-  options: readonly DamageChoiceOption[]
-  selectedId?: string | null
-  onSelect: (id: string) => void
-}) {
-  return <div className="physical-arts-damage-choice-row">
-    <span className="physical-arts-damage-meta">{title}</span>
-    <div className="physical-arts-damage-choices" role="group" aria-label={title}>
-      {options.map(option => <div className="physical-arts-damage-choice" key={option.id}>
-        <button type="button" className="button secondary" aria-pressed={selectedId === option.id}
-          disabled={!!option.disabledReason} onClick={() => onSelect(option.id)}>
-          {option.label}
-        </button>
-        {option.disabledReason && <small className="physical-arts-damage-meta">{option.disabledReason}</small>}
-      </div>)}
-    </div>
-  </div>
 }
 
 export default function PhysicalArtsEnemyDamagePage({ rows, operatorAppellations, loading, skillError, onRetrySkills, exportReturn }: {
