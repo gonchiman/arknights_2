@@ -221,6 +221,7 @@
 .map-enemy-table tr { cursor: default; }
 .map-enemy-table tr:hover { background: transparent; }
 .map-enemy-table th:first-child { width: 32%; }
+.map-enemy-table .map-enemy-class { white-space: nowrap; }
 .map-database-page .map-enemy-table tbody th { background: transparent; color: var(--text); font-size: inherit; font-weight: 400; white-space: normal; }
 .map-data-information { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 12px; font-size: 11px; }
 .map-data-information summary, .map-source-notes summary { width: fit-content; color: var(--text-muted); cursor: pointer; }

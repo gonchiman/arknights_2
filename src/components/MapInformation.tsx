@@ -1,11 +1,13 @@
 import { useEffect, useId, useMemo, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
+import { ENEMY_LEVEL_LABELS } from '../lib/enemyLevelSelection'
 import { loadMapDetail } from '../lib/mapDatabase'
 import { isDedicatedEntrance, TERRAIN_SYMBOLS, tileKind, TILE_LABELS, type TileKind } from '../lib/mapTerrain'
 import { getMapEntrances } from '../lib/mapWaves'
 import { formatTdCell, tdFile, tdRank } from '../lib/tdCoordinates'
 import { getMapCoverageReasons, getMapCoverageStatus, getMapCoverageStatusLabel } from '../lib/enemyMapCoverage'
 import { DATA_SOURCE_URLS } from '../lib/dataSources'
+import type { EnemyLevelType } from '../types/enemy'
 import type { MapDetail, MapIndex, MapPosition, MapSummary } from '../types/map'
 import { MapTerrainIcon, type FenceTerrainIconKind, type TerrainIconKind } from './MapTerrainIcon'
 
@@ -98,15 +100,18 @@ export function MapBattleFacts({ map, detail }: { map: MapSummary; detail: MapDe
   </dl>
 }
 
-export function MapEnemyTable({ detail, index, heading, showBaseStatLabels = false, forImage = false, onSelectEnemy }: {
+export function MapEnemyTable({ detail, index, heading, showBaseStatLabels = false, forImage = false, enemyClassForId, onSelectEnemy }: {
   detail: MapDetail; index: MapIndex; heading: string; showBaseStatLabels?: boolean; forImage?: boolean
+  enemyClassForId?: (enemyId: string) => EnemyLevelType
   onSelectEnemy?: (enemyId: string) => void
 }) {
   const statLabel = (label: string) => showBaseStatLabels ? `${label}（基礎）` : label
   if (!detail.enemies.length) return <p className="map-empty">登録された敵はありません</p>
   const table = <table className="map-enemy-table" aria-label={forImage ? heading : undefined}>
-      {forImage && <colgroup>{Array.from({ length: 6 }, (_, i) => <col key={i} />)}</colgroup>}
-      <thead><tr><th scope="col">敵名</th><th scope="col" className="map-numeric">体数</th>
+      {forImage && <colgroup>{Array.from({ length: enemyClassForId ? 7 : 6 }, (_, i) => <col key={i} />)}</colgroup>}
+      <thead><tr><th scope="col">敵名</th>
+        {enemyClassForId && <th scope="col" className="map-enemy-class">区分</th>}
+        <th scope="col" className="map-numeric">体数</th>
         {['HP', '攻撃力', '防御力', '術耐性'].map((label) => <th key={label} scope="col" className="map-numeric">{statLabel(label)}</th>)}
       </tr></thead>
       <tbody>{detail.enemies.map((enemy) => {
@@ -122,6 +127,7 @@ export function MapEnemyTable({ detail, index, heading, showBaseStatLabels = fal
                 {name}<span aria-hidden="true">›</span>
               </button>
             : name}</th>
+          {enemyClassForId && <td className="map-enemy-class">{ENEMY_LEVEL_LABELS[enemyClassForId(enemy.id)]}</td>}
           <td className="map-numeric" data-table-image-number={forImage || undefined}>{enemy.count == null ? '未確定' : formatNumber(enemy.count)}</td>
           <td className="map-numeric" data-table-image-number={forImage || undefined}>{formatNumber(base?.hp)}</td>
           <td className="map-numeric" data-table-image-number={forImage || undefined}>{formatNumber(base?.attack)}</td>
