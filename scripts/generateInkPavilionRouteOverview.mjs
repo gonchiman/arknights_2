@@ -81,7 +81,7 @@ export function* readInkPavilionOrdinaryRouteSpawns(level) {
         if (!Number.isSafeInteger(action.routeIndex) || action.routeIndex < 0) throw new Error('Invalid Ink Pavilion route reference')
         const route = level.routes[action.routeIndex]
         if (!route?.startPosition) throw new Error('Ink Pavilion spawn route missing a known entrance')
-        yield { route, count: action.count }
+        yield { route, count: action.count, enemyId: action.key }
       }
     }
   }

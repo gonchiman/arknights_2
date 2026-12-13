@@ -1,0 +1,954 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "publishedAt": "2026-12-12",
+  "ruleVersion": "ink-pavilion-route-class-composition-v1",
+  "change": {
+    "summary": "指標なしで確定する移動区間の通過数を通常・エリート・ボスに分けて保存。"
+  },
+  "source": {
+    "repository": "ArknightsAssets/ArknightsGamedata",
+    "locale": "jp",
+    "revision": "d2b8f07783b60d920573e1cf5b2cd8f3e36e1891",
+    "file": {
+      "path": "levels/obt/crisis/v2/level_crisis_v2_05-01.json",
+      "sha256": "e3c230118309de210ea2247f38168e93450737c0ec0cfbfdab0e01f6c1e9dd8c"
+    }
+  },
+  "inputs": [
+    {
+      "path": "src/data/ink-pavilion/route-sections-v1.json",
+      "version": 1,
+      "canonicalJsonSha256": "440e632952894da362fb02c2dd365a5a1d4fb3f9ed38ed6ac6154fe40cce92fc"
+    },
+    {
+      "path": "src/data/ink-pavilion/route-traffic-v1.json",
+      "version": 1,
+      "canonicalJsonSha256": "99afa2c1da4934e35fd58c67ab3115c71a218167fec81fc1d989a0f5f72221f0"
+    },
+    {
+      "path": "src/data/ink-pavilion/route-traffic-v2.json",
+      "version": 2,
+      "canonicalJsonSha256": "8d6d424e11e24f33c3e6c697350f9dd9303898d732ebfc142e7fda4a000604fa"
+    },
+    {
+      "path": "src/data/ink-pavilion/enemy-classes-v1.json",
+      "version": 1,
+      "canonicalJsonSha256": "3a20a39975860231dcc9b228664fa9fbaf08c3ef55d4ad86c7ef43545493b6cb"
+    }
+  ],
+  "sections": {
+    "1": {
+      "groundTraffic": {
+        "B": {
+          "1:5>0:5": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "1:6>1:5": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "1:7>1:6": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "1:8>1:7": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "2:8>1:8": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "3:8>2:8": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "3:10>4:10": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "3:11>3:10": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "4:8>3:8": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "4:10>5:10": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "5:8>4:8": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "5:10>6:10": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "6:8>5:8": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "6:9>6:8": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "6:10>6:9": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          }
+        },
+        "D": {
+          "1:4>1:5": {
+            "normal": 8,
+            "elite": 3,
+            "boss": 0
+          },
+          "1:5>0:5": {
+            "normal": 8,
+            "elite": 3,
+            "boss": 0
+          },
+          "2:4>1:4": {
+            "normal": 8,
+            "elite": 3,
+            "boss": 0
+          },
+          "3:4>2:4": {
+            "normal": 8,
+            "elite": 3,
+            "boss": 0
+          },
+          "4:5>3:4": {
+            "normal": 8,
+            "elite": 3,
+            "boss": 0
+          },
+          "4:6>4:5": {
+            "normal": 8,
+            "elite": 3,
+            "boss": 0
+          },
+          "4:7>4:6": {
+            "normal": 8,
+            "elite": 3,
+            "boss": 0
+          },
+          "5:7>4:7": {
+            "normal": 8,
+            "elite": 3,
+            "boss": 0
+          },
+          "6:6>6:7": {
+            "normal": 8,
+            "elite": 3,
+            "boss": 0
+          },
+          "6:7>5:7": {
+            "normal": 8,
+            "elite": 3,
+            "boss": 0
+          }
+        }
+      },
+      "connectionTraffic": {
+        "B": {
+          "3:10>4:10": {
+            "normal": 0,
+            "elite": 1,
+            "boss": 0
+          },
+          "3:10>5:10": {
+            "normal": 0,
+            "elite": 1,
+            "boss": 0
+          },
+          "3:10>6:10": {
+            "normal": 0,
+            "elite": 1,
+            "boss": 0
+          },
+          "3:11>3:10": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "4:10>6:10": {
+            "normal": 0,
+            "elite": 1,
+            "boss": 0
+          },
+          "5:10>6:10": {
+            "normal": 0,
+            "elite": 1,
+            "boss": 0
+          },
+          "6:8>0:5": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "6:10>6:8": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          }
+        },
+        "C": {},
+        "D": {
+          "4:6>0:5": {
+            "normal": 8,
+            "elite": 3,
+            "boss": 0
+          },
+          "4:7>4:6": {
+            "normal": 8,
+            "elite": 3,
+            "boss": 0
+          },
+          "6:6>6:7": {
+            "normal": 8,
+            "elite": 3,
+            "boss": 0
+          },
+          "6:7>4:7": {
+            "normal": 8,
+            "elite": 3,
+            "boss": 0
+          }
+        }
+      }
+    },
+    "2": {
+      "groundTraffic": {
+        "B": {
+          "1:5>0:5": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "1:6>1:5": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "1:7>1:6": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "1:8>1:7": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "2:8>1:8": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "3:8>2:8": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "3:10>4:10": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "3:11>3:10": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "4:8>3:8": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "4:10>5:10": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "5:8>4:8": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "5:10>6:10": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "6:8>5:8": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "6:9>6:8": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "6:10>6:9": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          }
+        },
+        "D": {
+          "1:4>1:5": {
+            "normal": 2,
+            "elite": 8,
+            "boss": 0
+          },
+          "1:5>0:5": {
+            "normal": 2,
+            "elite": 8,
+            "boss": 0
+          },
+          "2:4>1:4": {
+            "normal": 2,
+            "elite": 8,
+            "boss": 0
+          },
+          "3:4>2:4": {
+            "normal": 2,
+            "elite": 8,
+            "boss": 0
+          },
+          "4:5>3:4": {
+            "normal": 2,
+            "elite": 8,
+            "boss": 0
+          },
+          "4:6>4:5": {
+            "normal": 2,
+            "elite": 8,
+            "boss": 0
+          },
+          "4:7>4:6": {
+            "normal": 2,
+            "elite": 8,
+            "boss": 0
+          },
+          "5:7>4:7": {
+            "normal": 2,
+            "elite": 8,
+            "boss": 0
+          },
+          "6:6>6:7": {
+            "normal": 2,
+            "elite": 8,
+            "boss": 0
+          },
+          "6:7>5:7": {
+            "normal": 2,
+            "elite": 8,
+            "boss": 0
+          }
+        }
+      },
+      "connectionTraffic": {
+        "B": {
+          "3:10>4:10": {
+            "normal": 0,
+            "elite": 1,
+            "boss": 0
+          },
+          "3:10>5:10": {
+            "normal": 0,
+            "elite": 1,
+            "boss": 0
+          },
+          "3:10>6:10": {
+            "normal": 0,
+            "elite": 1,
+            "boss": 0
+          },
+          "3:11>3:10": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "4:10>6:10": {
+            "normal": 0,
+            "elite": 1,
+            "boss": 0
+          },
+          "5:10>6:10": {
+            "normal": 0,
+            "elite": 1,
+            "boss": 0
+          },
+          "6:8>0:5": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "6:10>6:8": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          }
+        },
+        "C": {
+          "1:2>1:3": {
+            "normal": 0,
+            "elite": 4,
+            "boss": 0
+          },
+          "1:3>6:3": {
+            "normal": 0,
+            "elite": 4,
+            "boss": 0
+          },
+          "2:1>6:1": {
+            "normal": 0,
+            "elite": 4,
+            "boss": 0
+          },
+          "4:9>4:10": {
+            "normal": 0,
+            "elite": 2,
+            "boss": 0
+          },
+          "4:10>5:10": {
+            "normal": 0,
+            "elite": 2,
+            "boss": 0
+          },
+          "5:9>4:9": {
+            "normal": 0,
+            "elite": 2,
+            "boss": 0
+          },
+          "5:9>5:10": {
+            "normal": 0,
+            "elite": 2,
+            "boss": 0
+          },
+          "5:10>5:11": {
+            "normal": 0,
+            "elite": 4,
+            "boss": 0
+          },
+          "6:1>6:2": {
+            "normal": 0,
+            "elite": 4,
+            "boss": 0
+          },
+          "6:2>1:2": {
+            "normal": 0,
+            "elite": 4,
+            "boss": 0
+          },
+          "6:3>6:4": {
+            "normal": 0,
+            "elite": 4,
+            "boss": 0
+          }
+        },
+        "D": {
+          "4:6>0:5": {
+            "normal": 2,
+            "elite": 8,
+            "boss": 0
+          },
+          "4:7>4:6": {
+            "normal": 2,
+            "elite": 8,
+            "boss": 0
+          },
+          "6:6>6:7": {
+            "normal": 2,
+            "elite": 8,
+            "boss": 0
+          },
+          "6:7>4:7": {
+            "normal": 2,
+            "elite": 8,
+            "boss": 0
+          }
+        }
+      }
+    },
+    "3": {
+      "groundTraffic": {
+        "B": {
+          "1:5>0:5": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "1:6>1:5": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "1:7>1:6": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "1:8>1:7": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "2:8>1:8": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "3:8>2:8": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "3:10>4:10": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "3:11>3:10": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "4:8>3:8": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "4:10>5:10": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "5:8>4:8": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "5:10>6:10": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "6:8>5:8": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "6:9>6:8": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "6:10>6:9": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          }
+        },
+        "D": {
+          "1:4>1:5": {
+            "normal": 2,
+            "elite": 3,
+            "boss": 0
+          },
+          "1:5>0:5": {
+            "normal": 2,
+            "elite": 3,
+            "boss": 0
+          },
+          "2:4>1:4": {
+            "normal": 2,
+            "elite": 3,
+            "boss": 0
+          },
+          "3:4>2:4": {
+            "normal": 2,
+            "elite": 3,
+            "boss": 0
+          },
+          "4:5>3:4": {
+            "normal": 2,
+            "elite": 3,
+            "boss": 0
+          },
+          "4:6>4:5": {
+            "normal": 2,
+            "elite": 3,
+            "boss": 0
+          },
+          "4:7>4:6": {
+            "normal": 2,
+            "elite": 3,
+            "boss": 0
+          },
+          "5:7>4:7": {
+            "normal": 2,
+            "elite": 3,
+            "boss": 0
+          },
+          "6:6>6:7": {
+            "normal": 2,
+            "elite": 3,
+            "boss": 0
+          },
+          "6:7>5:7": {
+            "normal": 2,
+            "elite": 3,
+            "boss": 0
+          }
+        }
+      },
+      "connectionTraffic": {
+        "B": {
+          "3:10>4:10": {
+            "normal": 0,
+            "elite": 1,
+            "boss": 0
+          },
+          "3:10>5:10": {
+            "normal": 0,
+            "elite": 1,
+            "boss": 0
+          },
+          "3:10>6:10": {
+            "normal": 0,
+            "elite": 1,
+            "boss": 0
+          },
+          "3:11>3:10": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "4:10>6:10": {
+            "normal": 0,
+            "elite": 1,
+            "boss": 0
+          },
+          "5:10>6:10": {
+            "normal": 0,
+            "elite": 1,
+            "boss": 0
+          },
+          "6:8>0:5": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "6:10>6:8": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          }
+        },
+        "C": {},
+        "D": {
+          "4:6>0:5": {
+            "normal": 2,
+            "elite": 3,
+            "boss": 0
+          },
+          "4:7>4:6": {
+            "normal": 2,
+            "elite": 3,
+            "boss": 0
+          },
+          "6:6>6:7": {
+            "normal": 2,
+            "elite": 3,
+            "boss": 0
+          },
+          "6:7>4:7": {
+            "normal": 2,
+            "elite": 3,
+            "boss": 0
+          }
+        }
+      }
+    },
+    "all": {
+      "groundTraffic": {
+        "B": {
+          "1:5>0:5": {
+            "normal": 0,
+            "elite": 9,
+            "boss": 0
+          },
+          "1:6>1:5": {
+            "normal": 0,
+            "elite": 9,
+            "boss": 0
+          },
+          "1:7>1:6": {
+            "normal": 0,
+            "elite": 9,
+            "boss": 0
+          },
+          "1:8>1:7": {
+            "normal": 0,
+            "elite": 9,
+            "boss": 0
+          },
+          "2:8>1:8": {
+            "normal": 0,
+            "elite": 9,
+            "boss": 0
+          },
+          "3:8>2:8": {
+            "normal": 0,
+            "elite": 9,
+            "boss": 0
+          },
+          "3:10>4:10": {
+            "normal": 0,
+            "elite": 9,
+            "boss": 0
+          },
+          "3:11>3:10": {
+            "normal": 0,
+            "elite": 9,
+            "boss": 0
+          },
+          "4:8>3:8": {
+            "normal": 0,
+            "elite": 9,
+            "boss": 0
+          },
+          "4:10>5:10": {
+            "normal": 0,
+            "elite": 9,
+            "boss": 0
+          },
+          "5:8>4:8": {
+            "normal": 0,
+            "elite": 9,
+            "boss": 0
+          },
+          "5:10>6:10": {
+            "normal": 0,
+            "elite": 9,
+            "boss": 0
+          },
+          "6:8>5:8": {
+            "normal": 0,
+            "elite": 9,
+            "boss": 0
+          },
+          "6:9>6:8": {
+            "normal": 0,
+            "elite": 9,
+            "boss": 0
+          },
+          "6:10>6:9": {
+            "normal": 0,
+            "elite": 9,
+            "boss": 0
+          }
+        },
+        "D": {
+          "1:4>1:5": {
+            "normal": 12,
+            "elite": 14,
+            "boss": 0
+          },
+          "1:5>0:5": {
+            "normal": 12,
+            "elite": 14,
+            "boss": 0
+          },
+          "2:4>1:4": {
+            "normal": 12,
+            "elite": 14,
+            "boss": 0
+          },
+          "3:4>2:4": {
+            "normal": 12,
+            "elite": 14,
+            "boss": 0
+          },
+          "4:5>3:4": {
+            "normal": 12,
+            "elite": 14,
+            "boss": 0
+          },
+          "4:6>4:5": {
+            "normal": 12,
+            "elite": 14,
+            "boss": 0
+          },
+          "4:7>4:6": {
+            "normal": 12,
+            "elite": 14,
+            "boss": 0
+          },
+          "5:7>4:7": {
+            "normal": 12,
+            "elite": 14,
+            "boss": 0
+          },
+          "6:6>6:7": {
+            "normal": 12,
+            "elite": 14,
+            "boss": 0
+          },
+          "6:7>5:7": {
+            "normal": 12,
+            "elite": 14,
+            "boss": 0
+          }
+        }
+      },
+      "connectionTraffic": {
+        "B": {
+          "3:10>4:10": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "3:10>5:10": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "3:10>6:10": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "3:11>3:10": {
+            "normal": 0,
+            "elite": 9,
+            "boss": 0
+          },
+          "4:10>6:10": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "5:10>6:10": {
+            "normal": 0,
+            "elite": 3,
+            "boss": 0
+          },
+          "6:8>0:5": {
+            "normal": 0,
+            "elite": 9,
+            "boss": 0
+          },
+          "6:10>6:8": {
+            "normal": 0,
+            "elite": 9,
+            "boss": 0
+          }
+        },
+        "C": {
+          "1:2>1:3": {
+            "normal": 0,
+            "elite": 4,
+            "boss": 0
+          },
+          "1:3>6:3": {
+            "normal": 0,
+            "elite": 4,
+            "boss": 0
+          },
+          "2:1>6:1": {
+            "normal": 0,
+            "elite": 4,
+            "boss": 0
+          },
+          "4:9>4:10": {
+            "normal": 0,
+            "elite": 2,
+            "boss": 0
+          },
+          "4:10>5:10": {
+            "normal": 0,
+            "elite": 2,
+            "boss": 0
+          },
+          "5:9>4:9": {
+            "normal": 0,
+            "elite": 2,
+            "boss": 0
+          },
+          "5:9>5:10": {
+            "normal": 0,
+            "elite": 2,
+            "boss": 0
+          },
+          "5:10>5:11": {
+            "normal": 0,
+            "elite": 4,
+            "boss": 0
+          },
+          "6:1>6:2": {
+            "normal": 0,
+            "elite": 4,
+            "boss": 0
+          },
+          "6:2>1:2": {
+            "normal": 0,
+            "elite": 4,
+            "boss": 0
+          },
+          "6:3>6:4": {
+            "normal": 0,
+            "elite": 4,
+            "boss": 0
+          }
+        },
+        "D": {
+          "4:6>0:5": {
+            "normal": 12,
+            "elite": 14,
+            "boss": 0
+          },
+          "4:7>4:6": {
+            "normal": 12,
+            "elite": 14,
+            "boss": 0
+          },
+          "6:6>6:7": {
+            "normal": 12,
+            "elite": 14,
+            "boss": 0
+          },
+          "6:7>4:7": {
+            "normal": 12,
+            "elite": 14,
+            "boss": 0
+          }
+        }
+      }
+    }
+  }
+}

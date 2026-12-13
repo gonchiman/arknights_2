@@ -5,6 +5,7 @@ import {
 import { inkPavilion } from '../lib/inkPavilion'
 import { INK_PAVILION_CURRENT_APPEARANCE_VERSION } from '../lib/inkPavilionAppearance'
 import { getInkPavilionEnemyClass, INK_PAVILION_ENEMY_CLASS_VERSION } from '../lib/inkPavilionEnemyClasses'
+import { INK_PAVILION_ROUTE_CLASS_DISPLAY_VERSION } from '../lib/inkPavilionRouteClasses'
 import {
   getInkPavilionRouteData, INK_PAVILION_ROUTE_SECTION_VERSION, INK_PAVILION_ROUTE_SECTION_VIEWS, type InkPavilionRouteSection,
 } from '../lib/inkPavilionRouteSections'
@@ -108,7 +109,7 @@ export default function InkPavilionPage({ exportReturn }: { exportReturn?: strin
       const trafficLabel = routeView === 'estimate' ? '推定通過数' : '経由地点の通過数'
       document = {
         ...common, mode: 'routes', routeSelection, routeView, trafficVersion, appearanceVersion: APPEARANCE,
-        routeSection, routeSectionVersion: INK_PAVILION_ROUTE_SECTION_VERSION,
+        routeSection, routeSectionVersion: INK_PAVILION_ROUTE_SECTION_VERSION, routeClassVersion: INK_PAVILION_ROUTE_CLASS_DISPLAY_VERSION,
         conditions: [INK_PAVILION_CONDITION, INK_PAVILION_WAVE_LABEL, sectionLabel, selectionLabel,
           `${trafficLabel} v${trafficVersion}`, ...(routeSection === 'all' ? [] : [`区間別経路 v${INK_PAVILION_ROUTE_SECTION_VERSION}`])],
       }
@@ -173,7 +174,8 @@ export default function InkPavilionPage({ exportReturn }: { exportReturn?: strin
         </div>}
       </div>
       {showRoutes ? <InkPavilionRouteBoard appearanceVersion={APPEARANCE} headerNote={APPEARANCE_LABEL}
-        section={routeSection} selection={routeSelection} routeView={routeView} showTraffic onSelect={setRouteSelection} />
+        section={routeSection} selection={routeSelection} routeView={routeView}
+        showTraffic routeClassVersion={INK_PAVILION_ROUTE_CLASS_DISPLAY_VERSION} onSelect={setRouteSelection} />
         : <InkPavilionBoard appearanceVersion={APPEARANCE} headerNote={APPEARANCE_LABEL} />}
     </AnalysisTabPanel>
     <AnalysisTabPanel {...tabProps} tab="enemies">

@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import test, { type TestContext } from 'node:test'
 import { graphExportReturnHash, openGraphExport, readGraphExportDraft, type GraphExportDraft } from '../src/lib/graphExportDraft.ts'
+import {
+  INK_PAVILION_ROUTE_CLASS_DISPLAY_VERSION, INK_PAVILION_ROUTE_CLASS_VERSION,
+} from '../src/lib/inkPavilionRouteClasses.ts'
 import { RELATIVE_DAMAGE_MARGIN_BIN_WIDTH } from '../src/lib/physicalArtsRelativeDamageMargin.ts'
 import { parseHashRoute } from '../src/lib/routes.ts'
 import { createSkillJsonSelectionKey } from '../src/lib/skillJsonAnalysis.ts'
@@ -450,6 +453,34 @@ test('墨染めの書閣の移動経路の出力は選択と表示版を検証�
   }
 })
 
+test('墨染めの書閣の移動経路の出力で敵区分別経路の版を保持する', t => {
+  const { sessionStorage } = mockBrowser(t)
+  const key = 'arknights-graph-export:v1:ink-pavilion-route-classes'
+  const title = '墨染めの書閣の移動経路'
+  const common = { includeConditional: false, routeSelection: 'C', routeSection: '2' } as const
+  for (const [routeView, trafficVersion] of [['connections', 2], ['estimate', 1]] as const) {
+    const document = { ...common, kind: 'ink-pavilion', title, conditions: [], mode: 'routes',
+      dataVersion: 1, appearanceVersion: 'v9', routeView, trafficVersion, routeSectionVersion: 1 } as const
+    const returnView = { ...common, tab: 'ink-pavilion', aggregationVersion: 'v1', mode: 'routes', routeView } as const
+    for (const routeClassVersion of [undefined, INK_PAVILION_ROUTE_CLASS_VERSION, INK_PAVILION_ROUTE_CLASS_DISPLAY_VERSION]) {
+      const draft = { document, returnView }
+      const versionedDraft = routeClassVersion === undefined ? draft
+        : { ...draft, document: { ...document, routeClassVersion } }
+      sessionStorage.setItem(key, JSON.stringify(versionedDraft))
+      assert.deepEqual(readGraphExportDraft('ink-pavilion-route-classes'), versionedDraft)
+    }
+    sessionStorage.setItem(key, JSON.stringify({
+      document: { ...document, routeSection: 'all', trafficVersion: undefined, routeClassVersion: INK_PAVILION_ROUTE_CLASS_DISPLAY_VERSION },
+      returnView: { ...returnView, routeSection: 'all' },
+    }))
+    assert.equal(readGraphExportDraft('ink-pavilion-route-classes'), null)
+    for (const invalidVersion of [null, false, '1', '2', 3]) {
+      sessionStorage.setItem(key, JSON.stringify({ document: { ...document, routeClassVersion: invalidVersion }, returnView }))
+      assert.equal(readGraphExportDraft('ink-pavilion-route-classes'), null)
+    }
+  }
+})
+
 test('墨染めの書閣の出力は復帰区間と集計版が揃い、区間に存在する経路を受け付ける', t => {
   const { sessionStorage } = mockBrowser(t)
   const document = { kind: 'ink-pavilion', title: '墨染めの書閣の移動経路', conditions: [], mode: 'routes',
@@ -485,6 +516,8 @@ test('墨染めの書閣の出力は対象の版、表示、条件が復帰状�
     { ...draft, document: { ...document, routeSelection: 'B' } },
     { ...draft, document: { ...document, routeView: 'estimate' } },
     { ...draft, document: { ...document, trafficVersion: 1 } },
+    { ...draft, document: { ...document, routeClassVersion: INK_PAVILION_ROUTE_CLASS_VERSION } },
+    { ...draft, document: { ...document, routeClassVersion: INK_PAVILION_ROUTE_CLASS_DISPLAY_VERSION } },
     { ...terrain, document: { ...terrain.document, trafficVersion: 1 } },
     { ...draft, returnView: { ...returnView, routeView: 'curve' } },
     { ...draft, returnView: { ...returnView, routeSelection: 'A' } },

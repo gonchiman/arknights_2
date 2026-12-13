@@ -2,6 +2,9 @@ import timingSnapshot from '../data/ink-pavilion/section-timing-v1.json' with { 
 import type { GraphExportInkPavilionDocument } from '../lib/graphExportDraft'
 import { inkPavilion } from '../lib/inkPavilion'
 import type { InkPavilionAppearanceVersion } from '../lib/inkPavilionAppearance'
+import {
+  INK_PAVILION_ROUTE_CLASS_DISPLAY_LABELS, type InkPavilionRouteClassDisplayVersion,
+} from '../lib/inkPavilionRouteClasses'
 import { INK_PAVILION_ROUTE_VIEW_LABELS, type InkPavilionRouteView } from '../lib/inkPavilionRoutes'
 import {
   getInkPavilionRouteData, INK_PAVILION_ROUTE_SECTION_VERSION, INK_PAVILION_ROUTE_SECTION_VIEWS,
@@ -63,11 +66,12 @@ function InkPavilionRouteTimelineAxis({ width }: { width: number }) {
   </section>
 }
 
-function InkPavilionRouteTimelinePlot({ width, height, appearanceVersion, routeView }: {
+function InkPavilionRouteTimelinePlot({ width, height, appearanceVersion, routeView, routeClassVersion }: {
   width: number
   height: number
   appearanceVersion: InkPavilionAppearanceVersion
   routeView: InkPavilionRouteView
+  routeClassVersion?: InkPavilionRouteClassDisplayVersion
 }) {
   const plotWidth = Math.min(CONTENT_WIDTH, width)
   return <div className="ink-pavilion-route-timeline-plot" style={{ width, height }}>
@@ -78,7 +82,7 @@ function InkPavilionRouteTimelinePlot({ width, height, appearanceVersion, routeV
           <header><strong>{label}</strong><span><strong>{total}</strong>体</span></header>
           <div className="ink-pavilion-route-timeline-map">
             <InkPavilionRouteBoard appearanceVersion={appearanceVersion} selection="all" section={section} routeView={routeView}
-              part="terrain" showTraffic />
+              part="terrain" showTraffic routeClassVersion={routeClassVersion} />
           </div>
           <div className="ink-pavilion-route-timeline-counts" aria-label={`${label}の出現口別体数`}>
             {counts.map(({ entrance, count }) => <span key={entrance} data-empty={count === 0 || undefined}>
@@ -89,7 +93,7 @@ function InkPavilionRouteTimelinePlot({ width, height, appearanceVersion, routeV
       </div>
       <div className="ink-pavilion-route-timeline-legend">
         <InkPavilionRouteBoard appearanceVersion={appearanceVersion} selection="all" routeView={routeView}
-          part="legend" showTraffic showLegendCounts={false} />
+          part="legend" showTraffic showLegendCounts={false} routeClassVersion={routeClassVersion} />
       </div>
     </div>
   </div>
@@ -98,12 +102,13 @@ function InkPavilionRouteTimelinePlot({ width, height, appearanceVersion, routeV
 export function createInkPavilionRouteTimelineChartImage(
   document: Extract<GraphExportInkPavilionDocument, { mode: 'routes' }>,
 ): ChartImageConfig {
-  const { appearanceVersion } = document
+  const { appearanceVersion, routeClassVersion } = document
   const routeView = document.routeView ?? 'connections'
   const routeViewLabel = INK_PAVILION_ROUTE_VIEW_LABELS[routeView]
   const waveLabel = `ウェーブ ${timingSnapshot.sections[0].waveNumber}`
   const sectionLabel = `全${sections.length}区間`
   const versions = [`区間別経路 v${INK_PAVILION_ROUTE_SECTION_VERSION}`, `出現時間帯 v${timingSnapshot.version}`, `地形表示 ${appearanceVersion}`]
+  if (routeClassVersion !== undefined) versions.unshift(INK_PAVILION_ROUTE_CLASS_DISPLAY_LABELS[routeClassVersion])
   return {
     title: `${inkPavilion.map.name}　区間別の敵経路`,
     conditions: [waveLabel, '指標なし', sectionLabel, '全出現口', routeViewLabel, `通常出現 計${totalSpawns}体`],
@@ -115,6 +120,7 @@ export function createInkPavilionRouteTimelineChartImage(
     axisTitle: '',
     legend: null,
     className: 'ink-pavilion-route-timeline-image',
-    chart: size => <InkPavilionRouteTimelinePlot {...size} appearanceVersion={appearanceVersion} routeView={routeView} />,
+    chart: size => <InkPavilionRouteTimelinePlot {...size} appearanceVersion={appearanceVersion} routeView={routeView}
+      routeClassVersion={routeClassVersion} />,
   }
 }
