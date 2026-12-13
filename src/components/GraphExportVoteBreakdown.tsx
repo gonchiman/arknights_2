@@ -7,20 +7,21 @@ import { fractionalVoteNote, VOTE_NUMBER, votePercentage } from './DamageThreeOp
 import { VOTE_EXPORT_WIDTH } from './GraphExportVoteTable'
 import { VoteOutcomeRows } from './PhysicalArtsVoteTables'
 import { useBarChartTextWidths } from './useBarChartTextWidths'
+import { usePlotWidth } from './usePlotWidth'
 import './GraphExportVoteBreakdown.css'
 
-const BAR_HEIGHT = 88
-const LABEL_SIZE = 20
-const RATE_SIZE = 28
+const IMAGE_PLOT = { barHeight: 88, labelSize: 20, rateSize: 28, labelY: 28, rateY: 57 }
+const SCREEN_PLOT = { barHeight: 64, labelSize: 14, rateSize: 21, labelY: 19, rateY: 42 }
 const CALLOUT_SIZE = 12
 const AXIS_OFFSET = 19
 const CALLOUT_HEIGHT = 25
 const AXIS_PADDING = 6
-const PLOT_HEIGHT = BAR_HEIGHT + AXIS_OFFSET + AXIS_PADDING
+const PLOT_HEIGHT = IMAGE_PLOT.barHeight + AXIS_OFFSET + AXIS_PADDING
 // Space for the five rows, the gap above the table, and the inset below the title.
 const TABLE_BLOCK_HEIGHT = 242
 
-function VoteBreakdownImagePlot({ votes, width }: { votes: WeightedVotes; width: number }) {
+function VoteBreakdownPlot({ votes, width, screen = false }: { votes: WeightedVotes; width: number; screen?: boolean }) {
+  const { barHeight, labelSize, rateSize, labelY, rateY } = screen ? SCREEN_PLOT : IMAGE_PLOT
   const segments = ADVANTAGE_OUTCOMES.map(outcome => {
     const rate = votePercentage(votes[outcome.key], votes.count)
     return { ...outcome, rate, callout: `${outcome.label} ${rate}` }
@@ -31,29 +32,31 @@ function VoteBreakdownImagePlot({ votes, width }: { votes: WeightedVotes; width:
     const size = width * votes[segment.key] / votes.count
     const center = offset + size / 2
     offset += size
-    const labelWidth = Math.max(measure(segment.label) * LABEL_SIZE / 11, measure(segment.rate) * RATE_SIZE / 11)
-    return { ...segment, size, center, inside: size >= labelWidth + 8 }
-  }).filter(mark => mark.size > 0)
+    const labelWidth = Math.max(measure(segment.label) * labelSize / 11, measure(segment.rate) * rateSize / 11)
+    // Keep the tie annotation below the bar as the enemy selection changes.
+    const inside = !(screen && segment.series === 'tie') && size >= labelWidth + 8
+    return { ...segment, size, center, inside }
+  }).filter(mark => screen || mark.size > 0)
   const outside = marks.filter(mark => !mark.inside)
   const calloutWidth = Math.max(0, ...outside.map(mark => measure(mark.callout) * CALLOUT_SIZE / 11))
   const callouts = placeChartEndLabels(outside.map(mark => ({ id: mark.key, y: mark.center })),
     calloutWidth / 2 + 2, width - calloutWidth / 2 - 2, calloutWidth + 8)
-  const axisY = BAR_HEIGHT + AXIS_OFFSET + (callouts.length ? CALLOUT_HEIGHT : 0)
+  const axisY = barHeight + AXIS_OFFSET + (callouts.length ? CALLOUT_HEIGHT : 0)
 
   return <svg width={width} height={axisY + AXIS_PADDING} role="img" aria-label="属性別の得票率"
-    fill="#444" fontSize={11} style={{ fontVariantNumeric: 'tabular-nums' }}>
+    fill={screen ? 'var(--text-soft)' : '#444'} fontSize={11} style={{ fontVariantNumeric: 'tabular-nums' }}>
     <desc>{segments.map(segment => segment.callout).join('、')}</desc>
     <g aria-hidden="true">
-      <VoteShareStrip votes={votes} barY={0} barHeight={BAR_HEIGHT} />
+      <VoteShareStrip votes={votes} barY={0} barHeight={barHeight} />
       {marks.map(mark => {
         const callout = callouts.find(label => label.id === mark.key)
         return callout ? <g key={mark.key} textAnchor="middle">
-          <line x1={mark.center} y1={BAR_HEIGHT} x2={callout.y} y2={BAR_HEIGHT + 8} stroke="#777" />
-          <text x={callout.y} y={BAR_HEIGHT + 22} fontSize={CALLOUT_SIZE}>{mark.callout}</text>
+          <line x1={mark.center} y1={barHeight} x2={callout.y} y2={barHeight + 8} stroke="#777" />
+          <text x={callout.y} y={barHeight + 22} fontSize={CALLOUT_SIZE}>{mark.callout}</text>
         </g> : <g key={mark.key} textAnchor="middle" dominantBaseline="central"
           fill={mark.series === 'tie' ? '#222' : '#fff'} fontWeight="600">
-          <text x={mark.center} y={28} fontSize={LABEL_SIZE}>{mark.label}</text>
-          <text x={mark.center} y={57} fontSize={RATE_SIZE}>{mark.rate}</text>
+          <text x={mark.center} y={labelY} fontSize={labelSize}>{mark.label}</text>
+          <text x={mark.center} y={rateY} fontSize={rateSize}>{mark.rate}</text>
         </g>
       })}
       <text x={0} y={axisY}>0%</text>
@@ -61,6 +64,13 @@ function VoteBreakdownImagePlot({ votes, width }: { votes: WeightedVotes; width:
       <text x={width} y={axisY} textAnchor="end">100%</text>
     </g>
   </svg>
+}
+
+export function OverallVoteChart({ votes }: { votes: WeightedVotes }) {
+  const [ref, width] = usePlotWidth()
+  return <div ref={ref} className="physical-arts-overall-chart">
+    {votes.count > 0 && <VoteBreakdownPlot votes={votes} width={width} screen />}
+  </div>
 }
 
 export function GraphExportVoteBreakdown({ votes, title }: { votes: WeightedVotes; title: string }) {
@@ -97,7 +107,7 @@ export function createGraphExportVoteBreakdownImage({ title, votes, conditions, 
     className: showTable ? 'graph-export-vote-image has-vote-table' : 'graph-export-vote-image',
     legend: null,
     chart: ({ width }) => <div className="graph-export-vote-image-content">
-      {votes.count > 0 ? <VoteBreakdownImagePlot votes={votes} width={width} />
+      {votes.count > 0 ? <VoteBreakdownPlot votes={votes} width={width} />
         : <div className="graph-export-vote-empty" style={{ minHeight: PLOT_HEIGHT }}>対象なし</div>}
       {showTable && <table className="damage-two-table graph-export-vote-table" aria-label={title}>
         <colgroup><col /><col /><col /></colgroup>

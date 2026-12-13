@@ -6,7 +6,7 @@ import type { SkillRecord } from '../types/skill'
 import { createPhysicalArtsOperatorCoverageHash } from '../lib/routes'
 import { AnalysisTabPanel } from './AnalysisTabs'
 import { OperatorVotesTable, VOTE_DISPLAY_UNITS } from './DamageThreeOperatorVoteTables'
-import { GraphExportVoteBreakdown } from './GraphExportVoteBreakdown'
+import { GraphExportVoteBreakdown, OverallVoteChart } from './GraphExportVoteBreakdown'
 import { OpenImageOutputButton } from './OutputImageSaveButton'
 import { PageBreadcrumbs } from './PageBreadcrumbs'
 import { PageLayout, PageOutputHeader, PageOutputTabs } from './PageLayout'
@@ -153,10 +153,10 @@ export default function PhysicalArtsVotesPage({ rows, operatorAppellations, load
     />
     {failedTable && <p role="alert">得票表を出力に引き継げませんでした。ブラウザーの保存設定と空き容量を確認してください。</p>}
     <AnalysisTabPanel {...tabs} tab="overall">
-      {result.conditions.enemyLevels?.length !== 0 && <div className="physical-arts-vote-toolbar">
-        <a className="button secondary" href={coverageHash}>{PHYSICAL_ARTS_OPERATOR_COVERAGE_ITEM.label}</a>
-      </div>}
+      {result.conditions.enemyLevels?.length !== 0 &&
+        <a className="button secondary physical-arts-vote-coverage" href={coverageHash}>{PHYSICAL_ARTS_OPERATOR_COVERAGE_ITEM.label}</a>}
       {feedback ?? <>
+        <OverallVoteChart votes={result.totals} />
         <div className="damage-two-table-wrap" ref={overall ? tableRef : undefined} role="region" aria-label="全体の優勢率" tabIndex={0}>
           <OverallVoteTable votes={result.totals} />
         </div>

@@ -13,6 +13,8 @@
 .physical-arts-vote-filters .initial-filter-label { width: 7em; font-size: 12px; }
 .physical-arts-vote-filters .search-filter { max-width: 26rem; }
 .physical-arts-vote-pages { justify-content: flex-end; }
+.physical-arts-vote-coverage { justify-self: end; }
+.physical-arts-overall-chart svg { display: block; max-width: 100%; }
 .damage-two-table.physical-arts-overall-table { min-width: 0; }
 .physical-arts-overall-table th:first-child { width: auto; }
 .physical-arts-overall-table tfoot :is(th, td) {
