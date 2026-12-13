@@ -151,6 +151,45 @@ test('合計ダメージの出力は選択したスキル段階を保持し、�
   }
 })
 
+test('合計ダメージの一覧・内訳の出力は同じページの絞り込みと内訳選択を復元する', t => {
+  const browser = mockBrowser(t)
+  const aggregationVersion = 'v12'
+  const entryId = 'eyjafjalla-s2-splash'
+  const listState = {
+    query: 'エイヤ', profession: 'CASTER', rarity: 6, outputKind: 'NEXT_ATTACK', page: 0,
+    sortKey: 'physicalTotal', sortDirection: 'descending', scrollLeft: 30,
+  } as const
+  for (const operatorId of [undefined, 'eyjafjalla']) {
+    const draft = {
+      sourceLab,
+      document: {
+        kind: 'enemy-damage-totals-table', title: '合計ダメージ', conditions: ['強化攻撃1回'], aggregationVersion,
+        table: {
+          columns: [{ label: '名前' }, { label: '物理合計', numeric: true, swatch: 'physical' }],
+          rows: [['イグニッション', '15,208,362.8']],
+        },
+      },
+      returnView: {
+        tab: 'enemy-damage-totals', activeTab: 'operators', aggregationVersion, entryId, scrollY: 140,
+        listState: operatorId ? { ...listState, operatorId } : listState,
+      },
+    } satisfies GraphExportDraft
+    openGraphExport(draft)
+    const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
+    assert.deepEqual(readGraphExportDraft(id), draft)
+    assert.deepEqual(parseHashRoute(browser.history.replacedUrl), { view: 'physical-arts-enemy-damage-totals', exportReturn: id })
+
+    for (const invalid of [
+      { ...draft, document: { ...draft.document, table: { ...draft.document.table, rows: [['イグニッション']] } } },
+      { ...draft, returnView: { ...draft.returnView, activeTab: 'individual' } },
+      { ...draft, returnView: { ...draft.returnView, listState: { ...listState, sortKey: 'not-a-column' } } },
+    ]) {
+      browser.sessionStorage.setItem('arknights-graph-export:v1:' + id, JSON.stringify(invalid))
+      assert.equal(readGraphExportDraft(id), null)
+    }
+  }
+})
+
 test('集計対象オペレーターの判定・表示範囲を保存して元の条件に戻る', t => {
   const browser = mockBrowser(t)
   const draft = {

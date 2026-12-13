@@ -1,4 +1,4 @@
-import { useMemo, useState, type Ref } from 'react'
+import { useMemo, useState, type ReactNode, type Ref } from 'react'
 import { ADVANTAGE_OUTCOMES, DAMAGE_THREE_STATISTIC_COLORS } from '../lib/damageThreeAdvantageChart'
 import type { EnemyOperatorVoteSummary, WeightedVotes } from '../lib/damageThreeEnemySpawnAdvantage'
 import { VOTE_PAGE_SIZE } from '../lib/damageThreeVoteList'
@@ -135,18 +135,20 @@ export function VoteListPagination({ title, browser }: {
   </div>
 }
 
-export function VoteListFilters({ tabLabel, filters, changeFilters, searchLabel, searchPlaceholder }: {
+export function VoteListFilters({ tabLabel, filters, changeFilters, searchLabel, searchPlaceholder, beforeFilters }: {
   tabLabel: string
   filters: FilterState
   changeFilters: (value: FilterState) => void
   searchLabel: string
   searchPlaceholder: string
+  beforeFilters?: ReactNode
 }) {
   return <section className="physical-arts-vote-filters" aria-label={FILTER_TITLE}>
     <PageOutputHeader band="section" segments={[tabLabel, FILTER_TITLE]}
       actions={<FilterResetButton value={filters} onReset={() => changeFilters(EMPTY_OPERATOR_FILTERS)} />}>
       <h2>{FILTER_TITLE}</h2>
     </PageOutputHeader>
+    {beforeFilters}
     <Filters value={filters} professionOptions={professionOptions} onChange={changeFilters}
       showNameInitial={false} searchFirst searchType="search" searchLabel={searchLabel} searchPlaceholder={searchPlaceholder} />
   </section>

@@ -84,6 +84,24 @@
   text-align: center;
 }
 .graph-export-enemy-damage-totals-image .chart-image-frame-plot { padding-top: 12px; }
+.comparison-table-image-frame .graph-export-enemy-damage-totals-table {
+  min-width: 0;
+  table-layout: auto;
+  border-inline: 1px solid var(--border);
+}
+.graph-export-enemy-damage-totals-table :is(th, td) {
+  padding: 3px 8px;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.graph-export-enemy-damage-totals-table th:first-child { width: auto; }
+.graph-export-enemy-damage-totals-table [data-numeric] { text-align: end; }
+.graph-export-enemy-damage-totals-table td[data-numeric] { white-space: nowrap; }
+.graph-export-enemy-damage-totals-range {
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 400;
+}
 .graph-export-relative-damage-content {
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
