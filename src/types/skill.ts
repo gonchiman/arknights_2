@@ -42,6 +42,7 @@ export interface RawAttributeKeyFrame {
 }
 
 export interface RawCharacterPhase {
+  rangeId?: string | null
   maxLevel?: number
   attributesKeyFrames?: RawAttributeKeyFrame[]
 }

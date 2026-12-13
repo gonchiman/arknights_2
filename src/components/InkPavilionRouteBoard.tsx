@@ -21,6 +21,7 @@ const PLACEMENT_ROUTE_OPACITY = 0.6
 interface RoutePlacement {
   opacity: InkPavilionRouteOpacity
   cells: readonly MapPosition[]
+  legend?: ReactNode
 }
 const positionKey = ({ row, col }: MapPosition) => `${row}:${col}`
 const tileCenter = ({ row, col }: MapPosition) => ({ x: (col + 0.5) * 32, y: (row + 0.5) * 32 })
@@ -431,5 +432,5 @@ export function InkPavilionRouteBoard({
   }
 
   return <InkPavilionBoard appearanceVersion={appearanceVersion} headerNote={headerNote} part={part} routeLinks={placement ? undefined : routeLinks}
-    routeDescription={description.join('。')} routeLegend={routeLegend} boardOverlay={overlay} />
+    routeDescription={description.join('。')} routeLegend={<>{placement?.legend}{routeLegend}</>} boardOverlay={overlay} />
 }

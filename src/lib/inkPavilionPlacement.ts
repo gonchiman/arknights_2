@@ -5,6 +5,15 @@ import { inkPavilion } from './inkPavilion.ts'
 export const INK_PAVILION_PLACEMENT_DIRECTIONS = ['up', 'right', 'down', 'left'] as const
 export type PlacementDirection = typeof INK_PAVILION_PLACEMENT_DIRECTIONS[number]
 
+export const INK_PAVILION_ATTACK_RANGE_VIEWS = [
+  ['none', '非表示'], ['selected', '選択中'], ['all', '全員'],
+] as const
+export type InkPavilionAttackRangeView = typeof INK_PAVILION_ATTACK_RANGE_VIEWS[number][0]
+
+export function isInkPavilionAttackRangeView(value: unknown): value is InkPavilionAttackRangeView {
+  return INK_PAVILION_ATTACK_RANGE_VIEWS.some(([mode]) => mode === value)
+}
+
 export interface InkPavilionPlacementOperator {
   readonly operatorId: string
   readonly placementPosition?: OperatorPlacementPosition

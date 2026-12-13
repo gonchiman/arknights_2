@@ -566,6 +566,26 @@ test('墨染めの書閣の出力元に戻ると配置時の経路表示を復�
   }
 })
 
+test('墨染めの書閣の攻撃範囲と選択中のオペレーターは出力元だけで復元する', t => {
+  const browser = mockBrowser(t)
+  const document = { kind: 'ink-pavilion', title: '墨染めの書閣の地形', conditions: [], mode: 'terrain',
+    dataVersion: 1, includeConditional: false } as const
+  const base = { tab: 'ink-pavilion', aggregationVersion: 'v1', mode: 'terrain',
+    includeConditional: false, showPlacement: true } as const
+  const key = 'arknights-graph-export:v1:ink-range'
+  for (const attackRangeView of ['none', 'selected', 'all']) {
+    for (const selectedOperatorId of [null, 'char_103_angel']) {
+      const draft = { document, returnView: { ...base, attackRangeView, selectedOperatorId } }
+      browser.sessionStorage.setItem(key, JSON.stringify(draft))
+      assert.deepEqual(readGraphExportDraft('ink-range'), draft)
+    }
+  }
+  for (const invalid of [{ attackRangeView: 'unknown' }, { attackRangeView: false }, { selectedOperatorId: [] }]) {
+    browser.sessionStorage.setItem(key, JSON.stringify({ document, returnView: { ...base, ...invalid } }))
+    assert.equal(readGraphExportDraft('ink-range'), null)
+  }
+})
+
 test('墨染めの書閣の移動経路の出力は選択と表示版を検証する', t => {
   const { sessionStorage } = mockBrowser(t)
   const document = { kind: 'ink-pavilion', title: '墨染めの書閣の移動経路', conditions: [], mode: 'routes',

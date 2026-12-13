@@ -9,6 +9,7 @@ import type { VoteSort } from './damageThreeVoteList'
 import { ENEMY_STAT_LEVEL_CHART_VIEWS, type EnemyStatLevelChartMode, type EnemyStatLevelResult } from './enemyStatLevel.ts'
 import { isInkPavilionAppearanceVersion, type InkPavilionAppearanceVersion } from './inkPavilionAppearance.ts'
 import { INK_PAVILION_ENEMY_CLASS_VERSION } from './inkPavilionEnemyClasses.ts'
+import { isInkPavilionAttackRangeView, type InkPavilionAttackRangeView } from './inkPavilionPlacement.ts'
 import {
   INK_PAVILION_ROUTE_CLASS_DISPLAY_VERSION, INK_PAVILION_ROUTE_CLASS_VERSION, type InkPavilionRouteClassDisplayVersion,
 } from './inkPavilionRouteClasses.ts'
@@ -296,6 +297,8 @@ export type InkPavilionReturnView = {
   routeSection?: InkPavilionRouteSection
   showPlacement?: boolean
   placementRouteOpacity?: InkPavilionRouteOpacity
+  attackRangeView?: InkPavilionAttackRangeView
+  selectedOperatorId?: string | null
 } & (
   | { mode: 'terrain'; routeSelection?: InkPavilionRouteSelection; showRoutes?: never }
   | { mode: 'enemies' | 'waves'; routeSelection?: InkPavilionRouteSelection; showRoutes?: boolean }
@@ -687,6 +690,8 @@ function validInkPavilionView(value: Record<string, unknown>, document: GraphExp
       || ((document.mode === 'enemies' || document.mode === 'waves') && typeof value.showRoutes === 'boolean'))
     && (value.showPlacement === undefined || typeof value.showPlacement === 'boolean')
     && (value.placementRouteOpacity === undefined || isInkPavilionRouteOpacity(value.placementRouteOpacity))
+    && (value.attackRangeView === undefined || isInkPavilionAttackRangeView(value.attackRangeView))
+    && (value.selectedOperatorId == null || typeof value.selectedOperatorId === 'string')
     && (value.routeView === undefined || isInkPavilionRouteView(value.routeView))
     && (value.routeSection === undefined || isInkPavilionRouteSection(value.routeSection))
     && (document.mode === 'routes' ? value.routeSelection === document.routeSelection
@@ -704,12 +709,14 @@ export function readGraphExportDraft(id: string): GraphExportDraft | null {
     if (draft.document.kind === 'ink-pavilion') {
       if (draft.sourceLab !== undefined || !validInkPavilionView(view, draft.document)) return null
       const { tab, aggregationVersion, mode, includeConditional, routeSelection, routeView, routeSection,
-        showPlacement, placementRouteOpacity } = view
+        showPlacement, placementRouteOpacity, attackRangeView, selectedOperatorId } = view
       const common = { tab, aggregationVersion, includeConditional,
         ...(routeView === undefined ? {} : { routeView }),
         ...(routeSection === undefined ? {} : { routeSection }),
         ...(showPlacement === undefined ? {} : { showPlacement }),
         ...(placementRouteOpacity === undefined ? {} : { placementRouteOpacity }),
+        ...(attackRangeView === undefined ? {} : { attackRangeView }),
+        ...(selectedOperatorId === undefined ? {} : { selectedOperatorId }),
       }
       const returnView: InkPavilionReturnView = mode === 'routes'
         ? { ...common, mode, routeSelection }

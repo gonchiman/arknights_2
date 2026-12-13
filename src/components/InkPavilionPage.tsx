@@ -6,6 +6,7 @@ import {
 import { inkPavilion } from '../lib/inkPavilion'
 import { INK_PAVILION_CURRENT_APPEARANCE_VERSION } from '../lib/inkPavilionAppearance'
 import { getInkPavilionEnemyClass, INK_PAVILION_ENEMY_CLASS_VERSION } from '../lib/inkPavilionEnemyClasses'
+import { INK_PAVILION_ATTACK_RANGE_VIEWS, type InkPavilionAttackRangeView } from '../lib/inkPavilionPlacement'
 import { INK_PAVILION_ROUTE_CLASS_DISPLAY_VERSION } from '../lib/inkPavilionRouteClasses'
 import {
   getInkPavilionRouteData, INK_PAVILION_ROUTE_SECTION_VERSION, INK_PAVILION_ROUTE_SECTION_VIEWS, type InkPavilionRouteSection,
@@ -40,6 +41,7 @@ const APPEARANCE = INK_PAVILION_CURRENT_APPEARANCE_VERSION
 const APPEARANCE_LABEL = `表示版 ${APPEARANCE}`
 const ROUTE_LABEL = '移動経路'
 const PLACEMENT_LABEL = '配置'
+const ATTACK_RANGE_LABEL = '攻撃範囲'
 const TABS = [['terrain', '地形'], ['enemies', '出現敵'], ['waves', 'ウェーブ']] as const
 type Tab = typeof TABS[number][0]
 const ROUTE_VIEWS = [
@@ -67,6 +69,8 @@ export default function InkPavilionPage({ exportReturn, operators, operatorsLoad
   const [activeTab, setTab] = useState<Tab>(initial?.mode === 'routes' ? 'terrain' : initial?.mode ?? 'terrain')
   // An undefined value lets us defer the placement editor until its first activation.
   const [showPlacement, setShowPlacement] = useState(initial?.showPlacement)
+  const [attackRangeView, setAttackRangeView] = useState<InkPavilionAttackRangeView>(initial?.attackRangeView ?? 'selected')
+  const [selectedOperatorId, setSelectedOperatorId] = useState(initial?.selectedOperatorId)
   const [placementRouteOpacity, setPlacementRouteOpacity] = useState<InkPavilionRouteOpacity>(
     initial?.placementRouteOpacity ?? 'all',
   )
@@ -90,6 +94,7 @@ export default function InkPavilionPage({ exportReturn, operators, operatorsLoad
     ...(showRoutes ? [ROUTE_LABEL, routeViewLabel] : []),
     ...(showPlacement ? [PLACEMENT_LABEL] : []),
     ...(showRoutes && showPlacement ? [viewLabel(INK_PAVILION_ROUTE_OPACITY_VIEWS, placementRouteOpacity)] : []),
+    ...(showPlacement && attackRangeView !== 'none' ? [ATTACK_RANGE_LABEL, viewLabel(INK_PAVILION_ATTACK_RANGE_VIEWS, attackRangeView)] : []),
   ]
   const exportLabel = activeTab !== 'terrain' ? '表の画像出力へ'
     : showPlacement ? (showRoutes ? '経路の画像出力へ' : '地形の画像出力へ') : 'グラフ出力へ'
@@ -124,13 +129,14 @@ export default function InkPavilionPage({ exportReturn, operators, operatorsLoad
     if (activeTab === 'terrain' && showPlacement) onLoadOperators()
   }, [activeTab, onLoadOperators, showPlacement])
 
-  function renderTerrain(boardOverlay?: ReactNode, cells: readonly MapPosition[] = []) {
+  function renderTerrain(boardOverlay?: ReactNode, cells: readonly MapPosition[] = [], placementLegend?: ReactNode) {
     return showRoutes
       ? <InkPavilionRouteBoard appearanceVersion={APPEARANCE} headerNote={APPEARANCE_LABEL}
           section={routeSection} selection={routeSelection} routeView={routeView}
-          placement={showPlacement ? { opacity: placementRouteOpacity, cells } : undefined}
+          placement={showPlacement ? { opacity: placementRouteOpacity, cells, legend: placementLegend } : undefined}
           showTraffic routeClassVersion={INK_PAVILION_ROUTE_CLASS_DISPLAY_VERSION} onSelect={setRouteSelection} boardOverlay={boardOverlay} />
-      : <InkPavilionBoard appearanceVersion={APPEARANCE} headerNote={APPEARANCE_LABEL} boardOverlay={boardOverlay} />
+      : <InkPavilionBoard appearanceVersion={APPEARANCE} headerNote={APPEARANCE_LABEL} boardOverlay={boardOverlay}
+          routeLegend={placementLegend} />
   }
 
   function exportImage() {
@@ -139,7 +145,7 @@ export default function InkPavilionPage({ exportReturn, operators, operatorsLoad
     const common = { kind: PAGE, dataVersion: 1, title: `${TITLE}の${outputLabel}`, includeConditional } as const
     const returnBase = {
       tab: PAGE, aggregationVersion: 'v1', includeConditional, routeSelection, routeView, routeSection, placementRouteOpacity,
-      ...(showPlacement ? { showPlacement } : {}),
+      ...(showPlacement ? { showPlacement, attackRangeView, selectedOperatorId } : {}),
     } as const
     let document: GraphExportInkPavilionDocument
     let returnView: InkPavilionReturnView
@@ -196,6 +202,11 @@ export default function InkPavilionPage({ exportReturn, operators, operatorsLoad
             <input type="checkbox" checked={showPlacement ?? false} onChange={event => setShowPlacement(event.currentTarget.checked)} />
             {PLACEMENT_LABEL}を表示
           </label>
+          {showPlacement && <div className="ink-pavilion-route-control">
+            <span>{ATTACK_RANGE_LABEL}</span>
+            <PageViewSwitch views={INK_PAVILION_ATTACK_RANGE_VIEWS} selected={attackRangeView}
+              onChange={setAttackRangeView} label={ATTACK_RANGE_LABEL} />
+          </div>}
           {showRoutes && <>
             <div className="ink-pavilion-route-section">
               <span>{INK_PAVILION_WAVE_LABEL}</span>
@@ -224,6 +235,7 @@ export default function InkPavilionPage({ exportReturn, operators, operatorsLoad
       </div>
       {showPlacement === undefined ? renderTerrain()
         : <InkPavilionPlacementPanel visible={showPlacement} renderBoard={renderTerrain} operators={operators}
+            attackRangeView={attackRangeView} selectedOperatorId={selectedOperatorId} onSelectOperator={setSelectedOperatorId}
             loading={operatorsLoading} error={operatorError} onRetry={onRetryOperators} />}
     </AnalysisTabPanel>
     <AnalysisTabPanel {...tabProps} tab="enemies">

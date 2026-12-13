@@ -1,10 +1,11 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import type { OperatorPlacementPosition, PlayableOperatorRecord } from '../lib/arknightsData'
 import { inkPavilion } from '../lib/inkPavilion'
+import { getInkPavilionAttackCoverage } from '../lib/inkPavilionAttackRange'
 import {
   canPlaceInkPavilionOperator, getInkPavilionPlacementStorage, INK_PAVILION_PLACEMENT_DIRECTIONS,
   placeInkPavilionOperator, readInkPavilionPlacementPlan, removeInkPavilionPlacement, setInkPavilionPlacementDirection,
-  writeInkPavilionPlacementPlan, type InkPavilionPlacement, type PlacementDirection,
+  writeInkPavilionPlacementPlan, type InkPavilionAttackRangeView, type InkPavilionPlacement, type PlacementDirection,
 } from '../lib/inkPavilionPlacement'
 import { formatTdCell } from '../lib/tdCoordinates'
 import './InkPavilionPlacementPanel.css'
@@ -32,7 +33,31 @@ function searchText(value: string) {
 
 interface PlacementViewProps {
   visible: boolean
-  renderBoard: (overlay?: ReactNode, placements?: readonly InkPavilionPlacement[]) => ReactNode
+  attackRangeView: InkPavilionAttackRangeView
+  selectedOperatorId?: string | null
+  onSelectOperator: (operatorId: string | null) => void
+  renderBoard: (overlay?: ReactNode, placements?: readonly InkPavilionPlacement[], legend?: ReactNode) => ReactNode
+}
+
+function AttackRangeOverlay({ counts }: { counts: number[][] }) {
+  let outline = ''
+  const labels: string[] = []
+  const tiles = coordinates.map(({ row, col, address }) => {
+    const count = counts[row][col]
+    if (!count) return null
+    labels.push(count === 1 ? address : `${address}（${count}人）`)
+    // Trace only the perimeter, including holes inside non-rectangular ranges.
+    if (!counts[row - 1]?.[col]) outline += `M${col} ${row}h1`
+    if (!counts[row][col + 1]) outline += `M${col + 1} ${row}v1`
+    if (!counts[row + 1]?.[col]) outline += `M${col} ${row + 1}h1`
+    if (!counts[row][col - 1]) outline += `M${col} ${row}v1`
+    return <rect key={address} x={col + 0.025} y={row + 0.025} width=".95" height=".95" data-count={count} />
+  })
+  return <svg className="ink-attack-range" viewBox={`0 0 ${columns} ${grid.length}`} role="img"
+    aria-label={`通常攻撃範囲　${labels.join('、')}`}>
+    {tiles}
+    <path d={outline} fill="none" strokeWidth={2} strokeLinecap="square" vectorEffect="non-scaling-stroke" />
+  </svg>
 }
 
 export function InkPavilionPlacementPanel({ operators, loading, error, onRetry, ...view }: PlacementViewProps & {
@@ -53,12 +78,13 @@ export function InkPavilionPlacementPanel({ operators, loading, error, onRetry, 
   return <PlacementEditor operators={operators} {...view} />
 }
 
-function PlacementEditor({ operators, visible, renderBoard }: PlacementViewProps & {
+function PlacementEditor({ operators, visible, renderBoard, attackRangeView, selectedOperatorId, onSelectOperator }: PlacementViewProps & {
   operators: readonly PlayableOperatorRecord[]
 }) {
   const [storage] = useState(getInkPavilionPlacementStorage)
   const [plan, setPlan] = useState(() => readInkPavilionPlacementPlan(storage, operators))
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  // Default to the first saved placement, but respect an explicit deselection.
+  const selectedId = selectedOperatorId === undefined ? plan[0]?.operatorId ?? null : selectedOperatorId
   const [query, setQuery] = useState('')
   const [saveFailed, setSaveFailed] = useState(false)
   const [announcement, setAnnouncement] = useState('')
@@ -68,6 +94,19 @@ function PlacementEditor({ operators, visible, renderBoard }: PlacementViewProps
   const operatorsById = useMemo(() => new Map(operators.map(operator => [operator.operatorId, operator])), [operators])
   const selected = selectedId ? operatorsById.get(selectedId) : undefined
   const selectedPlacement = plan.find(entry => entry.operatorId === selectedId)
+  const { counts, unavailable } = useMemo(() => getInkPavilionAttackCoverage(
+    plan, operatorsById, visible ? attackRangeView : 'none', selectedId,
+  ), [plan, operatorsById, visible, attackRangeView, selectedId])
+  const hasRange = counts.some(row => row.some(count => count > 0))
+  const showAll = attackRangeView === 'all'
+  const legend = visible && <>
+    {hasRange && <span><i className="ink-attack-range-key" />{showAll ? '攻撃範囲（1人）' : '攻撃範囲'}</span>}
+    {hasRange && showAll && plan.length > 1 && <span>
+      <i className="ink-attack-range-key overlap" />{plan.length > 2 ? '2人以上' : '2人'}
+    </span>}
+    {unavailable > 0 && <span role="status">範囲データなし {unavailable}人</span>}
+    {hasRange && selected && <span><i className="ink-placement-candidate-key" />{selectedPlacement ? '移動候補' : '配置候補'}</span>}
+  </>
   const byCell = new Map(plan.map(entry => [entry.row * columns + entry.col, entry]))
   const nameQuery = searchText(query)
   const matches = roster.filter(({ nameKey }) => nameKey.includes(nameQuery))
@@ -82,6 +121,7 @@ function PlacementEditor({ operators, visible, renderBoard }: PlacementViewProps
   return <div className={visible ? 'ink-placement-layout' : undefined}>
     {renderBoard(visible ? <div className="ink-placement-cells" role="group" aria-label="配置マス"
         style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${grid.length}, minmax(0, 1fr))` }}>
+        {hasRange && <AttackRangeOverlay counts={counts} />}
         {coordinates.map(({ row, col, address }) => {
           const key = row * columns + col
           const placement = byCell.get(key)
@@ -90,7 +130,7 @@ function PlacementEditor({ operators, visible, renderBoard }: PlacementViewProps
           if (placement && occupant) return <button key={key} type="button" style={style}
             className="ink-placement-marker" aria-pressed={selectedId === placement.operatorId}
             aria-label={`${occupant.operatorName}、${address}、${directionDisplay[placement.direction].label}向き`}
-            onClick={() => setSelectedId(placement.operatorId)}>
+            onClick={() => onSelectOperator(placement.operatorId)}>
             <span className="ink-placement-marker-label" aria-hidden="true">
               <span className="ink-placement-marker-arrow">{directionDisplay[placement.direction].arrow}</span>
               <span className="ink-placement-marker-name">{occupant.operatorName}</span>
@@ -103,7 +143,7 @@ function PlacementEditor({ operators, visible, renderBoard }: PlacementViewProps
             onClick={() => updatePlan(placeInkPavilionOperator(plan, selected, row, col),
               `${selected.operatorName}を${address}に${action}しました`)} />
         })}
-      </div> : undefined, plan)}
+      </div> : undefined, plan, legend)}
     {visible && <section className="ink-placement-roster" aria-label="オペレーター">
       <div className="ink-placement-roster-header">
         <label htmlFor="ink-placement-search">オペレーター</label>
@@ -115,8 +155,10 @@ function PlacementEditor({ operators, visible, renderBoard }: PlacementViewProps
           <strong>{selected.operatorName}</strong>
           <span>{selectedPlacement ? formatTdCell(columns, selectedPlacement.row, selectedPlacement.col)
             : selected.placementPosition && positionLabels[selected.placementPosition]}</span>
-          <button type="button" className="button secondary" onClick={() => setSelectedId(null)}>選択解除</button>
+          <button type="button" className="button secondary" onClick={() => onSelectOperator(null)}>選択解除</button>
         </div>
+        {selectedPlacement && attackRangeView !== 'none' && selected.operatorProfile.phases.length > 0 &&
+          <span className="ink-placement-phase">昇進{selected.operatorProfile.phases.length - 1}・通常攻撃</span>}
         {selectedPlacement && <div className="ink-placement-actions">
           <div className="page-view-switch" role="group" aria-label="向き">
             {INK_PAVILION_PLACEMENT_DIRECTIONS.map(direction => <button type="button" key={direction}
@@ -130,7 +172,7 @@ function PlacementEditor({ operators, visible, renderBoard }: PlacementViewProps
           <button type="button" className="button secondary"
             onClick={() => {
               updatePlan(removeInkPavilionPlacement(plan, selected.operatorId), `${selected.operatorName}の配置を解除しました`)
-              setSelectedId(null)
+              onSelectOperator(null)
             }}>配置解除</button>
         </div>}
       </div>}
@@ -141,7 +183,7 @@ function PlacementEditor({ operators, visible, renderBoard }: PlacementViewProps
           const placement = plan.find(entry => entry.operatorId === operator.operatorId)
           const position = operator.placementPosition
           return <li key={operator.operatorId}><button type="button" aria-pressed={operator.operatorId === selectedId}
-            onClick={() => setSelectedId(operator.operatorId)}>
+            onClick={() => onSelectOperator(operator.operatorId)}>
             <span>{operator.operatorName}</span><span>{placement ? formatTdCell(columns, placement.row, placement.col)
               : position && positionLabels[position]}</span>
           </button></li>
