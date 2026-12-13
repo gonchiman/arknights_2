@@ -138,15 +138,33 @@ node --experimental-strip-types --test tests/inkPavilionRouteClasses.test.ts
 node --use-system-ca --experimental-strip-types scripts/generateInkPavilionSectionTiming.mjs
 ```
 
-## 配置と通常攻撃範囲
+## 配置と攻撃範囲
 
 「地形」で「配置を表示」をオンにすると、攻撃範囲を「非表示」「選択中」（初期値）「全員」で切り替えられる。保存した配置を読み込むと先頭の1人を選択する。全員表示では2人以上の範囲が重なるマスを濃くする。移動経路と配置マーカーは範囲の手前に表示する。画像出力は従来どおり地形・経路が対象で、画面に戻ると範囲の表示形式と選択を復元する。
 
-[範囲データ v1](../../src/data/ink-pavilion/attack-ranges-v1.json) は日本版の範囲定義73種を右向きの相対座標で保存する。配置対象の最高昇進段階の `rangeId` を参照し、向きに合わせて回転して盤外を除く。初版の日本版データで418人・29種を確認。範囲の欠落時は推測せず未対応人数を示す。配置不可のマスも含め、スキル発動や特殊効果による範囲変化、敵ごとの攻撃可否は判定しない。
+[範囲データ v1](../../src/data/ink-pavilion/attack-ranges-v1.json) は日本版の範囲定義73種を右向きの相対座標で保存する。通常攻撃には最高昇進段階の `rangeId` を使う。初版の日本版データで418人・29種を確認。向きに合わせて回転して盤外を除き、配置不可のマスも含める。マス数には定義に含まれる自分のマスも数える。
+
+### スキル発動時の範囲 v2
+
+配置ごとに「通常」（既定）と所持スキルを切り替える。最高レベルのスキル名・レベルと、通常時と選択時の盤内マス数を表示する。スキルIDを配置と一緒に保存し、移動・向き変更と画像出力からの復帰時に保持する。配置解除後の再配置と旧データの初回読み込みは「通常」になる。
+
+[判定処理](../../src/lib/inkPavilionAttackRange.ts) は日本版 `270115d3ef5dc0e97530bedc168eb3ddb3d14bc6` の920スキル枠中791枠を表示する。判定単位はオペレーターごとのスキル枠で、同じスキルを複数人が持つ場合も個別に数える。
+
+| 判定 | 枠数 | 例 |
+| --- | ---: | --- |
+| スキルの範囲ID | 199 | シルバーアッシュのS2は防御時4マス、S3は16マス |
+| [通常範囲を継承](../../src/data/ink-pavilion/normal-range-skills-v2.json) | 569 | ウィシャデル、エクシアのS1〜S3 |
+| 前方延長・前方無限 | 18 | スルトのS2は前方に1マス追加、S3は2マス追加。ファートゥースのS3は盤端まで |
+| 全域 | 5 | ゴールデングローのS3は全96マス |
+| 範囲未確認 | 129 | 召喚物・移動先を起点とするもの、発動回数で範囲が変わるものなど |
+
+攻撃や治療などの対象を選ぶ範囲を表示する。ウィシャデルのS1〜S3は通常と同じ最大19マス。着弾後の巻き込み、跳躍、召喚物の攻撃範囲、対象の種類や命中可否は判定しない。
+
+[v1](../../src/data/ink-pavilion/normal-range-skills-v1.json) は通常範囲を使うスキルを個別に登録していた（通常415枠、全体637枠）。v2では所持スキルに範囲ID・前方延長・全域などの指定がなければ、例外を除いて通常範囲を継承する。これにより154枠を追加した。前方延長は対象の形が確認できる場合に限って `ability_range_forward_extend` を使う。範囲IDが不明な場合、攻撃停止や別起点などで範囲が特定できない場合は「範囲未確認」とし、全員表示では人数を示して重複集計から外す。
 
 ```powershell
 node --use-system-ca scripts/generateInkPavilionAttackRanges.mjs
-node --experimental-strip-types --test tests/inkPavilionAttackRange.test.ts
+node --experimental-strip-types --test tests/inkPavilionAttackRange.test.ts tests/inkPavilionPlacement.test.ts
 ```
 
 ## 地形の表示版

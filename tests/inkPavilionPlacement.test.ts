@@ -9,6 +9,7 @@ import {
   readInkPavilionPlacementPlan,
   removeInkPavilionPlacement,
   setInkPavilionPlacementDirection,
+  setInkPavilionPlacementSkill,
   writeInkPavilionPlacementPlan,
   type InkPavilionPlacement,
 } from '../src/lib/inkPavilionPlacement.ts'
@@ -56,6 +57,42 @@ test('同じオペレーターの移動は向きを保持し、ほかのオペ�
   assert.equal(mixed[0].col, 4)
   assert.deepEqual(removeInkPavilionPlacement(moved, guard.operatorId), [moved[1]])
   assert.strictEqual(removeInkPavilionPlacement(moved, 'absent'), moved)
+})
+
+test('スキルは配置ごとに選択でき、移動・転向で保持し、配置解除で消える', () => {
+  const initial = placeInkPavilionOperator(placeInkPavilionOperator([], guard, 1, 4), sniper, 2, 2)
+  assert.strictEqual(setInkPavilionPlacementSkill(initial, 'guard', null), initial)
+  assert.strictEqual(setInkPavilionPlacementSkill(initial, 'absent', 's3'), initial)
+  const selected = setInkPavilionPlacementSkill(initial, 'guard', 's3')
+  assert.strictEqual(setInkPavilionPlacementSkill(selected, 'guard', 's3'), selected)
+  assert.strictEqual(setInkPavilionPlacementSkill(selected, 'guard', ' '), selected)
+  assert.equal(initial[0].skillId, undefined)
+  const mixed = setInkPavilionPlacementSkill(selected, 'sniper', 's2')
+  const moved = placeInkPavilionOperator(setInkPavilionPlacementDirection(mixed, 'guard', 'left'), guard, 2, 7)
+  assert.deepEqual(moved[0], { operatorId: 'guard', row: 2, col: 7, direction: 'left', skillId: 's3' })
+  assert.strictEqual(moved[1], mixed[1])
+  assert.deepEqual(setInkPavilionPlacementSkill(mixed, 'guard', null), [initial[0], mixed[1]])
+  const fresh = placeInkPavilionOperator(removeInkPavilionPlacement(mixed, 'guard'), guard, 1, 4)
+  assert.deepEqual(fresh, [{ ...initial[1], skillId: 's2' }, initial[0]])
+})
+
+test('v1の配置を復元し、登録外のスキルだけを通常攻撃に戻す', () => {
+  const skills = new Map([['guard', [{ skillId: 's3' }]], ['sniper', [{ skillId: 's2' }]]])
+  const initial = placeInkPavilionOperator(placeInkPavilionOperator([], guard, 1, 4), sniper, 2, 2)
+  const plan = setInkPavilionPlacementSkill(setInkPavilionPlacementSkill(initial, 'guard', 's3'), 'sniper', 's2')
+  let saved = ''
+  const storage = { getItem: () => saved, setItem: (_key: string, value: string) => { saved = value } }
+  assert.equal(writeInkPavilionPlacementPlan(storage, plan), true)
+  assert.deepEqual(readInkPavilionPlacementPlan(storage, operators), plan)
+  assert.deepEqual(readInkPavilionPlacementPlan(storage, operators, skills), plan)
+  const snapshot = JSON.parse(saved)
+  assert.equal(snapshot.schemaVersion, 1)
+  for (const skillId of [undefined, null, 2, [], 's2', 'unknown']) {
+    saved = JSON.stringify({ ...snapshot, placements: [{ ...plan[0], skillId }, plan[1]] })
+    assert.deepEqual(readInkPavilionPlacementPlan(storage, operators, skills), [initial[0], plan[1]])
+  }
+  saved = JSON.stringify(snapshot)
+  assert.deepEqual(readInkPavilionPlacementPlan(storage, operators, new Map()), initial)
 })
 
 test('配置の復元時に保存版を検証し、壊れた配置だけを除外する', () => {

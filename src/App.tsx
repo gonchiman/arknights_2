@@ -560,7 +560,7 @@ export default function App() {
         ) : displayedRoute.view === 'ink-pavilion' ? (
           <Suspense fallback={<p className="calculator-loading" role="status">{pageTitle}を読み込み中…</p>}>
             <InkPavilionPage key={displayedRoute.exportReturn} exportReturn={displayedRoute.exportReturn}
-              operators={talentOperators} operatorsLoading={loading} operatorError={error}
+              operators={talentOperators} skills={rows} operatorsLoading={loading} operatorError={error}
               onLoadOperators={requestOperatorData} onRetryOperators={() => void load()} />
           </Suspense>
         ) : displayedRoute.view === 'maps' ? (
