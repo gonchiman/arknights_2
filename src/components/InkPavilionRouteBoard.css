@@ -3,6 +3,16 @@
 
 .map-board-legend .ink-pavilion-route-key { flex-wrap: wrap; justify-content: center; gap: 5px 8px; }
 .map-board-legend .ink-pavilion-route-key-entry { gap: 3px; }
+.map-board-legend .ink-pavilion-route-share { gap: 0; align-items: stretch; }
+
+.ink-pavilion-placement-routes {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
 
 .ink-pavilion-route-gate {
   position: absolute;

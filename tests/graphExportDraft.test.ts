@@ -542,6 +542,30 @@ test('墨染めの書閣の出現敵は区分版の有無を保持し、地形�
   }
 })
 
+test('墨染めの書閣の出力元に戻ると配置時の経路表示を復元する', t => {
+  const browser = mockBrowser(t)
+  const draft: GraphExportDraft = {
+    document: { kind: 'ink-pavilion', title: '墨染めの書閣の地形', conditions: [], mode: 'terrain',
+      dataVersion: 1, includeConditional: false },
+    returnView: { tab: 'ink-pavilion', aggregationVersion: 'v1', mode: 'terrain',
+      includeConditional: false, showPlacement: false },
+  }
+  for (const placementRouteOpacity of [undefined, 'all', 'overlap'] as const) {
+    const configuredDraft = placementRouteOpacity === undefined ? draft : {
+      ...draft, returnView: { ...draft.returnView, placementRouteOpacity },
+    }
+    openGraphExport(configuredDraft)
+    const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
+    assert.deepEqual(readGraphExportDraft(id), configuredDraft)
+  }
+
+  for (const placementRouteOpacity of [null, false, 0, 'none']) {
+    browser.sessionStorage.setItem('arknights-graph-export:v1:invalid-placement-route-opacity',
+      JSON.stringify({ ...draft, returnView: { ...draft.returnView, placementRouteOpacity } }))
+    assert.equal(readGraphExportDraft('invalid-placement-route-opacity'), null)
+  }
+})
+
 test('墨染めの書閣の移動経路の出力は選択と表示版を検証する', t => {
   const { sessionStorage } = mockBrowser(t)
   const document = { kind: 'ink-pavilion', title: '墨染めの書閣の移動経路', conditions: [], mode: 'routes',

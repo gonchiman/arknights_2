@@ -12,10 +12,12 @@ import {
 } from '../lib/inkPavilionRouteSections'
 import { INK_PAVILION_CONNECTION_TRAFFIC_VERSION, INK_PAVILION_ROUTE_TRAFFIC_VERSION } from '../lib/inkPavilionRouteTraffic'
 import {
-  getInkPavilionRouteSummary, INK_PAVILION_ROUTE_VIEW_LABELS, type InkPavilionRouteSelection, type InkPavilionRouteView,
+  getInkPavilionRouteSummary, INK_PAVILION_ROUTE_OPACITY_VIEWS, INK_PAVILION_ROUTE_VIEW_LABELS,
+  type InkPavilionRouteOpacity, type InkPavilionRouteSelection, type InkPavilionRouteView,
 } from '../lib/inkPavilionRoutes'
 import { INK_PAVILION_WAVE_DATA_VERSION } from '../lib/inkPavilionWaves'
 import { ARCHIVE_ITEM, HOME_LINK, STANDARD_PAGE_TITLES } from '../lib/navigation'
+import type { MapPosition } from '../types/map'
 import { AnalysisTabPanel } from './AnalysisTabs'
 import {
   INK_PAVILION_CONDITION, INK_PAVILION_CONDITIONAL_TITLE, INK_PAVILION_ENEMY_SUMMARY, InkPavilionConditionalEnemyTable,
@@ -65,6 +67,9 @@ export default function InkPavilionPage({ exportReturn, operators, operatorsLoad
   const [activeTab, setTab] = useState<Tab>(initial?.mode === 'routes' ? 'terrain' : initial?.mode ?? 'terrain')
   // An undefined value lets us defer the placement editor until its first activation.
   const [showPlacement, setShowPlacement] = useState(initial?.showPlacement)
+  const [placementRouteOpacity, setPlacementRouteOpacity] = useState<InkPavilionRouteOpacity>(
+    initial?.placementRouteOpacity ?? 'all',
+  )
   const [showRoutes, setShowRoutes] = useState(initial?.mode === 'routes' || initial?.showRoutes === true)
   const [{ routeSection, routeSelection }, setRouteFilters] = useState<{
     routeSection: InkPavilionRouteSection; routeSelection: InkPavilionRouteSelection
@@ -84,6 +89,7 @@ export default function InkPavilionPage({ exportReturn, operators, operatorsLoad
   const terrainFormat = [
     ...(showRoutes ? [ROUTE_LABEL, routeViewLabel] : []),
     ...(showPlacement ? [PLACEMENT_LABEL] : []),
+    ...(showRoutes && showPlacement ? [viewLabel(INK_PAVILION_ROUTE_OPACITY_VIEWS, placementRouteOpacity)] : []),
   ]
   const exportLabel = activeTab !== 'terrain' ? '表の画像出力へ'
     : showPlacement ? (showRoutes ? '経路の画像出力へ' : '地形の画像出力へ') : 'グラフ出力へ'
@@ -118,10 +124,11 @@ export default function InkPavilionPage({ exportReturn, operators, operatorsLoad
     if (activeTab === 'terrain' && showPlacement) onLoadOperators()
   }, [activeTab, onLoadOperators, showPlacement])
 
-  function renderTerrain(boardOverlay?: ReactNode) {
+  function renderTerrain(boardOverlay?: ReactNode, cells: readonly MapPosition[] = []) {
     return showRoutes
       ? <InkPavilionRouteBoard appearanceVersion={APPEARANCE} headerNote={APPEARANCE_LABEL}
           section={routeSection} selection={routeSelection} routeView={routeView}
+          placement={showPlacement ? { opacity: placementRouteOpacity, cells } : undefined}
           showTraffic routeClassVersion={INK_PAVILION_ROUTE_CLASS_DISPLAY_VERSION} onSelect={setRouteSelection} boardOverlay={boardOverlay} />
       : <InkPavilionBoard appearanceVersion={APPEARANCE} headerNote={APPEARANCE_LABEL} boardOverlay={boardOverlay} />
   }
@@ -131,7 +138,7 @@ export default function InkPavilionPage({ exportReturn, operators, operatorsLoad
     const outputLabel = showRouteOverlay ? ROUTE_LABEL : viewLabel(TABS, activeTab)
     const common = { kind: PAGE, dataVersion: 1, title: `${TITLE}の${outputLabel}`, includeConditional } as const
     const returnBase = {
-      tab: PAGE, aggregationVersion: 'v1', includeConditional, routeSelection, routeView, routeSection,
+      tab: PAGE, aggregationVersion: 'v1', includeConditional, routeSelection, routeView, routeSection, placementRouteOpacity,
       ...(showPlacement ? { showPlacement } : {}),
     } as const
     let document: GraphExportInkPavilionDocument
@@ -204,6 +211,11 @@ export default function InkPavilionPage({ exportReturn, operators, operatorsLoad
               <span>経路の表示</span>
               <PageViewSwitch views={ROUTE_VIEWS} selected={routeView} onChange={setRouteView} label="経路の表示" />
             </div>
+            {showPlacement && <div className="ink-pavilion-route-control">
+              <span>経路を薄くする範囲</span>
+              <PageViewSwitch views={INK_PAVILION_ROUTE_OPACITY_VIEWS} selected={placementRouteOpacity}
+                onChange={setPlacementRouteOpacity} label="経路を薄くする範囲" />
+            </div>}
           </>}
         </div>
         {showRoutes && <div className="ink-pavilion-enemy-meta" role="status">
