@@ -176,8 +176,8 @@ export default function PhysicalArtsOperatorCoveragePage({
           range: { start: start + 1, end: start + visible.length, total: matches.length },
         },
         returnView: {
-          tab: 'operator-coverage', aggregationVersion: result.aggregation.selectedId, scope: result.scope,
-          kind, policy: result.policy, query, profession: PROFESSION_ORDER.find(value => value === profession),
+          tab: 'operator-coverage', ...result.conditions,
+          query, profession: PROFESSION_ORDER.find(value => value === profession),
           rarity: rarity === 'ALL' ? undefined : rarity, status, sort, offset: start, density,
           selectedId: selected.operatorId, scrollY: Math.max(0, window.scrollY),
         },

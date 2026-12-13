@@ -56,6 +56,19 @@ test('集計対象オペレーターをラボから開き、得票の条件と�
     { view: 'physical-arts-operator-coverage' })
 })
 
+test('集計対象オペレーターは選択した敵区分を引き継ぎ、不正な区分や重複がある場合は絞り込まない', () => {
+  const base = { aggregationVersion: 'v12', scope: 'main', kind: 'ALL', policy: 'excludeAttributeEffects' } as const
+  const view = 'physical-arts-operator-coverage'
+  for (const enemyLevels of [['NORMAL'], ['ELITE', 'BOSS'], ['UNKNOWN']] as const) {
+    const conditions = { ...base, enemyLevels }
+    assert.deepEqual(parseHashRoute(createPhysicalArtsOperatorCoverageHash(conditions)), { view, conditions })
+  }
+  const hash = createPhysicalArtsOperatorCoverageHash(base)
+  for (const invalid of ['', 'ALL', 'BOSS&enemyLevel=other', 'ELITE&enemyLevel=ELITE']) {
+    assert.deepEqual(parseHashRoute(`${hash}&enemyLevel=${invalid}`), { view, conditions: base })
+  }
+})
+
 test('ラボの得票に関連するページとして相対ダメージ差を開く', () => {
   const { id, href, label } = PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_ITEM
   assert.equal(label, '出現敵に対する物理・術のダメージ差')

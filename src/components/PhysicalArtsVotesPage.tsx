@@ -54,9 +54,7 @@ export default function PhysicalArtsVotesPage({ rows, operatorAppellations, load
   const skillOutputTitle = skillTitle + 'の得票内訳'
   const spawnCountLabel = `出現回数 ${result.spawnCount.toLocaleString('ja-JP')}`
   const population = `${spawnCountLabel}・${result.skillCount.toLocaleString('ja-JP')}スキル`
-  const coverageHash = createPhysicalArtsOperatorCoverageHash({
-    aggregationVersion: result.aggregation.selectedId, scope: result.scope, kind: result.kind, policy: result.policy,
-  })
+  const coverageHash = createPhysicalArtsOperatorCoverageHash(result.conditions)
   const imageConditions = [...result.imageConditions.source, ...result.imageConditions.settings]
   const hasDetail = Boolean(operator || skillTitle)
   const { query, profession, rarity } = browser.filters
@@ -98,7 +96,7 @@ export default function PhysicalArtsVotesPage({ rows, operatorAppellations, load
 
   function exportDocument(document: GraphExportVoteDocument) {
     const base = {
-      aggregationVersion: result.aggregation.selectedId, scope: result.scope, kind: result.kind, policy: result.policy,
+      ...result.conditions,
       scrollY: Math.max(0, window.scrollY), scrollLeft: Math.max(0, tableRef.current?.scrollLeft ?? 0),
     }
     const list = {
@@ -124,9 +122,13 @@ export default function PhysicalArtsVotesPage({ rows, operatorAppellations, load
     }
     setFailedTable(false)
     try {
+      // Keep the enemy selection ahead of potentially long search terms in the filename.
+      const filenameConditions = result.conditions.enemyLevels
+        ? [...result.imageConditions.source, ...viewConditions, ...result.imageConditions.settings]
+        : [...viewConditions, ...imageConditions]
       exportDocument({ kind: 'vote-table', table, title: tabLabel,
         conditions: [...imageConditions, population, ...viewConditions],
-        filenameConditions: skillTab ? [...viewConditions, ...imageConditions] : undefined })
+        filenameConditions: skillTab ? filenameConditions : undefined })
     } catch {
       setFailedTable(true)
     }
@@ -151,10 +153,9 @@ export default function PhysicalArtsVotesPage({ rows, operatorAppellations, load
     />
     {failedTable && <p role="alert">得票表を出力に引き継げませんでした。ブラウザーの保存設定と空き容量を確認してください。</p>}
     <AnalysisTabPanel {...tabs} tab="overall">
-      <div className="physical-arts-vote-toolbar">
-        {!status && <span>{population}</span>}
+      {result.conditions.enemyLevels?.length !== 0 && <div className="physical-arts-vote-toolbar">
         <a className="button secondary" href={coverageHash}>{PHYSICAL_ARTS_OPERATOR_COVERAGE_ITEM.label}</a>
-      </div>
+      </div>}
       {feedback ?? <>
         <div className="damage-two-table-wrap" ref={overall ? tableRef : undefined} role="region" aria-label="全体の優勢率" tabIndex={0}>
           <OverallVoteTable votes={result.totals} />

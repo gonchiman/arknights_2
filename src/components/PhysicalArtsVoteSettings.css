@@ -17,3 +17,48 @@
   font-size: 11px;
   color: var(--text-soft);
 }
+
+.physical-arts-vote-enemies {
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.physical-arts-vote-enemies legend {
+  padding: 0;
+  font-size: 11px;
+  color: var(--text-soft);
+}
+
+.physical-arts-vote-enemies > div,
+.physical-arts-vote-population {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  font-size: 12px;
+}
+
+.physical-arts-vote-enemies label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  cursor: pointer;
+}
+
+.physical-arts-vote-enemies input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--text);
+}
+
+.physical-arts-vote-population {
+  color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (pointer: coarse), (max-width: 760px) {
+  .physical-arts-vote-enemies label { min-height: 44px; }
+}

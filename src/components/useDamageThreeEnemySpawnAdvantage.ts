@@ -85,7 +85,7 @@ function useLiveEnemyOperatorVoteSummaries(
 export function useEnemyOperatorVoteSummaries(
   active: boolean, allEntries: readonly DamageThreeAttributeEntry[], filtered: readonly DamageThreeAttributeEntry[],
   population: EnemySpawnPopulation | null, policy: SkillRankEffectPolicy,
-  saved: ReturnType<typeof useEnemySpawnDefaultSummary>,
+  saved: { operatorVotes: readonly EnemyOperatorVoteSummary[] } | 'checking' | null,
 ) {
   const projected = useMemo(() => active && saved && saved !== 'checking'
     ? projectEnemyOperatorVoteSummaries(saved.operatorVotes, allEntries, filtered) : null,

@@ -1,9 +1,28 @@
-import type { EnemyOperatorVoteSummary } from './damageThreeEnemySpawnAdvantage.ts'
+import type { EnemyLevelType } from '../types/enemy.ts'
+import type { EnemyOperatorVoteSummary, WeightedVotes } from './damageThreeEnemySpawnAdvantage.ts'
 import { sumEnemySkillVotes } from './damageThreeEnemySpawnAdvantage.ts'
 import { createSkillJsonSelectionKey } from './skillJsonAnalysis.ts'
 import type { SkillRankStageSample } from './damageThreeSkillRankStatistics.ts'
 
 type VoteStageEntry = { skill: SkillRankStageSample['skill']; capability: { supported: boolean } }
+
+/** Enemy classes are disjoint. Their votes have already been split across comparable stages per spawn. */
+export function selectEnemyLevelVotes(
+  operators: readonly EnemyOperatorVoteSummary[],
+  byLevel: Readonly<Record<EnemyLevelType, Readonly<Record<string, WeightedVotes>>>>,
+  levels: readonly EnemyLevelType[],
+): EnemyOperatorVoteSummary[] {
+  return operators.flatMap(operator => {
+    const skills = operator.skills.flatMap(skill => {
+      const votes = sumEnemySkillVotes(levels.flatMap(level => {
+        const part = byLevel[level][skill.key]
+        return part ? [{ ...skill, votes: part }] : []
+      }))
+      return votes.count > 0 ? [{ ...skill, votes }] : []
+    })
+    return skills.length ? [{ ...operator, skills, votes: sumEnemySkillVotes(skills) }] : []
+  })
+}
 
 /** The filtered entries are a subset of allEntries. A partial skill needs a fresh division of each enemy's vote. */
 export function projectEnemyOperatorVoteSummaries(
