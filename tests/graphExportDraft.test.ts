@@ -543,7 +543,7 @@ test('墨染めの書閣の移動経路の出力で敵区分別経路の版を�
   for (const [routeView, trafficVersion] of [['connections', 2], ['estimate', 1]] as const) {
     const document = { ...common, kind: 'ink-pavilion', title, conditions: [], mode: 'routes',
       dataVersion: 1, appearanceVersion: 'v9', routeView, trafficVersion, routeSectionVersion: 1 } as const
-    const returnView = { ...common, tab: 'ink-pavilion', aggregationVersion: 'v1', mode: 'routes', routeView } as const
+    const returnView = { ...common, tab: 'ink-pavilion', aggregationVersion: 'v1', mode: 'routes', routeView, showPlacement: true } as const
     for (const routeClassVersion of [undefined, INK_PAVILION_ROUTE_CLASS_VERSION, INK_PAVILION_ROUTE_CLASS_DISPLAY_VERSION]) {
       const draft = { document, returnView }
       const versionedDraft = routeClassVersion === undefined ? draft
@@ -578,6 +578,7 @@ test('墨染めの書閣の出力は復帰区間と集計版が揃い、区間�
     { document: { ...document, trafficVersion: undefined }, returnView },
     { document, returnView: { ...returnView, routeSection: '1' } },
     { document, returnView: { ...returnView, routeSection: undefined } },
+    { document, returnView: { ...returnView, showPlacement: 'true' } },
     { document: { ...document, routeSection: '3' }, returnView: { ...returnView, routeSection: '3' } },
   ]) {
     sessionStorage.setItem('arknights-graph-export:v1:invalid-ink-pavilion-section', JSON.stringify(invalid))

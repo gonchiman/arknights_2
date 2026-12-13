@@ -32,6 +32,7 @@ type CharacterTable = Record<string, OperatorAffiliationIds & {
   displayNumber?: string | null
   rarity?: number | string
   profession?: string
+  position?: string
   subProfessionId?: string
   skills?: Array<{ skillId?: string; overrideTokenKey?: string | null }>
   displayTokenDict?: Record<string, boolean>
@@ -59,12 +60,16 @@ interface UniequipTable {
 
 type BattleEquipTable = Record<string, Pick<RawOperatorModule, 'phases'>>
 
+const OPERATOR_PLACEMENT_POSITIONS = ['MELEE', 'RANGED', 'ALL'] as const
+export type OperatorPlacementPosition = typeof OPERATOR_PLACEMENT_POSITIONS[number]
+
 export interface PlayableOperatorRecord extends OperatorTalentRecord {
   displayNumber: string
   profession: string
   rarity: number
   nameInitial: OperatorInitial
   totalSkills: number
+  placementPosition?: OperatorPlacementPosition
 }
 
 export interface OperatorAndSkillRecords {
@@ -95,6 +100,7 @@ export async function loadOperatorAndSkillRecords(client: GameDataClient = gameD
     if (!operator.name || !operator.displayNumber) continue
     const skillRefs = Array.isArray(operator.skills) ? operator.skills : []
     const profession = operator.profession ?? 'UNKNOWN'
+    const placementPosition = OPERATOR_PLACEMENT_POSITIONS.find(position => position === operator.position)
     const rarity = parseOperatorRarity(operator.rarity)
     const nameInitial = getOperatorInitial(operator.name)
     const appellation = typeof operator.appellation === 'string' ? operator.appellation.trim() : ''
@@ -106,6 +112,7 @@ export async function loadOperatorAndSkillRecords(client: GameDataClient = gameD
     operators.push({
       operatorId, operatorName: operator.name, operatorProfile: passives, displayNumber: operator.displayNumber,
       profession, rarity, nameInitial, totalSkills: skillRefs.filter(ref => !!ref.skillId).length,
+      ...(placementPosition ? { placementPosition } : {}),
     })
     if (!skillRefs.length) continue
 

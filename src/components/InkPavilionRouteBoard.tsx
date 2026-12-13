@@ -285,7 +285,7 @@ function RouteOverlay({ group, muted, estimate, trafficEdges, sharedTraffic, con
 
 export function InkPavilionRouteBoard({
   appearanceVersion, headerNote, selection, routeView, section, part,
-  showTraffic = false, showLegendCounts = true, routeClassVersion, onSelect,
+  showTraffic = false, showLegendCounts = true, routeClassVersion, onSelect, boardOverlay,
 }: {
   appearanceVersion: InkPavilionAppearanceVersion
   headerNote?: string
@@ -297,6 +297,7 @@ export function InkPavilionRouteBoard({
   showLegendCounts?: boolean
   routeClassVersion?: InkPavilionRouteClassDisplayVersion
   onSelect?: (selection: InkPavilionRouteSelection) => void
+  boardOverlay?: ReactNode
 }) {
   const { groups, groundEstimates, groundTraffic, connectionTraffic } = getInkPavilionRouteData(section)
   const bands = routeClassVersion === INK_PAVILION_ROUTE_CLASS_DISPLAY_VERSION
@@ -365,9 +366,10 @@ export function InkPavilionRouteBoard({
     {hasAlternatives && <span>{estimateTraffic ? '破線は分岐候補・線幅は上限' : '破線の地上区間は分岐候補'}</span>}
     {unresolvedCount > 0 && <span>候補なし {unresolvedCount}区間</span>}
   </span>
-  let boardOverlay: ReactNode
-  if (part !== 'legend' && (onSelect || entranceCounts.length || entranceBandCounts.length || sharedLabels.length)) {
-    boardOverlay = <>
+  let overlay: ReactNode
+  if (part !== 'legend' && (boardOverlay != null || onSelect || entranceCounts.length || entranceBandCounts.length || sharedLabels.length)) {
+    overlay = <>
+      {boardOverlay}
       {onSelect && groups.map(({ entrance, position: { row, col } }) => <button
         className="ink-pavilion-route-gate" key={entrance} type="button" aria-label={`地図上の出現口${entrance}`}
         aria-pressed={selection === entrance}
@@ -381,5 +383,5 @@ export function InkPavilionRouteBoard({
   }
 
   return <InkPavilionBoard appearanceVersion={appearanceVersion} headerNote={headerNote} part={part} routeLinks={routeLinks}
-    routeDescription={description.join('。')} routeLegend={routeLegend} boardOverlay={boardOverlay} />
+    routeDescription={description.join('。')} routeLegend={routeLegend} boardOverlay={overlay} />
 }
