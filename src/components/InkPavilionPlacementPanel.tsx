@@ -3,14 +3,16 @@ import type { OperatorPlacementPosition, PlayableOperatorRecord } from '../lib/a
 import { inkPavilion } from '../lib/inkPavilion'
 import { getInkPavilionAttackCoverage } from '../lib/inkPavilionAttackRange'
 import {
-  canPlaceInkPavilionOperator, getInkPavilionPlacementStorage, INK_PAVILION_PLACEMENT_DIRECTIONS,
-  placeInkPavilionOperator, readInkPavilionPlacementPlan, removeInkPavilionPlacement, setInkPavilionPlacementDirection,
-  setInkPavilionPlacementSkill, writeInkPavilionPlacementPlan, type InkPavilionAttackRangeView,
-  type InkPavilionPlacement, type PlacementDirection,
+  addInkPavilionMember, canPlaceInkPavilionOperator, getInkPavilionPlacementStorage, INK_PAVILION_PLACEMENT_DIRECTIONS,
+  isInkPavilionPlaced, placeInkPavilionOperator, readInkPavilionPlacementPlan, removeInkPavilionMember,
+  removeInkPavilionPlacement, setInkPavilionPlacementDirection, setInkPavilionPlacementSkill, writeInkPavilionPlacementPlan,
+  type InkPavilionAttackRangeView, type InkPavilionPlacement, type InkPavilionSquadMember, type PlacementDirection,
 } from '../lib/inkPavilionPlacement'
+import { createOperatorNameMatcher } from '../lib/operatorSearchFilters'
 import { getSkillLevelLabel } from '../lib/skillJsonAnalysis'
 import { formatTdCell } from '../lib/tdCoordinates'
 import type { SkillRecord } from '../types/skill'
+import { PageOutputHeader } from './PageLayout'
 import { PageViewSwitch } from './PageViewSwitch'
 import './InkPavilionPlacementPanel.css'
 
@@ -31,11 +33,93 @@ const positionLabels: Record<OperatorPlacementPosition, string> = {
   ALL: '地上・高台',
 }
 
-function searchText(value: string) {
-  return value.normalize('NFKC').trim().toLocaleLowerCase('ja')
+const SQUAD_LABEL = '編成'
+const SEARCH_PAGE_SIZE = 3
+const SQUAD_PAGE_SIZE = 6
+
+function memberPage(squad: readonly InkPavilionSquadMember[], operatorId: string | null) {
+  const index = squad.findIndex(member => member.operatorId === operatorId)
+  return Math.floor(Math.max(0, index) / SQUAD_PAGE_SIZE)
+}
+
+function RosterPages({ label, total, page, size, onChange }: {
+  label: string
+  total: number
+  page: number
+  size: number
+  onChange: (page: number) => void
+}) {
+  if (total <= size) return null
+  const start = page * size
+  return <nav className="ink-roster-pages" aria-label={label + 'のページ切り替え'}>
+    <button type="button" className="button secondary" disabled={page === 0} onClick={() => onChange(page - 1)}>前へ</button>
+    <span aria-live="polite">{start + 1}–{Math.min(start + size, total)} / {total}</span>
+    <button type="button" className="button secondary" disabled={start + size >= total} onClick={() => onChange(page + 1)}>次へ</button>
+  </nav>
+}
+
+function OperatorSearch({ operators, members, query, onQuery, onAdd }: {
+  operators: readonly PlayableOperatorRecord[]
+  members: ReadonlySet<string>
+  query: string | null
+  onQuery: (value: string | null) => void
+  onAdd: (operator: PlayableOperatorRecord) => void
+}) {
+  const [page, setPage] = useState(0)
+  const roster = useMemo(() => operators.filter(operator => operator.placementPosition)
+    .sort((a, b) => a.operatorName.localeCompare(b.operatorName, 'ja')), [operators])
+  const matches = useMemo(() => {
+    if (query === null) return []
+    const match = createOperatorNameMatcher(query)
+    return roster.filter(operator => match(operator.operatorName))
+  }, [roster, query])
+  const start = page * SEARCH_PAGE_SIZE
+  function search(value: string) {
+    setPage(0)
+    onQuery(value)
+  }
+
+  return <div className="ink-placement-search">
+    <div className="ink-placement-roster-header">
+      <div>
+        <label htmlFor="ink-placement-search">オペレーター検索</label>
+        {query !== null && <button type="button" className="button secondary" onClick={() => onQuery(null)}>閉じる</button>}
+      </div>
+      <input id="ink-placement-search" type="search" placeholder="名前で検索" autoComplete="off"
+        value={query ?? ''} aria-controls="ink-search-results"
+        onFocus={() => { if (query === null) search('') }}
+        onChange={event => search(event.currentTarget.value)}
+        onKeyDown={event => {
+          if (event.nativeEvent.isComposing) return
+          if (event.key === 'Escape') {
+            event.preventDefault()
+            onQuery(null)
+            event.currentTarget.blur()
+          } else if (event.key === 'Enter' && matches.length === 1 && !members.has(matches[0].operatorId)) {
+            onAdd(matches[0])
+            event.currentTarget.blur()
+          }
+        }} />
+    </div>
+    <div id="ink-search-results" hidden={query === null}>
+      {matches.length ? <ul className="ink-placement-options" aria-label="オペレーター一覧">
+        {matches.slice(start, start + SEARCH_PAGE_SIZE).map(operator => {
+          const added = members.has(operator.operatorId)
+          return <li key={operator.operatorId}><button type="button" disabled={added} onClick={() => onAdd(operator)}
+            aria-label={operator.operatorName + (added ? '、編成済み' : 'を編成に追加')}>
+            <span>{operator.operatorName}</span>
+            <span>{operator.placementPosition && positionLabels[operator.placementPosition]}</span>
+            <span className="ink-add-label">{added ? '編成済み' : '＋ 追加'}</span>
+          </button></li>
+        })}
+      </ul> : <p className="ink-roster-empty" role="status">該当なし</p>}
+      <RosterPages label="検索結果" total={matches.length} page={page} size={SEARCH_PAGE_SIZE} onChange={setPage} />
+    </div>
+  </div>
 }
 
 interface PlacementViewProps {
+  placementPath: readonly string[]
   skills: readonly SkillRecord[]
   visible: boolean
   attackRangeView: InkPavilionAttackRangeView
@@ -83,7 +167,7 @@ export function InkPavilionPlacementPanel({ operators, loading, error, onRetry, 
   return <PlacementEditor operators={operators} {...view} />
 }
 
-function PlacementEditor({ operators, skills, visible, renderBoard, attackRangeView, selectedOperatorId, onSelectOperator }: PlacementViewProps & {
+function PlacementEditor({ operators, skills, visible, renderBoard, placementPath, attackRangeView, selectedOperatorId, onSelectOperator }: PlacementViewProps & {
   operators: readonly PlayableOperatorRecord[]
 }) {
   const skillsByOperator = useMemo(() => {
@@ -97,19 +181,20 @@ function PlacementEditor({ operators, skills, visible, renderBoard, attackRangeV
     return grouped
   }, [skills])
   const [storage] = useState(getInkPavilionPlacementStorage)
-  const [plan, setPlan] = useState(() => readInkPavilionPlacementPlan(storage, operators, skillsByOperator))
+  const [squad, setSquad] = useState(() => readInkPavilionPlacementPlan(storage, operators, skillsByOperator))
+  const plan = useMemo(() => squad.filter(isInkPavilionPlaced), [squad])
+  const members = new Set(squad.map(member => member.operatorId))
   // Default to the first saved placement, but respect an explicit deselection.
   const selectedId = selectedOperatorId === undefined ? plan[0]?.operatorId ?? null : selectedOperatorId
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState<string | null>(null)
+  const [page, setPage] = useState(() => memberPage(squad, selectedId))
+  const squadPage = Math.min(page, Math.max(0, Math.ceil(squad.length / SQUAD_PAGE_SIZE) - 1))
+  const first = squadPage * SQUAD_PAGE_SIZE
   const [saveFailed, setSaveFailed] = useState(false)
   const [announcement, setAnnouncement] = useState('')
-  const roster = useMemo(() => operators.filter(operator => operator.placementPosition)
-    .map(operator => ({ operator, nameKey: searchText(operator.operatorName) }))
-    .sort((left, right) => left.operator.operatorName.localeCompare(right.operator.operatorName, 'ja')), [operators])
   const operatorsById = useMemo(() => new Map(operators.map(operator => [operator.operatorId, operator])), [operators])
-  const selected = selectedId ? operatorsById.get(selectedId) : undefined
-  const placed = new Map(plan.map(entry => [entry.operatorId, entry]))
-  const selectedPlacement = selectedId ? placed.get(selectedId) : undefined
+  const selected = selectedId && members.has(selectedId) ? operatorsById.get(selectedId) : undefined
+  const selectedPlacement = plan.find(entry => entry.operatorId === selectedId)
   const choices = selectedId ? skillsByOperator.get(selectedId) ?? [] : []
   const selectedSkill = choices.find(row => row.skillId === selectedPlacement?.skillId)
   const skillViews = [['', '通常'] as const, ...choices.map(row => [row.skillId, `S${row.skillIndex}`] as const)]
@@ -132,17 +217,30 @@ function PlacementEditor({ operators, skills, visible, renderBoard, attackRangeV
       <i className="ink-attack-range-key overlap" />{plan.length - unavailable > 2 ? '2人以上' : '2人'}
     </span>}
     {showAll && unavailable > 0 && <span role="status">範囲未確認 {unavailable}人</span>}
-    {hasRange && selected && <span><i className="ink-placement-candidate-key" />{selectedPlacement ? '移動候補' : '配置候補'}</span>}
+    {selected && <span><i className="ink-placement-candidate-key" />{selectedPlacement ? '移動候補' : '配置候補'}</span>}
   </>
   const byCell = new Map(plan.map(entry => [entry.row * columns + entry.col, entry]))
-  const nameQuery = searchText(query)
-  const matches = roster.filter(({ nameKey }) => nameKey.includes(nameQuery))
 
-  function updatePlan(next: InkPavilionPlacement[], message: string) {
-    if (next === plan) return
-    setPlan(next)
+  function updateSquad(next: InkPavilionSquadMember[], message: string) {
+    if (next === squad) return
+    setSquad(next)
+    setQuery(null)
     setSaveFailed(!writeInkPavilionPlacementPlan(storage, next))
     setAnnouncement(message)
+  }
+
+  function selectMember(operatorId: string) {
+    setQuery(null)
+    setPage(memberPage(squad, operatorId))
+    onSelectOperator(operatorId)
+  }
+
+  function addMember(operator: PlayableOperatorRecord) {
+    const next = addInkPavilionMember(squad, operator)
+    if (next === squad) return
+    updateSquad(next, `${operator.operatorName}を編成に追加しました`)
+    setPage(Math.floor((next.length - 1) / SQUAD_PAGE_SIZE))
+    onSelectOperator(null)
   }
 
   return <div className={visible ? 'ink-placement-layout' : undefined}>
@@ -158,7 +256,7 @@ function PlacementEditor({ operators, skills, visible, renderBoard, attackRangeV
           if (placement && occupant) return <button key={key} type="button" style={style}
             className="ink-placement-marker" aria-pressed={selectedId === placement.operatorId}
             aria-label={`${occupant.operatorName}、${address}、${directionDisplay[placement.direction].label}向き`}
-            onClick={() => onSelectOperator(placement.operatorId)}>
+            onClick={() => selectMember(placement.operatorId)}>
             <span className="ink-placement-marker-label" aria-hidden="true">
               <span className="ink-placement-marker-arrow">{directionDisplay[placement.direction].arrow}</span>
               <span className="ink-placement-marker-name">{occupant.operatorName}</span>
@@ -168,38 +266,42 @@ function PlacementEditor({ operators, skills, visible, renderBoard, attackRangeV
           const action = selectedPlacement ? '移動' : '配置'
           return <button key={key} type="button" className="ink-placement-candidate" style={style}
             aria-label={`${address}に${action}`}
-            onClick={() => updatePlan(placeInkPavilionOperator(plan, selected, row, col),
+            onClick={() => updateSquad(placeInkPavilionOperator(squad, selected, row, col),
               `${selected.operatorName}を${address}に${action}しました`)} />
         })}
       </div> : undefined, plan, legend)}
     {visible && <section className="ink-placement-roster" aria-label="オペレーター">
-      {plan.length > 0 && <div className="ink-placed">
-        <div className="ink-placed-heading">配置済み</div>
-        <ul className="ink-placement-options ink-placed-list" aria-label="配置済みのオペレーター">
-          {plan.map(entry => {
-            const operator = operatorsById.get(entry.operatorId)
-            const skill = skillsByOperator.get(entry.operatorId)?.find(row => row.skillId === entry.skillId)
-            return operator && <li key={entry.operatorId}><button type="button" aria-pressed={entry.operatorId === selectedId}
-              onClick={() => onSelectOperator(entry.operatorId)}>
-              <span>{operator.operatorName}</span>
-              {attackRangeView !== 'none' && <span>{skill ? `S${skill.skillIndex}` : '通常'}</span>}
-              <span>{formatTdCell(columns, entry.row, entry.col)}</span>
-            </button></li>
-          })}
-        </ul>
-      </div>}
-      {selected && <div className="ink-placement-selection">
+      <OperatorSearch operators={operators} members={members} query={query} onQuery={setQuery} onAdd={addMember} />
+      <PageOutputHeader band="section" segments={[...placementPath, SQUAD_LABEL]}>
+        <h2>{SQUAD_LABEL}<span className="ink-squad-count">{squad.length}人　配置済み {plan.length}人</span></h2>
+      </PageOutputHeader>
+      {squad.length ? <ul className="ink-placement-options ink-squad-list" aria-label="編成メンバー">
+        {squad.slice(first, first + SQUAD_PAGE_SIZE).map(member => {
+          const operator = operatorsById.get(member.operatorId)
+          if (!operator?.placementPosition) return null
+          const placed = isInkPavilionPlaced(member)
+          const skill = skillsByOperator.get(member.operatorId)?.find(row => row.skillId === member.skillId)
+          const status = placed ? formatTdCell(columns, member.row, member.col) : '未配置'
+          return <li key={member.operatorId}><button type="button" aria-pressed={member.operatorId === selectedId}
+            onClick={() => selectMember(member.operatorId)}>
+            <span>{operator.operatorName}</span>
+            <span>{placed && attackRangeView !== 'none' ? skill ? `S${skill.skillIndex}` : '通常'
+              : positionLabels[operator.placementPosition]}</span>
+            <span className={placed ? undefined : 'ink-squad-pending'}>{status}</span>
+          </button></li>
+        })}
+      </ul> : <p className="ink-roster-empty">編成なし</p>}
+      <RosterPages label={SQUAD_LABEL} total={squad.length} page={squadPage} size={SQUAD_PAGE_SIZE} onChange={setPage} />
+      {selected && query === null && <div className="ink-placement-selection">
         <div className="ink-placement-selection-name">
           <strong>{selected.operatorName}</strong>
-          <span>{selectedPlacement ? formatTdCell(columns, selectedPlacement.row, selectedPlacement.col)
-            : selected.placementPosition && positionLabels[selected.placementPosition]}</span>
           <button type="button" className="button secondary" onClick={() => onSelectOperator(null)}>選択解除</button>
         </div>
         {selectedPlacement && attackRangeView !== 'none' && <>
           {choices.length > 0 && <PageViewSwitch label="攻撃範囲の切り替え" views={skillViews}
             selected={selectedPlacement.skillId ?? ''} onChange={id => {
               const skill = choices.find(row => row.skillId === id)
-              updatePlan(setInkPavilionPlacementSkill(plan, selected.operatorId, id || null),
+              updateSquad(setInkPavilionPlacementSkill(squad, selected.operatorId, id || null),
                 `${selected.operatorName}を${skill?.skillName ?? '通常攻撃'}に変更しました`)
             }} />}
           <div className="ink-placement-skill" aria-live="polite" aria-atomic="true">
@@ -215,36 +317,26 @@ function PlacementEditor({ operators, skills, visible, renderBoard, attackRangeV
             {INK_PAVILION_PLACEMENT_DIRECTIONS.map(direction => <button type="button" key={direction}
               aria-pressed={selectedPlacement.direction === direction} aria-label={`${directionDisplay[direction].label}向き`}
               className={selectedPlacement.direction === direction ? 'active' : ''}
-              onClick={() => updatePlan(setInkPavilionPlacementDirection(plan, selected.operatorId, direction),
+              onClick={() => updateSquad(setInkPavilionPlacementDirection(squad, selected.operatorId, direction),
                 `${selected.operatorName}を${directionDisplay[direction].label}向きに変更しました`)}>
               {directionDisplay[direction].arrow}
             </button>)}
           </div>
-          <button type="button" className="button secondary"
-            onClick={() => {
-              updatePlan(removeInkPavilionPlacement(plan, selected.operatorId), `${selected.operatorName}の配置を解除しました`)
-              onSelectOperator(null)
-            }}>配置解除</button>
+          <button type="button" className="button secondary" onClick={() => {
+            updateSquad(removeInkPavilionPlacement(squad, selected.operatorId), `${selected.operatorName}の配置を解除しました`)
+            selectMember(selected.operatorId)
+          }}>配置解除</button>
+        </div>}
+        {!selectedPlacement && <div className="ink-placement-actions">
+          <span className="ink-squad-pending">{selected.placementPosition && positionLabels[selected.placementPosition]}・未配置</span>
+          <button type="button" className="button secondary" onClick={() => {
+            updateSquad(removeInkPavilionMember(squad, selected.operatorId), `${selected.operatorName}を編成から外しました`)
+            onSelectOperator(null)
+          }}>編成から外す</button>
         </div>}
       </div>}
-      {saveFailed && <p className="map-empty" role="alert">配置を保存できませんでした。</p>}
+      {saveFailed && <p className="map-empty" role="alert">編成・配置を保存できませんでした。</p>}
       <p className="visually-hidden" role="status">{announcement}</p>
-      <div className="ink-placement-roster-header">
-        <label htmlFor="ink-placement-search">オペレーター</label>
-        <input id="ink-placement-search" type="search" placeholder="名前で検索"
-          value={query} onChange={event => setQuery(event.currentTarget.value)} />
-      </div>
-      {matches.length ? <ul className="ink-placement-options" aria-label="オペレーター一覧">
-        {matches.map(({ operator }) => {
-          const placement = placed.get(operator.operatorId)
-          const position = operator.placementPosition
-          return <li key={operator.operatorId}><button type="button" aria-pressed={operator.operatorId === selectedId}
-            onClick={() => onSelectOperator(operator.operatorId)}>
-            <span>{operator.operatorName}</span><span>{placement ? formatTdCell(columns, placement.row, placement.col)
-              : position && positionLabels[position]}</span>
-          </button></li>
-        })}
-      </ul> : <p className="map-empty" role="status">該当するオペレーターがいません。</p>}
     </section>}
   </div>
 }

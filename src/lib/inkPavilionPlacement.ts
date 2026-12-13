@@ -19,17 +19,26 @@ export interface InkPavilionPlacementOperator {
   readonly placementPosition?: OperatorPlacementPosition
 }
 
-export interface InkPavilionPlacement {
+interface MemberSettings {
   readonly operatorId: string
-  readonly row: number
-  readonly col: number
   readonly direction: PlacementDirection
   /** Omitted for normal attacks, including placements saved before skill selection. */
   readonly skillId?: string
 }
 
+export interface InkPavilionPlacement extends MemberSettings {
+  readonly row: number
+  readonly col: number
+}
+
+export type InkPavilionSquadMember = InkPavilionPlacement | (MemberSettings & { readonly row?: never; readonly col?: never })
+
+export function isInkPavilionPlaced(member: InkPavilionSquadMember): member is InkPavilionPlacement {
+  return member.row !== undefined && member.col !== undefined
+}
+
 export const INK_PAVILION_PLACEMENT_STORAGE_KEY = 'arknights-ink-pavilion-placement'
-const SCHEMA_VERSION = 1
+const SCHEMA_VERSION = 2
 const { grid, tiles, levelId } = inkPavilion.detail
 
 export function getInkPavilionPlacementTile(row: number, col: number): MapTile | undefined {
@@ -55,17 +64,31 @@ export function canPlaceInkPavilionOperator(
     && !plan.some(entry => entry.row === row && entry.col === col && entry.operatorId !== operator.operatorId)
 }
 
+export function addInkPavilionMember(
+  squad: InkPavilionSquadMember[],
+  operator: InkPavilionPlacementOperator,
+): InkPavilionSquadMember[] {
+  const { operatorId, placementPosition } = operator
+  if (!operatorId || !isPlacementPosition(placementPosition) || squad.some(entry => entry.operatorId === operatorId)) return squad
+  return [...squad, { operatorId, direction: 'right' }]
+}
+
+export function removeInkPavilionMember(squad: InkPavilionSquadMember[], operatorId: string): InkPavilionSquadMember[] {
+  const member = squad.find(entry => entry.operatorId === operatorId)
+  if (!member || isInkPavilionPlaced(member)) return squad
+  return squad.filter(entry => entry !== member)
+}
+
 export function placeInkPavilionOperator(
-  plan: InkPavilionPlacement[],
+  squad: InkPavilionSquadMember[],
   operator: InkPavilionPlacementOperator,
   row: number,
   col: number,
-): InkPavilionPlacement[] {
-  if (!canPlaceInkPavilionOperator(plan, operator, row, col)) return plan
-  const old = plan.find(entry => entry.operatorId === operator.operatorId)
-  if (old?.row === row && old.col === col) return plan
-  if (old) return plan.map(entry => entry === old ? { ...old, row, col } : entry)
-  return [...plan, { operatorId: operator.operatorId, row, col, direction: 'right' }]
+): InkPavilionSquadMember[] {
+  const old = squad.find(entry => entry.operatorId === operator.operatorId)
+  if (!old || (old.row === row && old.col === col)) return squad
+  if (!canPlaceInkPavilionOperator(squad.filter(isInkPavilionPlaced), operator, row, col)) return squad
+  return squad.map(entry => entry === old ? { ...old, row, col } : entry)
 }
 
 function isDirection(value: unknown): value is PlacementDirection {
@@ -73,10 +96,10 @@ function isDirection(value: unknown): value is PlacementDirection {
 }
 
 export function setInkPavilionPlacementDirection(
-  plan: InkPavilionPlacement[],
+  plan: InkPavilionSquadMember[],
   operatorId: string,
   direction: PlacementDirection,
-): InkPavilionPlacement[] {
+): InkPavilionSquadMember[] {
   if (!isDirection(direction)) return plan
   const old = plan.find(entry => entry.operatorId === operatorId)
   if (!old || old.direction === direction) return plan
@@ -88,10 +111,10 @@ function isSkillId(value: unknown): value is string {
 }
 
 export function setInkPavilionPlacementSkill(
-  plan: InkPavilionPlacement[],
+  plan: InkPavilionSquadMember[],
   operatorId: string,
   skillId: string | null,
-): InkPavilionPlacement[] {
+): InkPavilionSquadMember[] {
   if (skillId !== null && !isSkillId(skillId)) return plan
   const old = plan.find(entry => entry.operatorId === operatorId)
   if (!old || (old.skillId ?? null) === skillId) return plan
@@ -101,9 +124,11 @@ export function setInkPavilionPlacementSkill(
   return plan.map(entry => entry === old ? next : entry)
 }
 
-export function removeInkPavilionPlacement(plan: InkPavilionPlacement[], operatorId: string): InkPavilionPlacement[] {
-  return plan.some(entry => entry.operatorId === operatorId)
-    ? plan.filter(entry => entry.operatorId !== operatorId) : plan
+export function removeInkPavilionPlacement(squad: InkPavilionSquadMember[], operatorId: string): InkPavilionSquadMember[] {
+  const placed = squad.find(entry => entry.operatorId === operatorId)
+  if (!placed || !isInkPavilionPlaced(placed)) return squad
+  const { row, col, ...member } = placed
+  return squad.map(entry => entry === placed ? member : entry)
 }
 
 export function getInkPavilionPlacementStorage(): Storage | null {
@@ -122,7 +147,7 @@ export function readInkPavilionPlacementPlan(
   storage: Pick<Storage, 'getItem'> | null,
   operators: readonly InkPavilionPlacementOperator[],
   skillsByOperator?: ReadonlyMap<string, readonly { skillId: string }[]>,
-): InkPavilionPlacement[] {
+): InkPavilionSquadMember[] {
   let saved: unknown
   try {
     const raw = storage?.getItem(INK_PAVILION_PLACEMENT_STORAGE_KEY)
@@ -132,35 +157,45 @@ export function readInkPavilionPlacementPlan(
     return []
   }
 
-  if (!isRecord(saved) || saved.schemaVersion !== SCHEMA_VERSION || saved.levelId !== levelId
-    || saved.terrainVersion !== inkPavilion.version || !Array.isArray(saved.placements)) return []
+  if (!isRecord(saved) || saved.levelId !== levelId || saved.terrainVersion !== inkPavilion.version) return []
+  // Older plans only stored operators on the board. Preserve their order in the squad.
+  const legacy = saved.schemaVersion === 1
+  const members = legacy ? saved.placements : saved.members
+  if ((!legacy && saved.schemaVersion !== SCHEMA_VERSION) || !Array.isArray(members)) return []
 
-  const plan: InkPavilionPlacement[] = []
+  const squad: InkPavilionSquadMember[] = []
   const byId = new Map(operators.map(operator => [operator.operatorId, operator]))
-  const placedIds = new Set<string>()
-  for (const entry of saved.placements as unknown[]) {
+  const memberIds = new Set<string>()
+  for (const entry of members as unknown[]) {
     if (!isRecord(entry)) continue
     const { operatorId, row, col, direction, skillId } = entry
-    if (typeof operatorId !== 'string' || typeof row !== 'number' || typeof col !== 'number'
-      || !isDirection(direction) || placedIds.has(operatorId)
-      || !canPlaceInkPavilionOperator(plan, byId.get(operatorId), row, col)) continue
+    if (typeof operatorId !== 'string' || !operatorId || memberIds.has(operatorId) || !isDirection(direction)) continue
+    const operator = byId.get(operatorId)
+    if (!isPlacementPosition(operator?.placementPosition)) continue
 
     const hasSkill = isSkillId(skillId)
       && (!skillsByOperator || skillsByOperator.get(operatorId)?.some(skill => skill.skillId === skillId))
-    plan.push({ operatorId, row, col, direction, ...(hasSkill ? { skillId } : {}) })
-    placedIds.add(operatorId)
+    const member = { operatorId, direction, ...(hasSkill ? { skillId } : {}) }
+    if (!legacy && row === undefined && col === undefined) {
+      squad.push(member)
+    } else {
+      if (typeof row !== 'number' || typeof col !== 'number'
+        || !canPlaceInkPavilionOperator(squad.filter(isInkPavilionPlaced), operator, row, col)) continue
+      squad.push({ ...member, row, col })
+    }
+    memberIds.add(operatorId)
   }
-  return plan
+  return squad
 }
 
 export function writeInkPavilionPlacementPlan(
   storage: Pick<Storage, 'setItem'> | null,
-  plan: readonly InkPavilionPlacement[],
+  members: readonly InkPavilionSquadMember[],
 ): boolean {
   if (!storage) return false
   try {
     storage.setItem(INK_PAVILION_PLACEMENT_STORAGE_KEY, JSON.stringify({
-      schemaVersion: SCHEMA_VERSION, levelId, terrainVersion: inkPavilion.version, placements: plan,
+      schemaVersion: SCHEMA_VERSION, levelId, terrainVersion: inkPavilion.version, members,
     }))
     return true
   } catch {

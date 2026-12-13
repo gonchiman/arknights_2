@@ -237,6 +237,7 @@ export default function InkPavilionPage({ exportReturn, operators, skills, opera
       </div>
       {showPlacement === undefined ? renderTerrain()
         : <InkPavilionPlacementPanel visible={showPlacement} renderBoard={renderTerrain} operators={operators} skills={skills}
+            placementPath={[viewLabel(TABS, 'terrain'), PLACEMENT_LABEL]}
             attackRangeView={attackRangeView} selectedOperatorId={selectedOperatorId} onSelectOperator={setSelectedOperatorId}
             loading={operatorsLoading} error={operatorError} onRetry={onRetryOperators} />}
     </AnalysisTabPanel>
