@@ -29,6 +29,7 @@ import {
 } from './DamageCalculatorThreeAttributeChartImageDialog'
 import { EnemyStatLevelLegend, EnemyStatLevelResult, enemyStatLevelCountLabel } from './EnemyStatLevelResult'
 import { GraphExportEnemyDamage } from './GraphExportEnemyDamage'
+import { prepareEnemyDamageTotalsTableImage } from './GraphExportEnemyDamageTotalsTable'
 import {
   GraphExportOperatorVoteChart, GraphExportOperatorVotes,
   getGraphExportOperatorVoteChartHeight, getGraphExportOperatorVotesHeight,
@@ -116,7 +117,7 @@ function voteListFilenameParts(document: GraphExportTableDocument, composition: 
 }
 
 function createGraphExportImage(
-  document: Exclude<GraphExportDocument, GraphExportTableDocument | GraphExportMainStorySpawnListDocument>,
+  document: Exclude<GraphExportDocument, GraphExportTableDocument | GraphExportMainStorySpawnListDocument | { kind: 'enemy-damage-totals-table' }>,
   composition: VoteComposition,
   coveragePage: number | null,
 ): DamageCalculatorThreeAttributeChartImageSnapshot | null {
@@ -311,7 +312,7 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
       return createGraphExportVoteListChartImage(document, chartPage?.rowIndices, chartPage?.label,
         composition, voteListFilenameParts(document, composition, chartPage?.label))
     }
-    if (document.kind === 'main-story-spawn-list') return null
+    if (document.kind === 'main-story-spawn-list' || document.kind === 'enemy-damage-totals-table') return null
     if (isInkPavilionRouteExport(document) && routeComposition === 'timeline') {
       return createInkPavilionRouteTimelineChartImage(document)
     }
@@ -320,6 +321,7 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
   const preparedChart = useMemo(() => chart && prepareChartImage(chart, VOTE_EXPORT_ASPECT), [chart])
   const preparedTable = useMemo(() => {
     if (table) return showVoteTableChart ? null : prepareVoteTableImage(table, previewRange)
+    if (document.kind === 'enemy-damage-totals-table') return prepareEnemyDamageTotalsTableImage(document)
     if (document.kind === 'operator-vote-breakdown' && composition === 'table') {
       return prepareOperatorVoteBreakdownTableImage(document, operatorVoteFilenameParts(document, composition))
     }
@@ -598,7 +600,8 @@ export default function GraphExportPage({ draftId }: { draftId: string | null })
     ? (output.mode === 'routes' ? '地形 / 移動経路' + inkPavilionRouteLabel : INK_PAVILION_MODE_LABELS[output.mode]) : null
   const sourceLabel = inkPavilionTabLabel ? `${STANDARD_PAGE_TITLES['ink-pavilion']} / ${inkPavilionTabLabel}`
     : output.kind === 'enemy-damage-comparison' ? PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM.label
-    : output.kind === 'enemy-damage-totals' ? STANDARD_PAGE_TITLES['physical-arts-enemy-damage-totals']
+    : output.kind === 'enemy-damage-totals' || output.kind === 'enemy-damage-totals-table'
+      ? STANDARD_PAGE_TITLES['physical-arts-enemy-damage-totals']
     : output.kind === 'enemy-stat-level' ? PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM.label
     : output.kind === 'relative-damage-margin' ? STANDARD_PAGE_TITLES['physical-arts-relative-damage-margin']
     : output.kind === 'operator-coverage' ? STANDARD_PAGE_TITLES['physical-arts-operator-coverage']
@@ -614,6 +617,7 @@ export default function GraphExportPage({ draftId }: { draftId: string | null })
     : output.kind === 'relative-damage-margin' ? 'ヒストグラム＋テーブル'
     : output.kind === 'main-story-chapter-spawns' && output.format === 'chart' ? '棒グラフ'
       : output.kind === 'vote-table' || output.kind === 'main-story-spawn-list' || output.kind === 'main-story-chapter-spawns'
+        || output.kind === 'enemy-damage-totals-table'
       ? 'テーブル' : '棒グラフ＋テーブル'
   return <PageLayout className="graph-export-page" page="graph-export"
     settings={<PageOutputHeader band="breadcrumb" showAddressCopy={false}>

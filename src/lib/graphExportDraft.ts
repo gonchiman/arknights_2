@@ -21,7 +21,8 @@ import { PROFESSION_ORDER, type ProfessionId } from './operatorFilters.ts'
 import type { OperatorCoverageRow, OperatorCoverageStatus } from './physicalArtsOperatorCoverage'
 import type { EnemyDamageTotalsResult } from './physicalArtsEnemyDamageTotals'
 import {
-  RELATIVE_DAMAGE_MARGIN_BIN_WIDTH, type RelativeDamageMarginResult, type RelativeDamageMarginWinner,
+  isRelativeDamageOutputKind, RELATIVE_DAMAGE_MARGIN_BIN_WIDTH,
+  type RelativeDamageMarginResult, type RelativeDamageMarginWinner, type RelativeDamageOutputKind,
 } from './physicalArtsRelativeDamageMargin.ts'
 import { isRelativeDamageOutputSelection, type RelativeDamageOutputSelection } from './physicalArtsRelativeDamageOutput.ts'
 import {
@@ -81,6 +82,19 @@ export interface GraphExportEnemyDamageTotalsDocument extends ImageDocument {
   result: EnemyDamageTotalsResult
 }
 
+export interface EnemyDamageTotalsTableImageSource {
+  columns: readonly { label: string; numeric?: boolean; swatch?: 'physical' | 'arts' }[]
+  rows: readonly (readonly string[])[]
+  rangeLabel?: string
+}
+
+export interface GraphExportEnemyDamageTotalsTableDocument extends ImageDocument {
+  kind: 'enemy-damage-totals-table'
+  aggregationVersion: string
+  table: EnemyDamageTotalsTableImageSource
+  footerConditions?: readonly string[]
+}
+
 export interface GraphExportEnemyStatLevelDocument extends ImageDocument {
   kind: 'enemy-stat-level'
   result: EnemyStatLevelResult
@@ -138,7 +152,8 @@ export type GraphExportInkPavilionDocument = ImageDocument & {
 export type GraphExportVoteDocument = GraphExportBreakdownDocument | GraphExportOperatorVoteDocument | GraphExportTableDocument
 export type GraphExportDocument = GraphExportVoteDocument | GraphExportEnemyDamageDocument | GraphExportEnemyStatLevelDocument
   | GraphExportRelativeDamageMarginDocument | GraphExportOperatorCoverageDocument | GraphExportMainStorySpawnListDocument
-  | GraphExportMainStoryChapterDocument | GraphExportInkPavilionDocument | GraphExportEnemyDamageTotalsDocument
+  | GraphExportMainStoryChapterDocument | GraphExportInkPavilionDocument
+  | GraphExportEnemyDamageTotalsDocument | GraphExportEnemyDamageTotalsTableDocument
 export type GraphExportLabId = 'physical-arts'
 
 interface VoteReturnConditions {
@@ -183,11 +198,32 @@ export interface EnemyDamageReturnView {
   enemyId: string
 }
 
+const ENEMY_DAMAGE_TOTALS_SORT_KEYS = ['name', 'skillCount', 'physicalTotal', 'artsTotal', 'difference', 'relativeDifference'] as const
+
+export interface EnemyDamageTotalsListState {
+  query: string
+  profession?: ProfessionId
+  rarity?: number
+  page: number
+  outputKind: RelativeDamageOutputKind
+  sortKey: typeof ENEMY_DAMAGE_TOTALS_SORT_KEYS[number]
+  sortDirection: 'ascending' | 'descending'
+  scrollLeft: number
+  operatorId?: string
+}
+
 export interface EnemyDamageTotalsReturnView {
   tab: 'enemy-damage-totals'
   aggregationVersion: string
   entryId: string
   scrollY: number
+  activeTab?: 'operators' | 'individual'
+  listState?: EnemyDamageTotalsListState
+}
+
+type EnemyDamageTotalsTableReturnView = EnemyDamageTotalsReturnView & {
+  activeTab: 'operators'
+  listState: EnemyDamageTotalsListState
 }
 
 export interface EnemyStatLevelReturnView {
@@ -240,6 +276,7 @@ export type GraphExportDraft = (GraphExportDraftSource & (
   | { document: GraphExportVoteDocument; returnView: VoteReturnView }
   | { document: GraphExportEnemyDamageDocument; returnView: EnemyDamageReturnView }
   | { document: GraphExportEnemyDamageTotalsDocument; returnView: EnemyDamageTotalsReturnView }
+  | { document: GraphExportEnemyDamageTotalsTableDocument; returnView: EnemyDamageTotalsTableReturnView }
   | { document: GraphExportEnemyStatLevelDocument; returnView: EnemyStatLevelReturnView }
   | { document: GraphExportRelativeDamageMarginDocument; returnView: RelativeDamageMarginReturnView }
   | { document: GraphExportOperatorCoverageDocument; returnView: OperatorCoverageReturnView }
@@ -401,6 +438,17 @@ function validOperatorCoverageDocument(value: Record<string, unknown>): boolean 
     })
 }
 
+function validEnemyDamageTotalsTable(value: unknown): boolean {
+  if (!record(value)) return false
+  const { columns, rows, rangeLabel } = value
+  return (rangeLabel === undefined || nonempty(rangeLabel))
+    && Array.isArray(columns) && columns.length > 0 && columns.every(column => record(column) && nonempty(column.label)
+      && (column.numeric === undefined || typeof column.numeric === 'boolean')
+      && (column.swatch === undefined || column.swatch === 'physical' || column.swatch === 'arts'))
+    && Array.isArray(rows) && rows.length > 0
+    && rows.every(row => strings(row) && row.length === columns.length)
+}
+
 function validDocument(value: unknown): value is GraphExportDocument {
   if (!record(value) || !nonempty(value.title) || !strings(value.conditions)) return false
   if (value.kind === 'ink-pavilion') {
@@ -435,6 +483,10 @@ function validDocument(value: unknown): value is GraphExportDocument {
       && (value.footerConditions === undefined || strings(value.footerConditions))
       && record(result) && nonnegative(result.physical) && nonnegative(result.arts)
       && validVotes(result.votes) && result.votes.count > 0
+  }
+  if (value.kind === 'enemy-damage-totals-table') {
+    return nonempty(value.aggregationVersion) && validEnemyDamageTotalsTable(value.table)
+      && (value.footerConditions === undefined || strings(value.footerConditions))
   }
   if (value.kind === 'enemy-stat-level') {
     return nonempty(value.aggregationVersion) && validStatLevelResult(value.result)
@@ -500,10 +552,23 @@ function validEnemyDamageView(value: Record<string, unknown>): value is Record<s
     && nonempty(value.entryId) && nonempty(value.enemyId)
 }
 
-function validEnemyDamageTotalsView(value: Record<string, unknown>, document: GraphExportEnemyDamageTotalsDocument):
+function validEnemyDamageTotalsListState(value: unknown): value is EnemyDamageTotalsListState {
+  if (!record(value)) return false
+  return typeof value.query === 'string' && isIndex(value.page) && nonnegative(value.scrollLeft)
+    && isRelativeDamageOutputKind(value.outputKind)
+    && ENEMY_DAMAGE_TOTALS_SORT_KEYS.some(key => key === value.sortKey)
+    && (value.sortDirection === 'ascending' || value.sortDirection === 'descending')
+    && (value.profession === undefined || PROFESSION_ORDER.some(id => id === value.profession))
+    && (value.rarity === undefined || (isIndex(value.rarity) && value.rarity >= 1 && value.rarity <= 6))
+    && (value.operatorId === undefined || nonempty(value.operatorId))
+}
+
+function validEnemyDamageTotalsView(value: Record<string, unknown>, aggregationVersion: string):
   value is Record<string, unknown> & EnemyDamageTotalsReturnView {
-  return value.tab === 'enemy-damage-totals' && value.aggregationVersion === document.aggregationVersion
-    && value.entryId === document.entryId && nonnegative(value.scrollY)
+  return value.tab === 'enemy-damage-totals' && value.aggregationVersion === aggregationVersion
+    && nonempty(value.entryId) && nonnegative(value.scrollY)
+    && (value.activeTab === undefined || value.activeTab === 'operators' || value.activeTab === 'individual')
+    && (value.listState === undefined ? value.activeTab !== 'operators' : validEnemyDamageTotalsListState(value.listState))
 }
 
 function validEnemyStatLevelView(value: Record<string, unknown>): value is Record<string, unknown> & EnemyStatLevelReturnView {
@@ -580,7 +645,13 @@ export function readGraphExportDraft(id: string): GraphExportDraft | null {
       return validEnemyDamageView(view) ? { sourceLab, document: draft.document, returnView: view } : null
     }
     if (draft.document.kind === 'enemy-damage-totals') {
-      return validEnemyDamageTotalsView(view, draft.document) ? { sourceLab, document: draft.document, returnView: view } : null
+      return validEnemyDamageTotalsView(view, draft.document.aggregationVersion) && view.entryId === draft.document.entryId
+        ? { sourceLab, document: draft.document, returnView: view } : null
+    }
+    if (draft.document.kind === 'enemy-damage-totals-table') {
+      if (!validEnemyDamageTotalsView(view, draft.document.aggregationVersion) || !view.listState || view.activeTab !== 'operators') return null
+      return { sourceLab, document: draft.document,
+        returnView: { ...view, listState: view.listState, activeTab: view.activeTab } }
     }
     if (draft.document.kind === 'enemy-stat-level') {
       return validEnemyStatLevelView(view) && view.aggregationVersion === draft.document.aggregationVersion

@@ -1,27 +1,47 @@
 import { useEffect, useRef, useState } from 'react'
 import archivedTotals from '../data/physicalArtsEnemyDamageTotalsV1.json'
-import { openGraphExport, readGraphExportDraft } from '../lib/graphExportDraft'
+import { DAMAGE_THREE_OUTPUT_KIND_LABELS } from '../lib/damageCalculatorThreeComparison'
+import { openGraphExport, readGraphExportDraft, type EnemyDamageTotalsTableImageSource } from '../lib/graphExportDraft'
 import { HOME_LINK, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_ITEM, PHYSICAL_ARTS_LAB_ITEM } from '../lib/navigation'
+import { getProfessionLabel } from '../lib/operatorFilters'
+import { getPhysicalArtsEnemyDamageUnitLabel } from '../lib/physicalArtsEnemyDamage'
+import { getEnemyDamageTotalsOperatorStages } from '../lib/physicalArtsEnemyDamageOperatorSummary'
 import type {
   EnemyDamageTotalsArchive, EnemyDamageTotalsOperator, EnemyDamageTotalsSkill, EnemyDamageTotalsStage,
 } from '../lib/physicalArtsEnemyDamageTotals'
+import { PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_V2 } from '../lib/physicalArtsEnemyDamageTotalsV2'
+import { AnalysisTabPanel } from './AnalysisTabs'
 import { DamageChoiceButtons } from './DamageChoiceButtons'
+import { GoldenglowDetailModal } from './GoldenglowDetailModal'
 import { OpenImageOutputButton } from './OutputImageSaveButton'
 import { PageBreadcrumbs } from './PageBreadcrumbs'
-import { PageLayout, PageOutputHeader } from './PageLayout'
+import { PageLayout, PageOutputHeader, PageOutputTabs } from './PageLayout'
 import { PhysicalArtsEnemyDamageOperatorPicker } from './PhysicalArtsEnemyDamageOperatorPicker'
+import {
+  EnemyDamageTotalsOperatorList, EnemyDamageTotalsStageTable, getEnemyDamageTotalsDetailImage,
+  getEnemyDamageTotalsListImage, useEnemyDamageTotalsOperatorList,
+} from './PhysicalArtsEnemyDamageTotalsOperators'
 import { PhysicalArtsEnemyDamageTotalsResult } from './PhysicalArtsEnemyDamageTotalsResult'
 
 const archive = archivedTotals as EnemyDamageTotalsArchive
 const PAGE_TITLE = PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_ITEM.label
 const CONDITIONS = '比較条件'
 const RESULT = '合計ダメージ'
+const OPERATOR_LIST = 'オペレーター別'
+const INDIVIDUAL = '個別比較'
+const TABS = [['operators', OPERATOR_LIST], ['individual', INDIVIDUAL]] as const
+const TAB_PREFIX = 'physical-arts-enemy-damage-totals'
+type Tab = typeof TABS[number][0]
 const PARENTS = [HOME_LINK, PHYSICAL_ARTS_LAB_ITEM]
 const ADDRESS_PARENTS = PARENTS.map(parent => parent.label)
-const CONDITION_ADDRESS = [...ADDRESS_PARENTS, PAGE_TITLE, CONDITIONS]
+const CONDITION_ADDRESS = [...ADDRESS_PARENTS, PAGE_TITLE, INDIVIDUAL, CONDITIONS]
+const DETAIL_ADDRESS = [...ADDRESS_PARENTS, PAGE_TITLE, OPERATOR_LIST]
 const SCOPE = 'メインストーリー'
 const EFFECTS = '属性限定効果を除外'
 const EDITION = `分析版 ${archive.version} · 敵集計 ${archive.aggregationVersion}`
+const LIST_EDITION = `分析版 ${PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_V2.version}`
+const LIST_CONDITIONS = [SCOPE, `敵集計 ${archive.aggregationVersion}`, LIST_EDITION,
+  EFFECTS, `有効出現回数 ${archive.spawnCount.toLocaleString('ja-JP')}`]
 
 interface Selection {
   operator: EnemyDamageTotalsOperator
@@ -51,23 +71,66 @@ export default function PhysicalArtsEnemyDamageTotalsPage({ exportReturn }: { ex
   })
   const [selection, setSelection] = useState<Selection | undefined>(() =>
     restoredView ? selectionsByEntry.get(restoredView.entryId) : defaultSelection)
+  const [activeTab, setTab] = useState<Tab>(restoredView?.activeTab ?? (restoredView ? 'individual' : 'operators'))
   const [pickerOpen, setPickerOpen] = useState(false)
   const [exportFailed, setExportFailed] = useState(false)
-  const exportButton = useRef<HTMLButtonElement>(null)
-  const restore = useRef(restoredView)
+  const browser = useEnemyDamageTotalsOperatorList(archive, restoredView?.listState)
+  const [detailId, setDetailId] = useState(restoredView?.listState?.operatorId)
+  const [restoreDetailFocus, setRestoreDetailFocus] = useState(!!restoredView?.listState?.operatorId)
+  const table = useRef<HTMLDivElement>(null)
+  const tableScroll = useRef(restoredView?.listState?.scrollLeft ?? 0)
+  const listExportButton = useRef<HTMLButtonElement>(null)
+  const individualExportButton = useRef<HTMLButtonElement>(null)
+  const detailExportButton = useRef<HTMLButtonElement>(null)
   const { operator, skill, stage } = selection ?? {}
   const unitLabel = stage ? `敵1体への${stage.unitLabel}${stage.isExpectedValue ? '（期待値）' : ''}` : undefined
+  const detail = activeTab === 'operators' && browser.rows.find(row => row.operator.operatorId === detailId)?.operator
+  const detailRows = detail ? getEnemyDamageTotalsOperatorStages(detail, browser.kind) : []
+  const detailTitle = detail ? detail.operatorName + 'のスキル・段階別内訳' : ''
+  const outputKindLabel = DAMAGE_THREE_OUTPUT_KIND_LABELS[browser.kind]
+  const listUnit = getPhysicalArtsEnemyDamageUnitLabel(browser.kind)
+  const tabs = { activeTab, idPrefix: TAB_PREFIX }
 
   useEffect(() => {
-    const view = restore.current
-    if (!view) return
+    if (activeTab === 'operators' && table.current) table.current.scrollLeft = tableScroll.current
+  }, [activeTab])
+
+  useEffect(() => {
+    if (!restoredView) return
     const frame = requestAnimationFrame(() => {
-      restore.current = undefined
-      window.scrollTo({ top: view.scrollY, behavior: 'instant' })
-      exportButton.current?.focus({ preventScroll: true })
+      window.scrollTo({ top: restoredView.scrollY, behavior: 'instant' })
+      if ((restoredView.activeTab ?? 'individual') === 'individual') {
+        individualExportButton.current?.focus({ preventScroll: true })
+      } else if (!detailExportButton.current) {
+        listExportButton.current?.focus({ preventScroll: true })
+      }
     })
     return () => cancelAnimationFrame(frame)
-  }, [])
+  }, [restoredView])
+
+  function changeTab(tab: Tab) {
+    if (tab === activeTab) return
+    if (activeTab === 'operators') tableScroll.current = Math.max(0, table.current?.scrollLeft ?? 0)
+    setTab(tab)
+    setExportFailed(false)
+  }
+
+  function closeDetail() {
+    const trigger = detail ? table.current?.querySelector<HTMLButtonElement>(
+      `[data-damage-totals-operator="${CSS.escape(detail.operatorId)}"]`) : null
+    setDetailId(undefined)
+    setRestoreDetailFocus(false)
+    setExportFailed(false)
+    requestAnimationFrame(() => trigger?.focus({ preventScroll: true }))
+  }
+
+  function openIndividual(entryId: string) {
+    setDetailId(undefined)
+    setRestoreDetailFocus(false)
+    selectEntry(entryId)
+    changeTab('individual')
+    requestAnimationFrame(() => document.getElementById(`${TAB_PREFIX}-tab-individual`)?.focus())
+  }
 
   function selectEntry(entryId: string) {
     const next = selectionsByEntry.get(entryId)
@@ -82,7 +145,7 @@ export default function PhysicalArtsEnemyDamageTotalsPage({ exportReturn }: { ex
     setPickerOpen(false)
   }
 
-  function openOutput() {
+  function openIndividualOutput() {
     if (!operator || !skill || !stage || !unitLabel) return
     setExportFailed(false)
     try {
@@ -100,9 +163,11 @@ export default function PhysicalArtsEnemyDamageTotalsPage({ exportReturn }: { ex
         },
         returnView: {
           tab: 'enemy-damage-totals',
+          activeTab: 'individual',
           aggregationVersion: archive.aggregationVersion,
           entryId: stage.key,
-          scrollY: window.scrollY,
+          scrollY: Math.max(0, window.scrollY),
+          listState: browser.getState(tableScroll.current),
         },
       })
     } catch {
@@ -110,11 +175,58 @@ export default function PhysicalArtsEnemyDamageTotalsPage({ exportReturn }: { ex
     }
   }
 
+  function openTableOutput(imageTable: EnemyDamageTotalsTableImageSource, detailOperatorId?: string) {
+    if (!stage || !imageTable.rows.length) return
+    const { query, profession, rarity } = browser.filters
+    const filters = [
+      ...(query.trim() ? [`検索「${query.trim()}」`] : []),
+      ...(profession !== 'ALL' ? [`職業 ${getProfessionLabel(profession)}`] : []),
+      ...(rarity !== 'ALL' ? [`レアリティ ★${rarity}`] : []),
+    ]
+    setExportFailed(false)
+    try {
+      openGraphExport({
+        sourceLab: 'physical-arts',
+        document: {
+          kind: 'enemy-damage-totals-table',
+          title: detailOperatorId ? detailTitle : 'オペレーター別の物理・術の合計ダメージ',
+          aggregationVersion: archive.aggregationVersion,
+          conditions: [SCOPE, outputKindLabel, listUnit],
+          footerConditions: [...LIST_CONDITIONS.slice(1), ...(!detailOperatorId ? filters : [])],
+          table: imageTable,
+        },
+        returnView: {
+          tab: 'enemy-damage-totals',
+          activeTab: 'operators',
+          aggregationVersion: archive.aggregationVersion,
+          entryId: stage.key,
+          scrollY: Math.max(0, window.scrollY),
+          listState: browser.getState(Math.max(0, table.current?.scrollLeft ?? 0), detailOperatorId),
+        },
+      })
+    } catch {
+      setExportFailed(true)
+    }
+  }
+
+  const exportFeedback = exportFailed &&
+    <p role="alert">集計結果をグラフ出力に引き継げませんでした。</p>
+
   return <PageLayout page="physical-arts-enemy-damage-totals" addressParents={ADDRESS_PARENTS}
-    settings={<>
-      <PageOutputHeader band="breadcrumb"><PageBreadcrumbs parents={PARENTS} current={PAGE_TITLE} /></PageOutputHeader>
+    settings={<PageOutputHeader band="breadcrumb"><PageBreadcrumbs parents={PARENTS} current={PAGE_TITLE} /></PageOutputHeader>}>
+    <PageOutputTabs {...tabs} tabs={TABS} label="合計ダメージの比較" withBand onChange={changeTab}
+      actions={activeTab === 'operators' && browser.rows.length > 0 &&
+        <OpenImageOutputButton label="グラフ出力へ" ref={listExportButton}
+          onClick={() => openTableOutput(getEnemyDamageTotalsListImage(browser.rows, browser.imageRangeLabel))} />} />
+    <AnalysisTabPanel {...tabs} tab="operators">
+      {!detail && exportFeedback}
+      <EnemyDamageTotalsOperatorList browser={browser} tabLabel={OPERATOR_LIST}
+        conditions={LIST_CONDITIONS.join(' · ')} tableRef={table}
+        onSelect={operatorId => { setExportFailed(false); setDetailId(operatorId) }} />
+    </AnalysisTabPanel>
+    <AnalysisTabPanel {...tabs} tab="individual">
       <section className="physical-arts-damage-section" aria-label={CONDITIONS}>
-        <PageOutputHeader band="section" segments={[CONDITIONS]}><h2>{CONDITIONS}</h2></PageOutputHeader>
+        <PageOutputHeader band="section" segments={[INDIVIDUAL, CONDITIONS]}><h2>{CONDITIONS}</h2></PageOutputHeader>
         <div className="physical-arts-damage-totals-conditions">
           <div className="physical-arts-damage-totals-operator" role="group" aria-label="オペレーター">
             <span className="physical-arts-damage-meta">オペレーター</span>
@@ -138,16 +250,25 @@ export default function PhysicalArtsEnemyDamageTotalsPage({ exportReturn }: { ex
         </div>
         <p className="physical-arts-damage-meta">{SCOPE} · {EDITION} · {EFFECTS}</p>
       </section>
-    </>}>
-    <section className="physical-arts-damage-section" aria-label={RESULT}>
-      <PageOutputHeader band="section" segments={[RESULT]} actions={stage &&
-        <OpenImageOutputButton label="グラフ出力へ" onClick={openOutput} ref={exportButton} />}>
-        <h2>{RESULT}</h2>
-      </PageOutputHeader>
-      {stage && unitLabel ? <PhysicalArtsEnemyDamageTotalsResult result={stage} unitLabel={unitLabel} stageLabel={stage.label} />
-        : <p role="status">比較できるスキルがありません。</p>}
-      {exportFailed && <p role="alert">集計結果をグラフ出力に引き継げませんでした。</p>}
-    </section>
+      <section className="physical-arts-damage-section" aria-label={RESULT}>
+        <PageOutputHeader band="section" segments={[INDIVIDUAL, RESULT]} actions={stage &&
+          <OpenImageOutputButton label="グラフ出力へ" onClick={openIndividualOutput} ref={individualExportButton} />}>
+          <h2>{RESULT}</h2>
+        </PageOutputHeader>
+        {stage && unitLabel ? <PhysicalArtsEnemyDamageTotalsResult result={stage} unitLabel={unitLabel} stageLabel={stage.label} />
+          : <p role="status">比較できるスキルがありません。</p>}
+        {exportFeedback}
+      </section>
+    </AnalysisTabPanel>
+    {detail && <GoldenglowDetailModal title={detailTitle} closeLabel="詳細を閉じる" onClose={closeDetail}
+      className="physical-arts-damage-totals-detail" parentLocation={DETAIL_ADDRESS}
+      initialFocusRef={restoreDetailFocus ? detailExportButton : undefined}
+      actions={<OpenImageOutputButton label="グラフ出力へ" ref={detailExportButton}
+        onClick={() => openTableOutput(getEnemyDamageTotalsDetailImage(detailRows), detail.operatorId)} />}>
+      {exportFeedback}
+      <p className="physical-arts-damage-meta">{outputKindLabel} · {listUnit}</p>
+      <EnemyDamageTotalsStageTable rows={detailRows} onSelect={openIndividual} />
+    </GoldenglowDetailModal>}
     {pickerOpen && <PhysicalArtsEnemyDamageOperatorPicker operators={archive.operators} operatorAppellations={appellations}
       selectedOperatorId={operator?.operatorId} parentLocation={CONDITION_ADDRESS}
       onSelect={selectOperator} onClose={() => setPickerOpen(false)} />}
