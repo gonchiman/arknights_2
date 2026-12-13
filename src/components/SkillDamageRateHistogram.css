@@ -1,0 +1,108 @@
+.skill-damage-rate-histogram {
+  --skill-damage-rate-gutter: 3em;
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
+  gap: 6px;
+  min-width: 0;
+  height: clamp(330px, 38vw, 410px);
+  color: var(--text);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.skill-damage-rate-histogram[data-image] {
+  height: 100%;
+  font-size: 12px;
+}
+
+.skill-damage-rate-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  color: var(--text-muted);
+}
+
+.skill-damage-rate-directions,
+.skill-damage-rate-track,
+.skill-damage-rate-ticks,
+.skill-damage-rate-axis-title {
+  margin-inline: var(--skill-damage-rate-gutter) 1em;
+}
+
+.skill-damage-rate-directions {
+  color: var(--text-soft);
+  font-weight: 600;
+}
+
+.skill-damage-rate-sides {
+  display: flex;
+  justify-content: space-between;
+}
+
+.skill-damage-rate-track {
+  position: relative;
+  margin-block-start: 12px;
+}
+
+.skill-damage-rate-gridline {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 1px solid var(--border);
+}
+
+.skill-damage-rate-gridline > span {
+  position: absolute;
+  inset-inline-end: calc(100% + 6px);
+  transform: translateY(-50%);
+  color: var(--text-muted);
+}
+
+.skill-damage-rate-bar {
+  position: absolute;
+  bottom: 0;
+  transform: translateX(-50%);
+}
+
+.skill-damage-rate-value {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.skill-damage-rate-zero {
+  position: absolute;
+  inset-block: 0;
+  border-left: 1px dashed var(--text-muted);
+  transform: translateX(-50%);
+}
+
+.skill-damage-rate-ticks {
+  position: relative;
+  min-height: 1.4em;
+  color: var(--text-muted);
+}
+
+.skill-damage-rate-ticks span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.skill-damage-rate-ticks span:first-child { transform: none; }
+.skill-damage-rate-ticks span:last-child { transform: translateX(-100%); }
+
+.skill-damage-rate-axis-title {
+  color: var(--text-soft);
+  font-weight: 600;
+  text-align: center;
+}
+
+@container (max-width: 500px) {
+  .skill-damage-rate-ticks [data-wide-only],
+  .skill-damage-rate-value {
+    display: none;
+  }
+}

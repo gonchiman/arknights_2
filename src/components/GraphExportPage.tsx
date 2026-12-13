@@ -58,6 +58,7 @@ import { PageViewSwitch, viewLabel } from './PageViewSwitch'
 import { PhysicalArtsEnemyDamageTotalsResult } from './PhysicalArtsEnemyDamageTotalsResult'
 import { RelativeDamageMarginPlot, RelativeDamageMarginTable } from './PhysicalArtsRelativeDamageMarginResult'
 import { generatePreparedTableImagePng, prepareComparisonTableImage, savePreparedTableImage } from './prepareComparisonTableImage'
+import { SkillDamageRateHistogramChart, SKILL_DAMAGE_RATE_TITLE } from './SkillDamageRateHistogram'
 import { generateChartImageBatchPng, useImageBatchSave, type ChartImageBatchOutput } from './useChartImageBatchSave'
 import './GraphExportPage.css'
 
@@ -196,6 +197,21 @@ function createGraphExportImage(
       className: 'graph-export-enemy-damage-totals-image',
       legend: null,
       chart: () => <PhysicalArtsEnemyDamageTotalsResult result={result} unitLabel={unitLabel} image />,
+    }
+  }
+  if (document.kind === 'enemy-damage-totals-histogram') {
+    const { title, conditions, footerConditions = [], filenameConditions, result } = document
+    return {
+      title,
+      conditions,
+      footerNote: footerConditions.join('・'),
+      filenameParts: filenameConditions ?? [...conditions, ...footerConditions],
+      outputWidth: VOTE_EXPORT_WIDTH,
+      naturalChartHeight: 360,
+      axisTitle: '',
+      className: 'graph-export-skill-damage-rate-histogram-image',
+      legend: null,
+      chart: () => <SkillDamageRateHistogramChart result={result} image />,
     }
   }
   if (document.kind === 'relative-damage-margin') {
@@ -600,6 +616,8 @@ export default function GraphExportPage({ draftId }: { draftId: string | null })
     ? (output.mode === 'routes' ? '地形 / 移動経路' + inkPavilionRouteLabel : INK_PAVILION_MODE_LABELS[output.mode]) : null
   const sourceLabel = inkPavilionTabLabel ? `${STANDARD_PAGE_TITLES['ink-pavilion']} / ${inkPavilionTabLabel}`
     : output.kind === 'enemy-damage-comparison' ? PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM.label
+    : output.kind === 'enemy-damage-totals-histogram'
+      ? `${STANDARD_PAGE_TITLES['physical-arts-enemy-damage-totals']} / スキル別 / ${SKILL_DAMAGE_RATE_TITLE}`
     : output.kind === 'enemy-damage-totals' || output.kind === 'enemy-damage-totals-table'
       ? STANDARD_PAGE_TITLES['physical-arts-enemy-damage-totals']
     : output.kind === 'enemy-stat-level' ? PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM.label
@@ -614,6 +632,7 @@ export default function GraphExportPage({ draftId }: { draftId: string | null })
   const composition = output.kind === 'ink-pavilion'
     ? (output.mode === 'enemies' || output.mode === 'waves' ? 'テーブル' : INK_PAVILION_MODE_LABELS[output.mode])
     : output.kind === 'operator-coverage' ? 'オペレーター一覧'
+    : output.kind === 'enemy-damage-totals-histogram' ? 'ヒストグラム'
     : output.kind === 'relative-damage-margin' ? 'ヒストグラム＋テーブル'
     : output.kind === 'main-story-chapter-spawns' && output.format === 'chart' ? '棒グラフ'
       : output.kind === 'vote-table' || output.kind === 'main-story-spawn-list' || output.kind === 'main-story-chapter-spawns'

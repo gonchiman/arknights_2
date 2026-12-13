@@ -38,14 +38,15 @@ export function PageOutputHeader({ band, segments = [], actions, children, showA
   </div>
 }
 
-export function PageOutputTabs<T extends string>({ withBand, format, actions, ...tabProps }: Omit<AnalysisTabsProps<T>, 'appearance'> & {
+export function PageOutputTabs<T extends string>({ withBand, format, actions, showAddressCopy, ...tabProps }: Omit<AnalysisTabsProps<T>, 'appearance'> & {
   withBand?: boolean
   format?: string | readonly string[] | null
   actions?: ReactNode
+  showAddressCopy?: boolean
 }) {
   const segments = [viewLabel(tabProps.tabs, tabProps.activeTab)]
   if (format) segments.push(...(typeof format === 'string' ? [format] : format))
-  return <PageOutputHeader band={withBand ? 'tabs' : undefined} segments={segments} actions={actions}>
+  return <PageOutputHeader band={withBand ? 'tabs' : undefined} segments={segments} actions={actions} showAddressCopy={showAddressCopy}>
     <AnalysisTabs {...tabProps} appearance="underline" />
   </PageOutputHeader>
 }

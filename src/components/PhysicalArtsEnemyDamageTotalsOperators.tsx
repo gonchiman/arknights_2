@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties, type Ref } from 'react'
+import { useMemo, useState, type CSSProperties, type ReactNode, type Ref } from 'react'
 import { DAMAGE_THREE_OUTPUT_KIND_LABELS } from '../lib/damageCalculatorThreeComparison'
 import { DAMAGE_THREE_STATISTIC_COLORS } from '../lib/damageThreeAdvantageChart'
 import type { EnemyDamageTotalsListState, EnemyDamageTotalsSkillListState, EnemyDamageTotalsTableImageSource } from '../lib/graphExportDraft'
@@ -183,7 +183,7 @@ export function useEnemyDamageTotalsSkillList(archive: EnemyDamageTotalsArchive,
   function getState(scrollLeft: number, skillId?: string): EnemyDamageTotalsSkillListState {
     return { ...getContentState(pagination.page), scrollLeft, skillId }
   }
-  return { ...controls, ...pagination, getState }
+  return { ...controls, ...pagination, matches, getState }
 }
 
 function damageCells(row: Values) {
@@ -231,12 +231,13 @@ export function getEnemyDamageTotalsDetailImage(rows: readonly OperatorStage[]):
 type Browser = ReturnType<typeof useEnemyDamageTotalsOperatorList>
 type SkillBrowser = ReturnType<typeof useEnemyDamageTotalsSkillList>
 
-function DamageTotalsListTools({ browser, tabLabel, conditions, searchLabel, searchPlaceholder }: {
+function DamageTotalsListTools({ browser, tabLabel, conditions, searchLabel, searchPlaceholder, showPagination = true }: {
   browser: Pick<Browser, 'filters' | 'changeFilters' | 'kind' | 'changeKind' | 'page' | 'pageCount' | 'rangeLabel' | 'setPage'>
   tabLabel: string
   conditions: string
   searchLabel: string
   searchPlaceholder: string
+  showPagination?: boolean
 }) {
   return <>
     <VoteListFilters tabLabel={tabLabel} filters={browser.filters} changeFilters={browser.changeFilters}
@@ -253,7 +254,7 @@ function DamageTotalsListTools({ browser, tabLabel, conditions, searchLabel, sea
         <div>{conditions}</div>
         <div>比較単位　{getPhysicalArtsEnemyDamageUnitLabel(browser.kind)}</div>
       </div>
-      <VoteListPagination title={tabLabel} browser={browser} />
+      {showPagination && <VoteListPagination title={tabLabel} browser={browser} />}
     </div>
   </>
 }
@@ -301,50 +302,56 @@ export function EnemyDamageTotalsOperatorList({ browser, tabLabel, conditions, t
   </>
 }
 
-export function EnemyDamageTotalsSkillList({ browser, tabLabel, conditions, tableRef, onSelect }: {
+export function EnemyDamageTotalsSkillResults({ browser, tabLabel, conditions, tableRef, onSelect, viewHeader, histogram }: {
   browser: SkillBrowser
   tabLabel: string
   conditions: string
   tableRef: Ref<HTMLDivElement>
   onSelect: (skillId: string) => void
+  viewHeader: ReactNode
+  histogram?: ReactNode
 }) {
   const sortProps = { sort: browser.sort, onSort: browser.changeSort }
   return <>
-    <DamageTotalsListTools browser={browser} tabLabel={tabLabel} conditions={conditions}
+    <DamageTotalsListTools browser={browser} tabLabel={tabLabel} conditions={conditions} showPagination={false}
       searchLabel="スキル検索" searchPlaceholder="オペレーター名・スキル名・S番号で検索" />
-    <div ref={tableRef} className="damage-two-table-wrap" role="region" aria-label={SKILL_SUMMARY_LABEL} tabIndex={0}>
-      <table className="damage-two-table physical-arts-damage-totals-list-table physical-arts-damage-totals-skill-table"
-        aria-label={SKILL_SUMMARY_LABEL} style={DAMAGE_SWATCHES}>
-        <colgroup><col /><col /><col /></colgroup><colgroup><col /><col /></colgroup><colgroup><col /><col /></colgroup>
-        <thead>
-          <tr>
-            <TableSortHeader {...sortProps} sortKey="name" label={OPERATOR_LABEL} rowSpan={2} />
-            <TableSortHeader {...sortProps} sortKey="skillIndex" label={SKILL_INDEX_LABEL} rowSpan={2} />
-            <TableSortHeader {...sortProps} sortKey="skillName" label={SKILL_NAME_LABEL} rowSpan={2} />
-            <th scope="colgroup" colSpan={2}>合計ダメージ（段階平均）</th>
-            <TableSortHeader {...sortProps} sortKey="difference" label={DIFFERENCE_LABEL} rowSpan={2} />
-            <TableSortHeader {...sortProps} sortKey="relativeDifference" label={RATE_LABEL} rowSpan={2} />
-          </tr>
-          <tr>{DAMAGE_COLUMNS.map(column =>
-            <TableSortHeader key={column.key} {...sortProps} sortKey={column.key} label={column.label}
-              className={`physical-arts-damage-totals-column-${column.series}`} />)}</tr>
-        </thead>
-        <tbody>
-          {browser.rows.map(row => <tr key={row.skill.key}>
-            <th scope="row">{row.operator.operatorName}</th>
-            <td>S{row.skill.index}</td>
-            <td><button type="button" className="text-button dc3-matrix-status-button"
-              data-damage-totals-skill={row.skill.key} aria-haspopup="dialog"
-              aria-label={`${row.operator.operatorName} S${row.skill.index} ${row.skill.name}の段階別内訳`}
-              onClick={() => onSelect(row.skill.key)}>
-              {row.skill.name}
-            </button></td>
-            {damageCells(row).map((value, index) => <td key={index}>{value}</td>)}
-          </tr>)}
-          {!browser.rows.length && <tr><td colSpan={7} role="status">該当するスキルはありません。</td></tr>}
-        </tbody>
-      </table>
-    </div>
+    {viewHeader}
+    {histogram ?? <>
+      <VoteListPagination title={tabLabel} browser={browser} />
+      <div ref={tableRef} className="damage-two-table-wrap" role="region" aria-label={SKILL_SUMMARY_LABEL} tabIndex={0}>
+        <table className="damage-two-table physical-arts-damage-totals-list-table physical-arts-damage-totals-skill-table"
+          aria-label={SKILL_SUMMARY_LABEL} style={DAMAGE_SWATCHES}>
+          <colgroup><col /><col /><col /></colgroup><colgroup><col /><col /></colgroup><colgroup><col /><col /></colgroup>
+          <thead>
+            <tr>
+              <TableSortHeader {...sortProps} sortKey="name" label={OPERATOR_LABEL} rowSpan={2} />
+              <TableSortHeader {...sortProps} sortKey="skillIndex" label={SKILL_INDEX_LABEL} rowSpan={2} />
+              <TableSortHeader {...sortProps} sortKey="skillName" label={SKILL_NAME_LABEL} rowSpan={2} />
+              <th scope="colgroup" colSpan={2}>合計ダメージ（段階平均）</th>
+              <TableSortHeader {...sortProps} sortKey="difference" label={DIFFERENCE_LABEL} rowSpan={2} />
+              <TableSortHeader {...sortProps} sortKey="relativeDifference" label={RATE_LABEL} rowSpan={2} />
+            </tr>
+            <tr>{DAMAGE_COLUMNS.map(column =>
+              <TableSortHeader key={column.key} {...sortProps} sortKey={column.key} label={column.label}
+                className={`physical-arts-damage-totals-column-${column.series}`} />)}</tr>
+          </thead>
+          <tbody>
+            {browser.rows.map(row => <tr key={row.skill.key}>
+              <th scope="row">{row.operator.operatorName}</th>
+              <td>S{row.skill.index}</td>
+              <td><button type="button" className="text-button dc3-matrix-status-button"
+                data-damage-totals-skill={row.skill.key} aria-haspopup="dialog"
+                aria-label={`${row.operator.operatorName} S${row.skill.index} ${row.skill.name}の段階別内訳`}
+                onClick={() => onSelect(row.skill.key)}>
+                {row.skill.name}
+              </button></td>
+              {damageCells(row).map((value, index) => <td key={index}>{value}</td>)}
+            </tr>)}
+            {!browser.rows.length && <tr><td colSpan={7} role="status">該当するスキルはありません。</td></tr>}
+          </tbody>
+        </table>
+      </div>
+    </>}
   </>
 }
 
