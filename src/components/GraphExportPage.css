@@ -65,6 +65,7 @@
   text-wrap: balance;
 }
 .graph-export-relative-damage-image,
+.graph-export-skill-damage-rate-histogram-image,
 .graph-export-enemy-damage-totals-image {
   color-scheme: only light;
   --text: #222;
@@ -73,7 +74,9 @@
   --border: #d2d2d2;
   --surface-soft: #f5f5f5;
 }
-.graph-export-relative-damage-image .chart-image-frame-conditions { text-wrap: balance; }
+:is(.graph-export-relative-damage-image, .graph-export-skill-damage-rate-histogram-image) .chart-image-frame-conditions {
+  text-wrap: balance;
+}
 .graph-export-enemy-damage-totals-image .chart-image-frame-heading {
   grid-template-columns: minmax(0, 1fr);
   gap: 4px;

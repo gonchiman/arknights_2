@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import archivedTotals from '../data/physicalArtsEnemyDamageTotalsV1.json'
 import { DAMAGE_THREE_OUTPUT_KIND_LABELS } from '../lib/damageCalculatorThreeComparison'
 import { openGraphExport, readGraphExportDraft, type EnemyDamageTotalsTableImageSource } from '../lib/graphExportDraft'
 import { HOME_LINK, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_ITEM, PHYSICAL_ARTS_LAB_ITEM } from '../lib/navigation'
 import { getProfessionLabel } from '../lib/operatorFilters'
+import type { FilterState } from '../lib/operatorSearchFilters'
 import { getPhysicalArtsEnemyDamageUnitLabel } from '../lib/physicalArtsEnemyDamage'
 import { getEnemyDamageTotalsOperatorStages, getEnemyDamageTotalsSkillStages } from '../lib/physicalArtsEnemyDamageOperatorSummary'
 import type {
@@ -11,19 +12,23 @@ import type {
 } from '../lib/physicalArtsEnemyDamageTotals'
 import { PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_V2 } from '../lib/physicalArtsEnemyDamageTotalsV2'
 import { PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_V3 } from '../lib/physicalArtsEnemyDamageTotalsV3'
+import { PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_V4 } from '../lib/physicalArtsEnemyDamageTotalsV4'
+import { summarizeSkillDamageRateHistogram } from '../lib/skillDamageRateHistogram'
 import { AnalysisTabPanel } from './AnalysisTabs'
 import { DamageChoiceButtons } from './DamageChoiceButtons'
 import { GoldenglowDetailModal } from './GoldenglowDetailModal'
 import { OpenImageOutputButton } from './OutputImageSaveButton'
 import { PageBreadcrumbs } from './PageBreadcrumbs'
 import { PageLayout, PageOutputHeader, PageOutputTabs } from './PageLayout'
+import { PageViewSwitch, viewLabel } from './PageViewSwitch'
 import { PhysicalArtsEnemyDamageOperatorPicker } from './PhysicalArtsEnemyDamageOperatorPicker'
 import {
-  EnemyDamageTotalsOperatorList, EnemyDamageTotalsSkillList, EnemyDamageTotalsStageTable,
+  EnemyDamageTotalsOperatorList, EnemyDamageTotalsSkillResults, EnemyDamageTotalsStageTable,
   getEnemyDamageTotalsDetailImage, getEnemyDamageTotalsListImage, getEnemyDamageTotalsSkillListImage,
   useEnemyDamageTotalsOperatorList, useEnemyDamageTotalsSkillList,
 } from './PhysicalArtsEnemyDamageTotalsOperators'
 import { PhysicalArtsEnemyDamageTotalsResult } from './PhysicalArtsEnemyDamageTotalsResult'
+import { SKILL_DAMAGE_RATE_TITLE, SkillDamageRateHistogramChart } from './SkillDamageRateHistogram'
 
 const archive = archivedTotals as EnemyDamageTotalsArchive
 const PAGE_TITLE = PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_ITEM.label
@@ -33,8 +38,10 @@ const OPERATOR_LIST = 'オペレーター別'
 const SKILL_LIST = 'スキル別'
 const INDIVIDUAL = '個別比較'
 const TABS = [['operators', OPERATOR_LIST], ['skills', SKILL_LIST], ['individual', INDIVIDUAL]] as const
+const SKILL_VIEWS = [['table', '一覧'], ['histogram', SKILL_DAMAGE_RATE_TITLE]] as const
 const TAB_PREFIX = 'physical-arts-enemy-damage-totals'
 type Tab = typeof TABS[number][0]
+type SkillView = typeof SKILL_VIEWS[number][0]
 const PARENTS = [HOME_LINK, PHYSICAL_ARTS_LAB_ITEM]
 const ADDRESS_PARENTS = PARENTS.map(parent => parent.label)
 const CONDITION_ADDRESS = [...ADDRESS_PARENTS, PAGE_TITLE, INDIVIDUAL, CONDITIONS]
@@ -47,6 +54,8 @@ const OPERATOR_CONDITIONS = [`敵集計 ${archive.aggregationVersion}`,
   `分析版 ${PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_V2.version}`, ...LIST_FOOTER]
 const SKILL_CONDITIONS = [`敵集計 ${archive.aggregationVersion}`,
   `分析版 ${PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_V3.version}`, ...LIST_FOOTER]
+const HISTOGRAM_CONDITIONS = [`敵集計 ${archive.aggregationVersion}`,
+  `分析版 ${PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_V4.version}`, ...LIST_FOOTER]
 
 interface Selection {
   operator: EnemyDamageTotalsOperator
@@ -66,6 +75,14 @@ function skillLabel(skill: EnemyDamageTotalsSkill) {
   return `S${skill.index} ${skill.name}`
 }
 
+function listFilterConditions({ query, profession, rarity }: FilterState) {
+  return [
+    ...(query.trim() ? [`検索「${query.trim()}」`] : []),
+    ...(profession !== 'ALL' ? [`職業 ${getProfessionLabel(profession)}`] : []),
+    ...(rarity !== 'ALL' ? [`レアリティ ★${rarity}`] : []),
+  ]
+}
+
 export default function PhysicalArtsEnemyDamageTotalsPage({ exportReturn }: { exportReturn?: string }) {
   const [restoredView] = useState(() => {
     const draft = exportReturn ? readGraphExportDraft(exportReturn) : null
@@ -77,13 +94,18 @@ export default function PhysicalArtsEnemyDamageTotalsPage({ exportReturn }: { ex
   const [selection, setSelection] = useState<Selection | undefined>(() =>
     restoredView ? selectionsByEntry.get(restoredView.entryId) : defaultSelection)
   const [activeTab, setTab] = useState<Tab>(restoredView?.activeTab ?? (restoredView ? 'individual' : 'operators'))
+  const [skillView, setSkillView] = useState<SkillView>(
+    restoredView?.skillListState?.view ?? PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_V4.defaultSkillView,
+  )
   const [pickerOpen, setPickerOpen] = useState(false)
   const [exportFailed, setExportFailed] = useState(false)
   const operatorBrowser = useEnemyDamageTotalsOperatorList(archive, restoredView?.listState)
   const skillBrowser = useEnemyDamageTotalsSkillList(archive, restoredView?.skillListState)
+  const histogram = useMemo(() => summarizeSkillDamageRateHistogram(skillBrowser.matches.map(row => row.relativeDifference)),
+    [skillBrowser.matches])
   const [detailId, setDetailId] = useState(() => {
     if (restoredView?.activeTab === 'operators') return restoredView.listState?.operatorId
-    if (restoredView?.activeTab === 'skills') return restoredView.skillListState?.skillId
+    if (restoredView?.activeTab === 'skills' && skillView === 'table') return restoredView.skillListState?.skillId
     return undefined
   })
   const [restoreDetailFocus, setRestoreDetailFocus] = useState(!!detailId)
@@ -99,8 +121,10 @@ export default function PhysicalArtsEnemyDamageTotalsPage({ exportReturn }: { ex
   const { operator, skill, stage } = selection ?? {}
   const unitLabel = stage ? `敵1体への${stage.unitLabel}${stage.isExpectedValue ? '（期待値）' : ''}` : undefined
   const activeList = activeTab === 'individual' ? null : activeTab
+  const showingHistogram = activeTab === 'skills' && skillView === 'histogram'
   const operatorDetail = activeTab === 'operators' ? operatorBrowser.rows.find(row => row.operator.operatorId === detailId) : undefined
-  const skillDetail = activeTab === 'skills' ? skillBrowser.rows.find(row => row.skill.key === detailId) : undefined
+  const skillDetail = activeTab === 'skills' && !showingHistogram
+    ? skillBrowser.rows.find(row => row.skill.key === detailId) : undefined
   const detail = operatorDetail ?? skillDetail
   const detailRows = operatorDetail ? getEnemyDamageTotalsOperatorStages(operatorDetail.operator, operatorBrowser.kind)
     : skillDetail ? getEnemyDamageTotalsSkillStages(skillDetail.skill, skillBrowser.kind) : []
@@ -115,8 +139,8 @@ export default function PhysicalArtsEnemyDamageTotalsPage({ exportReturn }: { ex
   const tabs = { activeTab, idPrefix: TAB_PREFIX }
 
   useEffect(() => {
-    if (activeList && activeTable.current) activeTable.current.scrollLeft = tableScroll.current[activeList]
-  }, [activeList, activeTable])
+    if (activeList && !showingHistogram && activeTable.current) activeTable.current.scrollLeft = tableScroll.current[activeList]
+  }, [activeList, activeTable, showingHistogram])
 
   useEffect(() => {
     if (!restoredView) return
@@ -133,10 +157,17 @@ export default function PhysicalArtsEnemyDamageTotalsPage({ exportReturn }: { ex
 
   function changeTab(tab: Tab) {
     if (tab === activeTab) return
-    if (activeList) tableScroll.current[activeList] = Math.max(0, activeTable.current?.scrollLeft ?? 0)
+    if (activeList && !showingHistogram) tableScroll.current[activeList] = Math.max(0, activeTable.current?.scrollLeft ?? 0)
     setDetailId(undefined)
     setRestoreDetailFocus(false)
     setTab(tab)
+    setExportFailed(false)
+  }
+
+  function changeSkillView(view: SkillView) {
+    if (view === skillView) return
+    if (skillView === 'table') tableScroll.current.skills = Math.max(0, skillTable.current?.scrollLeft ?? 0)
+    setSkillView(view)
     setExportFailed(false)
   }
 
@@ -197,7 +228,7 @@ export default function PhysicalArtsEnemyDamageTotalsPage({ exportReturn }: { ex
           entryId: stage.key,
           scrollY: Math.max(0, window.scrollY),
           listState: operatorBrowser.getState(tableScroll.current.operators),
-          skillListState: skillBrowser.getState(tableScroll.current.skills),
+          skillListState: { ...skillBrowser.getState(tableScroll.current.skills), view: skillView },
         },
       })
     } catch {
@@ -206,25 +237,60 @@ export default function PhysicalArtsEnemyDamageTotalsPage({ exportReturn }: { ex
   }
 
   function openListOutput() {
+    if (showingHistogram) {
+      openHistogramOutput()
+      return
+    }
     const imageTable = activeList === 'skills'
       ? getEnemyDamageTotalsSkillListImage(skillBrowser.rows, skillBrowser.imageRangeLabel)
       : getEnemyDamageTotalsListImage(operatorBrowser.rows, operatorBrowser.imageRangeLabel)
     openTableOutput(imageTable)
   }
 
+  function openHistogramOutput() {
+    if (!stage || !histogram.skillCount) return
+    setExportFailed(false)
+    try {
+      openGraphExport({
+        sourceLab: 'physical-arts',
+        document: {
+          kind: 'enemy-damage-totals-histogram',
+          title: 'スキル別の物理・術ダメージ差率',
+          conditions: [SCOPE, outputKindLabel, listUnit],
+          footerConditions: [...HISTOGRAM_CONDITIONS, ...listFilterConditions(skillBrowser.filters)],
+          aggregationVersion: archive.aggregationVersion,
+          result: histogram,
+        },
+        returnView: {
+          tab: 'enemy-damage-totals',
+          activeTab: 'skills',
+          aggregationVersion: archive.aggregationVersion,
+          entryId: stage.key,
+          scrollY: Math.max(0, window.scrollY),
+          listState: operatorBrowser.getState(tableScroll.current.operators),
+          skillListState: { ...skillBrowser.getState(tableScroll.current.skills), skillId: undefined, view: 'histogram' },
+        },
+      })
+    } catch {
+      setExportFailed(true)
+    }
+  }
+
   function openTableOutput(imageTable: EnemyDamageTotalsTableImageSource, selectedId?: string) {
     if (!stage || !activeList || !imageTable.rows.length) return
-    const { query, profession, rarity } = listBrowser.filters
-    const filters = [
-      ...(query.trim() ? [`検索「${query.trim()}」`] : []),
-      ...(profession !== 'ALL' ? [`職業 ${getProfessionLabel(profession)}`] : []),
-      ...(rarity !== 'ALL' ? [`レアリティ ★${rarity}`] : []),
-    ]
+    const filters = listFilterConditions(listBrowser.filters)
     const scrollLeft = Math.max(0, activeTable.current?.scrollLeft ?? 0)
     const listState = activeList === 'operators' ? operatorBrowser.getState(scrollLeft, selectedId)
       : operatorBrowser.getState(tableScroll.current.operators)
     const skillListState = activeList === 'skills' ? skillBrowser.getState(scrollLeft, selectedId)
       : skillBrowser.getState(tableScroll.current.skills)
+    const returnView = {
+      tab: 'enemy-damage-totals' as const,
+      aggregationVersion: archive.aggregationVersion,
+      entryId: stage.key,
+      scrollY: Math.max(0, window.scrollY),
+      listState,
+    }
     setExportFailed(false)
     try {
       openGraphExport({
@@ -237,15 +303,9 @@ export default function PhysicalArtsEnemyDamageTotalsPage({ exportReturn }: { ex
           footerConditions: [...listConditions, ...(!selectedId ? filters : [])],
           table: imageTable,
         },
-        returnView: {
-          tab: 'enemy-damage-totals',
-          activeTab: activeList,
-          aggregationVersion: archive.aggregationVersion,
-          entryId: stage.key,
-          scrollY: Math.max(0, window.scrollY),
-          listState,
-          skillListState,
-        },
+        returnView: activeList === 'skills'
+          ? { ...returnView, activeTab: 'skills', skillListState: { ...skillListState, view: 'table' } }
+          : { ...returnView, activeTab: 'operators', skillListState: { ...skillListState, view: skillView } },
       })
     } catch {
       setExportFailed(true)
@@ -258,7 +318,7 @@ export default function PhysicalArtsEnemyDamageTotalsPage({ exportReturn }: { ex
   return <PageLayout page="physical-arts-enemy-damage-totals" addressParents={ADDRESS_PARENTS}
     settings={<PageOutputHeader band="breadcrumb"><PageBreadcrumbs parents={PARENTS} current={PAGE_TITLE} /></PageOutputHeader>}>
     <PageOutputTabs {...tabs} tabs={TABS} label="合計ダメージの比較" withBand onChange={changeTab}
-      actions={activeList && listBrowser.rows.length > 0 &&
+      showAddressCopy={activeTab !== 'skills'} actions={activeTab === 'operators' && operatorBrowser.rows.length > 0 &&
         <OpenImageOutputButton label="グラフ出力へ" ref={listExportButton} onClick={openListOutput} />} />
     <AnalysisTabPanel {...tabs} tab="operators">
       {activeTab === 'operators' && !detail && exportFeedback}
@@ -267,8 +327,16 @@ export default function PhysicalArtsEnemyDamageTotalsPage({ exportReturn }: { ex
     </AnalysisTabPanel>
     <AnalysisTabPanel {...tabs} tab="skills">
       {activeTab === 'skills' && !detail && exportFeedback}
-      <EnemyDamageTotalsSkillList browser={skillBrowser} tabLabel={SKILL_LIST}
-        conditions={[SCOPE, ...SKILL_CONDITIONS].join(' · ')} tableRef={skillTable} onSelect={openDetail} />
+      <EnemyDamageTotalsSkillResults browser={skillBrowser} tabLabel={SKILL_LIST}
+        conditions={[SCOPE, ...(skillView === 'histogram' ? HISTOGRAM_CONDITIONS : SKILL_CONDITIONS)].join(' · ')}
+        tableRef={skillTable} onSelect={openDetail}
+        histogram={skillView === 'histogram' ? <SkillDamageRateHistogramChart result={histogram} /> : undefined}
+        viewHeader={<PageOutputHeader band="section" segments={[SKILL_LIST, viewLabel(SKILL_VIEWS, skillView)]}
+          actions={activeTab === 'skills' && skillBrowser.rows.length > 0 &&
+            <OpenImageOutputButton label={showingHistogram ? 'グラフ出力へ' : '表の画像出力へ'}
+              ref={listExportButton} onClick={openListOutput} />}>
+          <PageViewSwitch views={SKILL_VIEWS} selected={skillView} onChange={changeSkillView} label="スキル別の表示形式" />
+        </PageOutputHeader>} />
     </AnalysisTabPanel>
     <AnalysisTabPanel {...tabs} tab="individual">
       <section className="physical-arts-damage-section" aria-label={CONDITIONS}>

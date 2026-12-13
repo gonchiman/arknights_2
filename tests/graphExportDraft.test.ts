@@ -6,6 +6,7 @@ import {
 } from '../src/lib/inkPavilionRouteClasses.ts'
 import { RELATIVE_DAMAGE_MARGIN_BIN_WIDTH } from '../src/lib/physicalArtsRelativeDamageMargin.ts'
 import { parseHashRoute } from '../src/lib/routes.ts'
+import { summarizeSkillDamageRateHistogram } from '../src/lib/skillDamageRateHistogram.ts'
 import { createSkillJsonSelectionKey } from '../src/lib/skillJsonAnalysis.ts'
 
 function mockBrowser(t: TestContext) {
@@ -233,6 +234,44 @@ test('スキル別の合計ダメージを出力し、両方の一覧の状態�
       browser.sessionStorage.setItem('arknights-graph-export:v1:' + id, JSON.stringify({ ...draft, returnView: invalid }))
       assert.equal(readGraphExportDraft(id), null)
     }
+  }
+})
+
+test('スキル別の差率の分布を出力し、絞り込みとヒストグラム表示に戻る', t => {
+  const browser = mockBrowser(t)
+  const aggregationVersion = 'v12'
+  const result = summarizeSkillDamageRateHistogram([-0.61, -0.03, 0, 0.08, 0.4, null])
+  const skillListState = {
+    query: 'イグニッション', profession: 'CASTER', rarity: 6, outputKind: 'NEXT_ATTACK', page: 1,
+    sortKey: 'skillName', sortDirection: 'ascending', scrollLeft: 50, view: 'histogram',
+  } as const
+  const draft = {
+    sourceLab,
+    document: {
+      kind: 'enemy-damage-totals-histogram', title: 'スキル別の差率の分布', conditions: ['強化攻撃1回'],
+      aggregationVersion, result, footerConditions: ['属性限定効果を除外'],
+      filenameConditions: ['メインストーリー', '強化攻撃1回'],
+    },
+    returnView: {
+      tab: 'enemy-damage-totals', activeTab: 'skills', aggregationVersion, entryId: 'eyjafjalla-s2-main',
+      skillListState, scrollY: 210,
+    },
+  } satisfies GraphExportDraft
+  openGraphExport(draft)
+  const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
+  assert.deepEqual(readGraphExportDraft(id), draft)
+  assert.deepEqual(parseHashRoute(browser.history.replacedUrl), { view: 'physical-arts-enemy-damage-totals', exportReturn: id })
+
+  for (const invalid of [
+    { ...draft, document: { ...draft.document, result: { ...result, bins: result.bins.slice(1) } } },
+    { ...draft, document: { ...draft.document, result: { ...result, ties: result.ties + 1 } } },
+    { ...draft, returnView: { ...draft.returnView, aggregationVersion: 'v13' } },
+    { ...draft, returnView: { ...draft.returnView, activeTab: 'individual' } },
+    { ...draft, returnView: { ...draft.returnView, skillListState: { ...skillListState, view: 'table' } } },
+    { ...draft, returnView: { ...draft.returnView, skillListState: { ...skillListState, skillId: 'eyjafjalla-s2' } } },
+  ]) {
+    browser.sessionStorage.setItem('arknights-graph-export:v1:' + id, JSON.stringify(invalid))
+    assert.equal(readGraphExportDraft(id), null)
   }
 })
 

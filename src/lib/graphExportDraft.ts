@@ -29,6 +29,9 @@ import {
 } from './physicalArtsRelativeDamageMargin.ts'
 import { isRelativeDamageOutputSelection, type RelativeDamageOutputSelection } from './physicalArtsRelativeDamageOutput.ts'
 import {
+  SKILL_DAMAGE_RATE_BIN_WIDTH, SKILL_DAMAGE_RATE_MAX, SKILL_DAMAGE_RATE_MIN, type SkillDamageRateHistogram,
+} from './skillDamageRateHistogram.ts'
+import {
   GRAPH_EXPORT_HASH, INK_PAVILION_HASH, MAIN_STORY_SPAWNS_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_HASH,
   PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH, PHYSICAL_ARTS_OPERATOR_COVERAGE_HASH, PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_HASH, PHYSICAL_ARTS_VOTES_HASH,
 } from './routes.ts'
@@ -98,6 +101,14 @@ export interface GraphExportEnemyDamageTotalsTableDocument extends ImageDocument
   footerConditions?: readonly string[]
 }
 
+export interface GraphExportSkillDamageRateHistogramDocument extends ImageDocument {
+  kind: 'enemy-damage-totals-histogram'
+  aggregationVersion: string
+  result: SkillDamageRateHistogram
+  footerConditions?: readonly string[]
+  filenameConditions?: readonly string[]
+}
+
 export interface GraphExportEnemyStatLevelDocument extends ImageDocument {
   kind: 'enemy-stat-level'
   result: EnemyStatLevelResult
@@ -157,7 +168,7 @@ export type GraphExportVoteDocument = GraphExportBreakdownDocument | GraphExport
 export type GraphExportDocument = GraphExportVoteDocument | GraphExportEnemyDamageDocument | GraphExportEnemyStatLevelDocument
   | GraphExportRelativeDamageMarginDocument | GraphExportOperatorCoverageDocument | GraphExportMainStorySpawnListDocument
   | GraphExportMainStoryChapterDocument | GraphExportInkPavilionDocument
-  | GraphExportEnemyDamageTotalsDocument | GraphExportEnemyDamageTotalsTableDocument
+  | GraphExportEnemyDamageTotalsDocument | GraphExportEnemyDamageTotalsTableDocument | GraphExportSkillDamageRateHistogramDocument
 export type GraphExportLabId = 'physical-arts'
 
 interface VoteReturnConditions {
@@ -224,6 +235,7 @@ export interface EnemyDamageTotalsListState extends EnemyDamageTotalsListConditi
 export interface EnemyDamageTotalsSkillListState extends EnemyDamageTotalsListConditions {
   sortKey: typeof ENEMY_DAMAGE_TOTALS_SKILL_SORT_KEYS[number]
   skillId?: string
+  view?: 'table' | 'histogram'
 }
 
 export interface EnemyDamageTotalsReturnView {
@@ -238,8 +250,13 @@ export interface EnemyDamageTotalsReturnView {
 
 type EnemyDamageTotalsTableReturnView = EnemyDamageTotalsReturnView & (
   | { activeTab: 'operators'; listState: EnemyDamageTotalsListState }
-  | { activeTab: 'skills'; skillListState: EnemyDamageTotalsSkillListState }
+  | { activeTab: 'skills'; skillListState: EnemyDamageTotalsSkillListState & { view?: 'table' } }
 )
+
+type SkillDamageRateHistogramReturnView = EnemyDamageTotalsReturnView & {
+  activeTab: 'skills'
+  skillListState: EnemyDamageTotalsSkillListState & { view: 'histogram'; skillId?: never }
+}
 
 export interface EnemyStatLevelReturnView {
   tab: 'enemy-stat-level'
@@ -293,6 +310,7 @@ export type GraphExportDraft = (GraphExportDraftSource & (
   | { document: GraphExportEnemyDamageDocument; returnView: EnemyDamageReturnView }
   | { document: GraphExportEnemyDamageTotalsDocument; returnView: EnemyDamageTotalsReturnView }
   | { document: GraphExportEnemyDamageTotalsTableDocument; returnView: EnemyDamageTotalsTableReturnView }
+  | { document: GraphExportSkillDamageRateHistogramDocument; returnView: SkillDamageRateHistogramReturnView }
   | { document: GraphExportEnemyStatLevelDocument; returnView: EnemyStatLevelReturnView }
   | { document: GraphExportRelativeDamageMarginDocument; returnView: RelativeDamageMarginReturnView }
   | { document: GraphExportOperatorCoverageDocument; returnView: OperatorCoverageReturnView }
@@ -465,6 +483,21 @@ function validEnemyDamageTotalsTable(value: unknown): boolean {
     && rows.every(row => strings(row) && row.length === columns.length)
 }
 
+function validSkillDamageRateHistogram(value: unknown): value is SkillDamageRateHistogram {
+  if (!record(value)) return false
+  const { bins, skillCount, ties, below, above, unavailable } = value
+  const binCount = (SKILL_DAMAGE_RATE_MAX - SKILL_DAMAGE_RATE_MIN) / SKILL_DAMAGE_RATE_BIN_WIDTH
+  if (!isIndex(skillCount) || skillCount === 0 || !isIndex(ties) || !isIndex(below) || !isIndex(above)
+    || !isIndex(unavailable) || !Array.isArray(bins) || bins.length !== binCount) return false
+  let total = ties + below + above + unavailable
+  for (const [index, bin] of bins.entries()) {
+    const lower = SKILL_DAMAGE_RATE_MIN + index * SKILL_DAMAGE_RATE_BIN_WIDTH
+    if (!record(bin) || bin.lower !== lower || bin.upper !== lower + SKILL_DAMAGE_RATE_BIN_WIDTH || !isIndex(bin.count)) return false
+    total += bin.count
+  }
+  return total === skillCount
+}
+
 function validDocument(value: unknown): value is GraphExportDocument {
   if (!record(value) || !nonempty(value.title) || !strings(value.conditions)) return false
   if (value.kind === 'ink-pavilion') {
@@ -505,6 +538,11 @@ function validDocument(value: unknown): value is GraphExportDocument {
   if (value.kind === 'enemy-damage-totals-table') {
     return nonempty(value.aggregationVersion) && validEnemyDamageTotalsTable(value.table)
       && (value.footerConditions === undefined || strings(value.footerConditions))
+  }
+  if (value.kind === 'enemy-damage-totals-histogram') {
+    return nonempty(value.aggregationVersion) && validSkillDamageRateHistogram(value.result)
+      && (value.footerConditions === undefined || strings(value.footerConditions))
+      && (value.filenameConditions === undefined || strings(value.filenameConditions))
   }
   if (value.kind === 'enemy-stat-level') {
     return nonempty(value.aggregationVersion) && validStatLevelResult(value.result)
@@ -588,6 +626,7 @@ function validEnemyDamageTotalsSkillListState(value: unknown): value is EnemyDam
   return record(value) && validEnemyDamageTotalsListConditions(value)
     && ENEMY_DAMAGE_TOTALS_SKILL_SORT_KEYS.some(key => key === value.sortKey)
     && (value.skillId === undefined || nonempty(value.skillId))
+    && (value.view === undefined || value.view === 'table' || value.view === 'histogram')
 }
 
 function validEnemyDamageTotalsView(value: Record<string, unknown>, aggregationVersion: string):
@@ -604,7 +643,13 @@ function validEnemyDamageTotalsTableView(value: Record<string, unknown>, aggrega
   value is Record<string, unknown> & EnemyDamageTotalsTableReturnView {
   return validEnemyDamageTotalsView(value, aggregationVersion)
     && ((value.activeTab === 'operators' && value.listState !== undefined)
-      || (value.activeTab === 'skills' && value.skillListState !== undefined))
+      || (value.activeTab === 'skills' && value.skillListState !== undefined && value.skillListState.view !== 'histogram'))
+}
+
+function validSkillDamageRateHistogramView(value: Record<string, unknown>, aggregationVersion: string):
+  value is Record<string, unknown> & SkillDamageRateHistogramReturnView {
+  return validEnemyDamageTotalsView(value, aggregationVersion) && value.activeTab === 'skills'
+    && value.skillListState?.view === 'histogram' && value.skillListState.skillId === undefined
 }
 
 function validEnemyStatLevelView(value: Record<string, unknown>): value is Record<string, unknown> & EnemyStatLevelReturnView {
@@ -688,6 +733,10 @@ export function readGraphExportDraft(id: string): GraphExportDraft | null {
     }
     if (draft.document.kind === 'enemy-damage-totals-table') {
       return validEnemyDamageTotalsTableView(view, draft.document.aggregationVersion)
+        ? { sourceLab, document: draft.document, returnView: view } : null
+    }
+    if (draft.document.kind === 'enemy-damage-totals-histogram') {
+      return validSkillDamageRateHistogramView(view, draft.document.aggregationVersion)
         ? { sourceLab, document: draft.document, returnView: view } : null
     }
     if (draft.document.kind === 'enemy-stat-level') {
