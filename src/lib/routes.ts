@@ -1,6 +1,8 @@
 import type { EnemyAggregationScope } from '../components/EnemyAggregationScopeSelector'
+import type { EnemyLevelType } from '../types/enemy'
 import type { ADVANTAGE_POLICIES } from './damageThreeAdvantageChart'
 import type { DamageThreeSkillFilterValues } from './damageThreeSkillFilters'
+import { isEnemyLevelSelection } from './enemyLevelSelection.ts'
 
 export type OperatorDetailSource = 'goldenglow-home' | 'surtr-home' | 'damage-three'
 
@@ -20,11 +22,16 @@ type PhysicalArtsAnalysisView = 'physical-arts-votes' | 'physical-arts-enemy-dam
 export interface PhysicalArtsVoteConditions {
   aggregationVersion: string
   scope: EnemyAggregationScope
+  enemyLevels?: readonly EnemyLevelType[]
   kind: DamageThreeSkillFilterValues['kind']
   policy: typeof ADVANTAGE_POLICIES[number][0]
 }
 
 const PHYSICAL_ARTS_OUTPUT_KINDS = ['ALL', 'NORMAL', 'NEXT_ATTACK', 'COUNTER', 'SKILL_ACTION'] as const
+
+export function isVoteEnemyLevels(value: unknown): value is readonly EnemyLevelType[] {
+  return Array.isArray(value) && isEnemyLevelSelection(value)
+}
 
 export type AppRoute =
   | { view: 'home' }
@@ -221,8 +228,11 @@ export function createPhysicalArtsEnemyStatLevelHash(enemyId?: string): string {
   return `${PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH}?${query}`
 }
 
-export function createPhysicalArtsOperatorCoverageHash({ aggregationVersion, scope, kind, policy }: PhysicalArtsVoteConditions): string {
+export function createPhysicalArtsOperatorCoverageHash({
+  aggregationVersion, scope, kind, policy, enemyLevels,
+}: PhysicalArtsVoteConditions): string {
   const query = new URLSearchParams({ aggregationVersion, scope, kind, policy })
+  for (const level of enemyLevels ?? []) query.append('enemyLevel', level)
   return `${PHYSICAL_ARTS_OPERATOR_COVERAGE_HASH}?${query}`
 }
 
@@ -244,12 +254,14 @@ export function parseHashRoute(hash: string): AppRoute {
     const params = new URLSearchParams(hash.slice(PHYSICAL_ARTS_OPERATOR_COVERAGE_HASH.length + 1))
     const aggregationVersion = readRouteId(params, 'aggregationVersion')
     const [scope] = params.getAll('scope')
+    const enemyLevels = params.getAll('enemyLevel')
     const kind = PHYSICAL_ARTS_OUTPUT_KINDS.find(value => params.getAll('kind').length === 1 && value === params.get('kind'))
     const [policy] = params.getAll('policy')
     const exportReturn = readRouteId(params, 'exportReturn')
     const conditions: Partial<PhysicalArtsVoteConditions> = {}
     if (aggregationVersion !== null) conditions.aggregationVersion = aggregationVersion
     if (params.getAll('scope').length === 1 && (scope === 'main' || scope === 'all')) conditions.scope = scope
+    if (isVoteEnemyLevels(enemyLevels)) conditions.enemyLevels = enemyLevels
     if (kind !== undefined) conditions.kind = kind
     if (params.getAll('policy').length === 1 && (policy === 'excludeAttributeEffects' || policy === 'apply')) conditions.policy = policy
     return {

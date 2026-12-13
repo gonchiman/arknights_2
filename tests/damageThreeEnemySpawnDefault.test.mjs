@@ -5,7 +5,10 @@ import { fileURLToPath } from 'node:url'
 import { normalizePath } from 'vite'
 import { getEnemySpawnSkillDataHash } from '../src/lib/damageThreeEnemySpawnInputs.ts'
 import { projectEnemyAttackQuartiles } from '../src/lib/damageThreeEnemyAttackQuartiles.ts'
+import { sumEnemySkillVotes } from '../src/lib/damageThreeEnemySpawnAdvantage.ts'
+import { selectEnemyLevelVotes } from '../src/lib/damageThreeEnemySpawnVotesProjection.ts'
 import { parseEnemyAggregationIndex } from '../src/lib/enemyAggregationContract.ts'
+import { ENEMY_LEVEL_TYPES } from '../src/types/enemy.ts'
 import { enemySpawnDefaultPlugin } from '../scripts/enemySpawnDefaultPlugin.mjs'
 import { getEnemySpawnCalculationHash } from '../scripts/lib/enemySpawnCalculationHash.mjs'
 
@@ -85,6 +88,41 @@ test('同梱の事前集計が敵の集計版と整合し、全体・防御力�
   }
 })
 
+test('敵区分別の事前集計から各スキル・オペレーターの全敵得票と選択区分の得票を復元する', async () => {
+  const saved = JSON.parse(await readFile(new URL('../src/data/damageThreeEnemySpawnDefault.json', import.meta.url), 'utf8'))
+  const { operatorVotes, skillVotesByEnemyLevel, outliers } = saved.statistics
+  const select = levels => selectEnemyLevelVotes(operatorVotes, skillVotesByEnemyLevel, levels)
+  const total = operators => sumEnemySkillVotes(operators.flatMap(operator => operator.skills))
+  function checkVotes(actual, expected, label) {
+    for (const key of ['physicalWins', 'ties', 'artsWins', 'count']) {
+      assert.ok(Math.abs(actual[key] - expected[key]) < 1e-6, `${label} ${key}: ${actual[key]} ≠ ${expected[key]}`)
+    }
+  }
+
+  assert.deepEqual(new Set(Object.keys(skillVotesByEnemyLevel)), new Set(ENEMY_LEVEL_TYPES))
+  assert.deepEqual(select([]), [])
+  const all = select(ENEMY_LEVEL_TYPES)
+  assert.deepEqual(all.map(op => op.operatorId), operatorVotes.map(op => op.operatorId))
+  for (const [index, { operatorId, skills, votes }] of operatorVotes.entries()) {
+    checkVotes(all[index].votes, votes, operatorId)
+    assert.deepEqual(all[index].skills.map(skill => skill.key), skills.map(skill => skill.key))
+    for (const [i, skill] of skills.entries()) checkVotes(all[index].skills[i].votes, skill.votes, skill.key)
+  }
+
+  const eliteBoss = select(['ELITE', 'BOSS'])
+  checkVotes(total(eliteBoss), outliers.eliteBoss[0].skill, 'エリート＋ボス')
+  if (saved.aggregationVersion === 'v12' && saved.skillDataSha256 === 'cd70c1e641874c657bbe46ca80b35e8228640f30a58f93841d7a86e29ac000f4') {
+    assert.equal(total(eliteBoss).count, 1_320_512)
+    assert.equal(total(select(['NORMAL'])).count, 7_259_056)
+    assert.equal(total(select(['ELITE'])).count, 1_291_184)
+    assert.equal(total(select(['BOSS'])).count, 29_328)
+    const surtr = eliteBoss.find(op => op.operatorId === 'char_350_surtr')
+    assert.deepEqual(surtr.skills.find(skill => skill.skillIndex === 3).votes,
+      { physicalWins: 1_338, ties: 22, artsWins: 396, count: 1_756 })
+    assert.deepEqual(surtr.votes, sumEnemySkillVotes(surtr.skills))
+  }
+})
+
 test('標準条件の四分位群と段階別の保存値から同じ集計を再現できる', async () => {
   const saved = JSON.parse(await readFile(new URL('../src/data/damageThreeEnemySpawnDefault.json', import.meta.url), 'utf8'))
   const { attackQuartiles, attackQuartileStages, stageCount } = saved.statistics
@@ -127,7 +165,7 @@ test('標準条件の外れ値4区分が対象敵の出現と得票を過不足�
   }
 })
 
-test('外れ値内訳が欠けた事前集計は同じ計算ハッシュでも開発時に無効にし、公開ビルドを止める', async () => {
+test('区分別の得票や外れ値内訳が欠けた事前集計は開発時に無効にし、公開ビルドを止める', async () => {
   const file = new URL('../src/data/damageThreeEnemySpawnDefault.json', import.meta.url)
   const root = fileURLToPath(new URL('../', import.meta.url))
   const id = normalizePath(fileURLToPath(file))
@@ -144,6 +182,13 @@ test('外れ値内訳が欠けた事前集計は同じ計算ハッシュでも�
   assert.equal(warnings.length, 1)
   plugin.configResolved({ root, command: 'build' })
   saved.statistics.outliers = outliers
+  const normal = saved.statistics.skillVotesByEnemyLevel.NORMAL
+  const key = Object.keys(normal)[0]
+  const votes = normal[key]
+  delete normal[key]
+  assert.throws(transform, /generate:dc3-enemy-default/)
+  normal[key] = votes
+  assert.equal(transform(), undefined)
   delete outliers.eliteBoss[2].skill
   assert.throws(transform, /generate:dc3-enemy-default/)
 })

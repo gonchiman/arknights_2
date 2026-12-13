@@ -293,6 +293,7 @@ test('集計対象オペレーターの判定・表示範囲を保存して元�
     },
     returnView: {
       tab: 'operator-coverage', aggregationVersion: 'v11', scope: 'all', kind: 'COUNTER', policy: 'apply',
+      enemyLevels: ['ELITE', 'BOSS'],
       query: '', rarity: 6, profession: 'CASTER', status: 'all', sort: 'skills',
       offset: 24, selectedId: 'ifrit', scrollY: 282,
     },
@@ -305,6 +306,7 @@ test('集計対象オペレーターの判定・表示範囲を保存して元�
   })
   for (const invalid of [
     { ...draft, returnView: { ...draft.returnView, offset: 0 } },
+    { ...draft, returnView: { ...draft.returnView, enemyLevels: [] } },
     { ...draft, document: { ...draft.document, range: { start: 25, end: 28, total: 30 } } },
     { ...draft, document: { ...draft.document,
       tiles: [{ ...draft.document.tiles[0], status: 'pending' }, ...draft.document.tiles.slice(1)] } },
@@ -741,6 +743,23 @@ test('オペレーターの棒グラフと表を同じスキル順・表示単�
     browser.sessionStorage.setItem('arknights-graph-export:v1:operator-invalid',
       JSON.stringify({ sourceLab, document: invalidDocument, returnView }))
     assert.equal(readGraphExportDraft('operator-invalid'), null)
+  }
+})
+
+test('得票の出力は対象の敵の区分を復元し、空・重複・不正な区分を拒否する', t => {
+  const browser = mockBrowser(t)
+  const draft = {
+    sourceLab,
+    document: { kind: 'vote-table', title: '全体の優勢率', conditions, table: { view: 'overall', votes } },
+    returnView: { ...common, tab: 'overall', enemyLevels: ['ELITE', 'BOSS'] },
+  } satisfies GraphExportDraft
+  openGraphExport(draft)
+  const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
+  assert.deepEqual(readGraphExportDraft(id), draft)
+  for (const enemyLevels of [[], ['ELITE', 'ELITE'], ['NORMAL', 'other'], 'BOSS', 'ALL', null]) {
+    const invalid = { ...draft, returnView: { ...draft.returnView, enemyLevels } }
+    browser.sessionStorage.setItem('arknights-graph-export:v1:' + id, JSON.stringify(invalid))
+    assert.equal(readGraphExportDraft(id), null)
   }
 })
 

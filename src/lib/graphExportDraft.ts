@@ -2,9 +2,7 @@ import type { VoteDisplayUnit } from '../components/DamageThreeOperatorVoteTable
 import type { EnemyAggregationScope } from '../components/EnemyAggregationScopeSelector'
 import type { MainStoryChapterSpawnConditions } from '../components/mainStoryChapterSpawnImage'
 import type { TableChartView } from '../components/PageViewSwitch'
-import type { ADVANTAGE_POLICIES } from './damageThreeAdvantageChart'
 import type { EnemyOperatorVoteSummary, EnemySkillVoteSummary, WeightedVotes } from './damageThreeEnemySpawnAdvantage'
-import type { DamageThreeSkillFilterValues } from './damageThreeSkillFilters'
 import type { VoteSort } from './damageThreeVoteList'
 import { ENEMY_STAT_LEVEL_CHART_VIEWS, type EnemyStatLevelChartMode, type EnemyStatLevelResult } from './enemyStatLevel.ts'
 import { isInkPavilionAppearanceVersion, type InkPavilionAppearanceVersion } from './inkPavilionAppearance.ts'
@@ -34,6 +32,7 @@ import {
 import {
   GRAPH_EXPORT_HASH, INK_PAVILION_HASH, MAIN_STORY_SPAWNS_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_HASH,
   PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH, PHYSICAL_ARTS_OPERATOR_COVERAGE_HASH, PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_HASH, PHYSICAL_ARTS_VOTES_HASH,
+  isVoteEnemyLevels, type PhysicalArtsVoteConditions,
 } from './routes.ts'
 
 interface ImageDocument {
@@ -171,11 +170,7 @@ export type GraphExportDocument = GraphExportVoteDocument | GraphExportEnemyDama
   | GraphExportEnemyDamageTotalsDocument | GraphExportEnemyDamageTotalsTableDocument | GraphExportSkillDamageRateHistogramDocument
 export type GraphExportLabId = 'physical-arts'
 
-interface VoteReturnConditions {
-  aggregationVersion: string
-  scope: EnemyAggregationScope
-  kind: DamageThreeSkillFilterValues['kind']
-  policy: typeof ADVANTAGE_POLICIES[number][0]
+interface VoteReturnConditions extends PhysicalArtsVoteConditions {
   scrollY: number
   scrollLeft: number
 }
@@ -576,6 +571,7 @@ function validDocument(value: unknown): value is GraphExportDocument {
 
 function validVoteConditions(value: Record<string, unknown>): boolean {
   return typeof value.aggregationVersion === 'string' && !!value.aggregationVersion
+    && (value.enemyLevels === undefined || isVoteEnemyLevels(value.enemyLevels))
     && (value.scope === 'all' || value.scope === 'main') && (value.policy === 'apply' || value.policy === 'excludeAttributeEffects')
     && typeof value.kind === 'string' && ['ALL', 'NORMAL', 'NEXT_ATTACK', 'COUNTER', 'SKILL_ACTION'].includes(value.kind)
     && nonnegative(value.scrollY)

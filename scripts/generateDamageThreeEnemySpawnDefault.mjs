@@ -9,6 +9,7 @@ import { buildEnemySpawnPopulation, summarizeEnemySpawnAdvantage, summarizeOpera
 import { evaluateSkillRankStageSample } from '../src/lib/damageThreeSkillRankStatistics.ts'
 import { createEnemyAggregationClient, getEnemyMainStoryScope } from '../src/lib/enemyAggregationData.ts'
 import { LOCAL_GAME_DATA_RUNTIME_FILES } from '../src/lib/localGameDataContract.ts'
+import { ENEMY_LEVEL_TYPES } from '../src/types/enemy.ts'
 import { readActiveLocalDataSnapshot } from './refreshLocalGameData.mjs'
 import { getEnemySpawnCalculationHash } from './lib/enemySpawnCalculationHash.mjs'
 
@@ -41,6 +42,19 @@ for (const entry of entries) {
   if (stage) stages.push(stage)
 }
 const { operators, ...statistics } = summarizeEnemySpawnAdvantage(population.pairs, stages)
+// DEF/RES pairs can span several enemy levels. Reuse the evaluated cells, but
+// give each level its own spawn weights before distributing each skill's vote.
+const pairKey = pair => JSON.stringify([pair.defense, pair.resistance])
+const pairIndices = new Map(population.pairs.map((pair, index) => [pairKey(pair), index]))
+const skillVotesByEnemyLevel = {}
+for (const level of ENEMY_LEVEL_TYPES) {
+  const { pairs } = buildEnemySpawnPopulation(scope.rows.filter(enemy => enemy.levelType === level), scope.counts)
+  const indices = pairs.map(pair => pairIndices.get(pairKey(pair)))
+  const samples = stages.map(stage => ({ ...stage, cells: indices.map(index => stage.cells[index]) }))
+  const result = summarizeEnemySpawnAdvantage(pairs, samples)
+  skillVotesByEnemyLevel[level] = Object.fromEntries(result.operators.flatMap(op =>
+    op.skills.map(skill => [skill.key, skill.votes])))
+}
 const { rows, skillCount } = statistics
 if (!population.spawnCount || !skillCount || !rows[0]?.meanDamage) throw new Error('標準条件の集計結果が空です。')
 if (getEnemySpawnCalculationHash() !== calculationSha256) throw new Error('計算コードが変更されました。再実行してください。')
@@ -50,7 +64,7 @@ const snapshot = {
   gameDataRevision: game.revision,
   skillDataSha256: await getEnemySpawnSkillDataHash(skills),
   calculationSha256,
-  statistics: { ...statistics, operatorVotes: operators.map(summarizeOperatorVotes) },
+  statistics: { ...statistics, operatorVotes: operators.map(summarizeOperatorVotes), skillVotesByEnemyLevel },
 }
 const temporary = output + '.' + randomUUID() + '.tmp'
 try {

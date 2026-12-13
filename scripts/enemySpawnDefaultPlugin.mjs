@@ -1,9 +1,16 @@
 import { resolve } from 'node:path'
 import { normalizePath } from 'vite'
+import { ENEMY_LEVEL_TYPES } from '../src/types/enemy.ts'
 import { getEnemySpawnCalculationHash } from './lib/enemySpawnCalculationHash.mjs'
 
 const finiteOrNull = value => value === null || Number.isFinite(value)
 const hasVoteCounts = votes => ['count', 'physicalWins', 'ties', 'artsWins'].every(key => Number.isFinite(votes?.[key]))
+
+function hasEnemyLevelVotes({ skillVotesByEnemyLevel: byLevel, operatorVotes }) {
+  if (!ENEMY_LEVEL_TYPES.every(level => byLevel?.[level] && Object.values(byLevel[level]).every(hasVoteCounts))) return false
+  return operatorVotes.every(operator => Array.isArray(operator?.skills) && operator.skills.every(skill =>
+    ENEMY_LEVEL_TYPES.reduce((count, level) => count + (byLevel[level][skill.key]?.count ?? 0), 0) === skill.votes?.count))
+}
 
 function hasOutlierSummary(outliers) {
   if (!finiteOrNull(outliers?.defenseFence) || !finiteOrNull(outliers?.resistanceFence)) return false
@@ -44,6 +51,7 @@ export function enemySpawnDefaultPlugin() {
       const saved = JSON.parse(source)
       if (currentHash === saved.calculationSha256 && Array.isArray(saved.statistics?.professionRows)
         && Array.isArray(saved.statistics?.rarityRows) && Array.isArray(saved.statistics?.operatorVotes)
+        && hasEnemyLevelVotes(saved.statistics)
         && hasOutlierSummary(saved.statistics.outliers) && hasAttackQuartiles(saved.statistics)) return
       const message = 'DC3の事前集計を npm run generate:dc3-enemy-default で更新してください。'
       if (command === 'build') this.error(message)
