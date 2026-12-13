@@ -194,21 +194,21 @@ test('合計ダメージの一覧・内訳の出力は同じページの絞り�
   }
 })
 
-test('スキル別の合計ダメージを出力し、両方の一覧の状態と内訳を復元する', t => {
+test('スキル別の合計ダメージを出力し、両方の一覧で選んだ全体と内訳を復元する', t => {
   const browser = mockBrowser(t)
   const aggregationVersion = 'v12'
   const skillListState = {
-    query: 'イグニッション', profession: 'CASTER', rarity: 6, outputKind: 'NEXT_ATTACK', page: 1,
+    query: 'イグニッション', profession: 'CASTER', rarity: 6, outputKind: 'ALL', page: 1,
     sortKey: 'skillName', sortDirection: 'ascending', scrollLeft: 50,
   } as const
   const listState = {
-    query: 'エイヤ', outputKind: 'NORMAL', page: 0, sortKey: 'skillCount', sortDirection: 'descending', scrollLeft: 20,
+    query: 'エイヤ', outputKind: 'ALL', page: 0, sortKey: 'skillCount', sortDirection: 'descending', scrollLeft: 20,
   } as const
   for (const skillId of [undefined, 'eyjafjalla-s2']) {
     const draft = {
       sourceLab,
       document: {
-        kind: 'enemy-damage-totals-table', title: 'スキル別の物理・術の合計ダメージ', conditions: ['強化攻撃1回'],
+        kind: 'enemy-damage-totals-table', title: 'スキル別の物理・術の合計ダメージ', conditions: ['全体'],
         aggregationVersion,
         table: {
           columns: [{ label: 'スキル名' }, { label: '物理合計', numeric: true, swatch: 'physical' }],
@@ -229,7 +229,9 @@ test('スキル別の合計ダメージを出力し、両方の一覧の状態�
       { ...draft.returnView, skillListState: undefined },
       { ...draft.returnView, skillListState: { ...skillListState, sortKey: 'skillCount' } },
       { ...draft.returnView, skillListState: { ...skillListState, skillId: ' ' } },
+      { ...draft.returnView, skillListState: { ...skillListState, outputKind: 'UNKNOWN' } },
       { ...draft.returnView, listState: { ...listState, sortKey: 'skillIndex' } },
+      { ...draft.returnView, listState: { ...listState, outputKind: 'UNKNOWN' } },
     ]) {
       browser.sessionStorage.setItem('arknights-graph-export:v1:' + id, JSON.stringify({ ...draft, returnView: invalid }))
       assert.equal(readGraphExportDraft(id), null)
@@ -242,15 +244,15 @@ test('スキル別の差率の分布を出力し、絞り込みとヒストグ�
   const aggregationVersion = 'v12'
   const result = summarizeSkillDamageRateHistogram([-0.61, -0.03, 0, 0.08, 0.4, null])
   const skillListState = {
-    query: 'イグニッション', profession: 'CASTER', rarity: 6, outputKind: 'NEXT_ATTACK', page: 1,
+    query: 'イグニッション', profession: 'CASTER', rarity: 6, outputKind: 'ALL', page: 1,
     sortKey: 'skillName', sortDirection: 'ascending', scrollLeft: 50, view: 'histogram',
   } as const
   const draft = {
     sourceLab,
     document: {
-      kind: 'enemy-damage-totals-histogram', title: 'スキル別の差率の分布', conditions: ['強化攻撃1回'],
+      kind: 'enemy-damage-totals-histogram', title: 'スキル別の差率の分布', conditions: ['全体'],
       aggregationVersion, result, footerConditions: ['属性限定効果を除外'],
-      filenameConditions: ['メインストーリー', '強化攻撃1回'],
+      filenameConditions: ['メインストーリー', '全体'],
     },
     returnView: {
       tab: 'enemy-damage-totals', activeTab: 'skills', aggregationVersion, entryId: 'eyjafjalla-s2-main',
