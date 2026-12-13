@@ -44,23 +44,34 @@
 .physical-arts-damage-totals-kind { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding-block: 8px 0; }
 .physical-arts-damage-totals-kind > .initial-filter-label { width: 7em; font-size: 12px; }
 .physical-arts-damage-totals-kind > select { min-height: 32px; border: 1px solid var(--border); padding: 4px 8px; font: inherit; color: var(--text); background: var(--surface); }
-.damage-two-table.physical-arts-damage-totals-operator-table { width: 100%; min-width: 700px; }
+.damage-two-table.physical-arts-damage-totals-list-table { width: 100%; min-width: 700px; }
+.damage-two-table.physical-arts-damage-totals-skill-table { min-width: 810px; }
 .damage-two-table.physical-arts-damage-totals-stage-table { width: 100%; min-width: 760px; }
 .physical-arts-damage-totals-operator-table colgroup:first-child col:first-child { width: 21%; }
 .physical-arts-damage-totals-operator-table colgroup:first-child col:last-child { width: 12%; }
 .physical-arts-damage-totals-operator-table colgroup:last-child col:last-child { width: 12%; }
-.physical-arts-damage-totals-operator-table thead th[rowspan="2"],
-.physical-arts-damage-totals-operator-table thead tr:last-child th { padding: 0; border-right: 1px solid var(--border); }
-.physical-arts-damage-totals-operator-table thead th:last-child[rowspan="2"] { border-right: 0; }
-.physical-arts-damage-totals-operator-table thead th[scope="colgroup"] { text-align: center; }
-.physical-arts-damage-totals-operator-table .skill-sort-button { padding: 4px 8px; min-height: 30px; font-weight: 500; }
-.physical-arts-damage-totals-operator-table :is(th, td),
+.physical-arts-damage-totals-skill-table colgroup:first-child col:first-child { width: 17%; }
+.physical-arts-damage-totals-skill-table colgroup:first-child col:nth-child(2) { width: 9%; }
+.physical-arts-damage-totals-skill-table colgroup:first-child col:last-child { width: 19%; }
+.physical-arts-damage-totals-skill-table colgroup:last-child col:last-child { width: 11%; }
+.physical-arts-damage-totals-list-table thead th[rowspan="2"],
+.physical-arts-damage-totals-list-table thead tr:last-child th { padding: 0; border-right: 1px solid var(--border); }
+.physical-arts-damage-totals-list-table thead th:last-child[rowspan="2"] { border-right: 0; }
+.physical-arts-damage-totals-list-table thead th[scope="colgroup"] { text-align: center; }
+.physical-arts-damage-totals-list-table .skill-sort-button { padding: 4px 8px; min-height: 30px; font-weight: 500; }
+.physical-arts-damage-totals-list-table :is(th, td),
 .physical-arts-damage-totals-stage-table :is(th, td) { padding-block: 5px; }
-.physical-arts-damage-totals-operator-table td, .physical-arts-damage-totals-stage-table td:nth-child(n + 4) { white-space: nowrap; }
-.physical-arts-damage-totals-operator-table td[colspan] { text-align: center; padding-block: 14px; }
+.physical-arts-damage-totals-operator-table td,
+.physical-arts-damage-totals-skill-table td:nth-child(n + 4),
+.physical-arts-damage-totals-stage-table td:nth-child(n + 4) { white-space: nowrap; }
+.physical-arts-damage-totals-skill-table td:nth-child(2) { text-align: center; }
+.physical-arts-damage-totals-skill-table td:nth-child(3) { text-align: start; }
+.physical-arts-damage-totals-skill-table :is(th, td:nth-child(3)) { overflow-wrap: anywhere; }
+.physical-arts-damage-totals-skill-table .dc3-matrix-status-button { max-width: 100%; text-align: start; overflow-wrap: anywhere; }
+.physical-arts-damage-totals-list-table td[colspan] { text-align: center; padding-block: 14px; }
 .physical-arts-damage-totals-column-physical { --damage-totals-swatch: var(--damage-totals-physical); }
 .physical-arts-damage-totals-column-arts { --damage-totals-swatch: var(--damage-totals-arts); }
-.physical-arts-damage-totals-operator-table :is(.physical-arts-damage-totals-column-physical, .physical-arts-damage-totals-column-arts) .skill-sort-button > span:first-child::before {
+.physical-arts-damage-totals-list-table :is(.physical-arts-damage-totals-column-physical, .physical-arts-damage-totals-column-arts) .skill-sort-button > span:first-child::before {
   content: '';
   display: inline-block;
   width: .65em;
@@ -89,7 +100,7 @@
 @media (pointer: coarse) {
   .physical-arts-damage-totals-operator > button { min-height: 44px; }
   .physical-arts-damage-totals-kind > select,
-  .physical-arts-damage-totals-operator-table .skill-sort-button,
-  .physical-arts-damage-totals-operator-table .dc3-matrix-status-button,
+  .physical-arts-damage-totals-list-table .skill-sort-button,
+  .physical-arts-damage-totals-list-table .dc3-matrix-status-button,
   .physical-arts-damage-totals-stage-table .dc3-matrix-status-button { min-height: 44px; }
 }

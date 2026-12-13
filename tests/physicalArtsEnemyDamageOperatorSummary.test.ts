@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
-  getEnemyDamageTotalsOperatorStages, summarizeEnemyDamageTotalsOperators,
+  getEnemyDamageTotalsOperatorStages, getEnemyDamageTotalsSkillStages, summarizeEnemyDamageTotalsOperators,
+  summarizeEnemyDamageTotalsSkills,
 } from '../src/lib/physicalArtsEnemyDamageOperatorSummary.ts'
 import type {
   EnemyDamageTotalsOperator, EnemyDamageTotalsSkill, EnemyDamageTotalsStage,
@@ -53,4 +54,20 @@ test('両方が0の段階を同値に数え、片側が0の比較は割合を出
     ['zero', 0, 0],
     ['arts-only', -16, null],
   ])
+})
+
+test('スキル別は選択した出力型の有効な段階だけを1スキル1行にまとめ、内訳と一致する', () => {
+  const noVotes = { ...stage('missing', 900, 800, 'NEXT_ATTACK'), votes: { physicalWins: 0, artsWins: 0, ties: 0, count: 0 } }
+  const skill = { key: 's1', index: 1, name: 'スキル1', stages: [
+    stage('main', 120, 60, 'NEXT_ATTACK'), stage('splash', 30, 50, 'NEXT_ATTACK'), noVotes,
+    stage('normal', 40, 50), stage('invalid', NaN, 200, 'NEXT_ATTACK'),
+  ] }
+  const skills = [skill, { key: 's2', index: 2, name: 'スキル2', stages: [stage('other-skill', 40, 20)] }]
+  const source = operator(skills)
+  assert.deepEqual(summarizeEnemyDamageTotalsSkills({ operators: [source] }, 'NEXT_ATTACK'), [{
+    operator: source, skill, physicalTotal: 75, artsTotal: 55, difference: 20, relativeDifference: 20 / 55,
+  }])
+  assert.deepEqual(getEnemyDamageTotalsSkillStages(skill, 'NEXT_ATTACK').map(({ stage }) => stage.key), ['main', 'splash'])
+  assert.deepEqual(summarizeEnemyDamageTotalsSkills({ operators: [source] }, 'NORMAL').map(row => row.skill.key), ['s1', 's2'])
+  assert.deepEqual(summarizeEnemyDamageTotalsSkills({ operators: [source] }, 'COUNTER'), [])
 })
