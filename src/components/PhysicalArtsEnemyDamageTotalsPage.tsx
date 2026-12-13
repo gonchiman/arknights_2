@@ -1,11 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import archivedTotals from '../data/physicalArtsEnemyDamageTotalsV1.json'
-import { DAMAGE_THREE_OUTPUT_KIND_LABELS } from '../lib/damageCalculatorThreeComparison'
 import { openGraphExport, readGraphExportDraft, type EnemyDamageTotalsTableImageSource } from '../lib/graphExportDraft'
 import { HOME_LINK, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_ITEM, PHYSICAL_ARTS_LAB_ITEM } from '../lib/navigation'
 import { getProfessionLabel } from '../lib/operatorFilters'
 import type { FilterState } from '../lib/operatorSearchFilters'
-import { getPhysicalArtsEnemyDamageUnitLabel } from '../lib/physicalArtsEnemyDamage'
 import { getEnemyDamageTotalsOperatorStages, getEnemyDamageTotalsSkillStages } from '../lib/physicalArtsEnemyDamageOperatorSummary'
 import type {
   EnemyDamageTotalsArchive, EnemyDamageTotalsOperator, EnemyDamageTotalsSkill, EnemyDamageTotalsStage,
@@ -13,6 +11,8 @@ import type {
 import { PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_V2 } from '../lib/physicalArtsEnemyDamageTotalsV2'
 import { PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_V3 } from '../lib/physicalArtsEnemyDamageTotalsV3'
 import { PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_V4 } from '../lib/physicalArtsEnemyDamageTotalsV4'
+import { PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_V5 } from '../lib/physicalArtsEnemyDamageTotalsV5'
+import { getRelativeDamageOutputLabel } from '../lib/physicalArtsRelativeDamageOutput'
 import { summarizeSkillDamageRateHistogram } from '../lib/skillDamageRateHistogram'
 import { AnalysisTabPanel } from './AnalysisTabs'
 import { DamageChoiceButtons } from './DamageChoiceButtons'
@@ -24,7 +24,7 @@ import { PageViewSwitch, viewLabel } from './PageViewSwitch'
 import { PhysicalArtsEnemyDamageOperatorPicker } from './PhysicalArtsEnemyDamageOperatorPicker'
 import {
   EnemyDamageTotalsOperatorList, EnemyDamageTotalsSkillResults, EnemyDamageTotalsStageTable,
-  getEnemyDamageTotalsDetailImage, getEnemyDamageTotalsListImage, getEnemyDamageTotalsSkillListImage,
+  getEnemyDamageTotalsDetailImage, getEnemyDamageTotalsListImage, getEnemyDamageTotalsListUnitLabel, getEnemyDamageTotalsSkillListImage,
   useEnemyDamageTotalsOperatorList, useEnemyDamageTotalsSkillList,
 } from './PhysicalArtsEnemyDamageTotalsOperators'
 import { PhysicalArtsEnemyDamageTotalsResult } from './PhysicalArtsEnemyDamageTotalsResult'
@@ -56,6 +56,8 @@ const SKILL_CONDITIONS = [`敵集計 ${archive.aggregationVersion}`,
   `分析版 ${PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_V3.version}`, ...LIST_FOOTER]
 const HISTOGRAM_CONDITIONS = [`敵集計 ${archive.aggregationVersion}`,
   `分析版 ${PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_V4.version}`, ...LIST_FOOTER]
+const ALL_OUTPUT_CONDITIONS = [`敵集計 ${archive.aggregationVersion}`,
+  `分析版 ${PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_V5.version}`, ...LIST_FOOTER]
 
 interface Selection {
   operator: EnemyDamageTotalsOperator
@@ -132,9 +134,13 @@ export default function PhysicalArtsEnemyDamageTotalsPage({ exportReturn }: { ex
     : skillDetail ? `${skillDetail.operator.operatorName} ${skillLabel(skillDetail.skill)}の段階別内訳` : ''
   const listBrowser = activeTab === 'skills' ? skillBrowser : operatorBrowser
   const listLabel = activeTab === 'skills' ? SKILL_LIST : OPERATOR_LIST
-  const listConditions = activeTab === 'skills' ? SKILL_CONDITIONS : OPERATOR_CONDITIONS
-  const outputKindLabel = DAMAGE_THREE_OUTPUT_KIND_LABELS[listBrowser.kind]
-  const listUnit = getPhysicalArtsEnemyDamageUnitLabel(listBrowser.kind)
+  const operatorConditions = operatorBrowser.kind === 'ALL' ? ALL_OUTPUT_CONDITIONS : OPERATOR_CONDITIONS
+  const skillConditions = skillBrowser.kind === 'ALL' ? ALL_OUTPUT_CONDITIONS
+    : showingHistogram ? HISTOGRAM_CONDITIONS : SKILL_CONDITIONS
+  const listConditions = activeTab === 'skills' ? skillConditions : operatorConditions
+  const outputKindLabel = getRelativeDamageOutputLabel(listBrowser.kind)
+  const listUnit = getEnemyDamageTotalsListUnitLabel(listBrowser.kind)
+  const showDetailOutputKind = listBrowser.kind === 'ALL'
   const activeTable = activeTab === 'skills' ? skillTable : operatorTable
   const tabs = { activeTab, idPrefix: TAB_PREFIX }
 
@@ -257,7 +263,7 @@ export default function PhysicalArtsEnemyDamageTotalsPage({ exportReturn }: { ex
           kind: 'enemy-damage-totals-histogram',
           title: 'スキル別の物理・術ダメージ差率',
           conditions: [SCOPE, outputKindLabel, listUnit],
-          footerConditions: [...HISTOGRAM_CONDITIONS, ...listFilterConditions(skillBrowser.filters)],
+          footerConditions: [...skillConditions, ...listFilterConditions(skillBrowser.filters)],
           aggregationVersion: archive.aggregationVersion,
           result: histogram,
         },
@@ -323,16 +329,16 @@ export default function PhysicalArtsEnemyDamageTotalsPage({ exportReturn }: { ex
     <AnalysisTabPanel {...tabs} tab="operators">
       {activeTab === 'operators' && !detail && exportFeedback}
       <EnemyDamageTotalsOperatorList browser={operatorBrowser} tabLabel={OPERATOR_LIST}
-        conditions={[SCOPE, ...OPERATOR_CONDITIONS].join(' · ')} tableRef={operatorTable} onSelect={openDetail} />
+        conditions={[SCOPE, ...operatorConditions].join(' · ')} tableRef={operatorTable} onSelect={openDetail} />
     </AnalysisTabPanel>
     <AnalysisTabPanel {...tabs} tab="skills">
       {activeTab === 'skills' && !detail && exportFeedback}
       <EnemyDamageTotalsSkillResults browser={skillBrowser} tabLabel={SKILL_LIST}
-        conditions={[SCOPE, ...(skillView === 'histogram' ? HISTOGRAM_CONDITIONS : SKILL_CONDITIONS)].join(' · ')}
+        conditions={[SCOPE, ...skillConditions].join(' · ')}
         tableRef={skillTable} onSelect={openDetail}
         histogram={skillView === 'histogram' ? <SkillDamageRateHistogramChart result={histogram} /> : undefined}
         viewHeader={<PageOutputHeader band="section" segments={[SKILL_LIST, viewLabel(SKILL_VIEWS, skillView)]}
-          actions={activeTab === 'skills' && skillBrowser.rows.length > 0 &&
+          actions={activeTab === 'skills' && (showingHistogram ? histogram.skillCount > 0 : skillBrowser.rows.length > 0) &&
             <OpenImageOutputButton label={showingHistogram ? 'グラフ出力へ' : '表の画像出力へ'}
               ref={listExportButton} onClick={openListOutput} />}>
           <PageViewSwitch views={SKILL_VIEWS} selected={skillView} onChange={changeSkillView} label="スキル別の表示形式" />
@@ -378,10 +384,10 @@ export default function PhysicalArtsEnemyDamageTotalsPage({ exportReturn }: { ex
       className="physical-arts-damage-totals-detail" parentLocation={[...PAGE_ADDRESS, listLabel]}
       initialFocusRef={restoreDetailFocus ? detailExportButton : undefined}
       actions={<OpenImageOutputButton label="グラフ出力へ" ref={detailExportButton}
-        onClick={() => openTableOutput(getEnemyDamageTotalsDetailImage(detailRows), detailId)} />}>
+        onClick={() => openTableOutput(getEnemyDamageTotalsDetailImage(detailRows, showDetailOutputKind), detailId)} />}>
       {exportFeedback}
       <p className="physical-arts-damage-meta">{outputKindLabel} · {listUnit}</p>
-      <EnemyDamageTotalsStageTable rows={detailRows} onSelect={openIndividual} />
+      <EnemyDamageTotalsStageTable rows={detailRows} includeOutputKind={showDetailOutputKind} onSelect={openIndividual} />
     </GoldenglowDetailModal>}
     {pickerOpen && <PhysicalArtsEnemyDamageOperatorPicker operators={archive.operators} operatorAppellations={appellations}
       selectedOperatorId={operator?.operatorId} parentLocation={CONDITION_ADDRESS}

@@ -24,8 +24,7 @@ import { PROFESSION_ORDER, type ProfessionId } from './operatorFilters.ts'
 import type { OperatorCoverageRow, OperatorCoverageStatus } from './physicalArtsOperatorCoverage'
 import type { EnemyDamageTotalsResult } from './physicalArtsEnemyDamageTotals'
 import {
-  isRelativeDamageOutputKind, RELATIVE_DAMAGE_MARGIN_BIN_WIDTH,
-  type RelativeDamageMarginResult, type RelativeDamageMarginWinner, type RelativeDamageOutputKind,
+  RELATIVE_DAMAGE_MARGIN_BIN_WIDTH, type RelativeDamageMarginResult, type RelativeDamageMarginWinner,
 } from './physicalArtsRelativeDamageMargin.ts'
 import { isRelativeDamageOutputSelection, type RelativeDamageOutputSelection } from './physicalArtsRelativeDamageOutput.ts'
 import {
@@ -222,7 +221,7 @@ interface EnemyDamageTotalsListConditions {
   profession?: ProfessionId
   rarity?: number
   page: number
-  outputKind: RelativeDamageOutputKind
+  outputKind: RelativeDamageOutputSelection
   sortDirection: 'ascending' | 'descending'
   scrollLeft: number
 }
@@ -610,7 +609,7 @@ function validEnemyDamageView(value: Record<string, unknown>): value is Record<s
 
 function validEnemyDamageTotalsListConditions(value: Record<string, unknown>): boolean {
   return typeof value.query === 'string' && isIndex(value.page) && nonnegative(value.scrollLeft)
-    && isRelativeDamageOutputKind(value.outputKind)
+    && isRelativeDamageOutputSelection(value.outputKind)
     && (value.sortDirection === 'ascending' || value.sortDirection === 'descending')
     && (value.profession === undefined || PROFESSION_ORDER.some(id => id === value.profession))
     && (value.rarity === undefined || (isIndex(value.rarity) && value.rarity >= 1 && value.rarity <= 6))

@@ -47,6 +47,7 @@
 .damage-two-table.physical-arts-damage-totals-list-table { width: 100%; min-width: 700px; }
 .damage-two-table.physical-arts-damage-totals-skill-table { min-width: 810px; }
 .damage-two-table.physical-arts-damage-totals-stage-table { width: 100%; min-width: 760px; }
+.damage-two-table.physical-arts-damage-totals-stage-table[data-with-output-kind] { min-width: 880px; }
 .physical-arts-damage-totals-operator-table colgroup:first-child col:first-child { width: 21%; }
 .physical-arts-damage-totals-operator-table colgroup:first-child col:last-child { width: 12%; }
 .physical-arts-damage-totals-operator-table colgroup:last-child col:last-child { width: 12%; }
@@ -81,7 +82,8 @@
 }
 .damage-two-table.physical-arts-damage-totals-stage-table th:first-child { width: 8%; }
 .physical-arts-damage-totals-stage-table :is(th, td):nth-child(2),
-.physical-arts-damage-totals-stage-table :is(th, td):nth-child(3) { text-align: start; }
+.physical-arts-damage-totals-stage-table :is(th, td):nth-child(3),
+.physical-arts-damage-totals-stage-table[data-with-output-kind] :is(th, td):nth-child(4) { text-align: start; }
 .physical-arts-damage-totals-detail .gg-detail-body { display: grid; gap: 8px; }
 .physical-arts-damage-totals-detail .damage-two-table-wrap { min-width: 0; }
 

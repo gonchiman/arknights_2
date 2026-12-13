@@ -12,7 +12,7 @@ import {
 import type { EnemyDamageTotalsArchive, EnemyDamageTotalsOperator } from '../lib/physicalArtsEnemyDamageTotals'
 import { PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_V2 } from '../lib/physicalArtsEnemyDamageTotalsV2'
 import { PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_V3 } from '../lib/physicalArtsEnemyDamageTotalsV3'
-import { isRelativeDamageOutputKind } from '../lib/physicalArtsRelativeDamageMargin'
+import { isRelativeDamageOutputSelection, RELATIVE_DAMAGE_OUTPUT_OPTIONS } from '../lib/physicalArtsRelativeDamageOutput'
 import { VOTE_PAGE_SIZE, VoteListFilters, VoteListPagination } from './PhysicalArtsVoteTables'
 import { TableSortHeader, type TableSort } from './TableSortHeader'
 
@@ -38,6 +38,7 @@ const DAMAGE_SWATCHES = {
 } as CSSProperties
 const DIFFERENCE_LABEL = '差（物理 − 術）'
 const RATE_LABEL = '差率'
+const OUTPUT_KIND_LABEL = '出力型'
 const OPERATOR_ASCENDING_KEYS = ['name'] as const
 const SKILL_ASCENDING_KEYS = ['name', 'skillIndex', 'skillName'] as const
 
@@ -46,6 +47,10 @@ type SkillSortKey = EnemyDamageTotalsSkillListState['sortKey']
 type OutputKind = EnemyDamageTotalsListState['outputKind']
 type OperatorStage = ReturnType<typeof getEnemyDamageTotalsOperatorStages>[number]
 type Values = Pick<EnemyDamageTotalsOperatorRow, 'physicalTotal' | 'artsTotal' | 'difference' | 'relativeDifference'>
+
+export function getEnemyDamageTotalsListUnitLabel(kind: OutputKind) {
+  return kind === 'ALL' ? '各段階の出力1回分' : getPhysicalArtsEnemyDamageUnitLabel(kind)
+}
 
 function formatDifference(value: number) {
   if (value !== 0 && Math.abs(value) < 0.005) return value > 0 ? '+（0.005未満）' : '−（0.005未満）'
@@ -105,7 +110,7 @@ function useDamageTotalsListControls<Key extends string>(
   })
   const [requestedPage, setPage] = useState(initial?.page ?? 0)
   function changeKind(value: string) {
-    if (!isRelativeDamageOutputKind(value)) return
+    if (!isRelativeDamageOutputSelection(value)) return
     setKind(value)
     setPage(0)
   }
@@ -219,12 +224,16 @@ export function getEnemyDamageTotalsSkillListImage(
   }
 }
 
-export function getEnemyDamageTotalsDetailImage(rows: readonly OperatorStage[]): EnemyDamageTotalsTableImageSource {
+export function getEnemyDamageTotalsDetailImage(
+  rows: readonly OperatorStage[], includeOutputKind: boolean,
+): EnemyDamageTotalsTableImageSource {
   return {
     columns: [{ label: '番号' }, { label: 'スキル名' }, { label: '段階' },
+      ...(includeOutputKind ? [{ label: OUTPUT_KIND_LABEL }] : []),
       ...DAMAGE_COLUMNS.map(column => ({ label: column.label + '合計', numeric: true, swatch: column.series })),
       { label: DIFFERENCE_LABEL, numeric: true }, { label: RATE_LABEL, numeric: true }],
-    rows: rows.map(row => [`S${row.skill.index}`, row.skill.name, row.stage.label, ...damageCells(row)]),
+    rows: rows.map(row => [`S${row.skill.index}`, row.skill.name, row.stage.label,
+      ...(includeOutputKind ? [DAMAGE_THREE_OUTPUT_KIND_LABELS[row.stage.kind]] : []), ...damageCells(row)]),
   }
 }
 
@@ -243,16 +252,18 @@ function DamageTotalsListTools({ browser, tabLabel, conditions, searchLabel, sea
     <VoteListFilters tabLabel={tabLabel} filters={browser.filters} changeFilters={browser.changeFilters}
       searchLabel={searchLabel} searchPlaceholder={searchPlaceholder} beforeFilters={
         <label className="physical-arts-damage-totals-kind">
-          <span className="initial-filter-label">出力型</span>
+          <span className="initial-filter-label">{OUTPUT_KIND_LABEL}</span>
           <select value={browser.kind} onChange={event => browser.changeKind(event.target.value)}>
-            {Object.entries(DAMAGE_THREE_OUTPUT_KIND_LABELS).map(([kind, label]) => <option key={kind} value={kind}>{label}</option>)}
+            {RELATIVE_DAMAGE_OUTPUT_OPTIONS.map(kind => <option key={kind} value={kind}>
+              {kind === 'ALL' ? '全体' : DAMAGE_THREE_OUTPUT_KIND_LABELS[kind]}
+            </option>)}
           </select>
         </label>
       } />
     <div className="physical-arts-vote-toolbar">
       <div className="physical-arts-damage-meta">
         <div>{conditions}</div>
-        <div>比較単位　{getPhysicalArtsEnemyDamageUnitLabel(browser.kind)}</div>
+        <div>比較単位　{getEnemyDamageTotalsListUnitLabel(browser.kind)}</div>
       </div>
       {showPagination && <VoteListPagination title={tabLabel} browser={browser} />}
     </div>
@@ -355,14 +366,17 @@ export function EnemyDamageTotalsSkillResults({ browser, tabLabel, conditions, t
   </>
 }
 
-export function EnemyDamageTotalsStageTable({ rows, onSelect }: {
+export function EnemyDamageTotalsStageTable({ rows, includeOutputKind, onSelect }: {
   rows: readonly OperatorStage[]
+  includeOutputKind: boolean
   onSelect: (entryId: string) => void
 }) {
   return <div className="damage-two-table-wrap" role="region" aria-label={DETAIL_LABEL} tabIndex={0}>
-    <table className="damage-two-table physical-arts-damage-totals-stage-table" aria-label={DETAIL_LABEL}>
+    <table className="damage-two-table physical-arts-damage-totals-stage-table" aria-label={DETAIL_LABEL}
+      data-with-output-kind={includeOutputKind || undefined}>
       <thead><tr>
         <th scope="col">番号</th><th scope="col">スキル名</th><th scope="col">段階</th>
+        {includeOutputKind && <th scope="col">{OUTPUT_KIND_LABEL}</th>}
         {DAMAGE_COLUMNS.map(column => <th key={column.key} scope="col">
           <span className="physical-arts-damage-totals-swatch" aria-hidden="true"
             style={{ backgroundColor: DAMAGE_THREE_STATISTIC_COLORS[column.series] }} />{column.label}合計
@@ -375,6 +389,7 @@ export function EnemyDamageTotalsStageTable({ rows, onSelect }: {
         <td><button type="button" className="text-button dc3-matrix-status-button"
           aria-label={`S${row.skill.index} ${row.skill.name} ${row.stage.label}の個別比較`}
           onClick={() => onSelect(row.stage.key)}>{row.stage.label}</button></td>
+        {includeOutputKind && <td>{DAMAGE_THREE_OUTPUT_KIND_LABELS[row.stage.kind]}</td>}
         {damageCells(row).map((value, index) => <td key={index}>{value}</td>)}
       </tr>)}</tbody>
     </table>
