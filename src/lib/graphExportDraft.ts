@@ -198,18 +198,28 @@ export interface EnemyDamageReturnView {
   enemyId: string
 }
 
-const ENEMY_DAMAGE_TOTALS_SORT_KEYS = ['name', 'skillCount', 'physicalTotal', 'artsTotal', 'difference', 'relativeDifference'] as const
+const ENEMY_DAMAGE_TOTALS_VALUE_SORT_KEYS = ['name', 'physicalTotal', 'artsTotal', 'difference', 'relativeDifference'] as const
+const ENEMY_DAMAGE_TOTALS_SORT_KEYS = [...ENEMY_DAMAGE_TOTALS_VALUE_SORT_KEYS, 'skillCount'] as const
+const ENEMY_DAMAGE_TOTALS_SKILL_SORT_KEYS = [...ENEMY_DAMAGE_TOTALS_VALUE_SORT_KEYS, 'skillIndex', 'skillName'] as const
 
-export interface EnemyDamageTotalsListState {
+interface EnemyDamageTotalsListConditions {
   query: string
   profession?: ProfessionId
   rarity?: number
   page: number
   outputKind: RelativeDamageOutputKind
-  sortKey: typeof ENEMY_DAMAGE_TOTALS_SORT_KEYS[number]
   sortDirection: 'ascending' | 'descending'
   scrollLeft: number
+}
+
+export interface EnemyDamageTotalsListState extends EnemyDamageTotalsListConditions {
+  sortKey: typeof ENEMY_DAMAGE_TOTALS_SORT_KEYS[number]
   operatorId?: string
+}
+
+export interface EnemyDamageTotalsSkillListState extends EnemyDamageTotalsListConditions {
+  sortKey: typeof ENEMY_DAMAGE_TOTALS_SKILL_SORT_KEYS[number]
+  skillId?: string
 }
 
 export interface EnemyDamageTotalsReturnView {
@@ -217,14 +227,15 @@ export interface EnemyDamageTotalsReturnView {
   aggregationVersion: string
   entryId: string
   scrollY: number
-  activeTab?: 'operators' | 'individual'
+  activeTab?: 'operators' | 'skills' | 'individual'
   listState?: EnemyDamageTotalsListState
+  skillListState?: EnemyDamageTotalsSkillListState
 }
 
-type EnemyDamageTotalsTableReturnView = EnemyDamageTotalsReturnView & {
-  activeTab: 'operators'
-  listState: EnemyDamageTotalsListState
-}
+type EnemyDamageTotalsTableReturnView = EnemyDamageTotalsReturnView & (
+  | { activeTab: 'operators'; listState: EnemyDamageTotalsListState }
+  | { activeTab: 'skills'; skillListState: EnemyDamageTotalsSkillListState }
+)
 
 export interface EnemyStatLevelReturnView {
   tab: 'enemy-stat-level'
@@ -552,23 +563,41 @@ function validEnemyDamageView(value: Record<string, unknown>): value is Record<s
     && nonempty(value.entryId) && nonempty(value.enemyId)
 }
 
-function validEnemyDamageTotalsListState(value: unknown): value is EnemyDamageTotalsListState {
-  if (!record(value)) return false
+function validEnemyDamageTotalsListConditions(value: Record<string, unknown>): boolean {
   return typeof value.query === 'string' && isIndex(value.page) && nonnegative(value.scrollLeft)
     && isRelativeDamageOutputKind(value.outputKind)
-    && ENEMY_DAMAGE_TOTALS_SORT_KEYS.some(key => key === value.sortKey)
     && (value.sortDirection === 'ascending' || value.sortDirection === 'descending')
     && (value.profession === undefined || PROFESSION_ORDER.some(id => id === value.profession))
     && (value.rarity === undefined || (isIndex(value.rarity) && value.rarity >= 1 && value.rarity <= 6))
+}
+
+function validEnemyDamageTotalsListState(value: unknown): value is EnemyDamageTotalsListState {
+  return record(value) && validEnemyDamageTotalsListConditions(value)
+    && ENEMY_DAMAGE_TOTALS_SORT_KEYS.some(key => key === value.sortKey)
     && (value.operatorId === undefined || nonempty(value.operatorId))
+}
+
+function validEnemyDamageTotalsSkillListState(value: unknown): value is EnemyDamageTotalsSkillListState {
+  return record(value) && validEnemyDamageTotalsListConditions(value)
+    && ENEMY_DAMAGE_TOTALS_SKILL_SORT_KEYS.some(key => key === value.sortKey)
+    && (value.skillId === undefined || nonempty(value.skillId))
 }
 
 function validEnemyDamageTotalsView(value: Record<string, unknown>, aggregationVersion: string):
   value is Record<string, unknown> & EnemyDamageTotalsReturnView {
   return value.tab === 'enemy-damage-totals' && value.aggregationVersion === aggregationVersion
     && nonempty(value.entryId) && nonnegative(value.scrollY)
-    && (value.activeTab === undefined || value.activeTab === 'operators' || value.activeTab === 'individual')
+    && (value.activeTab === undefined || value.activeTab === 'operators'
+      || value.activeTab === 'skills' || value.activeTab === 'individual')
     && (value.listState === undefined ? value.activeTab !== 'operators' : validEnemyDamageTotalsListState(value.listState))
+    && (value.skillListState === undefined ? value.activeTab !== 'skills' : validEnemyDamageTotalsSkillListState(value.skillListState))
+}
+
+function validEnemyDamageTotalsTableView(value: Record<string, unknown>, aggregationVersion: string):
+  value is Record<string, unknown> & EnemyDamageTotalsTableReturnView {
+  return validEnemyDamageTotalsView(value, aggregationVersion)
+    && ((value.activeTab === 'operators' && value.listState !== undefined)
+      || (value.activeTab === 'skills' && value.skillListState !== undefined))
 }
 
 function validEnemyStatLevelView(value: Record<string, unknown>): value is Record<string, unknown> & EnemyStatLevelReturnView {
@@ -649,9 +678,8 @@ export function readGraphExportDraft(id: string): GraphExportDraft | null {
         ? { sourceLab, document: draft.document, returnView: view } : null
     }
     if (draft.document.kind === 'enemy-damage-totals-table') {
-      if (!validEnemyDamageTotalsView(view, draft.document.aggregationVersion) || !view.listState || view.activeTab !== 'operators') return null
-      return { sourceLab, document: draft.document,
-        returnView: { ...view, listState: view.listState, activeTab: view.activeTab } }
+      return validEnemyDamageTotalsTableView(view, draft.document.aggregationVersion)
+        ? { sourceLab, document: draft.document, returnView: view } : null
     }
     if (draft.document.kind === 'enemy-stat-level') {
       return validEnemyStatLevelView(view) && view.aggregationVersion === draft.document.aggregationVersion

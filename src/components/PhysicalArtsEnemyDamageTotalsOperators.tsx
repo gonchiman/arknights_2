@@ -1,15 +1,17 @@
 import { useMemo, useState, type CSSProperties, type Ref } from 'react'
 import { DAMAGE_THREE_OUTPUT_KIND_LABELS } from '../lib/damageCalculatorThreeComparison'
 import { DAMAGE_THREE_STATISTIC_COLORS } from '../lib/damageThreeAdvantageChart'
-import type { EnemyDamageTotalsListState, EnemyDamageTotalsTableImageSource } from '../lib/graphExportDraft'
+import type { EnemyDamageTotalsListState, EnemyDamageTotalsSkillListState, EnemyDamageTotalsTableImageSource } from '../lib/graphExportDraft'
 import { PROFESSION_ORDER } from '../lib/operatorFilters'
 import { createOperatorNameMatcher, EMPTY_OPERATOR_FILTERS, matchesOperatorAttributes, type FilterState } from '../lib/operatorSearchFilters'
 import { getPhysicalArtsEnemyDamageUnitLabel } from '../lib/physicalArtsEnemyDamage'
 import {
-  getEnemyDamageTotalsOperatorStages, summarizeEnemyDamageTotalsOperators, type EnemyDamageTotalsOperatorRow,
+  getEnemyDamageTotalsOperatorStages, summarizeEnemyDamageTotalsOperators, summarizeEnemyDamageTotalsSkills,
+  type EnemyDamageTotalsOperatorRow, type EnemyDamageTotalsSkillRow,
 } from '../lib/physicalArtsEnemyDamageOperatorSummary'
-import type { EnemyDamageTotalsArchive } from '../lib/physicalArtsEnemyDamageTotals'
+import type { EnemyDamageTotalsArchive, EnemyDamageTotalsOperator } from '../lib/physicalArtsEnemyDamageTotals'
 import { PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_V2 } from '../lib/physicalArtsEnemyDamageTotalsV2'
+import { PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_V3 } from '../lib/physicalArtsEnemyDamageTotalsV3'
 import { isRelativeDamageOutputKind } from '../lib/physicalArtsRelativeDamageMargin'
 import { VOTE_PAGE_SIZE, VoteListFilters, VoteListPagination } from './PhysicalArtsVoteTables'
 import { TableSortHeader, type TableSort } from './TableSortHeader'
@@ -21,7 +23,11 @@ const SIGNED_PERCENT = new Intl.NumberFormat('ja-JP', {
 })
 const NAMES = new Intl.Collator('ja', { numeric: true })
 const SUMMARY_LABEL = 'オペレーター別の合計ダメージ'
+const SKILL_SUMMARY_LABEL = 'スキル別の合計ダメージ'
 const DETAIL_LABEL = 'スキル・段階別の合計ダメージ'
+const OPERATOR_LABEL = 'オペレーター'
+const SKILL_INDEX_LABEL = 'S番号'
+const SKILL_NAME_LABEL = 'スキル名'
 const DAMAGE_COLUMNS = [
   { key: 'physicalTotal', label: '物理', series: 'physical' },
   { key: 'artsTotal', label: '術', series: 'arts' },
@@ -32,8 +38,11 @@ const DAMAGE_SWATCHES = {
 } as CSSProperties
 const DIFFERENCE_LABEL = '差（物理 − 術）'
 const RATE_LABEL = '差率'
+const OPERATOR_ASCENDING_KEYS = ['name'] as const
+const SKILL_ASCENDING_KEYS = ['name', 'skillIndex', 'skillName'] as const
 
 type SortKey = EnemyDamageTotalsListState['sortKey']
+type SkillSortKey = EnemyDamageTotalsSkillListState['sortKey']
 type OutputKind = EnemyDamageTotalsListState['outputKind']
 type OperatorStage = ReturnType<typeof getEnemyDamageTotalsOperatorStages>[number]
 type Values = Pick<EnemyDamageTotalsOperatorRow, 'physicalTotal' | 'artsTotal' | 'difference' | 'relativeDifference'>
@@ -49,48 +58,52 @@ function formatRate(value: number | null) {
   return SIGNED_PERCENT.format(value)
 }
 
-function compareNames(a: EnemyDamageTotalsOperatorRow, b: EnemyDamageTotalsOperatorRow) {
-  return NAMES.compare(a.operator.operatorName, b.operator.operatorName)
-    || NAMES.compare(a.operator.operatorId, b.operator.operatorId)
+function compareNames(a: EnemyDamageTotalsOperator, b: EnemyDamageTotalsOperator) {
+  return NAMES.compare(a.operatorName, b.operatorName) || NAMES.compare(a.operatorId, b.operatorId)
+}
+
+function compareNumbers(left: number | null, right: number | null, order: number) {
+  if (left === null) return right === null ? 0 : 1
+  if (right === null) return -1
+  return order * (left - right)
 }
 
 function compareOperators(a: EnemyDamageTotalsOperatorRow, b: EnemyDamageTotalsOperatorRow, sort: TableSort<SortKey>) {
   const order = sort.direction === 'asc' ? 1 : -1
-  if (sort.key === 'name') return order * compareNames(a, b)
-  const left = a[sort.key]
-  const right = b[sort.key]
-  if (left === null) return right === null ? compareNames(a, b) : 1
-  if (right === null) return -1
-  return order * (left - right) || compareNames(a, b)
+  if (sort.key === 'name') return order * compareNames(a.operator, b.operator)
+  return compareNumbers(a[sort.key], b[sort.key], order) || compareNames(a.operator, b.operator)
 }
 
-export function useEnemyDamageTotalsOperatorList(archive: EnemyDamageTotalsArchive, initial?: EnemyDamageTotalsListState) {
-  const [kind, setKind] = useState<OutputKind>(initial?.outputKind ?? PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_V2.defaultOutputKind)
+function compareSkills(a: EnemyDamageTotalsSkillRow, b: EnemyDamageTotalsSkillRow, sort: TableSort<SkillSortKey>) {
+  const order = sort.direction === 'asc' ? 1 : -1
+  let comparison: number
+  switch (sort.key) {
+    case 'name': comparison = order * NAMES.compare(a.operator.operatorName, b.operator.operatorName); break
+    case 'skillName': comparison = order * NAMES.compare(a.skill.name, b.skill.name); break
+    case 'skillIndex': comparison = order * (a.skill.index - b.skill.index); break
+    default: comparison = compareNumbers(a[sort.key], b[sort.key], order)
+  }
+  return comparison || compareNames(a.operator, b.operator)
+    || a.skill.index - b.skill.index || NAMES.compare(a.skill.key, b.skill.key)
+}
+
+type ListContentState<Key> = Omit<EnemyDamageTotalsListState, 'operatorId' | 'sortKey' | 'scrollLeft'> & { sortKey: Key }
+
+function useDamageTotalsListControls<Key extends string>(
+  ascendingKeys: readonly [Key, ...Key[]], defaultKind: OutputKind, initial?: ListContentState<Key>,
+) {
+  const [kind, setKind] = useState<OutputKind>(initial?.outputKind ?? defaultKind)
   const [filters, setFilters] = useState<FilterState>(() => ({
     ...EMPTY_OPERATOR_FILTERS,
     query: initial?.query ?? '',
     profession: initial?.profession ?? 'ALL',
     rarity: initial?.rarity ?? 'ALL',
   }))
-  const [sort, setSort] = useState<TableSort<SortKey>>({
-    key: initial?.sortKey ?? 'name',
+  const [sort, setSort] = useState<TableSort<Key>>({
+    key: initial?.sortKey ?? ascendingKeys[0],
     direction: initial?.sortDirection === 'descending' ? 'desc' : 'asc',
   })
   const [requestedPage, setPage] = useState(initial?.page ?? 0)
-  const summary = useMemo(() => summarizeEnemyDamageTotalsOperators(archive, kind), [archive, kind])
-  const matches = useMemo(() => {
-    const matchesName = createOperatorNameMatcher(filters.query)
-    return summary.filter(({ operator }) => matchesOperatorAttributes(operator, filters)
-      && matchesName(operator.operatorName, operator.appellation)).sort((a, b) => compareOperators(a, b, sort))
-  }, [summary, filters, sort])
-  const pageCount = Math.ceil(matches.length / VOTE_PAGE_SIZE)
-  const page = Math.min(requestedPage, Math.max(0, pageCount - 1))
-  const start = page * VOTE_PAGE_SIZE
-  const rows = matches.slice(start, start + VOTE_PAGE_SIZE)
-  const range = `${start + 1}–${start + rows.length}`
-  const rangeLabel = rows.length ? `${range} / ${matches.length}人` : '0人'
-  const imageRangeLabel = rows.length < matches.length ? `${range}行目 / 全${matches.length}行` : undefined
-
   function changeKind(value: string) {
     if (!isRelativeDamageOutputKind(value)) return
     setKind(value)
@@ -102,15 +115,15 @@ export function useEnemyDamageTotalsOperatorList(archive: EnemyDamageTotalsArchi
     setPage(0)
   }
 
-  function changeSort(key: SortKey) {
+  function changeSort(key: Key) {
     setSort(current => ({
       key,
-      direction: current.key === key ? current.direction === 'asc' ? 'desc' : 'asc' : key === 'name' ? 'asc' : 'desc',
+      direction: current.key === key ? current.direction === 'asc' ? 'desc' : 'asc' : ascendingKeys.includes(key) ? 'asc' : 'desc',
     }))
     setPage(0)
   }
 
-  function getState(scrollLeft: number, operatorId?: string): EnemyDamageTotalsListState {
+  function getContentState(page: number): ListContentState<Key> {
     return {
       query: filters.query,
       profession: PROFESSION_ORDER.find(value => value === filters.profession),
@@ -119,13 +132,58 @@ export function useEnemyDamageTotalsOperatorList(archive: EnemyDamageTotalsArchi
       page,
       sortKey: sort.key,
       sortDirection: sort.direction === 'asc' ? 'ascending' : 'descending',
-      scrollLeft,
-      operatorId,
     }
   }
 
-  return { kind, filters, sort, rows, page, pageCount, rangeLabel, imageRangeLabel,
-    changeKind, changeFilters, changeSort, setPage, getState }
+  return { kind, filters, sort, requestedPage, changeKind, changeFilters, changeSort, setPage, getContentState }
+}
+
+function paginateDamageTotals<Row>(matches: readonly Row[], requestedPage: number, unit: string) {
+  const pageCount = Math.ceil(matches.length / VOTE_PAGE_SIZE)
+  const page = Math.min(requestedPage, Math.max(0, pageCount - 1))
+  const start = page * VOTE_PAGE_SIZE
+  const rows = matches.slice(start, start + VOTE_PAGE_SIZE)
+  const range = `${start + 1}–${start + rows.length}`
+  const rangeLabel = rows.length ? `${range} / ${matches.length}${unit}` : `0${unit}`
+  const imageRangeLabel = rows.length < matches.length ? `${range}行目 / 全${matches.length}行` : undefined
+  return { rows, page, pageCount, rangeLabel, imageRangeLabel }
+}
+
+export function useEnemyDamageTotalsOperatorList(archive: EnemyDamageTotalsArchive, initial?: EnemyDamageTotalsListState) {
+  const { getContentState, requestedPage, ...controls } = useDamageTotalsListControls<SortKey>(
+    OPERATOR_ASCENDING_KEYS, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_V2.defaultOutputKind, initial,
+  )
+  const { kind, filters, sort } = controls
+  const summary = useMemo(() => summarizeEnemyDamageTotalsOperators(archive, kind), [archive, kind])
+  const matches = useMemo(() => {
+    const matchesName = createOperatorNameMatcher(filters.query)
+    return summary.filter(({ operator }) => matchesOperatorAttributes(operator, filters)
+      && matchesName(operator.operatorName, operator.appellation)).sort((a, b) => compareOperators(a, b, sort))
+  }, [summary, filters, sort])
+  const pagination = paginateDamageTotals(matches, requestedPage, '人')
+  function getState(scrollLeft: number, operatorId?: string): EnemyDamageTotalsListState {
+    return { ...getContentState(pagination.page), scrollLeft, operatorId }
+  }
+  return { ...controls, ...pagination, getState }
+}
+
+export function useEnemyDamageTotalsSkillList(archive: EnemyDamageTotalsArchive, initial?: EnemyDamageTotalsSkillListState) {
+  const { getContentState, requestedPage, ...controls } = useDamageTotalsListControls<SkillSortKey>(
+    SKILL_ASCENDING_KEYS, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_V3.defaultOutputKind, initial,
+  )
+  const { kind, filters, sort } = controls
+  const summary = useMemo(() => summarizeEnemyDamageTotalsSkills(archive, kind), [archive, kind])
+  const matches = useMemo(() => {
+    const matchesName = createOperatorNameMatcher(filters.query)
+    return summary.filter(({ operator, skill }) => matchesOperatorAttributes(operator, filters)
+      && matchesName(`${operator.operatorName} S${skill.index} ${skill.name}`, operator.appellation))
+      .sort((a, b) => compareSkills(a, b, sort))
+  }, [summary, filters, sort])
+  const pagination = paginateDamageTotals(matches, requestedPage, '件')
+  function getState(scrollLeft: number, skillId?: string): EnemyDamageTotalsSkillListState {
+    return { ...getContentState(pagination.page), scrollLeft, skillId }
+  }
+  return { ...controls, ...pagination, getState }
 }
 
 function damageCells(row: Values) {
@@ -141,10 +199,22 @@ export function getEnemyDamageTotalsListImage(
   rows: readonly EnemyDamageTotalsOperatorRow[], rangeLabel?: string,
 ): EnemyDamageTotalsTableImageSource {
   return {
-    columns: [{ label: 'オペレーター' }, { label: '対象スキル数', numeric: true },
+    columns: [{ label: OPERATOR_LABEL }, { label: '対象スキル数', numeric: true },
       ...DAMAGE_COLUMNS.map(column => ({ label: column.label + '（スキル平均）', numeric: true, swatch: column.series })),
       { label: DIFFERENCE_LABEL, numeric: true }, { label: RATE_LABEL, numeric: true }],
     rows: rows.map(row => [row.operator.operatorName, ...operatorCells(row)]),
+    rangeLabel,
+  }
+}
+
+export function getEnemyDamageTotalsSkillListImage(
+  rows: readonly EnemyDamageTotalsSkillRow[], rangeLabel?: string,
+): EnemyDamageTotalsTableImageSource {
+  return {
+    columns: [{ label: OPERATOR_LABEL }, { label: SKILL_INDEX_LABEL }, { label: SKILL_NAME_LABEL },
+      ...DAMAGE_COLUMNS.map(column => ({ label: column.label + '（段階平均）', numeric: true, swatch: column.series })),
+      { label: DIFFERENCE_LABEL, numeric: true }, { label: RATE_LABEL, numeric: true }],
+    rows: rows.map(row => [row.operator.operatorName, `S${row.skill.index}`, row.skill.name, ...damageCells(row)]),
     rangeLabel,
   }
 }
@@ -159,18 +229,18 @@ export function getEnemyDamageTotalsDetailImage(rows: readonly OperatorStage[]):
 }
 
 type Browser = ReturnType<typeof useEnemyDamageTotalsOperatorList>
+type SkillBrowser = ReturnType<typeof useEnemyDamageTotalsSkillList>
 
-export function EnemyDamageTotalsOperatorList({ browser, tabLabel, conditions, tableRef, onSelect }: {
-  browser: Browser
+function DamageTotalsListTools({ browser, tabLabel, conditions, searchLabel, searchPlaceholder }: {
+  browser: Pick<Browser, 'filters' | 'changeFilters' | 'kind' | 'changeKind' | 'page' | 'pageCount' | 'rangeLabel' | 'setPage'>
   tabLabel: string
   conditions: string
-  tableRef: Ref<HTMLDivElement>
-  onSelect: (operatorId: string) => void
+  searchLabel: string
+  searchPlaceholder: string
 }) {
-  const sortProps = { sort: browser.sort, onSort: browser.changeSort }
   return <>
     <VoteListFilters tabLabel={tabLabel} filters={browser.filters} changeFilters={browser.changeFilters}
-      searchLabel="オペレーター名" searchPlaceholder="オペレーター名で検索" beforeFilters={
+      searchLabel={searchLabel} searchPlaceholder={searchPlaceholder} beforeFilters={
         <label className="physical-arts-damage-totals-kind">
           <span className="initial-filter-label">出力型</span>
           <select value={browser.kind} onChange={event => browser.changeKind(event.target.value)}>
@@ -185,12 +255,27 @@ export function EnemyDamageTotalsOperatorList({ browser, tabLabel, conditions, t
       </div>
       <VoteListPagination title={tabLabel} browser={browser} />
     </div>
+  </>
+}
+
+export function EnemyDamageTotalsOperatorList({ browser, tabLabel, conditions, tableRef, onSelect }: {
+  browser: Browser
+  tabLabel: string
+  conditions: string
+  tableRef: Ref<HTMLDivElement>
+  onSelect: (operatorId: string) => void
+}) {
+  const sortProps = { sort: browser.sort, onSort: browser.changeSort }
+  return <>
+    <DamageTotalsListTools browser={browser} tabLabel={tabLabel} conditions={conditions}
+      searchLabel="オペレーター名" searchPlaceholder="オペレーター名で検索" />
     <div ref={tableRef} className="damage-two-table-wrap" role="region" aria-label={SUMMARY_LABEL} tabIndex={0}>
-      <table className="damage-two-table physical-arts-damage-totals-operator-table" aria-label={SUMMARY_LABEL} style={DAMAGE_SWATCHES}>
+      <table className="damage-two-table physical-arts-damage-totals-list-table physical-arts-damage-totals-operator-table"
+        aria-label={SUMMARY_LABEL} style={DAMAGE_SWATCHES}>
         <colgroup><col /><col /></colgroup><colgroup><col /><col /></colgroup><colgroup><col /><col /></colgroup>
         <thead>
           <tr>
-            <TableSortHeader {...sortProps} sortKey="name" label="オペレーター" rowSpan={2} />
+            <TableSortHeader {...sortProps} sortKey="name" label={OPERATOR_LABEL} rowSpan={2} />
             <TableSortHeader {...sortProps} sortKey="skillCount" label="対象スキル数" rowSpan={2} />
             <th scope="colgroup" colSpan={2}>1スキルあたりの合計ダメージ</th>
             <TableSortHeader {...sortProps} sortKey="difference" label={DIFFERENCE_LABEL} rowSpan={2} />
@@ -210,6 +295,53 @@ export function EnemyDamageTotalsOperatorList({ browser, tabLabel, conditions, t
             {operatorCells(row).map((value, index) => <td key={index}>{value}</td>)}
           </tr>)}
           {!browser.rows.length && <tr><td colSpan={6} role="status">該当するオペレーターはいません。</td></tr>}
+        </tbody>
+      </table>
+    </div>
+  </>
+}
+
+export function EnemyDamageTotalsSkillList({ browser, tabLabel, conditions, tableRef, onSelect }: {
+  browser: SkillBrowser
+  tabLabel: string
+  conditions: string
+  tableRef: Ref<HTMLDivElement>
+  onSelect: (skillId: string) => void
+}) {
+  const sortProps = { sort: browser.sort, onSort: browser.changeSort }
+  return <>
+    <DamageTotalsListTools browser={browser} tabLabel={tabLabel} conditions={conditions}
+      searchLabel="スキル検索" searchPlaceholder="オペレーター名・スキル名・S番号で検索" />
+    <div ref={tableRef} className="damage-two-table-wrap" role="region" aria-label={SKILL_SUMMARY_LABEL} tabIndex={0}>
+      <table className="damage-two-table physical-arts-damage-totals-list-table physical-arts-damage-totals-skill-table"
+        aria-label={SKILL_SUMMARY_LABEL} style={DAMAGE_SWATCHES}>
+        <colgroup><col /><col /><col /></colgroup><colgroup><col /><col /></colgroup><colgroup><col /><col /></colgroup>
+        <thead>
+          <tr>
+            <TableSortHeader {...sortProps} sortKey="name" label={OPERATOR_LABEL} rowSpan={2} />
+            <TableSortHeader {...sortProps} sortKey="skillIndex" label={SKILL_INDEX_LABEL} rowSpan={2} />
+            <TableSortHeader {...sortProps} sortKey="skillName" label={SKILL_NAME_LABEL} rowSpan={2} />
+            <th scope="colgroup" colSpan={2}>合計ダメージ（段階平均）</th>
+            <TableSortHeader {...sortProps} sortKey="difference" label={DIFFERENCE_LABEL} rowSpan={2} />
+            <TableSortHeader {...sortProps} sortKey="relativeDifference" label={RATE_LABEL} rowSpan={2} />
+          </tr>
+          <tr>{DAMAGE_COLUMNS.map(column =>
+            <TableSortHeader key={column.key} {...sortProps} sortKey={column.key} label={column.label}
+              className={`physical-arts-damage-totals-column-${column.series}`} />)}</tr>
+        </thead>
+        <tbody>
+          {browser.rows.map(row => <tr key={row.skill.key}>
+            <th scope="row">{row.operator.operatorName}</th>
+            <td>S{row.skill.index}</td>
+            <td><button type="button" className="text-button dc3-matrix-status-button"
+              data-damage-totals-skill={row.skill.key} aria-haspopup="dialog"
+              aria-label={`${row.operator.operatorName} S${row.skill.index} ${row.skill.name}の段階別内訳`}
+              onClick={() => onSelect(row.skill.key)}>
+              {row.skill.name}
+            </button></td>
+            {damageCells(row).map((value, index) => <td key={index}>{value}</td>)}
+          </tr>)}
+          {!browser.rows.length && <tr><td colSpan={7} role="status">該当するスキルはありません。</td></tr>}
         </tbody>
       </table>
     </div>

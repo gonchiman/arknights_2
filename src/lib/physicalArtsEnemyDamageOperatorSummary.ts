@@ -15,6 +15,11 @@ export interface EnemyDamageTotalsOperatorRow extends EnemyDamageTotalsCompariso
   skillCount: number
 }
 
+export interface EnemyDamageTotalsSkillRow extends EnemyDamageTotalsComparison {
+  operator: EnemyDamageTotalsOperator
+  skill: EnemyDamageTotalsSkill
+}
+
 export interface EnemyDamageTotalsOperatorStageRow extends EnemyDamageTotalsComparison {
   skill: EnemyDamageTotalsSkill
   stage: EnemyDamageTotalsStage
@@ -35,6 +40,18 @@ function comparableStages(skill: EnemyDamageTotalsSkill, kind: EnemyDamageTotals
   return skill.stages.filter(stage => stage.kind === kind && stage.votes.count > 0 && isComparableDamage(stage))
 }
 
+function averageSkillStageTotals(skill: EnemyDamageTotalsSkill, kind: EnemyDamageTotalsStage['kind']) {
+  const stages = comparableStages(skill, kind)
+  if (!stages.length) return undefined
+  let physical = 0
+  let arts = 0
+  for (const stage of stages) {
+    physical += stage.physical
+    arts += stage.arts
+  }
+  return { physical: physical / stages.length, arts: arts / stages.length }
+}
+
 export function summarizeEnemyDamageTotalsOperators(
   dataset: Pick<EnemyDamageTotalsArchive, 'operators'>,
   kind: EnemyDamageTotalsStage['kind'],
@@ -45,17 +62,11 @@ export function summarizeEnemyDamageTotalsOperators(
     let arts = 0
     let skillCount = 0
     for (const skill of operator.skills) {
-      const stages = comparableStages(skill, kind)
-      if (!stages.length) continue
-      let skillPhysical = 0
-      let skillArts = 0
-      for (const stage of stages) {
-        skillPhysical += stage.physical
-        skillArts += stage.arts
-      }
+      const average = averageSkillStageTotals(skill, kind)
+      if (!average) continue
       // Count each skill once, regardless of how many of its stages match the output kind.
-      physical += skillPhysical / stages.length
-      arts += skillArts / stages.length
+      physical += average.physical
+      arts += average.arts
       skillCount++
     }
     if (skillCount > 0) rows.push({ operator, skillCount, ...compareTotals(physical / skillCount, arts / skillCount) })
@@ -63,11 +74,32 @@ export function summarizeEnemyDamageTotalsOperators(
   return rows
 }
 
+export function summarizeEnemyDamageTotalsSkills(
+  dataset: Pick<EnemyDamageTotalsArchive, 'operators'>,
+  kind: EnemyDamageTotalsStage['kind'],
+): EnemyDamageTotalsSkillRow[] {
+  const rows: EnemyDamageTotalsSkillRow[] = []
+  for (const operator of dataset.operators) {
+    for (const skill of operator.skills) {
+      const average = averageSkillStageTotals(skill, kind)
+      if (average) rows.push({ operator, skill, ...compareTotals(average.physical, average.arts) })
+    }
+  }
+  return rows
+}
+
+export function getEnemyDamageTotalsSkillStages(
+  skill: EnemyDamageTotalsSkill,
+  kind: EnemyDamageTotalsStage['kind'],
+): EnemyDamageTotalsOperatorStageRow[] {
+  return comparableStages(skill, kind).map(stage => ({
+    skill, stage, ...compareTotals(stage.physical, stage.arts),
+  }))
+}
+
 export function getEnemyDamageTotalsOperatorStages(
   operator: EnemyDamageTotalsOperator,
   kind: EnemyDamageTotalsStage['kind'],
 ): EnemyDamageTotalsOperatorStageRow[] {
-  return operator.skills.flatMap(skill => comparableStages(skill, kind).map(stage => ({
-    skill, stage, ...compareTotals(stage.physical, stage.arts),
-  })))
+  return operator.skills.flatMap(skill => getEnemyDamageTotalsSkillStages(skill, kind))
 }

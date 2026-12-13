@@ -190,6 +190,49 @@ test('合計ダメージの一覧・内訳の出力は同じページの絞り�
   }
 })
 
+test('スキル別の合計ダメージを出力し、両方の一覧の状態と内訳を復元する', t => {
+  const browser = mockBrowser(t)
+  const aggregationVersion = 'v12'
+  const skillListState = {
+    query: 'イグニッション', profession: 'CASTER', rarity: 6, outputKind: 'NEXT_ATTACK', page: 1,
+    sortKey: 'skillName', sortDirection: 'ascending', scrollLeft: 50,
+  } as const
+  const listState = {
+    query: 'エイヤ', outputKind: 'NORMAL', page: 0, sortKey: 'skillCount', sortDirection: 'descending', scrollLeft: 20,
+  } as const
+  for (const skillId of [undefined, 'eyjafjalla-s2']) {
+    const draft = {
+      sourceLab,
+      document: {
+        kind: 'enemy-damage-totals-table', title: 'スキル別の物理・術の合計ダメージ', conditions: ['強化攻撃1回'],
+        aggregationVersion,
+        table: {
+          columns: [{ label: 'スキル名' }, { label: '物理合計', numeric: true, swatch: 'physical' }],
+          rows: [['イグニッション', '22,812,544.2']],
+        },
+      },
+      returnView: {
+        tab: 'enemy-damage-totals', activeTab: 'skills', aggregationVersion, entryId: 'eyjafjalla-s2-main', scrollY: 210,
+        listState, skillListState: skillId ? { ...skillListState, skillId } : skillListState,
+      },
+    } satisfies GraphExportDraft
+    openGraphExport(draft)
+    const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
+    assert.deepEqual(readGraphExportDraft(id), draft)
+    assert.deepEqual(parseHashRoute(browser.history.replacedUrl), { view: 'physical-arts-enemy-damage-totals', exportReturn: id })
+
+    for (const invalid of [
+      { ...draft.returnView, skillListState: undefined },
+      { ...draft.returnView, skillListState: { ...skillListState, sortKey: 'skillCount' } },
+      { ...draft.returnView, skillListState: { ...skillListState, skillId: ' ' } },
+      { ...draft.returnView, listState: { ...listState, sortKey: 'skillIndex' } },
+    ]) {
+      browser.sessionStorage.setItem('arknights-graph-export:v1:' + id, JSON.stringify({ ...draft, returnView: invalid }))
+      assert.equal(readGraphExportDraft(id), null)
+    }
+  }
+})
+
 test('集計対象オペレーターの判定・表示範囲を保存して元の条件に戻る', t => {
   const browser = mockBrowser(t)
   const draft = {
