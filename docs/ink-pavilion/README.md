@@ -138,6 +138,17 @@ node --experimental-strip-types --test tests/inkPavilionRouteClasses.test.ts
 node --use-system-ca --experimental-strip-types scripts/generateInkPavilionSectionTiming.mjs
 ```
 
+## 配置と通常攻撃範囲
+
+「地形」で「配置を表示」をオンにすると、攻撃範囲を「非表示」「選択中」（初期値）「全員」で切り替えられる。保存した配置を読み込むと先頭の1人を選択する。全員表示では2人以上の範囲が重なるマスを濃くする。移動経路と配置マーカーは範囲の手前に表示する。画像出力は従来どおり地形・経路が対象で、画面に戻ると範囲の表示形式と選択を復元する。
+
+[範囲データ v1](../../src/data/ink-pavilion/attack-ranges-v1.json) は日本版の範囲定義73種を右向きの相対座標で保存する。配置対象の最高昇進段階の `rangeId` を参照し、向きに合わせて回転して盤外を除く。初版の日本版データで418人・29種を確認。範囲の欠落時は推測せず未対応人数を示す。配置不可のマスも含め、スキル発動や特殊効果による範囲変化、敵ごとの攻撃可否は判定しない。
+
+```powershell
+node --use-system-ca scripts/generateInkPavilionAttackRanges.mjs
+node --experimental-strip-types --test tests/inkPavilionAttackRange.test.ts
+```
+
 ## 地形の表示版
 
 「地形」には現行の表示版 v9 を使い、地形図の右上に版を表示する。地形データ v1 と表示版は別に管理する。出力を開いた時点の表示版を記録し、プレビュー・PNG・既定のファイル名に反映する。
