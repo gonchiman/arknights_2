@@ -154,10 +154,15 @@ export default function App() {
     }
   }
 
-  useEffect(() => {
-    if (route.view === 'graph-export' || route.view === 'physical-arts-enemy-stat-level' || route.view === 'physical-arts-relative-damage-margin' || route.view === 'physical-arts-enemy-damage-totals' || isDirectoryPage(route.view) || route.view === 'bar-chart-workbench' || route.view === 'enemies' || route.view === 'enemies-2' || route.view === 'enemy-analysis' || route.view === 'enemy-regression' || route.view === 'enemy-immunities' || route.view === 'enemy-rating-pairs' || route.view === 'enemy-defense-resistance' || route.view === 'enemy-defense-resistance-formula' || route.view === 'enemy-map-coverage' || route.view === 'enemy-wiki-stats' || route.view === 'main-enemy-trends' || route.view === 'main-enemy-spawns' || route.view === 'maps' || route.view === 'td-maps' || route.view === 'ink-pavilion' || route.view === 'roguelike' || route.view === 'sources' || route.view === 'code-analysis' || route.view === 'slide-maker' || route.view === 'damage-verification' || route.view === 'physical-arts-comparison' || route.view === 'goldenglow-home' || route.view === 'surtr-home' || skillDataRequestStarted.current) return
+  function requestOperatorData() {
+    if (skillDataRequestStarted.current) return
     skillDataRequestStarted.current = true
     void load()
+  }
+
+  useEffect(() => {
+    if (route.view === 'graph-export' || route.view === 'physical-arts-enemy-stat-level' || route.view === 'physical-arts-relative-damage-margin' || route.view === 'physical-arts-enemy-damage-totals' || isDirectoryPage(route.view) || route.view === 'bar-chart-workbench' || route.view === 'enemies' || route.view === 'enemies-2' || route.view === 'enemy-analysis' || route.view === 'enemy-regression' || route.view === 'enemy-immunities' || route.view === 'enemy-rating-pairs' || route.view === 'enemy-defense-resistance' || route.view === 'enemy-defense-resistance-formula' || route.view === 'enemy-map-coverage' || route.view === 'enemy-wiki-stats' || route.view === 'main-enemy-trends' || route.view === 'main-enemy-spawns' || route.view === 'maps' || route.view === 'td-maps' || route.view === 'ink-pavilion' || route.view === 'roguelike' || route.view === 'sources' || route.view === 'code-analysis' || route.view === 'slide-maker' || route.view === 'damage-verification' || route.view === 'physical-arts-comparison' || route.view === 'goldenglow-home' || route.view === 'surtr-home' || skillDataRequestStarted.current) return
+    requestOperatorData()
   }, [route.view])
   useEffect(() => {
     const handleHashChange = () => {
@@ -554,7 +559,9 @@ export default function App() {
           </Suspense>
         ) : displayedRoute.view === 'ink-pavilion' ? (
           <Suspense fallback={<p className="calculator-loading" role="status">{pageTitle}を読み込み中…</p>}>
-            <InkPavilionPage key={displayedRoute.exportReturn} exportReturn={displayedRoute.exportReturn} />
+            <InkPavilionPage key={displayedRoute.exportReturn} exportReturn={displayedRoute.exportReturn}
+              operators={talentOperators} operatorsLoading={loading} operatorError={error}
+              onLoadOperators={requestOperatorData} onRetryOperators={() => void load()} />
           </Suspense>
         ) : displayedRoute.view === 'maps' ? (
           <Suspense fallback={<p className="calculator-loading" role="status">マップデータベースを読み込み中…</p>}>

@@ -277,6 +277,7 @@ export type InkPavilionReturnView = {
   includeConditional: boolean
   routeView?: InkPavilionRouteView
   routeSection?: InkPavilionRouteSection
+  showPlacement?: boolean
 } & (
   | { mode: 'terrain'; routeSelection?: InkPavilionRouteSelection; showRoutes?: never }
   | { mode: 'enemies' | 'waves'; routeSelection?: InkPavilionRouteSelection; showRoutes?: boolean }
@@ -638,6 +639,7 @@ function validInkPavilionView(value: Record<string, unknown>, document: GraphExp
     && value.includeConditional === document.includeConditional
     && (value.showRoutes === undefined
       || ((document.mode === 'enemies' || document.mode === 'waves') && typeof value.showRoutes === 'boolean'))
+    && (value.showPlacement === undefined || typeof value.showPlacement === 'boolean')
     && (value.routeView === undefined || isInkPavilionRouteView(value.routeView))
     && (value.routeSection === undefined || isInkPavilionRouteSection(value.routeSection))
     && (document.mode === 'routes' ? value.routeSelection === document.routeSelection
@@ -654,10 +656,11 @@ export function readGraphExportDraft(id: string): GraphExportDraft | null {
     const view = draft.returnView
     if (draft.document.kind === 'ink-pavilion') {
       if (draft.sourceLab !== undefined || !validInkPavilionView(view, draft.document)) return null
-      const { tab, aggregationVersion, mode, includeConditional, routeSelection, routeView, routeSection } = view
+      const { tab, aggregationVersion, mode, includeConditional, routeSelection, routeView, routeSection, showPlacement } = view
       const common = { tab, aggregationVersion, includeConditional,
         ...(routeView === undefined ? {} : { routeView }),
         ...(routeSection === undefined ? {} : { routeSection }),
+        ...(showPlacement === undefined ? {} : { showPlacement }),
       }
       const returnView: InkPavilionReturnView = mode === 'routes'
         ? { ...common, mode, routeSelection }
