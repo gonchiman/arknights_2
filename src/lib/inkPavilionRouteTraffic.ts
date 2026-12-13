@@ -12,6 +12,10 @@ export interface InkPavilionRouteTrafficEdge {
   readonly max: number
 }
 
+export function getInkPavilionRouteEdgeKey({ from, to }: Pick<InkPavilionRouteTrafficEdge, 'from' | 'to'>) {
+  return `${from.row}:${from.col}>${to.row}:${to.col}`
+}
+
 export const inkPavilionRouteTraffic: Readonly<Record<'B' | 'D', readonly InkPavilionRouteTrafficEdge[]>> = snapshot.groups
 export const inkPavilionConnectionTraffic: Readonly<Record<'B' | 'C' | 'D', readonly InkPavilionRouteTrafficEdge[]>> =
   connectionSnapshot.groups

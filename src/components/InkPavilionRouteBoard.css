@@ -39,3 +39,30 @@
 .ink-pavilion-traffic-count[data-shared] {
   transform: translate(7px, -50%);
 }
+
+.ink-pavilion-traffic-count:has(.ink-pavilion-route-share) {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.ink-pavilion-traffic-count[data-entrance="B"] {
+  transform: translate(-85%, calc(-100% - 2px));
+}
+
+.ink-pavilion-traffic-count[data-entrance="C"] {
+  transform: translateX(-50%);
+}
+
+.ink-pavilion-traffic-count[data-entrance="D"] {
+  transform: translate(calc(-50% - 3px), calc(-100% - 2px));
+}
+
+.ink-pavilion-route-share {
+  display: inline-flex;
+  width: 2.2em;
+  height: 0.5em;
+  overflow: hidden;
+  flex: none;
+  border-radius: 1px;
+}

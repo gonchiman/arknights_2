@@ -10,6 +10,9 @@ import { ENEMY_STAT_LEVEL_CHART_VIEWS, type EnemyStatLevelChartMode, type EnemyS
 import { isInkPavilionAppearanceVersion, type InkPavilionAppearanceVersion } from './inkPavilionAppearance.ts'
 import { INK_PAVILION_ENEMY_CLASS_VERSION } from './inkPavilionEnemyClasses.ts'
 import {
+  INK_PAVILION_ROUTE_CLASS_DISPLAY_VERSION, INK_PAVILION_ROUTE_CLASS_VERSION, type InkPavilionRouteClassDisplayVersion,
+} from './inkPavilionRouteClasses.ts'
+import {
   isInkPavilionRouteSelection, isInkPavilionRouteView, type InkPavilionRouteSelection, type InkPavilionRouteView,
 } from './inkPavilionRoutes.ts'
 import {
@@ -146,7 +149,8 @@ export type GraphExportInkPavilionDocument = ImageDocument & {
       trafficVersion?: never; routeSection?: never; routeSectionVersion?: never; enemyClassVersion?: never }
   | { mode: 'routes'; appearanceVersion: InkPavilionAppearanceVersion; routeSelection: InkPavilionRouteSelection
       routeView?: InkPavilionRouteView; trafficVersion?: 1 | 2
-      routeSection?: InkPavilionRouteSection; routeSectionVersion?: typeof INK_PAVILION_ROUTE_SECTION_VERSION; enemyClassVersion?: never }
+      routeSection?: InkPavilionRouteSection; routeSectionVersion?: typeof INK_PAVILION_ROUTE_SECTION_VERSION
+      routeClassVersion?: InkPavilionRouteClassDisplayVersion; enemyClassVersion?: never }
 )
 
 export type GraphExportVoteDocument = GraphExportBreakdownDocument | GraphExportOperatorVoteDocument | GraphExportTableDocument
@@ -467,19 +471,21 @@ function validDocument(value: unknown): value is GraphExportDocument {
     if (value.enemyClassVersion !== undefined
       && (value.mode !== 'enemies' || value.enemyClassVersion !== INK_PAVILION_ENEMY_CLASS_VERSION)) return false
     if (value.mode === 'routes') {
-      const { routeSelection, appearanceVersion, routeView, trafficVersion, routeSection, routeSectionVersion } = value
+      const { routeSelection, appearanceVersion, routeView, trafficVersion, routeSection, routeSectionVersion, routeClassVersion } = value
       return isInkPavilionRouteSelection(routeSelection) && isInkPavilionAppearanceVersion(appearanceVersion)
         && (routeView === undefined || isInkPavilionRouteView(routeView))
         && (trafficVersion === undefined
           || (routeView === 'estimate' && trafficVersion === 1)
           || (routeView === 'connections' && trafficVersion === 2))
+        && (routeClassVersion === undefined || (trafficVersion !== undefined
+          && (routeClassVersion === INK_PAVILION_ROUTE_CLASS_VERSION || routeClassVersion === INK_PAVILION_ROUTE_CLASS_DISPLAY_VERSION)))
         && (routeSection === undefined ? routeSectionVersion === undefined
           : isInkPavilionRouteSection(routeSection) && routeSectionVersion === INK_PAVILION_ROUTE_SECTION_VERSION
             && (routeSection === 'all' || trafficVersion !== undefined)
             && (routeSelection === 'all' || getInkPavilionRouteData(routeSection).groups.some(group => group.entrance === routeSelection)))
     }
     if (value.routeSelection !== undefined || value.routeView !== undefined || value.trafficVersion !== undefined
-      || value.routeSection !== undefined || value.routeSectionVersion !== undefined) return false
+      || value.routeSection !== undefined || value.routeSectionVersion !== undefined || value.routeClassVersion !== undefined) return false
     return value.mode === 'terrain'
       ? value.appearanceVersion === undefined || isInkPavilionAppearanceVersion(value.appearanceVersion)
       : (value.mode === 'enemies' || value.mode === 'waves') && value.appearanceVersion === undefined

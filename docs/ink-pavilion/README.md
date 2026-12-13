@@ -106,11 +106,26 @@ node --experimental-strip-types --test tests/inkPavilionConnectionTraffic.test.t
 
 初期選択は「全区間」。出現区間を選ぶと、その区間に出現する敵の経路全体を表示する。線幅は全区間で同じ尺度を使う。選択中の出現口に通常出現がない区間へ移ると「全出現口」に戻る。PNGとファイル名にはウェーブ、出現区間、出現口、通過数の版を含める。個別の区間では区間別経路の版も含める。
 
-「地形」で移動経路を表示し、「区間 2」「全出現口」「推定経路」を選ぶ。右矢印でグラフ出力を開き、初期設定の16:9・幅1,920pxでダウンロードすると、[区間2のPNG見本](examples/route-section-2-v1.png)を再現できる。
+[区間2のPNG見本](examples/route-section-2-v1.png)は「全出現口」「推定経路」、16:9・幅1,920pxで保存した敵区分別経路の追加前の出力。
 
 ```powershell
 node --use-system-ca --experimental-strip-types scripts/generateInkPavilionRouteSections.mjs
 node --experimental-strip-types --test tests/inkPavilionRouteSections.test.ts
+```
+
+### 敵区分別経路 v1
+
+`src/data/ink-pavilion/route-classes-v1.json` は、指標なしの通常出現を対象に、敵区分 v1 を使って、出現区間・出現口・移動方向が同じ経路を通る通常、エリート、ボスの体数を集計する。推定経路でB・Dが合流する線では体数を合算してから割合を求める。通過数に幅がある区間や未分類の敵が通る区間には出現口色の線を使う。
+
+### 敵区分の割合帯 v2
+
+地形タブでは、出現口の脇と推定経路のB・D合流地点に、体数と固定幅の割合の帯を1つずつ表示する。通常は灰色、エリートはオレンジ、ボスは深い赤で示す。出現口の内訳は、口から出る最初の接続の内訳を足し、出現数と一致するときに表示する。Cの2方向の出現を合計し、転送後の経路は重複して数えない。区間2ではBが3/3体、Cが4/4体、Dが8/10体、B・D合流地点が11/13体のエリート。指標なしの基本出現にはボスが0体。
+
+線・矢印は出現口や合流の色で描き、通過数は線幅で示す。通過数と内訳が確定する線には少数でも読み取れるよう基準幅を加え、35体で従来と同じ幅にする。帯と体数の位置は地形タブと「表示中の経路」「区間別の経路＋数直線」のPNGで共通。新規の出力設定とファイル名は `敵区分の割合帯 v2` を記録する。出力設定の `敵区分別経路 v1` は経路線に縞を入れる方式、区分版なしは従来の単色と線幅で再現する。
+
+```powershell
+node --use-system-ca --experimental-strip-types scripts/generateInkPavilionRouteClasses.mjs
+node --experimental-strip-types --test tests/inkPavilionRouteClasses.test.ts
 ```
 
 ### 区間別の出現時間 v1
