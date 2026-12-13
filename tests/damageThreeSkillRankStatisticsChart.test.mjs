@@ -775,6 +775,29 @@ test('全体とスキル単体の得票画像で積み上げ棒と得票表の�
   assert.equal((empty.match(/>—<\/td>/g) ?? []).length, 4)
 })
 
+test('ラボの全体の優勢率は表と同じ得票率を描き、同じの割合を棒の下に示す', async () => {
+  const { OverallVoteChart } = await server.ssrLoadModule('/src/components/GraphExportVoteBreakdown.tsx')
+  const { OverallVoteTable } = await server.ssrLoadModule('/src/components/PhysicalArtsVoteTables.tsx')
+  const renderChart = votes => renderToStaticMarkup(createElement(OverallVoteChart, { votes }))
+  for (const votes of [
+    { physicalWins: 630989 + 1 / 3, ties: 22014.5, artsWins: 667508 + 1 / 6, count: 1320512 },
+    { physicalWins: 5, ties: 3, artsWins: 2, count: 10 },
+    { physicalWins: 10, ties: 0, artsWins: 0, count: 10 },
+  ]) {
+    const chart = renderChart(votes)
+    const table = renderToStaticMarkup(createElement(OverallVoteTable, { votes }))
+    const rates = [...table.matchAll(/>([\d.]+%)<\/td>/g)].map(match => match[1])
+    assert.ok(chart.includes('<desc>物理 ' + rates[0] + '、同じ ' + rates[1] + '、術 ' + rates[2] + '</desc>'))
+    assert.match(chart, /role="img" aria-label="属性別の得票率"/)
+    const [, height] = chart.match(/<rect [^>]*height="(\d+)"/)
+    const [, y, tie] = chart.match(/<text [^>]*y="(\d+)"[^>]*>同じ ([\d.]+%)<\/text>/)
+    assert.equal(tie, rates[1])
+    assert.ok(Number(y) > Number(height))
+    assert.doesNotMatch(chart, /NaN|Infinity/)
+  }
+  assert.doesNotMatch(renderChart({ physicalWins: 0, ties: 0, artsWins: 0, count: 0 }), /<svg|NaN|Infinity/)
+})
+
 test('ラボの全体得票表は分割票と有効票ゼロを区別できる', async () => {
   const { OverallVoteTable } = await server.ssrLoadModule('/src/components/PhysicalArtsVoteTables.tsx')
   const renderOverall = votes => renderToStaticMarkup(createElement(OverallVoteTable, { votes }))

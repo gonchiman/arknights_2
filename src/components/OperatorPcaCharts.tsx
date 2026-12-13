@@ -1,25 +1,8 @@
-import { useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useId, useMemo, type KeyboardEvent } from 'react'
 import { getHpChartValueAxis } from '../lib/goldenglowTargetSwitchHpAxis'
 import { OPERATOR_PCA_METRICS, type OperatorPcaPoint } from '../lib/operatorPca'
 import { getOperatorPcaGroupId, OPERATOR_PCA_COLOR_BY_OPTIONS, type OperatorPcaColorBy, type OperatorPcaGroup } from '../lib/operatorPcaGrouping'
-
-function usePlotWidth() {
-  const ref = useRef<HTMLDivElement>(null)
-  const [width, setWidth] = useState(360)
-  useLayoutEffect(() => {
-    const container = ref.current
-    if (!container) return
-    const measure = () => {
-      const next = Math.floor(container.clientWidth)
-      if (next > 0) setWidth(previous => previous === next ? previous : next)
-    }
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(container)
-    return () => observer.disconnect()
-  }, [])
-  return [ref, width] as const
-}
+import { usePlotWidth } from './usePlotWidth'
 
 const format = new Intl.NumberFormat('ja-JP', { maximumFractionDigits: 2 })
 export function OperatorPcaScatter({ points, selectedId, neighborIds, onSelect, colorBy, groups }: {
