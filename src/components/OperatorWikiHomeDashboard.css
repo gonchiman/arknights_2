@@ -2,15 +2,11 @@
   min-width: 0;
 }
 
-.operator-wiki-home-heading,
-.operator-wiki-home-metric {
+.operator-wiki-home-heading {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 2px 8px;
-}
-
-.operator-wiki-home-heading {
   padding-block: 4px;
 }
 
@@ -24,8 +20,7 @@
   font-weight: 600;
 }
 
-.operator-wiki-home-date,
-.operator-wiki-home-coverage {
+.operator-wiki-home-date {
   margin-inline-start: auto;
   color: var(--text-soft);
   font-size: 12px;
@@ -34,49 +29,60 @@
 }
 
 .operator-wiki-home-trends {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-areas:
-    "views comments"
-    "ranking-heading ranking-heading"
-    "views-ranking comments-ranking";
   border-bottom: 1px solid var(--border);
 }
 
-.operator-wiki-home-trend[data-metric='views'] { grid-area: views; }
-.operator-wiki-home-trend[data-metric='comments'] { grid-area: comments; }
-.operator-wiki-home-rankings-heading { grid-area: ranking-heading; }
-.operator-wiki-home-trends .operator-wiki-home-ranking-metric[data-metric='views'] { grid-area: views-ranking; }
-.operator-wiki-home-trends .operator-wiki-home-ranking-metric[data-metric='comments'] { grid-area: comments-ranking; }
-
-.operator-wiki-home-trend {
-  min-width: 0;
-  padding: 8px 10px 6px;
+.operator-wiki-home-trends .analysis-tabs-underline.detail-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+  border-bottom: 1px solid var(--border);
 }
 
-.operator-wiki-home-trend[data-metric='comments'],
-.operator-wiki-home-trends .operator-wiki-home-ranking-metric[data-metric='comments'] {
+.operator-wiki-home-trends .analysis-tabs-underline .detail-tab {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  align-content: center;
+  column-gap: 8px;
+  padding: 6px 10px 5px;
+  text-align: left;
+}
+
+.operator-wiki-home-trends .analysis-tabs-underline .detail-tab + .detail-tab {
   border-inline-start: 1px solid var(--border);
 }
 
-.operator-wiki-home-metric {
-  margin-bottom: 4px;
-}
-
-.operator-wiki-home-metric h3 {
-  margin: 0;
-  font-size: 13px;
+.operator-wiki-home-metric-label {
+  font-size: 12px;
   font-weight: 600;
 }
 
-.operator-wiki-home-total {
+.operator-wiki-home-total,
+.operator-wiki-home-coverage {
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .operator-wiki-home-total strong {
-  font-size: 23px;
+  font-size: 19px;
   line-height: 1.15;
+}
+
+.operator-wiki-home-coverage {
+  color: var(--text-soft);
+  font-size: 11px;
+}
+
+.operator-wiki-home-trends .analysis-tab-content:not([hidden]) {
+  gap: 0;
+}
+
+.operator-wiki-home-trend {
+  min-width: 0;
+  padding: 8px 10px 6px;
 }
 
 .operator-wiki-home-plot {
@@ -99,8 +105,6 @@
   font-size: 12px;
 }
 
-.operator-wiki-home-trends .operator-wiki-home-rankings { display: contents; }
-
 .operator-wiki-home-ranking-periods {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -108,20 +112,15 @@
   gap: 6px 10px;
 }
 
-.operator-wiki-home-rankings-image {
-  display: grid;
+.operator-wiki-home-rankings-image .operator-wiki-home-ranking-periods {
   grid-template-columns: minmax(0, 1fr);
-  row-gap: 8px;
+  row-gap: 10px;
 }
 
 .operator-wiki-home-ranking-metric {
   min-width: 0;
   padding: 4px 10px 6px;
   container-type: inline-size;
-}
-
-.operator-wiki-home-rankings-image .operator-wiki-home-ranking-metric h3 {
-  margin: 0 0 4px;
 }
 
 .operator-wiki-home-ranking-period { min-width: 0; }
@@ -242,20 +241,6 @@
 
 .operator-wiki-home-numbers tbody :is(th, td) {
   padding: 4px 6px;
-}
-
-@media (max-width: 620px) {
-  .operator-wiki-home-trends {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "views" "ranking-heading" "views-ranking" "comments" "comments-ranking";
-  }
-
-  .operator-wiki-home-trend[data-metric='comments'] {
-    border-inline-start: 0;
-    border-top: 1px solid var(--border);
-  }
-
-  .operator-wiki-home-trends .operator-wiki-home-ranking-metric[data-metric='comments'] { border-inline-start: 0; }
 }
 
 @container (max-width: 340px) {

@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createZeroBasedValueAxis } from '../lib/chartValueAxis'
 import { PRIMARY_NAV_GROUPS } from '../lib/navigation'
 import type { OperatorWikiHomeDashboardData } from '../lib/operatorWikiHomeDashboard'
+import { AnalysisTabPanel, AnalysisTabs } from './AnalysisTabs'
 import { PageOutputHeader } from './PageLayout'
 import './WikiStatsTable.css'
 import './OperatorWikiHomeDashboard.css'
@@ -11,16 +12,19 @@ export const OPERATOR_WIKI_HOME_DAILY_TABLE_LABEL = '日別の数値'
 export const OPERATOR_WIKI_HOME_RANKING_LABEL = '上位3人'
 const NUMBER = new Intl.NumberFormat('ja-JP')
 const DATE = new Intl.DateTimeFormat('ja-JP', { month: 'numeric', day: 'numeric', timeZone: 'UTC' })
-const CHART_HEIGHT = 104
-const METRICS = {
+const CHART_BASE_HEIGHT = 104
+const DASHBOARD_CHART_ASPECT_RATIO = 3
+export const OPERATOR_WIKI_HOME_METRICS = {
   views: { label: '閲覧数', unit: '回', countLabel: '回数', color: '#245ea8' },
   comments: { label: 'コメント数', unit: '件', countLabel: '件数', color: '#995029' },
 } as const
 const WIKI_PAGE = PRIMARY_NAV_GROUPS.flatMap(group => group.items).find(item => item.id === 'operator-wiki-views')
 
-type Metric = keyof typeof METRICS
+export type OperatorWikiHomeMetric = keyof typeof OPERATOR_WIKI_HOME_METRICS
 type Days = OperatorWikiHomeDashboardData['days']
-type Ranking = Pick<OperatorWikiHomeDashboardData[Metric], 'covered' | 'eligible' | 'ranking'>
+type Ranking = Pick<OperatorWikiHomeDashboardData[OperatorWikiHomeMetric], 'covered' | 'eligible' | 'ranking'>
+const METRIC_KEYS = ['views', 'comments'] as const
+const METRIC_TABS = METRIC_KEYS.map(metric => [metric, OPERATOR_WIKI_HOME_METRICS[metric].label] as const)
 
 function formatDay(date: string) {
   return DATE.format(new Date(date))
@@ -32,14 +36,14 @@ function formatCount(value: number | null) {
 
 export function OperatorWikiHomeTrendPlot({ days, metric, width, height, forImage = false }: {
   days: Days
-  metric: Metric
+  metric: OperatorWikiHomeMetric
   width: number
   height: number
   forImage?: boolean
 }) {
-  const { label, unit, color } = METRICS[metric]
+  const { label, unit, color } = OPERATOR_WIKI_HOME_METRICS[metric]
   const axis = createZeroBasedValueAxis(Math.max(0, ...days.map(day => day[metric] ?? 0)))
-  const scale = forImage ? Math.max(1, Math.min(width / 435, height / CHART_HEIGHT)) : 1
+  const scale = forImage ? Math.max(1, Math.min(width / 880, height / CHART_BASE_HEIGHT)) : 1
   const fontSize = 11 * scale
   const left = (Math.max(5, NUMBER.format(axis.maximum).length) * 7 + 8) * scale
   const right = width - 9 * scale
@@ -79,13 +83,10 @@ export function OperatorWikiHomeTrendPlot({ days, metric, width, height, forImag
   </svg>
 }
 
-function DashboardTrend({ days, metric, result }: {
+function DashboardTrend({ days, metric }: {
   days: Days
-  metric: Metric
-  result: OperatorWikiHomeDashboardData[Metric]
+  metric: OperatorWikiHomeMetric
 }) {
-  const { label, unit } = METRICS[metric]
-  const headingId = useId()
   const plot = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(454)
   useEffect(() => {
@@ -98,24 +99,16 @@ function DashboardTrend({ days, metric, result }: {
     return () => observer.disconnect()
   }, [])
 
-  return <section className="operator-wiki-home-trend" data-metric={metric} aria-labelledby={headingId}>
-    <div className="operator-wiki-home-metric">
-      <h3 id={headingId}>{label}</h3>
-      <span className="operator-wiki-home-total">
-        <strong>{formatCount(result.total)}</strong>{result.total !== null && ` ${unit}`}
-      </span>
-      <span className="operator-wiki-home-coverage">
-        取得 {NUMBER.format(result.covered)} / {NUMBER.format(result.eligible)}人
-      </span>
-    </div>
+  const height = Math.max(CHART_BASE_HEIGHT, Math.round(width / DASHBOARD_CHART_ASPECT_RATIO))
+  return <div className="operator-wiki-home-trend" data-metric={metric}>
     <div ref={plot} className="operator-wiki-home-plot">
-      <OperatorWikiHomeTrendPlot days={days} metric={metric} width={width} height={CHART_HEIGHT} />
+      <OperatorWikiHomeTrendPlot days={days} metric={metric} width={width} height={height} />
     </div>
-  </section>
+  </div>
 }
 
 function RankingTable({ metric, start, end, period, result, forImage, weekly }: {
-  metric: Metric
+  metric: OperatorWikiHomeMetric
   start?: string
   end: string
   period: string
@@ -123,7 +116,7 @@ function RankingTable({ metric, start, end, period, result, forImage, weekly }: 
   forImage: boolean
   weekly?: boolean
 }) {
-  const { label, countLabel } = METRICS[metric]
+  const { label, countLabel } = OPERATOR_WIKI_HOME_METRICS[metric]
   return <div className={`operator-wiki-home-ranking-period${forImage ? ' wiki-stats-image' : ''}`}>
     <div className="operator-wiki-home-ranking-period-heading">
       <strong>{period}</strong>
@@ -149,20 +142,18 @@ function RankingTable({ metric, start, end, period, result, forImage, weekly }: 
   </div>
 }
 
-export function OperatorWikiHomeRankingTables({ data, forImage = false }: {
+export function OperatorWikiHomeRankingTables({ data, metric, forImage = false }: {
   data: OperatorWikiHomeDashboardData
+  metric: OperatorWikiHomeMetric
   forImage?: boolean
 }) {
   const dailyLabel = data.latestDate === data.previousDate ? '前日' : '最新集計日'
-  return <div className={`operator-wiki-home-rankings${forImage ? ' operator-wiki-home-rankings-image' : ''}`}>
-    {(['views', 'comments'] as const).map(metric => <div key={metric} data-metric={metric} className="operator-wiki-home-ranking-metric">
-      {forImage && <h3>{METRICS[metric].label}</h3>}
-      <div className="operator-wiki-home-ranking-periods">
-        <RankingTable metric={metric} period={dailyLabel} end={data.latestDate} result={data[metric]} forImage={forImage} />
-        <RankingTable metric={metric} period="直近7日" start={data.days[0]?.date} end={data.latestDate}
-          result={data.weekly[metric]} forImage={forImage} weekly />
-      </div>
-    </div>)}
+  return <div data-metric={metric} className={`operator-wiki-home-ranking-metric${forImage ? ' operator-wiki-home-rankings-image' : ''}`}>
+    <div className="operator-wiki-home-ranking-periods">
+      <RankingTable metric={metric} period={dailyLabel} end={data.latestDate} result={data[metric]} forImage={forImage} />
+      <RankingTable metric={metric} period="直近7日" start={data.days[0]?.date} end={data.latestDate}
+        result={data.weekly[metric]} forImage={forImage} weekly />
+    </div>
   </div>
 }
 
@@ -188,17 +179,21 @@ export function OperatorWikiHomeDailyTable({ days, forImage = false }: { days: D
     : <div className="wiki-stats-scroll operator-wiki-home-numbers" role="region" aria-label={OPERATOR_WIKI_HOME_DAILY_TABLE_LABEL} tabIndex={0}>{table}</div>
 }
 
-export function OperatorWikiHomeDashboard({ data, loading, error, actions, tableActions, rankingActions }: {
+export function OperatorWikiHomeDashboard({ data, loading, error, metric, onMetricChange, actions, tableActions, rankingActions }: {
   data: OperatorWikiHomeDashboardData | null
   loading: boolean
   error: string | null
+  metric: OperatorWikiHomeMetric
+  onMetricChange: (metric: OperatorWikiHomeMetric) => void
   actions?: ReactNode
   tableActions?: ReactNode
   rankingActions?: ReactNode
 }) {
   const headingId = useId()
+  const metricId = `${headingId}-metric`
+  const metricSegments = [OPERATOR_WIKI_HOME_TITLE, OPERATOR_WIKI_HOME_METRICS[metric].label]
   return <section className="operator-wiki-home-dashboard" aria-labelledby={headingId}>
-    <PageOutputHeader band="section" segments={[OPERATOR_WIKI_HOME_TITLE]} actions={actions}>
+    <PageOutputHeader band="section" segments={data ? metricSegments : [OPERATOR_WIKI_HOME_TITLE]} actions={actions}>
       <div className="operator-wiki-home-heading">
         <h2 id={headingId}>{OPERATOR_WIKI_HOME_TITLE}</h2>
         {data && <span className="operator-wiki-home-date">
@@ -209,14 +204,30 @@ export function OperatorWikiHomeDashboard({ data, loading, error, actions, table
     {error ? <p className="error-box" role="alert">{error}</p>
       : loading ? <p className="calculator-loading" role="status">読み込み中…</p>
       : data ? <div className="operator-wiki-home-trends">
-        <DashboardTrend days={data.days} metric="views" result={data.views} />
-        <DashboardTrend days={data.days} metric="comments" result={data.comments} />
-        <div className="operator-wiki-home-rankings-heading">
-          <PageOutputHeader segments={[OPERATOR_WIKI_HOME_TITLE, OPERATOR_WIKI_HOME_RANKING_LABEL]} actions={rankingActions}>
-            <h3>{OPERATOR_WIKI_HOME_RANKING_LABEL}</h3>
-          </PageOutputHeader>
-        </div>
-        <OperatorWikiHomeRankingTables data={data} />
+        <AnalysisTabs tabs={METRIC_TABS} activeTab={metric} onChange={onMetricChange} idPrefix={metricId}
+          label="Wiki集計の指標" appearance="underline" renderLabel={(key, title) => {
+            const { total, covered, eligible } = data[key]
+            return <>
+              <span className="operator-wiki-home-metric-label">{title}</span>
+              <span className="operator-wiki-home-total">
+                <strong>{formatCount(total)}</strong>{total !== null && ` ${OPERATOR_WIKI_HOME_METRICS[key].unit}`}
+              </span>
+              <span className="operator-wiki-home-coverage">
+                取得 {NUMBER.format(covered)} / {NUMBER.format(eligible)}人
+              </span>
+            </>
+          }} />
+        {METRIC_KEYS.map(key => <AnalysisTabPanel key={key} idPrefix={metricId} tab={key} activeTab={metric}>
+          {key === metric && <>
+            <DashboardTrend days={data.days} metric={metric} />
+            <div className="operator-wiki-home-rankings-heading">
+              <PageOutputHeader segments={[...metricSegments, OPERATOR_WIKI_HOME_RANKING_LABEL]} actions={rankingActions}>
+                <h3>{OPERATOR_WIKI_HOME_RANKING_LABEL}</h3>
+              </PageOutputHeader>
+            </div>
+            <OperatorWikiHomeRankingTables data={data} metric={metric} />
+          </>}
+        </AnalysisTabPanel>)}
       </div> : <p className="calculator-loading" role="status">集計データなし</p>}
     <div className="operator-wiki-home-footer">
       {data && <details>

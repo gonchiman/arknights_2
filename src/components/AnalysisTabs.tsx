@@ -8,9 +8,10 @@ export interface AnalysisTabsProps<T extends string> {
   idPrefix: string
   label: string
   appearance?: 'boxed' | 'underline'
+  renderLabel?: (tab: T, title: string) => ReactNode
 }
 
-export function AnalysisTabs<T extends string>({ tabs, activeTab, onChange, idPrefix, label, appearance = 'boxed' }: AnalysisTabsProps<T>) {
+export function AnalysisTabs<T extends string>({ tabs, activeTab, onChange, idPrefix, label, appearance = 'boxed', renderLabel }: AnalysisTabsProps<T>) {
   function changeWithKeyboard(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     const next = event.key === 'ArrowRight' ? (index + 1) % tabs.length
       : event.key === 'ArrowLeft' ? (index - 1 + tabs.length) % tabs.length
@@ -25,7 +26,7 @@ export function AnalysisTabs<T extends string>({ tabs, activeTab, onChange, idPr
     {tabs.map(([tab, title], index) => <button type="button" key={tab} id={`${idPrefix}-tab-${tab}`}
       className={`detail-tab${activeTab === tab ? ' active' : ''}`} role="tab" aria-selected={activeTab === tab}
       aria-controls={`${idPrefix}-panel-${tab}`} tabIndex={activeTab === tab ? 0 : -1}
-      onClick={() => onChange(tab)} onKeyDown={event => changeWithKeyboard(event, index)}>{title}</button>)}
+      onClick={() => onChange(tab)} onKeyDown={event => changeWithKeyboard(event, index)}>{renderLabel?.(tab, title) ?? title}</button>)}
   </div>
 }
 
