@@ -11,6 +11,8 @@ import {
   loadOperatorWikiViewSnapshot, rankOperatorWikiTotals, sortOperatorWikiMetricRows, type OperatorWikiViewSnapshot,
 } from './operatorWikiViews.ts'
 
+export const OPERATOR_WIKI_HOME_RANKING_LIMIT = 5
+
 type Metric = 'views' | 'comments'
 type OperatorCount = Pick<OperatorWikiDisplayEntry, 'operatorId' | 'name'> & { total: number | null }
 
@@ -41,7 +43,7 @@ function summarize(rows: readonly OperatorCount[]) {
 function rank(rows: readonly OperatorCount[]): WikiHomeRanking['ranking'] {
   const ranks = rankOperatorWikiTotals(rows, rows)
   return sortOperatorWikiMetricRows(rows, { key: 'total', direction: 'desc' })
-    .slice(0, 3)
+    .slice(0, OPERATOR_WIKI_HOME_RANKING_LIMIT)
     .flatMap(({ operatorId, name, total }) => {
       const rank = ranks.get(operatorId)
       return rank === undefined || total === null ? [] : [{ rank, operatorId, name, count: total }]

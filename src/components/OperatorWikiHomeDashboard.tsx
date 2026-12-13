@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createZeroBasedValueAxis } from '../lib/chartValueAxis'
 import { PRIMARY_NAV_GROUPS } from '../lib/navigation'
-import type { OperatorWikiHomeDashboardData } from '../lib/operatorWikiHomeDashboard'
+import { OPERATOR_WIKI_HOME_RANKING_LIMIT, type OperatorWikiHomeDashboardData } from '../lib/operatorWikiHomeDashboard'
 import { AnalysisTabPanel, AnalysisTabs } from './AnalysisTabs'
 import { PageOutputHeader } from './PageLayout'
 import './WikiStatsTable.css'
@@ -9,7 +9,7 @@ import './OperatorWikiHomeDashboard.css'
 
 export const OPERATOR_WIKI_HOME_TITLE = 'オペレーターWiki 日別合計'
 export const OPERATOR_WIKI_HOME_DAILY_TABLE_LABEL = '日別の数値'
-export const OPERATOR_WIKI_HOME_RANKING_LABEL = '上位3人'
+export const OPERATOR_WIKI_HOME_RANKING_LABEL = `上位${OPERATOR_WIKI_HOME_RANKING_LIMIT}人`
 const NUMBER = new Intl.NumberFormat('ja-JP')
 const DATE = new Intl.DateTimeFormat('ja-JP', { month: 'numeric', day: 'numeric', timeZone: 'UTC' })
 const CHART_BASE_HEIGHT = 104
