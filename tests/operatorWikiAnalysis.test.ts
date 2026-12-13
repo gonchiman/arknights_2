@@ -80,7 +80,7 @@ test('ホームの日別合計は日ごとに測定値を足し、最新日の�
   ])
   assert.deepEqual([result.views.total, result.views.covered, result.views.eligible], [24, 4, 4])
   assert.deepEqual(result.views.ranking.map(({ operatorId, count, rank }) => [operatorId, count, rank]),
-    [['a', 9, 1], ['b', 9, 1], ['d', 4, 3]])
+    [['a', 9, 1], ['b', 9, 1], ['d', 4, 3], ['c', 2, 4]])
   assert.deepEqual([result.comments.total, result.comments.covered, result.comments.eligible], [2, 2, 4])
   assert.deepEqual(result.comments.ranking.map(({ operatorId, count, rank }) => [operatorId, count, rank]),
     [['b', 2, 1], ['a', 0, 2]])
@@ -106,6 +106,44 @@ test('ホームの7日間の順位は全日取得できた人の合計で付け�
     [['c', 14, 1], ['d', 14, 1], ['a', 0, 3]])
   assert.deepEqual(result.weekly.comments.ranking.map(({ operatorId, count }) => [operatorId, count]),
     [['d', 3], ['c', 2], ['a', 0]])
+})
+
+test('ホームの閲覧数とコメント数は前日・直近7日ともに同順位で並ぶ場合を含めて5人まで表示する', () => {
+  const candidates = [
+    ['a', 'Zulu', 4, 8],
+    ['missing', 'Missing', null, null],
+    ['c', 'Charlie', 20, 14],
+    ['d', 'Delta', 11, 11],
+    ['z', 'Alpha', 4, 8],
+    ['f', 'Foxtrot', 16, 19],
+    ['g', 'Golf', 7, 17],
+  ] as const
+  const dates = [19, 20, 21, 22, 23, 24, 25].map(day => `2026-11-${day}`)
+  const rankedRoster = buildOperatorWikiDisplayRoster([], candidates.map(([operatorId, name]) => ({
+    operatorId, name, wikiUrl: page(operatorId), profession: 'SNIPER', rarity: 5,
+  })))
+  const rankedViews: OperatorWikiViewSnapshot = { ...views, entries: candidates.map(([operatorId, , yesterday]) => ({
+    operatorId, wikiUrl: page(operatorId), yesterday, today: 100, total: 1_000,
+  })) }
+  const rankedComments: OperatorWikiCommentSnapshot = { ...comments, entries: candidates.map(([operatorId, , , count]) => ({
+    operatorId, wikiUrl: page(`コメント/${operatorId}`), coveredFrom: count === null ? null : dates[0],
+    counts: count === null ? {} : Object.fromEntries(dates.map(date => [date, count])), total: count === null ? null : 200,
+  })) }
+  const dailyViews = Object.fromEntries(candidates.map(([operatorId, , count]) => [operatorId, count]))
+  const history: WikiAnalysisHistory = new Map(dates.map(date => [date, {
+    date, observedAt: views.observedAt, counts: dailyViews,
+  }]))
+
+  const result = calculateOperatorWikiHomeDashboard(rankedRoster, rankedViews, rankedComments, history, Date.parse(views.observedAt))
+  const expectedViews = [['c', 20], ['f', 16], ['d', 11], ['g', 7], ['z', 4]] as const
+  const expectedComments = [['f', 19], ['g', 17], ['c', 14], ['d', 11], ['z', 8]] as const
+  for (const [period, days] of [[result, 1], [result.weekly, 7]] as const) {
+    assert.deepEqual(period.views.ranking.map(({ operatorId, count, rank }) => [operatorId, count, rank]),
+      expectedViews.map(([operatorId, count], index) => [operatorId, count * days, index + 1]))
+    assert.deepEqual(period.comments.ranking.map(({ operatorId, count, rank }) => [operatorId, count, rank]),
+      expectedComments.map(([operatorId, count], index) => [operatorId, count * days, index + 1]))
+    assert.deepEqual([period.views.covered, period.comments.covered], [6, 6])
+  }
 })
 
 test('ホームの基準日は日本時間の前日を上限にし、取得が遅れたときは実際の集計日にそろえる', () => {
