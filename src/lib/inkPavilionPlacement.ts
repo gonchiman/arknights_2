@@ -24,6 +24,8 @@ export interface InkPavilionPlacement {
   readonly row: number
   readonly col: number
   readonly direction: PlacementDirection
+  /** Omitted for normal attacks, including placements saved before skill selection. */
+  readonly skillId?: string
 }
 
 export const INK_PAVILION_PLACEMENT_STORAGE_KEY = 'arknights-ink-pavilion-placement'
@@ -62,8 +64,8 @@ export function placeInkPavilionOperator(
   if (!canPlaceInkPavilionOperator(plan, operator, row, col)) return plan
   const old = plan.find(entry => entry.operatorId === operator.operatorId)
   if (old?.row === row && old.col === col) return plan
-  const next = { operatorId: operator.operatorId, row, col, direction: old?.direction ?? 'right' } as const
-  return old ? plan.map(entry => entry === old ? next : entry) : [...plan, next]
+  if (old) return plan.map(entry => entry === old ? { ...old, row, col } : entry)
+  return [...plan, { operatorId: operator.operatorId, row, col, direction: 'right' }]
 }
 
 function isDirection(value: unknown): value is PlacementDirection {
@@ -79,6 +81,24 @@ export function setInkPavilionPlacementDirection(
   const old = plan.find(entry => entry.operatorId === operatorId)
   if (!old || old.direction === direction) return plan
   return plan.map(entry => entry === old ? { ...old, direction } : entry)
+}
+
+function isSkillId(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0
+}
+
+export function setInkPavilionPlacementSkill(
+  plan: InkPavilionPlacement[],
+  operatorId: string,
+  skillId: string | null,
+): InkPavilionPlacement[] {
+  if (skillId !== null && !isSkillId(skillId)) return plan
+  const old = plan.find(entry => entry.operatorId === operatorId)
+  if (!old || (old.skillId ?? null) === skillId) return plan
+  const next = { ...old }
+  if (skillId === null) delete next.skillId
+  else next.skillId = skillId
+  return plan.map(entry => entry === old ? next : entry)
 }
 
 export function removeInkPavilionPlacement(plan: InkPavilionPlacement[], operatorId: string): InkPavilionPlacement[] {
@@ -101,6 +121,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function readInkPavilionPlacementPlan(
   storage: Pick<Storage, 'getItem'> | null,
   operators: readonly InkPavilionPlacementOperator[],
+  skillsByOperator?: ReadonlyMap<string, readonly { skillId: string }[]>,
 ): InkPavilionPlacement[] {
   let saved: unknown
   try {
@@ -119,12 +140,14 @@ export function readInkPavilionPlacementPlan(
   const placedIds = new Set<string>()
   for (const entry of saved.placements as unknown[]) {
     if (!isRecord(entry)) continue
-    const { operatorId, row, col, direction } = entry
+    const { operatorId, row, col, direction, skillId } = entry
     if (typeof operatorId !== 'string' || typeof row !== 'number' || typeof col !== 'number'
       || !isDirection(direction) || placedIds.has(operatorId)
       || !canPlaceInkPavilionOperator(plan, byId.get(operatorId), row, col)) continue
 
-    plan.push({ operatorId, row, col, direction })
+    const hasSkill = isSkillId(skillId)
+      && (!skillsByOperator || skillsByOperator.get(operatorId)?.some(skill => skill.skillId === skillId))
+    plan.push({ operatorId, row, col, direction, ...(hasSkill ? { skillId } : {}) })
     placedIds.add(operatorId)
   }
   return plan

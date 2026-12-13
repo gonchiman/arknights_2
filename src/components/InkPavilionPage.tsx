@@ -19,6 +19,7 @@ import {
 import { INK_PAVILION_WAVE_DATA_VERSION } from '../lib/inkPavilionWaves'
 import { ARCHIVE_ITEM, HOME_LINK, STANDARD_PAGE_TITLES } from '../lib/navigation'
 import type { MapPosition } from '../types/map'
+import type { SkillRecord } from '../types/skill'
 import { AnalysisTabPanel } from './AnalysisTabs'
 import {
   INK_PAVILION_CONDITION, INK_PAVILION_CONDITIONAL_TITLE, INK_PAVILION_ENEMY_SUMMARY, InkPavilionConditionalEnemyTable,
@@ -53,10 +54,11 @@ const PARENTS = [HOME_LINK, ARCHIVE_ITEM]
 const ADDRESS_PARENTS = PARENTS.map(parent => parent.label)
 const { detail, index, conditionalEnemies } = inkPavilion
 
-export default function InkPavilionPage({ exportReturn, operators, operatorsLoading, operatorError,
+export default function InkPavilionPage({ exportReturn, operators, skills, operatorsLoading, operatorError,
   onLoadOperators, onRetryOperators }: {
   exportReturn?: string
   operators: readonly PlayableOperatorRecord[]
+  skills: readonly SkillRecord[]
   operatorsLoading: boolean
   operatorError: string | null
   onLoadOperators: () => void
@@ -234,7 +236,7 @@ export default function InkPavilionPage({ exportReturn, operators, operatorsLoad
         </div>}
       </div>
       {showPlacement === undefined ? renderTerrain()
-        : <InkPavilionPlacementPanel visible={showPlacement} renderBoard={renderTerrain} operators={operators}
+        : <InkPavilionPlacementPanel visible={showPlacement} renderBoard={renderTerrain} operators={operators} skills={skills}
             attackRangeView={attackRangeView} selectedOperatorId={selectedOperatorId} onSelectOperator={setSelectedOperatorId}
             loading={operatorsLoading} error={operatorError} onRetry={onRetryOperators} />}
     </AnalysisTabPanel>
