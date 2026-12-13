@@ -32,7 +32,7 @@ function searchText(value: string) {
 
 interface PlacementViewProps {
   visible: boolean
-  renderBoard: (overlay?: ReactNode) => ReactNode
+  renderBoard: (overlay?: ReactNode, placements?: readonly InkPavilionPlacement[]) => ReactNode
 }
 
 export function InkPavilionPlacementPanel({ operators, loading, error, onRetry, ...view }: PlacementViewProps & {
@@ -103,7 +103,7 @@ function PlacementEditor({ operators, visible, renderBoard }: PlacementViewProps
             onClick={() => updatePlan(placeInkPavilionOperator(plan, selected, row, col),
               `${selected.operatorName}を${address}に${action}しました`)} />
         })}
-      </div> : undefined)}
+      </div> : undefined, plan)}
     {visible && <section className="ink-placement-roster" aria-label="オペレーター">
       <div className="ink-placement-roster-header">
         <label htmlFor="ink-placement-search">オペレーター</label>

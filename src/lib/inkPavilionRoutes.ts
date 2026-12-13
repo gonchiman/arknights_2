@@ -14,6 +14,16 @@ export function isInkPavilionRouteView(value: unknown): value is InkPavilionRout
   return typeof value === 'string' && Object.hasOwn(INK_PAVILION_ROUTE_VIEW_LABELS, value)
 }
 
+export const INK_PAVILION_ROUTE_OPACITY_VIEWS = [
+  ['all', '経路全体'],
+  ['overlap', '重なる部分だけ'],
+] as const
+export type InkPavilionRouteOpacity = typeof INK_PAVILION_ROUTE_OPACITY_VIEWS[number][0]
+
+export function isInkPavilionRouteOpacity(value: unknown): value is InkPavilionRouteOpacity {
+  return INK_PAVILION_ROUTE_OPACITY_VIEWS.some(([mode]) => mode === value)
+}
+
 interface InkPavilionRouteLink {
   readonly from: Readonly<MapPosition>
   readonly to: Readonly<MapPosition>

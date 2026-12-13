@@ -13,7 +13,8 @@ import {
   INK_PAVILION_ROUTE_CLASS_DISPLAY_VERSION, INK_PAVILION_ROUTE_CLASS_VERSION, type InkPavilionRouteClassDisplayVersion,
 } from './inkPavilionRouteClasses.ts'
 import {
-  isInkPavilionRouteSelection, isInkPavilionRouteView, type InkPavilionRouteSelection, type InkPavilionRouteView,
+  isInkPavilionRouteOpacity, isInkPavilionRouteSelection, isInkPavilionRouteView,
+  type InkPavilionRouteOpacity, type InkPavilionRouteSelection, type InkPavilionRouteView,
 } from './inkPavilionRoutes.ts'
 import {
   getInkPavilionRouteData, INK_PAVILION_ROUTE_SECTION_VERSION, isInkPavilionRouteSection, type InkPavilionRouteSection,
@@ -294,6 +295,7 @@ export type InkPavilionReturnView = {
   routeView?: InkPavilionRouteView
   routeSection?: InkPavilionRouteSection
   showPlacement?: boolean
+  placementRouteOpacity?: InkPavilionRouteOpacity
 } & (
   | { mode: 'terrain'; routeSelection?: InkPavilionRouteSelection; showRoutes?: never }
   | { mode: 'enemies' | 'waves'; routeSelection?: InkPavilionRouteSelection; showRoutes?: boolean }
@@ -684,6 +686,7 @@ function validInkPavilionView(value: Record<string, unknown>, document: GraphExp
     && (value.showRoutes === undefined
       || ((document.mode === 'enemies' || document.mode === 'waves') && typeof value.showRoutes === 'boolean'))
     && (value.showPlacement === undefined || typeof value.showPlacement === 'boolean')
+    && (value.placementRouteOpacity === undefined || isInkPavilionRouteOpacity(value.placementRouteOpacity))
     && (value.routeView === undefined || isInkPavilionRouteView(value.routeView))
     && (value.routeSection === undefined || isInkPavilionRouteSection(value.routeSection))
     && (document.mode === 'routes' ? value.routeSelection === document.routeSelection
@@ -700,11 +703,13 @@ export function readGraphExportDraft(id: string): GraphExportDraft | null {
     const view = draft.returnView
     if (draft.document.kind === 'ink-pavilion') {
       if (draft.sourceLab !== undefined || !validInkPavilionView(view, draft.document)) return null
-      const { tab, aggregationVersion, mode, includeConditional, routeSelection, routeView, routeSection, showPlacement } = view
+      const { tab, aggregationVersion, mode, includeConditional, routeSelection, routeView, routeSection,
+        showPlacement, placementRouteOpacity } = view
       const common = { tab, aggregationVersion, includeConditional,
         ...(routeView === undefined ? {} : { routeView }),
         ...(routeSection === undefined ? {} : { routeSection }),
         ...(showPlacement === undefined ? {} : { showPlacement }),
+        ...(placementRouteOpacity === undefined ? {} : { placementRouteOpacity }),
       }
       const returnView: InkPavilionReturnView = mode === 'routes'
         ? { ...common, mode, routeSelection }
