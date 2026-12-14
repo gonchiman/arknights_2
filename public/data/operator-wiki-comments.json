@@ -1,5 +1,5 @@
 {
-  "observedAt": "2026-12-13T22:18:18.378Z",
+  "observedAt": "2026-12-14T14:16:25.814Z",
   "throughDate": "2026-12-13",
   "entries": [
     {
@@ -1558,7 +1558,7 @@
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B3%E3%83%A1%E3%83%B3%E3%83%88%2F%E3%82%A6%E3%83%B3",
       "coveredFrom": "2026-11-14",
       "counts": {},
-      "total": 504
+      "total": 505
     },
     {
       "operatorId": "char_4109_baslin",
@@ -1621,7 +1621,7 @@
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B3%E3%83%A1%E3%83%B3%E3%83%88%2F%E3%82%A2%E3%83%B3%E3%83%80%E3%83%BC%E3%83%95%E3%83%AD%E3%83%BC",
       "coveredFrom": "2026-11-14",
       "counts": {},
-      "total": 196
+      "total": 197
     },
     {
       "operatorId": "char_201_moeshd",
@@ -2293,7 +2293,7 @@
       "counts": {
         "2026-11-24": 1
       },
-      "total": 2579
+      "total": 2580
     },
     {
       "operatorId": "char_362_saga",
@@ -2322,7 +2322,7 @@
         "2026-12-11": 2,
         "2026-12-12": 2
       },
-      "total": 1551
+      "total": 1554
     },
     {
       "operatorId": "char_479_sleach",
@@ -2711,7 +2711,7 @@
         "2026-11-23": 2,
         "2026-11-28": 1
       },
-      "total": 495
+      "total": 496
     },
     {
       "operatorId": "char_245_cello",
@@ -2829,7 +2829,7 @@
       "counts": {
         "2026-11-14": 1
       },
-      "total": 1139
+      "total": 1141
     },
     {
       "operatorId": "char_474_glady",
@@ -2857,7 +2857,7 @@
         "2026-12-06": 1,
         "2026-12-13": 1
       },
-      "total": 1620
+      "total": 1621
     },
     {
       "operatorId": "char_1023_ghost2",
@@ -3060,7 +3060,7 @@
         "2026-12-05": 2,
         "2026-12-11": 1
       },
-      "total": 1340
+      "total": 1341
     },
     {
       "operatorId": "char_416_zumama",
@@ -3228,7 +3228,7 @@
         "2026-12-12": 4,
         "2026-12-13": 19
       },
-      "total": 776
+      "total": 777
     },
     {
       "operatorId": "char_010_chen",
@@ -3499,7 +3499,7 @@
         "2026-12-07": 1,
         "2026-12-11": 1
       },
-      "total": 361
+      "total": 363
     },
     {
       "operatorId": "wiki:%E3%82%A2%E3%83%BC%E3%83%9F%E3%83%A4(%E5%89%8D%E8%A1%9B)",
