@@ -274,10 +274,10 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
 }) {
   const table = document.kind === 'vote-table' ? document : null
   const list = table?.table.view === 'operator-list' || table?.table.view === 'skill-list' ? table.table : null
-  const [composition, setComposition] = useState<VoteComposition>(table ? 'table' : 'combined')
+  const chooseVoteComposition = canChooseVoteComposition(document)
+  const [composition, setComposition] = useState<VoteComposition>(table && !chooseVoteComposition ? 'table' : 'combined')
   const [routeComposition, setRouteComposition] = useState<InkPavilionRouteComposition>('current')
   const chooseRouteComposition = isInkPavilionRouteExport(document)
-  const chooseVoteComposition = canChooseVoteComposition(document)
   const compositionLabel = chooseRouteComposition ? viewLabel(INK_PAVILION_ROUTE_COMPOSITIONS, routeComposition)
     : chooseVoteComposition ? viewLabel(VOTE_COMPOSITIONS, composition) : null
   const showVoteTableChart = Boolean(table && composition !== 'table')
