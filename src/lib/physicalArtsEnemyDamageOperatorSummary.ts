@@ -1,3 +1,4 @@
+import { getStageWeightDenominators } from './skillStageWeights.ts'
 import { isComparableDamage } from './damageThreeSkillRankStatistics.ts'
 import type {
   EnemyDamageTotalsArchive, EnemyDamageTotalsOperator, EnemyDamageTotalsSkill, EnemyDamageTotalsStage,
@@ -47,11 +48,14 @@ function averageSkillStageTotals(skill: EnemyDamageTotalsSkill, kind: RelativeDa
   if (!stages.length) return undefined
   let physical = 0
   let arts = 0
-  for (const stage of stages) {
-    physical += stage.physical
-    arts += stage.arts
+  // Keep the original summation order and rounding for unsplit skills.
+  const denominators = stages.some(stage => stage.stageGroupKey) ? getStageWeightDenominators(stages) : null
+  for (const [index, stage] of stages.entries()) {
+    const denominator = denominators?.[index] ?? 1
+    physical += stage.physical / denominator
+    arts += stage.arts / denominator
   }
-  return { physical: physical / stages.length, arts: arts / stages.length }
+  return denominators ? { physical, arts } : { physical: physical / stages.length, arts: arts / stages.length }
 }
 
 export function summarizeEnemyDamageTotalsOperators(

@@ -8,6 +8,7 @@ import { publishDefinition } from '../scripts/archiveSkillStageDefinitions.mjs'
 import {
   compareDefinitions, definitionDirectory, latestDefinitionVersion, readDefinition, verifyDefinition,
 } from '../scripts/lib/skillStageArchive.mjs'
+import { getStageWeightDenominators } from '../src/lib/skillStageWeights.ts'
 import { TOTALS_STAGE_DEFINITION_VERSION } from '../src/lib/skillStageDefinitionVersions.ts'
 
 const folder = definitionDirectory(fileURLToPath(new URL('../', import.meta.url)))
@@ -35,6 +36,54 @@ test('段階定義v1は合計ダメージの全段階と一致し、採用した
   assert.equal(field('ハルカ', 2, 'guard.harukaActualHealing'), 100)
   assert.equal(field('ロゴス', 2, 'guard.logosLockStacks'), 0)
   assert.ok(baseline.rows.every(row => row.comparable ? row.reason === null : row.reason?.length > 0))
+})
+
+test('v2は操機術師8スキルの9段階だけを初撃と上限到達に分ける', () => {
+  const current = readDefinition(folder, 'v2')
+  assert.equal(current.previousVersion, baseline.version)
+  assert.deepEqual(current.counts, { candidates: 1095, operators: 345, skills: 752, stages: 856 })
+  assert.deepEqual(current.conditions, { ...baseline.conditions, stageWeight: 'equal-among-comparable-stage-groups-then-variants' })
+  const diff = compareDefinitions(baseline, current)
+  assert.deepEqual(diff.changed, [])
+  assert.deepEqual(diff.removed.map(r => [r.operatorName, r.skillIndex, r.stageId]), [
+    ['荒蕪ラップランド', 1, 'active'], ['荒蕪ラップランド', 2, 'active'], ['カシャ', 2, 'active'],
+    ['ゴールデングロー', 1, 'active'], ['ゴールデングロー', 2, 'active'], ['ゴールデングロー', 3, 'active'],
+    ['イェラ', 2, 'immune'], ['ロックロック', 2, 'normal'], ['ロックロック', 2, 'overdrive'],
+  ])
+  assert.equal(diff.added.length, 18)
+  for (const original of diff.removed) {
+    for (const [state, label] of [['FIRST', '初撃'], ['CAPPED', '上限到達']]) {
+      const key = original.key + ':' + state.toLowerCase()
+      const fields = original.fields.map(f => f.key === 'guard.droneState' ? { ...f, value: state, locked: true } : f)
+      assert.deepEqual(diff.added.find(row => row.key === key),
+        { ...original, key, fields, stageGroupKey: original.key, label: original.label + '・' + label })
+    }
+  }
+})
+
+test('段階定義v2の合計ダメージから各スキルの標準条件の得票を再現できる', async () => {
+  const definition = readDefinition(folder, 'v2')
+  const [totals, votes] = await Promise.all([
+    readData('physicalArtsEnemyDamageTotalsV6.json'), readData('damageThreeEnemySpawnDefault.json'),
+  ])
+  assert.equal(totals.stageDefinitionVersion, definition.version)
+  assert.equal(totals.stageDefinitionSha256, definition.definitionSha256)
+  assert.equal(totals.stageCount, definition.counts.stages)
+  const skills = totals.operators.flatMap(op => op.skills)
+  const keys = skills.flatMap(s => s.stages.map(r => r.key)).sort()
+  assert.deepEqual(keys, definition.rows.filter(r => r.comparable).map(r => r.key).sort())
+  const saved = new Map(votes.statistics.operatorVotes.flatMap(o => o.skills.map(s => [s.key, s.votes])))
+  assert.equal(saved.size, skills.length)
+  for (const { key, stages } of skills) {
+    const parts = getStageWeightDenominators(stages)
+    for (const outcome of ['physicalWins', 'ties', 'artsWins', 'count']) {
+      const sum = stages.reduce((n, stage, i) => n + stage.votes[outcome] / parts[i], 0)
+      assert.ok(Math.abs(saved.get(key)[outcome] - sum) < 1e-6, key + ' ' + outcome)
+    }
+  }
+  const gg = votes.statistics.operatorVotes.find(op => op.operatorId === 'char_377_gdglow')
+  assert.deepEqual(gg.skills.find(s => s.skillIndex === 3).votes,
+    { physicalWins: 3031, ties: 901, artsWins: 7477, count: 11409 })
 })
 
 test('得票の事前集計は公開中の段階定義と同じ段階キーを使用する', async () => {

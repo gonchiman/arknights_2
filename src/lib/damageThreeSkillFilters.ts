@@ -1,3 +1,4 @@
+import { getAttributeStageLabel } from './damageCalculatorThreeAttributeComparison.ts'
 import type { DamageThreeComparisonEntry } from './damageCalculatorThreeComparison.ts'
 import { PROFESSION_ORDER } from './operatorFilters.ts'
 
@@ -30,7 +31,7 @@ export function filterDamageThreeSkillEntries<T extends DamageThreeComparisonEnt
     if (rarity !== 'ALL' && entry.skill.rarity !== Number(rarity)) return false
     if (!words.length) return true
     const { operatorName, skillName, skillIndex } = entry.skill
-    const text = normalize(`${operatorName} ${skillName} S${skillIndex} ${entry.stageLabel}`)
+    const text = normalize(`${operatorName} ${skillName} S${skillIndex} ${getAttributeStageLabel(entry)}`)
     return words.every(word => text.includes(word))
   })
 }

@@ -51,6 +51,45 @@ test('実敵ごとに有効段階で1票を分け、出現回数を掛けた後�
   assert.equal(summarizeEnemySpawnAdvantage(pairs, []).rows[0].skill.count, 0)
 })
 
+test('操機術師の初撃・上限到達は発動中の持ち票を折半し、初期状態と同じ合計の重みを保つ', () => {
+  const pairs = [{ defense: 0, resistance: 20, spawnCount: 10, eliteBossSpawnCount: 2 },
+    { defense: 500, resistance: 10, spawnCount: 2 }]
+  const win = { physical: 8, arts: 4 }, loss = { physical: 2, arts: 6 }, tie = { physical: 6, arts: 6 }
+  const missing = { physical: null, arts: null }
+  const stats = summarizeEnemySpawnAdvantage(pairs, [
+    sample('荒蕪ラップランド', [win, win], '初期状態'),
+    { ...sample('荒蕪ラップランド', [loss, missing], '発動中・初撃'), stageGroupKey: 'active' },
+    { ...sample('荒蕪ラップランド', [tie, loss], '発動中・上限到達'), stageGroupKey: 'active' },
+  ])
+  const skill = stats.operators[0].skills[0]
+  assert.deepEqual(getEnemySkillVoteDetails(skill, 0, 10).map(row => [row.votesPerSpawn, row.weightedVotes]),
+    [[0.5, 5], [0.25, 2.5], [0.25, 2.5]])
+  // The unavailable first hit does not dilute the active stage for the second enemy.
+  assert.deepEqual(getEnemySkillVoteDetails(skill, 1, 2).map(row => [row.stageLabel, row.weightedVotes]),
+    [['初期状態', 1], ['発動中・上限到達', 1]])
+  assert.deepEqual(skill.votes, { physicalWins: 6, artsWins: 3.5, ties: 2.5, count: 12 })
+  assert.deepEqual(stats.rows[0].skill, skill.votes)
+  assert.deepEqual(stats.rows[0].stage, { physicalWins: 12, artsWins: 12, ties: 10, count: 34 })
+  assert.deepEqual(stats.professionRows.find(row => row.key === 'WARRIOR')?.skill, skill.votes)
+  assert.deepEqual(stats.rarityRows[0].stage, stats.rows[0].stage)
+  assert.deepEqual(stats.rows[1].meanDamage, { physical: 6, arts: 5, spawnCount: 10 })
+  assert.deepEqual(stats.rows[0].meanDamage, { physical: 70 / 12, arts: 5, spawnCount: 12 })
+  assert.deepEqual(stats.outliers.eliteBoss[0].skill, { physicalWins: 1, artsWins: 0.5, ties: 0.5, count: 2 })
+  assert.equal(stats.skillPhysicalRateBins[5].count, 1)
+})
+
+test('二つの元段階それぞれで初撃と上限を判定し、段階単位なら各1票とする', () => {
+  const win = { physical: 2, arts: 1 }, loss = { physical: 1, arts: 2 }
+  const stages = ['normal', 'overdrive'].flatMap(stageGroupKey => [
+    { ...sample('ロックロック', [loss], '初撃', 2), stageGroupKey },
+    { ...sample('ロックロック', [stageGroupKey === 'normal' ? loss : win], '上限到達', 2), stageGroupKey },
+  ])
+  const result = summarizeEnemySpawnAdvantage([{ defense: 500, resistance: 30, spawnCount: 1 }], stages)
+  assert.deepEqual(result.rows[0].skill, { physicalWins: 0.25, artsWins: 0.75, ties: 0, count: 1 })
+  assert.deepEqual(result.rows[0].stage, { physicalWins: 1, artsWins: 3, ties: 0, count: 4 })
+  assert.equal(result.skillPhysicalRateBins[2].count, 1)
+})
+
 test('攻撃力四分位は敵の出現で各段階の率を求め、同じ攻撃力を分割せず段階を等しく平均する', () => {
   const pairs = [{ defense: 100, resistance: 0, spawnCount: 8 }, { defense: 0, resistance: 0, spawnCount: 2 }]
   const win = { physical: 2, arts: 1 }, tie = { physical: 1, arts: 1 }, missing = { physical: 1, arts: null }
