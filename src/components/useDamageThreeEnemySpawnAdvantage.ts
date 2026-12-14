@@ -12,12 +12,10 @@ import { calculateStageSamples, runSkillCalculationBatches, useDamageThreeSkillS
 const EMPTY_PAIRS: EnemySpawnPopulation['pairs'] = []
 const skillDataHashes = new WeakMap<readonly SkillRecord[], Promise<string | null>>()
 
-// A matching enemy archive can still be paired with newer operator data at runtime.
-export function useEnemySpawnDefaultSummary(
-  eligible: boolean, rows: readonly SkillRecord[], version: EnemyAggregationVersion | null,
-) {
-  const checkSkills = eligible && savedDefault.skillDataSha256 !== '' && version?.id === savedDefault.aggregationVersion
-    && version.payloadSha256 === savedDefault.aggregationPayloadSha256
+// Match the operator data independently of filters and enemy archives. In
+// development the Vite plugin clears the hash when calculation code changes.
+function useVerifiedSkillData(eligible: boolean, rows: readonly SkillRecord[]) {
+  const checkSkills = eligible && savedDefault.skillDataSha256 !== ''
   const [checked, setChecked] = useState<{ rows: readonly SkillRecord[]; hash: string | null } | null>(null)
   useEffect(() => {
     if (!checkSkills || checked?.rows === rows) return
@@ -32,7 +30,25 @@ export function useEnemySpawnDefaultSummary(
   }, [checkSkills, rows, checked])
   if (!checkSkills) return null
   if (checked?.rows !== rows) return 'checking'
-  return checked.hash === savedDefault.skillDataSha256 ? savedDefault.statistics : null
+  return checked.hash === savedDefault.skillDataSha256 ? savedDefault : null
+}
+
+export function useVerifiedEnemySpawnData(
+  ready: boolean, rows: readonly SkillRecord[], version: EnemyAggregationVersion | null, useDefault: boolean,
+) {
+  const verified = useVerifiedSkillData(ready, rows)
+  const matchesEnemies = version?.id === savedDefault.aggregationVersion
+    && version.payloadSha256 === savedDefault.aggregationPayloadSha256
+  return {
+    stageDefinitionVersion: verified && verified !== 'checking' ? verified.stageDefinitionVersion : null,
+    defaults: useDefault && matchesEnemies && verified ? verified === 'checking' ? verified : verified.statistics : null,
+  } as const
+}
+
+export function useEnemySpawnDefaultSummary(
+  eligible: boolean, rows: readonly SkillRecord[], version: EnemyAggregationVersion | null,
+) {
+  return useVerifiedEnemySpawnData(eligible, rows, version, true).defaults
 }
 
 export function useDamageThreeEnemySpawnAdvantage(

@@ -9,6 +9,7 @@ import type { DamageThreeSkillFilterValues } from '../lib/damageThreeSkillFilter
 import type { PhysicalArtsVoteConditions } from '../lib/routes'
 import { getEnemyMainStoryScope } from '../lib/enemyAggregationData'
 import { ENEMY_LEVEL_LABELS, formatEnemyLevelSelection } from '../lib/enemyLevelSelection'
+import { getSkillStageDefinitionLabel } from '../lib/skillStageDefinitionVersions'
 import { useEnemyAggregation } from '../lib/useEnemyAggregation'
 import { ENEMY_LEVEL_TYPES, type EnemyLevelType } from '../types/enemy'
 import { getDamageThreeStatisticsImageConditions } from './createDamageThreeStatisticsChartImage'
@@ -16,7 +17,7 @@ import { EnemyAggregationScopeSelector, type EnemyAggregationScope } from './Ene
 import { EnemyAggregationSelector } from './EnemyAggregationSelector'
 import { PageOutputHeader } from './PageLayout'
 import { PageViewSwitch } from './PageViewSwitch'
-import { useEnemyOperatorVoteSummaries, useEnemySpawnDefaultSummary } from './useDamageThreeEnemySpawnAdvantage'
+import { useEnemyOperatorVoteSummaries, useVerifiedEnemySpawnData } from './useDamageThreeEnemySpawnAdvantage'
 import './EnemyAnalysis.css'
 import './PhysicalArtsVoteSettings.css'
 
@@ -50,7 +51,9 @@ export function usePhysicalArtsVotes(
   }, [scoped, unavailable, enemyLevels])
   const spawnCount = population?.spawnCount ?? 0
   const ready = !loading && rows.length > 0 && spawnCount > 0
-  const defaults = useEnemySpawnDefaultSummary(ready && scope === 'main' && policy === 'excludeAttributeEffects', rows, aggregation.version)
+  const { defaults, stageDefinitionVersion } = useVerifiedEnemySpawnData(
+    ready, rows, aggregation.version, scope === 'main' && policy === 'excludeAttributeEffects',
+  )
   const saved = useMemo(() => {
     if (!defaults || defaults === 'checking' || !enemyLevels) return defaults
     const operatorVotes = selectEnemyLevelVotes(defaults.operatorVotes, defaults.skillVotesByEnemyLevel, enemyLevels)
@@ -85,8 +88,10 @@ export function usePhysicalArtsVotes(
     filters: { kind, query: '', profession: 'ALL', rarity: 'ALL', damageType: 'ALL' },
   })
   if (enemyLevels?.length) source.push(`敵 ${formatEnemyLevelSelection(enemyLevels)}`)
+  if (stageDefinitionVersion) settings.push(getSkillStageDefinitionLabel(stageDefinitionVersion))
   return {
     conditions: { aggregationVersion: aggregation.selectedId, scope, kind, policy, enemyLevels },
+    stageDefinitionVersion,
     levelOptions, setEnemyLevels, enemyCount: population?.enemyCount,
     aggregation, scope, setScope, kind, setKind, policy, setPolicy, spawnCount, totals, skillCount, operators, entries, statusMessage,
     hasResult: result !== null,
@@ -133,6 +138,7 @@ export function PhysicalArtsVoteSettings({ state }: { state: ReturnType<typeof u
         <span>敵 {state.enemyCount.toLocaleString('ja-JP')}種類</span>
         <span>出現回数 {state.spawnCount.toLocaleString('ja-JP')}回</span>
         {state.hasResult && <span>{state.skillCount.toLocaleString('ja-JP')}スキル</span>}
+        {state.stageDefinitionVersion && <span>{getSkillStageDefinitionLabel(state.stageDefinitionVersion)}</span>}
       </>}
     </div>
   </section>

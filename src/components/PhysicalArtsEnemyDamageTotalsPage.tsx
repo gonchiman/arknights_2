@@ -14,6 +14,7 @@ import { PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_V4 } from '../lib/physicalArtsEnemyDa
 import { PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_V5 } from '../lib/physicalArtsEnemyDamageTotalsV5'
 import { getRelativeDamageOutputLabel } from '../lib/physicalArtsRelativeDamageOutput'
 import { summarizeSkillDamageRateHistogram } from '../lib/skillDamageRateHistogram'
+import { getSkillStageDefinitionLabel, TOTALS_STAGE_DEFINITION_VERSION } from '../lib/skillStageDefinitionVersions'
 import { AnalysisTabPanel } from './AnalysisTabs'
 import { DamageChoiceButtons } from './DamageChoiceButtons'
 import { GoldenglowDetailModal } from './GoldenglowDetailModal'
@@ -48,8 +49,9 @@ const CONDITION_ADDRESS = [...ADDRESS_PARENTS, PAGE_TITLE, INDIVIDUAL, CONDITION
 const PAGE_ADDRESS = [...ADDRESS_PARENTS, PAGE_TITLE]
 const SCOPE = 'メインストーリー'
 const EFFECTS = '属性限定効果を除外'
-const EDITION = `分析版 ${archive.version} · 敵集計 ${archive.aggregationVersion}`
-const LIST_FOOTER = [EFFECTS, `有効出現回数 ${archive.spawnCount.toLocaleString('ja-JP')}`]
+const STAGE_DEFINITION = getSkillStageDefinitionLabel(TOTALS_STAGE_DEFINITION_VERSION)
+const EDITION = `分析版 ${archive.version} · 敵集計 ${archive.aggregationVersion} · ${STAGE_DEFINITION}`
+const LIST_FOOTER = [STAGE_DEFINITION, EFFECTS, `有効出現回数 ${archive.spawnCount.toLocaleString('ja-JP')}`]
 const OPERATOR_CONDITIONS = [`敵集計 ${archive.aggregationVersion}`,
   `分析版 ${PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_V2.version}`, ...LIST_FOOTER]
 const SKILL_CONDITIONS = [`敵集計 ${archive.aggregationVersion}`,

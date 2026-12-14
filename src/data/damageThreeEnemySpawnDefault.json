@@ -4,6 +4,8 @@
   "gameDataRevision": "270115d3ef5dc0e97530bedc168eb3ddb3d14bc6",
   "skillDataSha256": "cd70c1e641874c657bbe46ca80b35e8228640f30a58f93841d7a86e29ac000f4",
   "calculationSha256": "baaf8e5d7482d7bdbfd4b2bde42abc7f015996fc4d43c9d68c3b8d7cd0d0ef95",
+  "stageDefinitionVersion": "v1",
+  "stageDefinitionSha256": "ea2a592f0a4e58afd99ea831d49e22e5ee6aca09583417e00b924463145dd1df",
   "statistics": {
     "rows": [
       {

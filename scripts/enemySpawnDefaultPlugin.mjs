@@ -2,6 +2,7 @@ import { resolve } from 'node:path'
 import { normalizePath } from 'vite'
 import { ENEMY_LEVEL_TYPES } from '../src/types/enemy.ts'
 import { getEnemySpawnCalculationHash } from './lib/enemySpawnCalculationHash.mjs'
+import { definitionDirectory, definitionPath, readDefinition } from './lib/skillStageArchive.mjs'
 
 const finiteOrNull = value => value === null || Number.isFinite(value)
 const hasVoteCounts = votes => ['count', 'physicalWins', 'ties', 'artsWins'].every(key => Number.isFinite(votes?.[key]))
@@ -44,16 +45,28 @@ export function enemySpawnDefaultPlugin() {
     transform(source, id) {
       if (id !== artifact) return
       dependencies.clear()
-      const currentHash = getEnemySpawnCalculationHash(root, file => {
+      const watch = file => {
         dependencies.add(normalizePath(file))
         this.addWatchFile(file)
-      })
+      }
+      const currentHash = getEnemySpawnCalculationHash(root, watch)
       const saved = JSON.parse(source)
-      if (currentHash === saved.calculationSha256 && Array.isArray(saved.statistics?.professionRows)
+      const directory = definitionDirectory(root)
+      let matchingDefinition = false
+      let definitionError = ''
+      try {
+        watch(definitionPath(directory, saved.stageDefinitionVersion))
+        const snapshot = readDefinition(directory, saved.stageDefinitionVersion)
+        matchingDefinition = snapshot.definitionSha256 === saved.stageDefinitionSha256
+      } catch (error) {
+        definitionError = String(error)
+      }
+      if (matchingDefinition && currentHash === saved.calculationSha256 && Array.isArray(saved.statistics?.professionRows)
         && Array.isArray(saved.statistics?.rarityRows) && Array.isArray(saved.statistics?.operatorVotes)
         && hasEnemyLevelVotes(saved.statistics)
         && hasOutlierSummary(saved.statistics.outliers) && hasAttackQuartiles(saved.statistics)) return
-      const message = 'DC3の事前集計を npm run generate:dc3-enemy-default で更新してください。'
+      const message = (matchingDefinition ? '' : `段階定義の版と内容を確認してください。${definitionError} `)
+        + 'DC3の事前集計を npm run generate:dc3-enemy-default で更新してください。'
       if (command === 'build') this.error(message)
       this.warn(message)
       // A development edit can change the calculator before its summary is regenerated.

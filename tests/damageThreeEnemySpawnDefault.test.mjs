@@ -176,6 +176,16 @@ test('区分別の得票や外れ値内訳が欠けた事前集計は開発時�
   const transform = () => plugin.transform.call(context, JSON.stringify(saved), id)
   plugin.configResolved({ root, command: 'serve' })
   assert.equal(transform(), undefined)
+  const { stageDefinitionVersion, stageDefinitionSha256 } = saved
+  saved.stageDefinitionVersion = 'v999999'
+  assert.equal(JSON.parse(transform().code).skillDataSha256, '')
+  assert.match(warnings.pop(), /段階定義/)
+  saved.stageDefinitionVersion = stageDefinitionVersion
+  saved.stageDefinitionSha256 = 'invalid'
+  plugin.configResolved({ root, command: 'build' })
+  assert.throws(transform, /段階定義/)
+  saved.stageDefinitionSha256 = stageDefinitionSha256
+  plugin.configResolved({ root, command: 'serve' })
   const { outliers } = saved.statistics
   delete saved.statistics.outliers
   assert.equal(JSON.parse(transform().code).skillDataSha256, '')
