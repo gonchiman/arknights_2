@@ -1,7 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { APP_NAV_ITEMS, DAMAGE_VERIFICATION_ITEM, GOLDENGLOW_ANALYSIS_ITEMS, SKILL_LEARNING_ITEMS, SKILL_DPS_ANALYSIS_ITEM, SKILL_NUMERIC_STATISTICS_ITEM, getStandardPageTitle, SURTR_ANALYSIS_ITEMS, SURTR_HOME_ITEMS, SURTR_HOME_LINK } from '../src/lib/navigation.ts'
-import { PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_ITEM, PHYSICAL_ARTS_LAB_ITEMS, PHYSICAL_ARTS_OPERATOR_COVERAGE_ITEM, PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_ITEM } from '../src/lib/navigation.ts'
+import {
+  PHYSICAL_ARTS_CHILD_LABS, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_ITEM, PHYSICAL_ARTS_LAB_ITEMS,
+  PHYSICAL_ARTS_OPERATOR_COVERAGE_ITEM, PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_ITEM, PRIMARY_NAV_GROUPS,
+  type NavigationItem,
+} from '../src/lib/navigation.ts'
 import {
   createDamageCalculatorThreeHash,
   createDamageCalculatorThreeAttributeHash,
@@ -36,6 +40,20 @@ test('グラフ出力の見本・受け渡し・分析結果への復帰をル�
     { view: 'ink-pavilion', exportReturn: 'example-draft' })
   assert.deepEqual(parseHashRoute(`${INK_PAVILION_HASH}?exportReturn=a&exportReturn=b`), { view: 'ink-pavilion' })
   assert.equal(getStandardPageTitle('graph-export'), 'グラフ出力')
+})
+
+test('通常敵・エリート比較ラボは物理・術比較ラボの子ラボ一覧から開く', () => {
+  const lab = PHYSICAL_ARTS_CHILD_LABS.find(item => item.id === 'normal-elite-lab')
+  assert.ok(lab)
+  assert.equal(lab.href, '#/labs/physical-arts/normal-elite')
+  assert.equal(lab.label, '通常敵・エリート比較ラボ')
+  assert.equal(getStandardPageTitle(lab.id), lab.label)
+  assert.deepEqual(parseHashRoute(lab.href), { view: 'normal-elite-lab' })
+  assert.deepEqual(APP_NAV_ITEMS.find(item => item.id === lab.id), lab)
+
+  const linksToLab = (item: NavigationItem): boolean => item.href === lab.href || !!item.children?.some(linksToLab)
+  assert.equal(PRIMARY_NAV_GROUPS.some(group => group.items.some(linksToLab)), false)
+  assert.equal(PHYSICAL_ARTS_LAB_ITEMS.some(linksToLab), false)
 })
 
 test('集計対象オペレーターをラボから開き、得票の条件と出力の復帰先を引き継ぐ', () => {
@@ -229,6 +247,7 @@ test('主要ページと保管庫の全リンクが該当するページへ解�
     new Map(APP_NAV_ITEMS.map(item => [item.id, parseHashRoute(item.href).view])),
     new Map([
       ['physical-arts-lab', 'physical-arts-lab'],
+      ['normal-elite-lab', 'normal-elite-lab'],
       ['physical-arts-votes', 'physical-arts-votes'],
       ['physical-arts-operator-coverage', 'physical-arts-operator-coverage'],
       ['physical-arts-relative-damage-margin', 'physical-arts-relative-damage-margin'],

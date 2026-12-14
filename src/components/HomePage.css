@@ -77,11 +77,26 @@
   list-style: none;
 }
 
-.physical-arts-lab .page-directory-group h2 {
-  margin: 0 0 8px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--border);
+.lab-page .lab-theme {
+  margin: 0;
+  padding-block: 3px 4px;
   font-size: clamp(1.25rem, 3vw, 1.5rem);
+  font-weight: 600;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+.lab-section .page-directory {
+  padding: 6px 10px 0;
+}
+
+.lab-section + .lab-section {
+  margin-top: 6px;
+}
+
+.lab-icon {
+  margin-inline-end: 7px;
+  vertical-align: -2px;
 }
 
 .page-directory-group li > ul {
