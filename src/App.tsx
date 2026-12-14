@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { AppSidebar } from './components/AppSidebar'
 import { HomePage } from './components/HomePage'
 import { ArchivePage } from './components/ArchivePage'
-import { PhysicalArtsLabPage } from './components/PhysicalArtsLabPage'
+import { NormalEliteLabPage, PhysicalArtsLabPage } from './components/PhysicalArtsLabPage'
 import { Dc3HomePage } from './components/Dc3HomePage'
 import { DamageCalculator } from './components/DamageCalculator'
 import { DamageCalculatorTwo } from './components/DamageCalculatorTwo'
@@ -110,7 +110,7 @@ const SkillHierarchicalPage = lazy(() => import('./components/SkillHierarchicalP
 type BaseAppRoute = Exclude<AppRoute, { view: 'operator-detail' }>
 
 function isDirectoryPage(view: AppRoute['view']) {
-  return view === 'home' || view === 'archive' || view === 'physical-arts-lab' || view === 'dc3-home'
+  return view === 'home' || view === 'archive' || view === 'physical-arts-lab' || view === 'normal-elite-lab' || view === 'dc3-home'
 }
 
 interface OperatorDirectoryPosition {
@@ -369,6 +369,8 @@ export default function App() {
           <HomePage />
         ) : displayedRoute.view === 'physical-arts-lab' ? (
           <PhysicalArtsLabPage />
+        ) : displayedRoute.view === 'normal-elite-lab' ? (
+          <NormalEliteLabPage />
         ) : displayedRoute.view === 'physical-arts-votes' ? (
           <Suspense fallback={<p className="calculator-loading" role="status">得票を読み込み中…</p>}>
             <PhysicalArtsVotesPage key={displayedRoute.exportReturn} exportReturn={displayedRoute.exportReturn}
