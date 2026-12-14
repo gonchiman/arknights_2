@@ -381,7 +381,7 @@ export async function refreshEnemyWikiStats({
   snapshotPath = SNAPSHOT,
   historyDirectory = HISTORY,
   stagingDirectory = STAGING,
-  request = createWikiRequester({ userAgent: 'Arknights Analyze Tool (Enemy Wiki stats snapshot)' }),
+  request = createWikiRequester({ userAgent: 'Arknights Lab (Enemy Wiki stats snapshot)' }),
   now = () => new Date(),
   signal,
 } = {}) {

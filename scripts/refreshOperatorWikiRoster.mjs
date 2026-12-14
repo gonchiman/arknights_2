@@ -116,7 +116,7 @@ export async function collectOperatorWikiRoster({
   viewsSnapshot,
   previousRoster,
   sourcePath = SOURCE_PATH,
-  request = createWikiRequester({ userAgent: 'Arknights Analyze Tool (Wiki operator roster)' }),
+  request = createWikiRequester({ userAgent: 'Arknights Lab (Wiki operator roster)' }),
   now = () => new Date(),
 } = {}) {
   const html = await request(WIKI_ROOT + '?' + encodeURIComponent(TITLE))

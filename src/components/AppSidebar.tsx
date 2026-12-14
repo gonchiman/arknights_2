@@ -20,11 +20,11 @@ export function AppSidebar({ activePage, open, onClose }: AppSidebarProps) {
     <>
       <aside className={`app-sidebar ${open ? 'open' : ''}`} id="app-sidebar" aria-label="メインナビゲーション" inert={!open}>
         <div className="sidebar-header">
-          <a className="site-brand" href={HOME_LINK.href} onClick={onClose} aria-label="Arknights Analyze Tool ホーム" aria-current={activePage === 'home' ? 'page' : undefined}>
+          <a className="site-brand" href={HOME_LINK.href} onClick={onClose} aria-label="Arknights Lab ホーム" aria-current={activePage === 'home' ? 'page' : undefined}>
             <span className="brand-mark" aria-hidden="true">A</span>
             <span className="brand-copy">
               <span className="eyebrow">ARKNIGHTS</span>
-              <span className="brand-title">Analyze Tool</span>
+              <span className="brand-title">Lab</span>
             </span>
           </a>
           <button ref={closeButtonRef} className="sidebar-close" type="button" onClick={onClose} aria-label="メニューを閉じる">

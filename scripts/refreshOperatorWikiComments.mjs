@@ -307,7 +307,7 @@ export function summarizeCommentLogs(logs, { start, throughDate }) {
   }
 }
 
-export function createWikiRequester({ userAgent = 'Arknights Analyze Tool (Wiki comment snapshot)' } = {}) {
+export function createWikiRequester({ userAgent = 'Arknights Lab (Wiki comment snapshot)' } = {}) {
   let nextRequestAt = 0
   async function request(url) {
     const remaining = nextRequestAt - performance.now()
