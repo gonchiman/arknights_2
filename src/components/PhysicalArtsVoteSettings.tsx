@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { SkillRecord } from '../types/skill'
-import { getOrderedDamageThreeAttributeEntries } from '../lib/damageCalculatorThreeAttributeComparison'
+import { getPhysicalArtsStageEntries } from '../lib/damageCalculatorThreeAttributeComparison'
 import { DAMAGE_THREE_OUTPUT_KIND_LABELS } from '../lib/damageCalculatorThreeComparison'
 import { ADVANTAGE_POLICIES } from '../lib/damageThreeAdvantageChart'
 import { buildEnemySpawnPopulation, sumEnemySkillVotes, type EnemyOperatorVoteSummary } from '../lib/damageThreeEnemySpawnAdvantage'
@@ -62,7 +62,7 @@ export function usePhysicalArtsVotes(
   const allSavedVotes = saved && saved !== 'checking' && kind === 'ALL' ? saved.operatorVotes : null
   const needsEntries = ready && saved !== 'checking' && !allSavedVotes
   const buildEntries = needsEntries || (includeCoverageEntries && allSavedVotes !== null)
-  const entries = useMemo(() => buildEntries ? getOrderedDamageThreeAttributeEntries(rows) : [], [buildEntries, rows])
+  const entries = useMemo(() => buildEntries ? getPhysicalArtsStageEntries(rows) : [], [buildEntries, rows])
   const filtered = useMemo(() => kind === 'ALL' ? entries : entries.filter(entry => entry.kind === kind), [entries, kind])
   const calculated = useEnemyOperatorVoteSummaries(needsEntries, entries, filtered, population, policy, saved)
   const result = allSavedVotes ?? calculated

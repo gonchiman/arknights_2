@@ -2,6 +2,7 @@ import type { EnemyRecord } from '../types/enemy.ts'
 import { getEnemyCountWeight, type EnemyHistogramCounts } from './enemyHistogramCounts.ts'
 import { calculateWeightedPercentile } from './enemyWeightedHistogram.ts'
 import { getAdvantageOutcome, isComparableDamage, type AdvantageVotes, type NamedSkillRankStageSample } from './damageThreeSkillRankStatistics.ts'
+import { getStageWeightDenominators } from './skillStageWeights.ts'
 import { createSkillJsonSelectionKey } from './skillJsonAnalysis.ts'
 import { getProfessionLabel, PROFESSION_ORDER } from './operatorFilters.ts'
 import { summarizeEnemyAttackQuartiles, type EnemyAttackQuartileStage, type EnemyAttackQuartileStatistics } from './damageThreeEnemyAttackQuartiles.ts'
@@ -75,14 +76,20 @@ export function summarizeOperatorVotes({ operatorId, operatorName, votes, skills
   })) }
 }
 
-export function getEnemySkillVoteDetails(skill: EnemySkillVotes, pairIndex: number, spawnCount: number) {
-  const comparable = skill.stages.flatMap(({ stageLabel, cells }) => {
+function comparableVotes(stages: readonly NamedSkillRankStageSample[], pairIndex: number) {
+  const comparable = stages.flatMap(({ stageGroupKey, stageLabel, cells }, stageIndex) => {
     const cell = cells[pairIndex]
     if (!cell || !isComparableDamage(cell)) return []
-    return [{ stageLabel, physical: cell.physical, arts: cell.arts, outcome: getAdvantageOutcome(cell.physical, cell.arts) }]
+    return [{ stageGroupKey, stageIndex, stageLabel, physical: cell.physical, arts: cell.arts,
+      outcome: getAdvantageOutcome(cell.physical, cell.arts) }]
   })
-  return comparable.map(stage => ({
-    ...stage, votesPerSpawn: 1 / comparable.length, weightedVotes: spawnCount / comparable.length,
+  return { comparable, denominators: getStageWeightDenominators(comparable) }
+}
+
+export function getEnemySkillVoteDetails(skill: EnemySkillVotes, pairIndex: number, spawnCount: number) {
+  const { comparable, denominators } = comparableVotes(skill.stages, pairIndex)
+  return comparable.map(({ stageLabel, physical, arts, outcome }, index) => ({
+    stageLabel, physical, arts, outcome, votesPerSpawn: 1 / denominators[index], weightedVotes: spawnCount / denominators[index],
   }))
 }
 
@@ -240,43 +247,45 @@ export function summarizeEnemySpawnAdvantage(
     [String(rarity), createCategoryRow(String(rarity), '★' + rarity)] as const))
   for (const [key, group] of skills) {
     stageCount += group.length
-    const winsByStageCount = new Map<number, number>()
+    const winsByDenominator = new Map<number, number>()
     const skillVotes = emptyVotes()
     const stageVotes = emptyVotes()
     const stageRates = group.map(() => ({ physicalWins: 0, comparableSpawns: 0 }))
     let comparableSpawns = 0
     pairs.forEach(({ spawnCount }, index) => {
-      const votes = emptyVotes()
+      const { comparable, denominators } = comparableVotes(group, index)
+      if (!comparable.length) return
+      const votes = emptyVotes(), skillUnits = emptyVotes()
+      // Count integer parts before division (e.g. 2 + 1 + 1 for an initial stage and two active states).
+      const unitsPerVote = Math.max(...denominators)
       let physical = 0, arts = 0
-      for (const [stageIndex, { cells }] of group.entries()) {
-        const cell = cells[index]
-        if (!cell || !isComparableDamage(cell)) continue
-        const outcome = getAdvantageOutcome(cell.physical, cell.arts)
+      for (const [i, cell] of comparable.entries()) {
+        const { outcome, stageIndex } = cell
+        const units = unitsPerVote / denominators[i]
         votes[outcome]++
+        skillUnits[outcome] += units
         const rate = stageRates[stageIndex]
         rate.comparableSpawns += spawnCount
         if (outcome === 'physicalWins') rate.physicalWins += spawnCount
-        votes.count++
-        physical += cell.physical
-        arts += cell.arts
+        physical += cell.physical * units
+        arts += cell.arts * units
       }
-      if (!votes.count) return
+      votes.count = comparable.length
+      skillUnits.count = unitsPerVote
       const pair = pairTotals[index]
       // Keep one spawn's votes so both enemy scopes can reuse the same stage comparisons.
       addVotes(pair.stage, votes)
-      addVotes(pair.skill, votes, 1 / votes.count)
-      pair.physicalSkillSum += physical / votes.count
-      pair.artsSkillSum += arts / votes.count
+      addVotes(pair.skill, skillUnits, 1 / unitsPerVote)
+      pair.physicalSkillSum += physical / unitsPerVote
+      pair.artsSkillSum += arts / unitsPerVote
       pair.skillCount++
       const { band } = pair
       addVotes(band.stage, votes, spawnCount)
       addVotes(stageVotes, votes, spawnCount)
-      // Each skill shares one vote among the valid stages for this particular enemy.
-      const stageWeight = spawnCount / votes.count
-      addVotes(band.skill, votes, stageWeight)
-      addVotes(skillVotes, votes, stageWeight)
-      const weightedWins = spawnCount * votes.physicalWins
-      winsByStageCount.set(votes.count, (winsByStageCount.get(votes.count) ?? 0) + weightedWins)
+      addVotes(band.skill, skillUnits, spawnCount / unitsPerVote)
+      addVotes(skillVotes, skillUnits, spawnCount / unitsPerVote)
+      const weightedWins = spawnCount * skillUnits.physicalWins
+      winsByDenominator.set(unitsPerVote, (winsByDenominator.get(unitsPerVote) ?? 0) + weightedWins)
       comparableSpawns += spawnCount
     })
     group.forEach((stage, index) => {
@@ -304,9 +313,9 @@ export function summarizeEnemySpawnAdvantage(
       addVotes(operator.votes, skillVotes)
       // Combine the stage fractions before dividing so six 1/3 votes count as exactly two.
       let numerator = 0, denominator = 1
-      for (const [validStages, weightedWins] of winsByStageCount) {
-        numerator = numerator * validStages + weightedWins * denominator
-        denominator *= validStages
+      for (const [unitsPerVote, weightedWins] of winsByDenominator) {
+        numerator = numerator * unitsPerVote + weightedWins * denominator
+        denominator *= unitsPerVote
       }
       const binIndex = Math.floor(numerator * skillPhysicalRateBins.length / (denominator * comparableSpawns))
       skillPhysicalRateBins[Math.min(binIndex, skillPhysicalRateBins.length - 1)].count++

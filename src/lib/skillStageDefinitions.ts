@@ -1,6 +1,6 @@
 import type { SkillRecord } from '../types/skill.ts'
 import type { ComparisonConditionField } from './damageCalculatorThreeComparison.ts'
-import { getOrderedDamageThreeAttributeEntries, type DamageThreeAttributeEntry } from './damageCalculatorThreeAttributeComparison.ts'
+import { getPhysicalArtsStageEntries, type DamageThreeAttributeEntry } from './damageCalculatorThreeAttributeComparison.ts'
 import { evaluateVirtualSkillRankRow } from './damageThreeSkillRankMatrix.ts'
 import { isComparableDamage } from './damageThreeSkillRankStatistics.ts'
 import { getPhysicalArtsEnemyDamageStageLabel, PHYSICAL_ARTS_ENEMY_DAMAGE_EFFECT_POLICY } from './physicalArtsEnemyDamage.ts'
@@ -26,6 +26,7 @@ export interface SkillStageDefinition {
   skillId: string
   skillIndex: number
   skillName: string
+  stageGroupKey?: string
   stageId: string
   label: string
   kind: DamageThreeAttributeEntry['kind']
@@ -60,7 +61,7 @@ function byKey(a: { key: string }, b: { key: string }) {
 
 /** Archive conditions at DC3's zero-DEF/RES reference, without freezing enemy stats in actual comparisons. */
 export function collectSkillStageDefinitions(rows: readonly SkillRecord[]): SkillStageDefinition[] {
-  return getOrderedDamageThreeAttributeEntries(rows).map((entry): SkillStageDefinition => {
+  return getPhysicalArtsStageEntries(rows).map((entry): SkillStageDefinition => {
     const { key, skill, structure, stageId, kind, phaseIndex, operatorLevel, levelIndex, capability } = entry
     const { operatorId, operatorName, skillId, skillIndex, skillName } = skill
     const { reference, errors, cells, hasProbabilisticMainAttack } = evaluateVirtualSkillRankRow(
@@ -88,6 +89,7 @@ export function collectSkillStageDefinitions(rows: readonly SkillRecord[]): Skil
     }))
     return {
       key, operatorId, operatorName, skillId, skillIndex, skillName,
+      ...(entry.stageGroupKey ? { stageGroupKey: entry.stageGroupKey } : {}),
       stageId, label: getPhysicalArtsEnemyDamageStageLabel(entry), kind, phaseIndex, operatorLevel, levelIndex,
       when: stageCondition(entry), ...(requirements?.length ? { requirements } : {}), fields,
       supported: capability.supported, comparable, isExpectedValue: hasProbabilisticMainAttack,

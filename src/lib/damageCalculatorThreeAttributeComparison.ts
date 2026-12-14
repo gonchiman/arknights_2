@@ -10,6 +10,8 @@ import type { SkillRecord } from '../types/skill.ts'
 export type DamageThreeAttributeAxis = 'defense' | 'resistance'
 export type DamageThreeAttributeType = 'PHYSICAL' | 'ARTS'
 export interface DamageThreeAttributeEntry extends DamageThreeComparisonEntry {
+  /** Original stage key shared by the two endpoints of a split stage. */
+  stageGroupKey?: string
   capability: { supported: boolean; reason: string | null }
 }
 export interface DamageThreeAttributeMetrics {
@@ -52,6 +54,26 @@ export function getOrderedDamageThreeAttributeEntries(rows: readonly SkillRecord
   return getDamageThreeAttributeEntries(rows).sort((left, right) =>
     operatorOrder.compare(left.skill.operatorName, right.skill.operatorName)
     || left.skill.skillIndex - right.skill.skillIndex || left.levelIndex - right.levelIndex)
+}
+
+/** Keep DC3's editable inputs and older analyses intact. Only a main attack
+ * from a released drone contributes to the physical/Arts comparison. */
+export function getPhysicalArtsStageEntries(rows: readonly SkillRecord[]): DamageThreeAttributeEntry[] {
+  return getOrderedDamageThreeAttributeEntries(rows).flatMap(entry => {
+    if (entry.skill.subProfessionId !== 'funnel' || !entry.capability.supported) return [entry]
+    const stage = entry.structure.guardRecipe?.stages.find(item => item.id === entry.stageId)
+    if (!stage || stage.unresolved?.length || stage.when?.input === 'droneState'
+      || !stage.actions.some(action => action.role === 'MAIN' && action.drone?.atMaximum !== undefined)) return [entry]
+    return (['FIRST', 'CAPPED'] as const).map(droneState => ({
+      ...entry, key: entry.key + ':' + droneState.toLowerCase(), stageGroupKey: entry.key, droneState,
+    }))
+  })
+}
+
+export function getAttributeStageLabel(entry: Pick<DamageThreeAttributeEntry, 'stageLabel' | 'droneState'>) {
+  if (!entry.droneState) return entry.stageLabel
+  const state = entry.droneState === 'FIRST' ? '初撃' : '上限到達'
+  return entry.stageLabel + '・' + state
 }
 
 function metrics(result: DamageThreeComparisonResult | null): DamageThreeAttributeMetrics {

@@ -1,5 +1,5 @@
 import type { EnemyStats } from '../types/enemy.ts'
-import type { DamageThreeAttributeEntry } from './damageCalculatorThreeAttributeComparison.ts'
+import { getAttributeStageLabel, type DamageThreeAttributeEntry } from './damageCalculatorThreeAttributeComparison.ts'
 import { evaluateDamageThreeSkillRankRow } from './damageThreeSkillRankMatrix.ts'
 import { isComparableDamage } from './damageThreeSkillRankStatistics.ts'
 
@@ -18,8 +18,8 @@ export function getPhysicalArtsEnemyDamageUnitLabel(kind: DamageThreeAttributeEn
   return UNIT_LABELS[kind]
 }
 
-export function getPhysicalArtsEnemyDamageStageLabel(entry: Pick<DamageThreeAttributeEntry, 'stageId' | 'stageLabel'>) {
-  return entry.stageId === 'active' && entry.stageLabel === '通常' ? '発動中' : entry.stageLabel
+export function getPhysicalArtsEnemyDamageStageLabel(entry: Pick<DamageThreeAttributeEntry, 'stageId' | 'stageLabel' | 'droneState'>) {
+  return entry.stageId === 'active' && entry.stageLabel === '通常' ? '発動中' : getAttributeStageLabel(entry)
 }
 
 type EnemyDamageStats = Pick<EnemyStats, 'defense' | 'magicResistance'>

@@ -1,4 +1,4 @@
-import type { DamageThreeAttributeEntry } from './damageCalculatorThreeAttributeComparison.ts'
+import { getAttributeStageLabel, type DamageThreeAttributeEntry } from './damageCalculatorThreeAttributeComparison.ts'
 import { getDamageThreeMainAttackDetails, type EnemyDamageStatPair } from './damageCalculatorThreeAttributeTables.ts'
 import { evaluateVirtualSkillRankRow, type DamageCell, type SkillRankEffectPolicy } from './damageThreeSkillRankMatrix.ts'
 import type { EnemyResistanceThreshold } from './enemyDefenseResistance.ts'
@@ -59,6 +59,7 @@ export interface SkillRankStageSample {
 
 export interface NamedSkillRankStageSample extends SkillRankStageSample {
   key?: string
+  stageGroupKey?: string
   finalAttack?: number | null
   skill: SkillRankStageSample['skill'] & Pick<DamageThreeAttributeEntry['skill'], 'operatorName' | 'skillName'>
     & Partial<Pick<DamageThreeAttributeEntry['skill'], 'profession' | 'rarity'>>
@@ -107,7 +108,8 @@ export function evaluateSkillRankStageSample(
       if (!(error instanceof RangeError)) throw error
     }
   }
-  return { key: entry.key, skill: entry.skill, stageLabel: entry.stageLabel, cells, finalAttack }
+  return { key: entry.key, skill: entry.skill, stageLabel: getAttributeStageLabel(entry), cells, finalAttack,
+    ...(entry.stageGroupKey ? { stageGroupKey: entry.stageGroupKey } : {}) }
 }
 
 export function summarizeSkillRankStatistics(

@@ -6,7 +6,7 @@ import { formatAdvantagePercentage } from './DamageThreeSkillRankStatisticsTable
 export const VOTE_NUMBER = new Intl.NumberFormat('ja-JP', { maximumFractionDigits: 3 })
 export const VOTE_DISPLAY_UNITS = [['votes', '票数'], ['rate', '得票率']] as const
 export type VoteDisplayUnit = typeof VOTE_DISPLAY_UNITS[number][0]
-const FRACTIONAL_VOTE_NOTE = 'スキル単位では、敵の出現1回につき各スキルの1票を、比較できる段階に均等配分します。'
+const FRACTIONAL_VOTE_NOTE = '敵の出現1回につき各スキルの1票を有効な段階に均等配分し、初撃と上限到達の両方がある段階ではその票を折半します。'
 const PRECISE_DAMAGE = new Intl.NumberFormat('ja-JP', { maximumSignificantDigits: 12 })
 const EXACT_COUNT = new Intl.NumberFormat('ja-JP', { maximumSignificantDigits: 21 })
 const TABLE = 'damage-two-table dc3-statistics-table dc3-operator-vote-table'
@@ -69,13 +69,14 @@ export function OperatorVoteDetailTable({ rows, spawnCount }: {
       const damageFormat = row.outcome !== 'ties' && VOTE_NUMBER.format(row.physical) === VOTE_NUMBER.format(row.arts) ? PRECISE_DAMAGE : VOTE_NUMBER
       const rounded = Number(row.weightedVotes.toFixed(2))
       const shortDecimal = Math.abs(row.weightedVotes - rounded) <= Number.EPSILON * Math.abs(row.weightedVotes)
-      const weighted = rows.length === 1 ? EXACT_COUNT.format(spawnCount)
-        : shortDecimal ? VOTE_NUMBER.format(rounded) : `${EXACT_COUNT.format(spawnCount)}/${rows.length}`
+      const denominator = Math.round(1 / row.votesPerSpawn)
+      const weighted = denominator === 1 ? EXACT_COUNT.format(spawnCount)
+        : shortDecimal ? VOTE_NUMBER.format(rounded) : `${EXACT_COUNT.format(spawnCount)}/${denominator}`
       return <tr key={index}>
         <th scope="row">{row.stageLabel}</th>
         <td data-table-image-number>{damageFormat.format(row.physical)}</td><td data-table-image-number>{damageFormat.format(row.arts)}</td>
         <td className="dc3-vote-outcome">{ADVANTAGE_OUTCOMES.find(({ key }) => key === row.outcome)?.label}</td>
-        <td data-table-image-number>{row.votesPerSpawn === 1 ? '1' : `1/${rows.length}`}</td><td data-table-image-number>{weighted}</td>
+        <td data-table-image-number>{denominator === 1 ? '1' : `1/${denominator}`}</td><td data-table-image-number>{weighted}</td>
       </tr>
     })}</tbody>
   </table>

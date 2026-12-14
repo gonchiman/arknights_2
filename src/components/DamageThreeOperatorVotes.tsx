@@ -1,7 +1,7 @@
 import { useId, useMemo, useRef, useState } from 'react'
 import type { DamageThreeAttributeEntry } from '../lib/damageCalculatorThreeAttributeComparison'
 import { getEnemySkillVoteDetails, type EnemyOperatorVoteSummary, type EnemySkillVoteSummary, type EnemySpawnPopulation } from '../lib/damageThreeEnemySpawnAdvantage'
-import { evaluateSkillRankStatisticsStage } from '../lib/damageThreeSkillRankStatistics'
+import { evaluateSkillRankStageSample } from '../lib/damageThreeSkillRankStatistics'
 import { createSkillJsonSelectionKey } from '../lib/skillJsonAnalysis'
 import type { StatisticsImageConditions } from './createDamageThreeStatisticsChartImage'
 import { OperatorVoteDetailTable, OperatorVotesTable } from './DamageThreeOperatorVoteTables'
@@ -66,8 +66,8 @@ export function SkillVoteBreakdown({ operatorName, skill, entries, population, i
     if (!current) return []
     const stages = entries.flatMap(entry => {
       if (createSkillJsonSelectionKey(entry.skill) !== skill.key) return []
-      const cells = evaluateSkillRankStatisticsStage(entry, [current.pair], imageConditions.comparisonPolicy)
-      return cells ? [{ skill: entry.skill, stageLabel: entry.stageLabel, cells }] : []
+      const stage = evaluateSkillRankStageSample(entry, [current.pair], imageConditions.comparisonPolicy)
+      return stage ? [stage] : []
     })
     return getEnemySkillVoteDetails({ ...skill, stages }, 0, current.pair.spawnCount)
   }, [entries, skill, current, imageConditions.comparisonPolicy])

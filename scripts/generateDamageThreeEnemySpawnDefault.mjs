@@ -3,7 +3,7 @@ import { readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { loadSkillRecords } from '../src/lib/arknightsData.ts'
-import { getOrderedDamageThreeAttributeEntries } from '../src/lib/damageCalculatorThreeAttributeComparison.ts'
+import { getPhysicalArtsStageEntries } from '../src/lib/damageCalculatorThreeAttributeComparison.ts'
 import { getEnemySpawnSkillDataHash } from '../src/lib/damageThreeEnemySpawnInputs.ts'
 import { buildEnemySpawnPopulation, summarizeEnemySpawnAdvantage, summarizeOperatorVotes } from '../src/lib/damageThreeEnemySpawnAdvantage.ts'
 import { evaluateSkillRankStageSample } from '../src/lib/damageThreeSkillRankStatistics.ts'
@@ -40,7 +40,7 @@ const version = index.versions.find(v => v.id === index.currentVersionId)
 const scope = getEnemyMainStoryScope(await client.loadVersion(version))
 if (!scope.spawnCountsAvailable) throw new Error('メインストーリーの出現回数がありません。')
 const population = buildEnemySpawnPopulation(scope.rows, scope.counts)
-const entries = getOrderedDamageThreeAttributeEntries(skills)
+const entries = getPhysicalArtsStageEntries(skills)
 console.log(`${version.id}のメインストーリーを集計します（防御力・術耐性 ${population.pairs.length}組）。`)
 const stages = []
 for (const entry of entries) {

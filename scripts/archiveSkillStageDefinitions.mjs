@@ -24,7 +24,7 @@ export function currentDefinition(skills) {
     comparisonPolicy: PHYSICAL_ARTS_ENEMY_DAMAGE_EFFECT_POLICY,
     operatorLevel: 'max', skillRank: 'max', trust: 100, enemyCount: 1,
     referenceDefense: 0, referenceResistance: 0,
-    stageWeight: 'equal-among-comparable-stages',
+    stageWeight: 'equal-among-comparable-stage-groups-then-variants',
   }
   return { conditions, rows: collectSkillStageDefinitions(skills) }
 }
