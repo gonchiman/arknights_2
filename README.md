@@ -1,4 +1,4 @@
-# Arknights Skill Analyzer
+# Arknights Lab
 
 アークナイツのゲームデータからスキル効果タイプを自動分類し、判定根拠・信頼度・例外を確認するための分析ツールです。
 

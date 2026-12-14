@@ -95,7 +95,7 @@ export async function collectOperatorWikiViewSnapshot(mapping) {
     let status
     try {
       const response = await fetch(wikiUrl, {
-        headers: { Accept: 'text/html', 'User-Agent': 'Arknights Analyze Tool (Wiki view snapshot)' },
+        headers: { Accept: 'text/html', 'User-Agent': 'Arknights Lab (Wiki view snapshot)' },
         redirect: 'error',
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       })

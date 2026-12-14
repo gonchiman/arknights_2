@@ -339,7 +339,7 @@ export default function App() {
             <span>Menu</span>
           </button>
           <TopbarTitle className="app-topbar-title">{pageTitle ?? activeNavigationItem?.label}</TopbarTitle>
-          <a className="app-topbar-brand" href={HOME_LINK.href} aria-label="Arknights Analyze Tool ホーム" aria-current={activeNavigationPage === 'home' ? 'page' : undefined}>A</a>
+          <a className="app-topbar-brand" href={HOME_LINK.href} aria-label="Arknights Lab ホーム" aria-current={activeNavigationPage === 'home' ? 'page' : undefined}>A</a>
         </header>
 
         <main className="app-content">
