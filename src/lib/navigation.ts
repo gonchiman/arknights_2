@@ -1,5 +1,5 @@
 import {
-  GRAPH_EXPORT_HASH, INK_PAVILION_HASH, NORMAL_ELITE_LAB_HASH,
+  createLabNotebookHash, GRAPH_EXPORT_HASH, INK_PAVILION_HASH, LAB_HASHES, type LabId,
   PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_HASH, PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH,
   PHYSICAL_ARTS_OPERATOR_COVERAGE_HASH, PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_HASH, PHYSICAL_ARTS_VOTES_HASH, type AppRoute,
 } from './routes.ts'
@@ -21,8 +21,8 @@ export type NavigationPage = 'home' | 'operators' | 'operator-pca' | 'operator-w
   | 'ink-pavilion'
   | 'skill-dps-analysis'
   | 'skill-numeric-statistics'
-  | 'physical-arts-lab'
-  | 'normal-elite-lab'
+  | LabId
+  | 'lab-notebook'
   | 'physical-arts-votes'
   | 'physical-arts-relative-damage-margin'
   | 'physical-arts-enemy-damage-totals'
@@ -69,6 +69,7 @@ export const STANDARD_PAGE_TITLES = {
   home: HOME_LINK.label,
   'physical-arts-lab': '物理・術比較ラボ',
   'normal-elite-lab': '通常敵・エリート比較ラボ',
+  'lab-notebook': 'ラボノート',
   'physical-arts-votes': '出現敵に対する物理・術の得票',
   'physical-arts-relative-damage-margin': '出現敵に対する物理・術のダメージ差',
   'physical-arts-enemy-damage-totals': '出現敵への物理・術の合計ダメージ',
@@ -260,7 +261,7 @@ export const GOLDENGLOW_ANALYSIS_ITEMS: readonly NavigationItem[] = [
 
 export const PHYSICAL_ARTS_LAB_ITEM: NavigationItem = {
   id: 'physical-arts-lab',
-  href: '#/labs/physical-arts',
+  href: LAB_HASHES['physical-arts-lab'],
   label: STANDARD_PAGE_TITLES['physical-arts-lab'],
   description: '',
   section: 'analysis',
@@ -324,13 +325,30 @@ export const PHYSICAL_ARTS_LAB_ITEMS: readonly NavigationItem[] = [
   ] },
 ]
 
-export const PHYSICAL_ARTS_CHILD_LABS: readonly NavigationItem[] = [{
+const NORMAL_ELITE_LAB_ITEM: NavigationItem = {
   id: 'normal-elite-lab',
-  href: NORMAL_ELITE_LAB_HASH,
+  href: LAB_HASHES['normal-elite-lab'],
   label: STANDARD_PAGE_TITLES['normal-elite-lab'],
   description: '',
   section: 'analysis',
-}]
+}
+
+export const PHYSICAL_ARTS_CHILD_LABS: readonly NavigationItem[] = [NORMAL_ELITE_LAB_ITEM]
+
+export const LAB_PATHS = {
+  'physical-arts-lab': [HOME_LINK, PHYSICAL_ARTS_LAB_ITEM],
+  'normal-elite-lab': [HOME_LINK, PHYSICAL_ARTS_LAB_ITEM, NORMAL_ELITE_LAB_ITEM],
+} as const satisfies Record<LabId, readonly { label: string; href: string }[]>
+
+export function getLabNotebookItem(lab: LabId): NavigationItem {
+  return {
+    id: 'lab-notebook',
+    href: createLabNotebookHash(lab),
+    label: STANDARD_PAGE_TITLES['lab-notebook'],
+    description: '',
+    section: 'information',
+  }
+}
 
 export const DC3_HOME_ITEM: NavigationItem = {
   id: 'dc3-home',

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { APP_NAV_ITEMS, DAMAGE_VERIFICATION_ITEM, GOLDENGLOW_ANALYSIS_ITEMS, SKILL_LEARNING_ITEMS, SKILL_DPS_ANALYSIS_ITEM, SKILL_NUMERIC_STATISTICS_ITEM, getStandardPageTitle, SURTR_ANALYSIS_ITEMS, SURTR_HOME_ITEMS, SURTR_HOME_LINK } from '../src/lib/navigation.ts'
 import {
-  PHYSICAL_ARTS_CHILD_LABS, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_ITEM, PHYSICAL_ARTS_LAB_ITEMS,
+  getLabNotebookItem, LAB_PATHS, PHYSICAL_ARTS_CHILD_LABS, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_ITEM, PHYSICAL_ARTS_LAB_ITEMS,
   PHYSICAL_ARTS_OPERATOR_COVERAGE_ITEM, PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_ITEM, PRIMARY_NAV_GROUPS,
   type NavigationItem,
 } from '../src/lib/navigation.ts'
@@ -54,6 +54,22 @@ test('通常敵・エリート比較ラボは物理・術比較ラボの子ラ�
   const linksToLab = (item: NavigationItem): boolean => item.href === lab.href || !!item.children?.some(linksToLab)
   assert.equal(PRIMARY_NAV_GROUPS.some(group => group.items.some(linksToLab)), false)
   assert.equal(PHYSICAL_ARTS_LAB_ITEMS.some(linksToLab), false)
+})
+
+test('ラボノートは親ラボと子ラボでURLとパンくずを区別する', () => {
+  for (const [lab, href, parents] of [
+    ['physical-arts-lab', '#/labs/physical-arts/notebook', ['ホーム', '物理・術比較ラボ']],
+    ['normal-elite-lab', '#/labs/physical-arts/normal-elite/notebook', ['ホーム', '物理・術比較ラボ', '通常敵・エリート比較ラボ']],
+  ] as const) {
+    const item = getLabNotebookItem(lab)
+    assert.equal(item.href, href)
+    assert.equal(item.label, 'ラボノート')
+    assert.equal(getStandardPageTitle(item.id), item.label)
+    assert.deepEqual(parseHashRoute(href), { view: 'lab-notebook', lab })
+    assert.deepEqual(LAB_PATHS[lab].map(parent => parent.label), parents)
+    assert.deepEqual(parseHashRoute(LAB_PATHS[lab].at(-1)!.href), { view: lab })
+  }
+  assert.deepEqual(parseHashRoute('#/labs/unknown/notebook'), { view: 'operators' })
 })
 
 test('集計対象オペレーターをラボから開き、得票の条件と出力の復帰先を引き継ぐ', () => {
