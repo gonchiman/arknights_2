@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { VOTE_PAGE_SIZE } from '../lib/damageThreeVoteList'
+import { formatEnemyLevelSelection } from '../lib/enemyLevelSelection'
 import type { GraphExportOperatorVoteDocument, GraphExportTableDocument, VoteReturnView } from '../lib/graphExportDraft'
 import type { ChartImageAspectSettings } from './ChartImageSaveDialog'
 import { fractionalVoteNote, OperatorVotesTable } from './DamageThreeOperatorVoteTables'
@@ -37,8 +38,19 @@ export function initialTableExportRange({ table }: GraphExportTableDocument, ret
   return String(Math.max(0, Math.min(page, Math.ceil(table.rows.length / VOTE_PAGE_SIZE) - 1)))
 }
 
-export function prepareVoteTableImage(document: GraphExportTableDocument, range: string) {
+export function getOverallVoteImageHeading({ title, conditions }: GraphExportTableDocument, enemyLevels?: VoteReturnView['enemyLevels']) {
+  const label = formatEnemyLevelSelection(enemyLevels ?? 'ALL')
+  return {
+    titleContent: <span className="graph-export-overall-title">{title}
+      <span className="graph-export-enemy-badge">{label}</span>
+    </span>,
+    conditions: conditions.filter(condition => condition !== `敵 ${label}`),
+  }
+}
+
+export function prepareVoteTableImage(document: GraphExportTableDocument, range: string, enemyLevels?: VoteReturnView['enemyLevels']) {
   const { table, title } = document
+  let imageConditions = document.conditions
   const page = Number(range)
   let content: ReactNode
   let scope: string | undefined
@@ -48,10 +60,14 @@ export function prepareVoteTableImage(document: GraphExportTableDocument, range:
   let showRangeMarker = false
   let validRange = range === '0'
   switch (table.view) {
-    case 'overall':
+    case 'overall': {
+      const heading = getOverallVoteImageHeading(document, enemyLevels)
+      titleContent = heading.titleContent
+      imageConditions = heading.conditions
       content = <OverallVoteTable votes={table.votes} />
       voteNote = fractionalVoteNote([table.votes])
       break
+    }
     case 'operator-detail':
       content = <OperatorVotesTable operator={table.operator} unit={table.unit} />
       voteNote = fractionalVoteNote([table.operator.votes, ...table.operator.skills.map(skill => skill.votes)], table.unit)
@@ -86,8 +102,9 @@ export function prepareVoteTableImage(document: GraphExportTableDocument, range:
       break
     }
   }
-  const conditions = scope ? [scope, ...document.conditions] : document.conditions
-  const footerConditions = showRangeMarker ? document.conditions : conditions
+  const conditions = scope ? [scope, ...imageConditions] : imageConditions
+  const footerConditions = showRangeMarker ? imageConditions : conditions
+  const filenameConditions = document.filenameConditions ?? document.conditions
   const footerContent = (showRangeMarker || voteNote) ? <>
     <div className="graph-export-vote-footer">
       <span className="graph-export-vote-conditions">{footerConditions.join(' · ')}</span>
@@ -98,7 +115,7 @@ export function prepareVoteTableImage(document: GraphExportTableDocument, range:
   const prepared = prepareComparisonTableImage({
     title, table: content, titleContent, footerContent,
     conditions,
-    filenameConditions: document.filenameConditions && (scope ? [scope, ...document.filenameConditions] : document.filenameConditions),
+    filenameConditions: scope ? [scope, ...filenameConditions] : filenameConditions,
   }, VOTE_EXPORT_ASPECT, VOTE_EXPORT_WIDTH)
   return validRange ? prepared : { ...prepared, aspectError: '指定した出力範囲がありません。' }
 }

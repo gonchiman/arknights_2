@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react'
-import type { GraphExportTableDocument } from '../lib/graphExportDraft'
+import type { GraphExportTableDocument, VoteReturnView } from '../lib/graphExportDraft'
 import { wrapText } from '../lib/slideComposer'
 import type { DamageCalculatorThreeAttributeChartImageSnapshot } from './DamageCalculatorThreeAttributeChartImageDialog'
 import { fractionalVoteNote, VOTE_DISPLAY_UNITS } from './DamageThreeOperatorVoteTables'
 import { VoteTable } from './DamageThreeVoteTable'
 import { createGraphExportVoteBreakdownImage } from './GraphExportVoteBreakdown'
-import { VOTE_EXPORT_WIDTH } from './GraphExportVoteTable'
+import { getOverallVoteImageHeading, VOTE_EXPORT_WIDTH } from './GraphExportVoteTable'
 import { getVoteRowsImageHeight, VOTE_PLOT_LEGEND_HEIGHT, VotePlotWithLegend, VoteRowsImagePlot, type VotePlotRow } from './OperatorSkillVoteImagePlot'
 import { OperatorListTable } from './PhysicalArtsVoteTables'
 import './GraphExportVoteListChart.css'
@@ -22,13 +22,14 @@ function getListTableHeight(nameCells: readonly string[][], nameColumnWidths: re
 }
 
 export function createGraphExportVoteListChartImage(document: GraphExportTableDocument, rows: readonly number[] | undefined,
-  rangeLabel: string | undefined, composition: 'combined' | 'chart', filenameParts: readonly string[]
+  rangeLabel: string | undefined, composition: 'combined' | 'chart', filenameParts: readonly string[],
+  enemyLevels?: VoteReturnView['enemyLevels'],
 ): DamageCalculatorThreeAttributeChartImageSnapshot | undefined {
   const { table, title } = document
   const combined = composition === 'combined'
   if (table.view === 'overall') {
     return createGraphExportVoteBreakdownImage({
-      title, votes: table.votes, conditions: document.conditions, filenameParts, showTable: combined,
+      title, votes: table.votes, ...getOverallVoteImageHeading(document, enemyLevels), filenameParts, showTable: combined,
     })
   }
   if (table.view === 'operator-detail') return undefined

@@ -11,6 +11,7 @@ import './DamageCalculatorThreeAttributeChartImageDialog.css'
 
 export interface DamageCalculatorThreeAttributeChartImageSnapshot {
   title: string
+  titleContent?: ReactNode
   defaultAspect?: ChartImageAspectSettings
   outputWidth?: number
   axisTitle?: string
@@ -42,6 +43,7 @@ export function prepareChartImage(snapshot: DamageCalculatorThreeAttributeChartI
   const output = snapshot.outputWidth && aspectRatio ? { width: snapshot.outputWidth, aspectRatio } : undefined
   const frameProps: ChartImageFrameProps = {
     title: snapshot.title,
+    titleContent: snapshot.titleContent,
     legend: snapshot.legend,
     conditions: snapshot.conditions.join('・'),
     axisTitle: snapshot.axisTitle ?? 'ゲーム内評価',

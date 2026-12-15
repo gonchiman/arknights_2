@@ -1,3 +1,23 @@
+.graph-export-overall-title {
+  position: relative;
+  display: inline-block;
+  white-space: nowrap;
+}
+/* Keep the title itself centered regardless of the selected enemy classes. */
+.graph-export-enemy-badge {
+  position: absolute;
+  left: calc(100% + 0.8em);
+  top: 50%;
+  transform: translateY(-50%);
+  border: 1px solid #c9cdd2;
+  border-radius: 5px;
+  padding: 0.15em 0.6em;
+  background: #eef0f3;
+  color: #303942;
+  font-size: max(11px, 0.7em);
+  line-height: 1.35;
+  font-weight: 700;
+}
 .graph-export-vote-heading {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 50%) minmax(0, 1fr);
