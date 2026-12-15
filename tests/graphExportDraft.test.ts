@@ -30,6 +30,27 @@ const votes = { physicalWins: 6.5, ties: 1, artsWins: 2.5, count: 10 }
 const conditions = ['集計版 v11', '全体', '属性限定効果を適用']
 const common = { aggregationVersion: 'v11', scope: 'all', kind: 'COUNTER', policy: 'apply', scrollLeft: 31, scrollY: 282 } as const
 const sourceLab = 'physical-arts'
+
+test('段階定義の変更履歴は表示中の2列を保持し、敵集計版を付けずに元のページへ戻る', t => {
+  const browser = mockBrowser(t)
+  const rows = [{ version: 'v2', summary: '更新' }, { version: 'v1', summary: '初版' }]
+  const draft = {
+    sourceLab,
+    document: { kind: 'skill-stage-history', title: 'スキル段階定義の変更履歴', conditions: [], rows },
+    returnView: { tab: 'skill-stage-definitions' },
+  } satisfies GraphExportDraft
+  const roundTrip = (data: GraphExportDraft) => {
+    openGraphExport(data)
+    return readGraphExportDraft(new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!)
+  }
+  assert.deepEqual(roundTrip(draft), draft)
+  assert.equal(browser.history.replacedUrl, '#/labs/physical-arts/skill-stage-definitions')
+  assert.deepEqual(parseHashRoute(browser.history.replacedUrl), { view: 'skill-stage-definitions' })
+  for (const invalid of [[], [...rows].reverse(), [{ version: 'v1', summary: '' }]]) {
+    assert.equal(roundTrip({ ...draft, document: { ...draft.document, rows: invalid } }), null)
+  }
+})
+
 const operator = { operatorName: 'スルト', operatorId: 'surtr', votes }
 const skill = { key: 'surtr-1', skillIndex: 1, skillName: 'レーヴァテイン', votes }
 const list = { query: 'スルト', unit: 'rate', page: 2 } as const

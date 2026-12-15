@@ -298,8 +298,8 @@ export default function PhysicalArtsEnemyDamageTotalsPage({ exportReturn }: { ex
           table: imageTable,
         },
         returnView: activeList === 'skills'
-          ? { ...returnView, activeTab: 'skills', skillListState: { ...skillListState, view: 'table' } }
-          : { ...returnView, activeTab: 'operators', skillListState: { ...skillListState, view: skillView } },
+          ? { ...returnView, activeTab: 'skills', skillListState: { ...skillListState, view: 'table' } } as const
+          : { ...returnView, activeTab: 'operators', skillListState: { ...skillListState, view: skillView } } as const,
       })
     } catch {
       setExportFailed(true)

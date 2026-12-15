@@ -2,6 +2,13 @@
 
 「段階定義」は、DC3がどのスキルをどの状態に分け、標準条件でどの入力値を採用するかを識別する。敵の集計版と、合計ダメージなどの分析版は別に管理する。
 
+## 変更履歴の表示と画像出力
+
+ホーム / 物理・術比較ラボ / 分析ページ の「参照」から [スキル段階定義](../../src/components/SkillStageDefinitionsPage.tsx)（`#/labs/physical-arts/skill-stage-definitions`）を開く。
+
+- [保存した各版](../../src/data/skill-stage-definitions/)の版番号と更新概要を読み、番号の大きい順に表示する。先頭の版に「最新版」を付ける。新しい版を追加すると、その版の更新概要が履歴に入る。表示だけ短くする場合は [shortSummaries](../../src/lib/skillStageDefinitionVersions.ts) に短文を登録する。保存済みの定義や各分析の使用版は変更しない。
+- 「変更履歴」の右矢印から「グラフ出力」を開き、「ダウンロード」で全行のPNGを取得する。表示と出力に同じ[履歴表](../../src/components/SkillStageHistoryTable.tsx)を使い、[表画像の共通処理](../../src/components/prepareComparisonTableImage.tsx)で縦横比16:9、1,920×1,080pxにする。[v2・v1の出力見本](examples/history.png)はこの手順で保存したもの。
+
 ## v2
 
 [段階定義v2](../../src/data/skill-stage-definitions/v2.json)では、操機術師の主攻撃に含まれる浮遊ユニットを初撃と上限到達に分けた。対象は5人8スキルの9段階。v1の9行を18行に置き換え、残る1,077行は共通とした。全1,095段階のうち、標準条件で345人、752スキル、856段階を比較できる。

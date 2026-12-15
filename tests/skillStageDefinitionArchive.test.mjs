@@ -9,11 +9,23 @@ import {
   compareDefinitions, definitionDirectory, latestDefinitionVersion, readDefinition, verifyDefinition,
 } from '../scripts/lib/skillStageArchive.mjs'
 import { getStageWeightDenominators } from '../src/lib/skillStageWeights.ts'
-import { TOTALS_STAGE_DEFINITION_VERSION } from '../src/lib/skillStageDefinitionVersions.ts'
+import { getSkillStageHistory, TOTALS_STAGE_DEFINITION_VERSION } from '../src/lib/skillStageDefinitionVersions.ts'
 
 const folder = definitionDirectory(fileURLToPath(new URL('../', import.meta.url)))
 const baseline = readDefinition(folder, 'v1')
 const readData = async name => JSON.parse(await readFile(new URL('../src/data/' + name, import.meta.url), 'utf8'))
+
+test('段階定義の変更履歴は新版順に短い概要だけを表示し、未指定の版は保存済みの更新概要を使う', () => {
+  const second = readDefinition(folder, 'v2')
+  const notes = [baseline.summary, second.summary]
+  const history = getSkillStageHistory([baseline, { version: 'v10', summary: '新しい定義' }, second])
+  assert.deepEqual(history, [
+    { version: 'v10', summary: '新しい定義' },
+    { version: 'v2', summary: '操機術師の初撃と上限到達を分割' },
+    { version: 'v1', summary: '段階定義の初版' },
+  ])
+  assert.deepEqual([baseline.summary, second.summary], notes)
+})
 
 test('段階定義v1は合計ダメージの全段階と一致し、採用した代表値と対象外の理由を再現する', async () => {
   const totals = await readData('physicalArtsEnemyDamageTotalsV1.json')

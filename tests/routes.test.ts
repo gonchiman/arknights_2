@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { APP_NAV_ITEMS, DAMAGE_VERIFICATION_ITEM, GOLDENGLOW_ANALYSIS_ITEMS, SKILL_LEARNING_ITEMS, SKILL_DPS_ANALYSIS_ITEM, SKILL_NUMERIC_STATISTICS_ITEM, getStandardPageTitle, SURTR_ANALYSIS_ITEMS, SURTR_HOME_ITEMS, SURTR_HOME_LINK } from '../src/lib/navigation.ts'
 import {
   getLabNotebookItem, LAB_PATHS, NORMAL_ELITE_LAB_ITEMS, NORMAL_ELITE_STATS_ITEM,
-  PHYSICAL_ARTS_CHILD_LABS, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_ITEM, PHYSICAL_ARTS_LAB_ITEMS,
+  PHYSICAL_ARTS_CHILD_LABS, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_ITEM,
+  PHYSICAL_ARTS_LAB_GROUPS, PHYSICAL_ARTS_LAB_ITEMS,
   PHYSICAL_ARTS_OPERATOR_COVERAGE_ITEM, PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_ITEM, PRIMARY_NAV_GROUPS,
   type NavigationItem,
 } from '../src/lib/navigation.ts'
@@ -62,6 +63,25 @@ for (const [id, href, label] of [
   })
 }
 
+test('物理・術比較ラボは参照3件と分析の2つの枝に分け、8ページを重複なく掲載する', () => {
+  assert.deepEqual(PHYSICAL_ARTS_LAB_GROUPS.map(group => group.label), ['参照', '分析'])
+  const [references, analyses] = PHYSICAL_ARTS_LAB_GROUPS
+  assert.deepEqual(references.items.map(item => item.id),
+    ['attribute-effects', 'skill-stage-definitions', 'physical-arts-operator-coverage'])
+  assert.ok(references.items.every(item => !item.children?.length))
+  assert.deepEqual(analyses.items.map(item => item.id), ['physical-arts-votes', 'physical-arts-enemy-damage'])
+  const [votes, enemyDamage] = analyses.items
+  assert.deepEqual(votes.children, [PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_ITEM])
+  assert.deepEqual(enemyDamage.children?.map(item => item.id), ['physical-arts-enemy-stat-level'])
+  assert.deepEqual(PHYSICAL_ARTS_LAB_ITEMS, [...references.items, ...analyses.items])
+})
+
+test('スキル段階定義は物理・術比較ラボ配下の専用URLで開く', () => {
+  const href = '#/labs/physical-arts/skill-stage-definitions'
+  assert.deepEqual(parseHashRoute(href), { view: 'skill-stage-definitions' })
+  assert.equal(getStandardPageTitle('skill-stage-definitions'), 'スキル段階定義')
+})
+
 test('ラボノートは親ラボと子ラボでURLとパンくずを区別する', () => {
   for (const [lab, href, parents] of [
     ['physical-arts-lab', '#/labs/physical-arts/notebook', ['ホーム', '物理・術比較ラボ']],
@@ -95,8 +115,7 @@ test('集計対象オペレーターをラボから開き、得票の条件と�
   const { href, label } = PHYSICAL_ARTS_OPERATOR_COVERAGE_ITEM
   assert.equal(label, '集計対象オペレーター')
   assert.equal(getStandardPageTitle('physical-arts-operator-coverage'), label)
-  assert.equal(PHYSICAL_ARTS_LAB_ITEMS.find(item => item.id === 'physical-arts-votes')?.children?.[0],
-    PHYSICAL_ARTS_OPERATOR_COVERAGE_ITEM)
+  assert.ok(PHYSICAL_ARTS_LAB_ITEMS.includes(PHYSICAL_ARTS_OPERATOR_COVERAGE_ITEM))
   assert.deepEqual(parseHashRoute(href), { view: 'physical-arts-operator-coverage' })
   assert.deepEqual(parseHashRoute(`${href}?aggregationVersion=v12`),
     { view: 'physical-arts-operator-coverage', conditions: { aggregationVersion: 'v12' } })
@@ -285,6 +304,7 @@ test('主要ページと保管庫の全リンクが該当するページへ解�
       ['normal-elite-lab', 'normal-elite-lab'],
       ['normal-elite-stats', 'normal-elite-stats'],
       ['mech-accord-lab', 'mech-accord-lab'],
+      ['skill-stage-definitions', 'skill-stage-definitions'],
       ['physical-arts-votes', 'physical-arts-votes'],
       ['physical-arts-operator-coverage', 'physical-arts-operator-coverage'],
       ['physical-arts-relative-damage-margin', 'physical-arts-relative-damage-margin'],

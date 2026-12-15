@@ -1,0 +1,22 @@
+.damage-two-table.skill-stage-history-table {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--border);
+}
+
+.skill-stage-history-table col:first-child { width: 22%; }
+.skill-stage-history-table tbody th { font-size: inherit; color: inherit; }
+.skill-stage-history-table th,
+.skill-stage-history-table td {
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.comparison-table-image-frame .skill-stage-history-table tbody {
+  font-size: var(--comparison-table-number-font-size);
+}
+
+@media (max-width: 550px) {
+  .standard-page > .skill-stage-history-table col:first-child { width: 112px; }
+}
