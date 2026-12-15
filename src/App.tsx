@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { AppHomeLink } from './components/AppHomeLink'
 import { AppSidebar } from './components/AppSidebar'
 import { HomePage } from './components/HomePage'
 import { ArchivePage } from './components/ArchivePage'
@@ -339,7 +340,7 @@ export default function App() {
             <span>Menu</span>
           </button>
           <TopbarTitle className="app-topbar-title">{pageTitle ?? activeNavigationItem?.label}</TopbarTitle>
-          <a className="app-topbar-brand" href={HOME_LINK.href} aria-label="Arknights Lab ホーム" aria-current={activeNavigationPage === 'home' ? 'page' : undefined}>A</a>
+          <AppHomeLink className="app-topbar-brand" activePage={activeNavigationPage} />
         </header>
 
         <main className="app-content">
