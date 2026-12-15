@@ -1,0 +1,67 @@
+.normal-elite-stats .standard-page-settings > section,
+.normal-elite-stats > section {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.normal-elite-conditions,
+.normal-elite-versions,
+.normal-elite-counts,
+.normal-elite-options,
+.normal-elite-stats [data-band='section'] .page-output-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.normal-elite-conditions,
+.normal-elite-counts { column-gap: 22px; }
+.normal-elite-versions { margin-inline-start: auto; }
+.normal-elite-versions,
+.normal-elite-options > span { font-size: 11px; color: var(--text-soft); }
+.normal-elite-counts { font-size: 12px; font-variant-numeric: tabular-nums; }
+.normal-elite-counts > span:first-child { color: var(--text-soft); }
+.normal-elite-stats .page-view-switch button { padding-inline: 10px; font-size: 12px; }
+
+.normal-elite-stats .damage-two-table { min-width: 0; font-size: 13px; }
+.normal-elite-stats .damage-two-table th:first-child { width: 28%; }
+.normal-elite-stats .damage-two-table th:last-child { width: 26%; }
+.normal-elite-stats .damage-two-table thead th { font-size: 12px; padding-block: 7px; }
+.normal-elite-stats .damage-two-table thead th:not(:first-child) { text-align: center; }
+.normal-elite-stats .damage-two-table tbody th { color: inherit; font-size: inherit; }
+.normal-elite-stats .damage-two-table td { white-space: nowrap; }
+
+@media (max-width: 720px) {
+  .normal-elite-options .page-view-switch {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    border: 0;
+  }
+  .normal-elite-options .page-view-switch button { border: 1px solid var(--border-strong); padding-inline: 1px; }
+  .normal-elite-stats .damage-two-table thead th:last-child span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@media (max-width: 600px) {
+  .normal-elite-versions,
+  .normal-elite-counts > span:first-child { flex-basis: 100%; }
+  .normal-elite-conditions,
+  .normal-elite-counts { column-gap: 12px; }
+  .normal-elite-stats .damage-two-table { font-size: 12px; }
+  .normal-elite-stats .damage-two-table :is(th, td) { padding-inline: 3px; }
+}
+
+@media (max-width: 375px) {
+  .normal-elite-options .page-view-switch button,
+  .normal-elite-stats .damage-two-table,
+  .normal-elite-stats .damage-two-table thead th { font-size: 11px; }
+}

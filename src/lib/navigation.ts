@@ -1,5 +1,5 @@
 import {
-  createLabNotebookHash, GRAPH_EXPORT_HASH, INK_PAVILION_HASH, LAB_HASHES, type LabId,
+  createLabNotebookHash, GRAPH_EXPORT_HASH, INK_PAVILION_HASH, LAB_HASHES, type LabId, NORMAL_ELITE_STATS_HASH,
   PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_HASH, PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH,
   PHYSICAL_ARTS_OPERATOR_COVERAGE_HASH, PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_HASH, PHYSICAL_ARTS_VOTES_HASH, type AppRoute,
 } from './routes.ts'
@@ -23,6 +23,7 @@ export type NavigationPage = 'home' | 'operators' | 'operator-pca' | 'operator-w
   | 'skill-numeric-statistics'
   | LabId
   | 'lab-notebook'
+  | 'normal-elite-stats'
   | 'physical-arts-votes'
   | 'physical-arts-relative-damage-margin'
   | 'physical-arts-enemy-damage-totals'
@@ -69,6 +70,7 @@ export const STANDARD_PAGE_TITLES = {
   home: HOME_LINK.label,
   'physical-arts-lab': '物理・術比較ラボ',
   'normal-elite-lab': '通常敵・エリート比較ラボ',
+  'normal-elite-stats': 'ステータス比較',
   'mech-accord-lab': '操機術師の倍率分布ラボ',
   'lab-notebook': 'ラボノート',
   'physical-arts-votes': '出現敵に対する物理・術の得票',
@@ -333,6 +335,16 @@ const NORMAL_ELITE_LAB_ITEM: NavigationItem = {
   description: '',
   section: 'analysis',
 }
+
+export const NORMAL_ELITE_STATS_ITEM: NavigationItem = {
+  id: 'normal-elite-stats',
+  href: NORMAL_ELITE_STATS_HASH,
+  label: STANDARD_PAGE_TITLES['normal-elite-stats'],
+  description: '',
+  section: 'analysis',
+}
+
+export const NORMAL_ELITE_LAB_ITEMS: readonly NavigationItem[] = [NORMAL_ELITE_STATS_ITEM]
 
 const MECH_ACCORD_LAB_ITEM: NavigationItem = {
   id: 'mech-accord-lab',
@@ -760,6 +772,7 @@ export const APP_NAV_ITEMS: readonly NavigationItem[] = collectNavigationItems([
   ...PRIMARY_NAV_GROUPS.flatMap(group => group.items),
   ...PHYSICAL_ARTS_LAB_ITEMS,
   ...PHYSICAL_ARTS_CHILD_LABS,
+  ...NORMAL_ELITE_LAB_ITEMS,
   ...DC3_NAV_ITEMS.map(item => ({ ...item, label: `${DC3_HOME_ITEM.label} ${item.label}` })),
   ...ARCHIVE_NAV_GROUPS.flatMap(group => group.items),
 ])

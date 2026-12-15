@@ -1,13 +1,16 @@
 import { DAMAGE_THREE_STATISTIC_COLORS } from '../lib/damageThreeAdvantageChart'
-import type { GraphExportEnemyDamageTotalsTableDocument } from '../lib/graphExportDraft'
+import type { GraphExportEnemyDamageTotalsTableDocument, GraphExportNormalEliteStatsDocument } from '../lib/graphExportDraft'
 import { VOTE_EXPORT_ASPECT, VOTE_EXPORT_WIDTH } from './GraphExportVoteTable'
 import { prepareComparisonTableImage } from './prepareComparisonTableImage'
 import './DamageCalculatorTwo.css'
 import './PhysicalArtsEnemyDamageTotals.css'
 
-export function prepareEnemyDamageTotalsTableImage(document: GraphExportEnemyDamageTotalsTableDocument) {
-  const { title, table: { columns, rows, rangeLabel }, conditions, footerConditions = [] } = document
-  const table = <table className="damage-two-table graph-export-enemy-damage-totals-table" aria-label={title}>
+export type DataTableDocument = GraphExportEnemyDamageTotalsTableDocument | GraphExportNormalEliteStatsDocument
+
+export function prepareDataTableImage(document: DataTableDocument) {
+  const { title, table: { columns, rows, rangeLabel }, conditions } = document
+  const footerConditions = document.kind === 'enemy-damage-totals-table' ? document.footerConditions ?? [] : []
+  const table = <table className="damage-two-table graph-export-data-table" aria-label={title}>
     <colgroup>{columns.map((_, index) => <col key={index} />)}</colgroup>
     <thead><tr>{columns.map((column, index) => <th key={index} scope="col" data-numeric={column.numeric || undefined}>
       {column.swatch && <span className="physical-arts-damage-totals-swatch" aria-hidden="true"

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import {
-  getLabNotebookItem, LAB_PATHS, PHYSICAL_ARTS_CHILD_LABS, PHYSICAL_ARTS_LAB_ITEMS,
+  getLabNotebookItem, LAB_PATHS, NORMAL_ELITE_LAB_ITEMS, PHYSICAL_ARTS_CHILD_LABS, PHYSICAL_ARTS_LAB_ITEMS,
   STANDARD_PAGE_TITLES, type NavigationItem,
 } from '../lib/navigation'
 import type { LabId } from '../lib/routes'
@@ -61,7 +61,7 @@ export function PhysicalArtsLabPage() {
 
 export function NormalEliteLabPage() {
   return <LabPage page="normal-elite-lab"
-    theme="通常敵とエリートにはどのような違いがあるのか？" />
+    theme="通常敵とエリートにはどのような違いがあるのか？" pages={NORMAL_ELITE_LAB_ITEMS} />
 }
 
 export function MechAccordLabPage() {

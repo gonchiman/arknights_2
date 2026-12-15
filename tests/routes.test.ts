@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { APP_NAV_ITEMS, DAMAGE_VERIFICATION_ITEM, GOLDENGLOW_ANALYSIS_ITEMS, SKILL_LEARNING_ITEMS, SKILL_DPS_ANALYSIS_ITEM, SKILL_NUMERIC_STATISTICS_ITEM, getStandardPageTitle, SURTR_ANALYSIS_ITEMS, SURTR_HOME_ITEMS, SURTR_HOME_LINK } from '../src/lib/navigation.ts'
 import {
-  getLabNotebookItem, LAB_PATHS, PHYSICAL_ARTS_CHILD_LABS, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_ITEM, PHYSICAL_ARTS_LAB_ITEMS,
+  getLabNotebookItem, LAB_PATHS, NORMAL_ELITE_LAB_ITEMS, NORMAL_ELITE_STATS_ITEM,
+  PHYSICAL_ARTS_CHILD_LABS, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_ITEM, PHYSICAL_ARTS_LAB_ITEMS,
   PHYSICAL_ARTS_OPERATOR_COVERAGE_ITEM, PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_ITEM, PRIMARY_NAV_GROUPS,
   type NavigationItem,
 } from '../src/lib/navigation.ts'
@@ -76,6 +77,18 @@ test('ラボノートは親ラボと子ラボでURLとパンくずを区別す�
     assert.deepEqual(parseHashRoute(LAB_PATHS[lab].at(-1)!.href), { view: lab })
   }
   assert.deepEqual(parseHashRoute('#/labs/unknown/notebook'), { view: 'operators' })
+})
+
+test('ステータス比較は通常敵・エリート比較ラボから開き、グラフ出力の復帰IDを引き継ぐ', () => {
+  const { href, label } = NORMAL_ELITE_STATS_ITEM
+  assert.ok(NORMAL_ELITE_LAB_ITEMS.includes(NORMAL_ELITE_STATS_ITEM))
+  assert.equal(href, '#/labs/physical-arts/normal-elite/stats')
+  assert.equal(label, 'ステータス比較')
+  assert.equal(getStandardPageTitle('normal-elite-stats'), label)
+  assert.deepEqual(parseHashRoute(href), { view: 'normal-elite-stats' })
+  assert.deepEqual(parseHashRoute(`${href}?exportReturn=example-draft`), {
+    view: 'normal-elite-stats', exportReturn: 'example-draft',
+  })
 })
 
 test('集計対象オペレーターをラボから開き、得票の条件と出力の復帰先を引き継ぐ', () => {
@@ -270,6 +283,7 @@ test('主要ページと保管庫の全リンクが該当するページへ解�
     new Map([
       ['physical-arts-lab', 'physical-arts-lab'],
       ['normal-elite-lab', 'normal-elite-lab'],
+      ['normal-elite-stats', 'normal-elite-stats'],
       ['mech-accord-lab', 'mech-accord-lab'],
       ['physical-arts-votes', 'physical-arts-votes'],
       ['physical-arts-operator-coverage', 'physical-arts-operator-coverage'],
