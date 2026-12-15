@@ -7,6 +7,7 @@ import react from '@vitejs/plugin-react'
 
 let server
 let charts
+let comparison
 before(async () => {
   server = await createServer({
     configFile: false, plugins: [react()], cacheDir: 'node_modules/.vite/enemy-boxplot-comparison-test',
@@ -14,6 +15,7 @@ before(async () => {
     server: { middlewareMode: true, watch: null, preTransformRequests: false, hmr: false }, appType: 'custom',
   })
   charts = await server.ssrLoadModule('/src/components/EnemyBoxplotComparisonPlot.tsx')
+  comparison = await server.ssrLoadModule('/src/components/NormalEliteBoxplot.tsx')
 })
 after(async () => { await server?.close() })
 
@@ -34,6 +36,42 @@ const marks = markup => [...markup.matchAll(/<g class="enemy-boxplot-marks"[^>]*
 const medianPositions = markup => marks(markup).map(mark => Number(mark.match(/<line[^>]*x1="([^"]+)"[^>]*stroke-width="2.5"/)?.[1]))
 const finite = markup => assert.doesNotMatch(markup, /NaN|Infinity|undefined/)
 
+test('normal and elite share an unscaled axis and keep directly labelled medians in both ranges', () => {
+  const series = [
+    { key: 'normal', label: '通常敵', validCount: 10, statistics: stats },
+    { key: 'elite', label: 'エリート', validCount: 15, statistics: {
+      ...stats, firstQuartile: 220, median: 500, thirdQuartile: 800, upperWhisker: 1600,
+    } },
+  ]
+  const plot = (range, options = {}) => renderToStaticMarkup(createElement(comparison.NormalEliteBoxplot,
+    { series, range, title: '防御力の箱ひげ図', width: 288, ...options }))
+  for (const range of ['WHISKERS', 'ALL']) {
+    const legend = renderToStaticMarkup(createElement(comparison.NormalEliteBoxplotLegend, { range }))
+    assert.equal(legend.includes('外れ値'), range === 'ALL')
+    for (const options of [{}, { imageMode: true, width: 928, height: 425 }]) {
+      const html = plot(range, options)
+      finite(html)
+      assert.match(html, /防御力の箱ひげ図/)
+      assert.match(html, /通常敵.*下ひげ 0.*中央値 120.*エリート.*中央値 500/)
+      assert.equal((html.match(/class="enemy-boxplot-axis"/g) ?? []).length, 1)
+      assert.equal((html.match(/class="enemy-boxplot-outlier"/g) ?? []).length, range === 'ALL' ? 4 : 0)
+      const [normal, elite] = medianPositions(html)
+      const zero = Number(html.match(/class="enemy-boxplot-axis".*?<line x1="([^"]+)"/)[1])
+      assert.ok(Math.abs((normal - zero) / (elite - zero) - 120 / 500) < 1e-9)
+      const labels = [...html.matchAll(/<text x="([^"]+)"[^>]*class="enemy-boxplot-median"[^>]*>([^<]+)<\/text>/g)]
+      assert.deepEqual(labels.map(m => [Number(m[1]), m[2]]), [[normal, '120'], [elite, '500']])
+      assert.doesNotMatch(html, /<button|<input|<select|tabindex=|onClick/)
+    }
+  }
+  series[0].statistics = { ...stats, firstQuartile: 0, median: 0, thirdQuartile: 0.4, upperWhisker: 0.7 }
+  series[1].statistics = null
+  const missing = plot('WHISKERS')
+  finite(missing)
+  assert.match(missing, /enemy-boxplot-median" text-anchor="start">0<\/text>/)
+  assert.match(missing, />0\.2<\/text>/)
+  assert.match(missing, /データなし/)
+})
+
 test('raw axes remain independent while normalized median lines share one position', () => {
   const original = structuredClone(data)
   const raw = render()
@@ -47,6 +85,15 @@ test('raw axes remain independent while normalized median lines share one positi
   assert.match(raw, /enemy-rating-comparison-series defense/)
   assert.match(raw, /enemy-rating-comparison-series magicResistance/)
   assert.deepEqual(data, original)
+})
+
+test('whisker-only bounds include the full box for interpolated quartiles beyond the last inlier', () => {
+  const statistics = {
+    minimum: 0, firstQuartile: 0, median: 0, thirdQuartile: 5, maximum: 20, mean: 5,
+    lowerWhisker: 0, upperWhisker: 0, outliers: [{ value: 20, count: 1 }], outlierCount: 1,
+  }
+  const axis = charts.getBoxplotAxis([{ statistics }], 'WHISKERS')
+  assert.ok(axis.maximum >= statistics.thirdQuartile && axis.maximum < statistics.maximum)
 })
 
 test('whisker range hides only outlier marks, retaining maximum bands and fractional outlier counts', () => {

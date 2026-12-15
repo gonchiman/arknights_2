@@ -5,6 +5,7 @@ import {
   INK_PAVILION_ROUTE_CLASS_DISPLAY_VERSION, INK_PAVILION_ROUTE_CLASS_VERSION,
 } from '../src/lib/inkPavilionRouteClasses.ts'
 import { RELATIVE_DAMAGE_MARGIN_BIN_WIDTH } from '../src/lib/physicalArtsRelativeDamageMargin.ts'
+import { DEFAULT_NORMAL_ELITE_SELECTION } from '../src/lib/normalEliteStatsTable.ts'
 import { parseHashRoute } from '../src/lib/routes.ts'
 import { summarizeSkillDamageRateHistogram } from '../src/lib/skillDamageRateHistogram.ts'
 import { createSkillJsonSelectionKey } from '../src/lib/skillJsonAnalysis.ts'
@@ -182,6 +183,52 @@ test('通常敵・エリートのステータス比較は一覧・個別の表�
       { ...draft, returnView: { ...returnView, metric: 'unknown' } },
       { ...draft, returnView: { ...returnView, statistic: 'variance' } },
       { ...draft, returnView: { ...returnView, unit: 'MAPS' } },
+    ]) {
+      browser.sessionStorage.setItem('arknights-graph-export:v1:' + id, JSON.stringify(invalid))
+      assert.equal(readGraphExportDraft(id), null)
+    }
+  }
+})
+
+test('ステータス比較の箱ひげ図とテーブルは表示範囲と設定の開閉を含めて復元する', t => {
+  const browser = mockBrowser(t)
+  const aggregationVersion = 'v12'
+  const selection = { scope: 'all', metric: 'massLevel', unit: 'TYPES', range: 'ALL' } as const
+  const base = { title: '重量', conditions: ['分析版 v2'], aggregationVersion }
+  const box = {
+    minimum: 0, lowerWhisker: 0, firstQuartile: 1, median: 2, thirdQuartile: 3, upperWhisker: 4,
+    maximum: 10, mean: 3, outlierCount: 1, outliers: [{ value: 10, count: 1 }],
+  }
+  const series = [
+    { key: 'normal', label: '通常敵', validCount: 0, statistics: null },
+    { key: 'elite', label: 'エリート', validCount: 9, statistics: box },
+  ] as const
+  const chart = { ...base, kind: 'normal-elite-boxplot', selection, series } as const
+  const table = { ...base, kind: 'normal-elite-stats', table: {
+    columns: ['統計量', '通常敵', 'エリート', '差'].map(label => ({ label })),
+    rows: Array.from({ length: 8 }, () => ['中央値', '—', '2', '—']),
+  } } as const
+  assert.deepEqual(DEFAULT_NORMAL_ELITE_SELECTION, {
+    scope: 'main', unit: 'SPAWNS', metric: 'defense', range: 'WHISKERS', mode: 'chart', settingsOpen: false,
+  })
+  for (const mode of ['chart', 'table'] as const) {
+    const returnView = { tab: 'normal-elite-stats', aggregationVersion, ...selection, mode, settingsOpen: true } as const
+    const draft = { sourceLab, document: mode === 'chart' ? chart : table, returnView } satisfies GraphExportDraft
+    openGraphExport(draft)
+    const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
+    assert.deepEqual(readGraphExportDraft(id), draft)
+    assert.deepEqual(parseHashRoute(browser.history.replacedUrl), { view: 'normal-elite-stats', exportReturn: id })
+    for (const invalid of [
+      { ...draft, returnView: { ...returnView, mode: mode === 'chart' ? 'table' : 'chart' } },
+      { ...draft, returnView: { ...returnView, settingsOpen: 'false' } },
+      { ...draft, returnView: { ...returnView, range: 'bad' } },
+      ...(mode === 'chart' ? [
+        { ...draft, returnView: { ...returnView, metric: 'defense' } },
+        { ...draft, returnView: { ...returnView, range: 'WHISKERS' } },
+        { ...draft, document: { ...chart, series: [series[1], series[0]] } },
+        { ...draft, document: { ...chart, series: [series[0], { ...series[1], statistics: { ...box, outliers: [] } }] } },
+        { ...draft, document: { ...chart, series: [series[0], { ...series[1], statistics: { ...box, median: 9 } }] } },
+      ] : []),
     ]) {
       browser.sessionStorage.setItem('arknights-graph-export:v1:' + id, JSON.stringify(invalid))
       assert.equal(readGraphExportDraft(id), null)
