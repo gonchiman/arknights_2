@@ -1,5 +1,5 @@
 import { useId, useMemo, useState } from 'react'
-import { getOrderedDamageThreeAttributeEntries, type DamageThreeAttributeEntry } from '../lib/damageCalculatorThreeAttributeComparison'
+import { getOrderedDamageThreeAttributeEntries, getPhysicalArtsStageEntries, type DamageThreeAttributeEntry } from '../lib/damageCalculatorThreeAttributeComparison'
 import { evaluateDamageThreeSkillRankRow, getDamageDifference, type DamageThreeSkillRankMode, type SkillRankEffectPolicy } from '../lib/damageThreeSkillRankMatrix'
 import type { AdvantageUnit } from '../lib/damageThreeSkillRankStatistics'
 import { ADVANTAGE_POLICIES, ADVANTAGE_UNITS, NO_CORRESPONDENCE_DATA } from '../lib/damageThreeAdvantageChart'
@@ -129,9 +129,10 @@ export default function DamageThreeSkillAttributeMatrixPage({ rows, loading }: {
   const distribution = useMemo(() => scoped && !unavailable
     ? buildEnemyDefenseResistanceBands(scoped.rows, scoped.counts) : null, [scoped, unavailable])
   const selectedPair = distribution?.resistanceThresholds.find(pair => pair.resistance === selectedResistance)
-  const entries = useMemo(() => getOrderedDamageThreeAttributeEntries(rows), [rows])
   const statsActive = mode === 'statistics'
   const enemyActive = mode === 'enemies'
+  const entries = useMemo(() => enemyActive ? getPhysicalArtsStageEntries(rows)
+    : getOrderedDamageThreeAttributeEntries(rows), [rows, enemyActive])
   const enemyOverviewActive = enemyActive && enemyAnalysis === 'advantage'
   const quartilesActive = enemyActive && enemyAnalysis === 'attackQuartiles'
   const outliersActive = enemyOverviewActive && advantageBreakdown === 'outlier'

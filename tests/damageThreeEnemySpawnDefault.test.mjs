@@ -130,10 +130,10 @@ test('標準条件の四分位群と段階別の保存値から同じ集計を�
   assert.equal(new Set(attackQuartileStages.map(stage => stage.key)).size, stageCount)
   assert.deepEqual(projectEnemyAttackQuartiles(attackQuartileStages, attackQuartileStages), attackQuartiles)
   if (saved.aggregationVersion === 'v12' && saved.gameDataRevision.startsWith('270115d3')) {
-    assert.deepEqual([attackQuartiles.includedStageCount, attackQuartiles.excludedStageCount], [786, 61])
+    assert.deepEqual([attackQuartiles.includedStageCount, attackQuartiles.excludedStageCount], [787, 69])
     assert.deepEqual(attackQuartiles.rows.map(row =>
       [row.stageCount, Number(row.minAttack.toFixed(1)), row.maxAttack, Number((row.meanPhysicalRate * 100).toFixed(2))]), [
-      [197, 90.9, 839, 35.94], [196, 844, 1364, 54.83], [196, 1364.4, 2104, 60.58], [197, 2111.4, 9497.6, 64.33],
+      [198, 90.9, 839, 35.99], [196, 844, 1364, 54.83], [196, 1364.4, 2104, 60.58], [197, 2111.4, 9497.6, 64.33],
     ])
   }
 })
@@ -176,6 +176,16 @@ test('区分別の得票や外れ値内訳が欠けた事前集計は開発時�
   const transform = () => plugin.transform.call(context, JSON.stringify(saved), id)
   plugin.configResolved({ root, command: 'serve' })
   assert.equal(transform(), undefined)
+  const { stageDefinitionVersion, stageDefinitionSha256 } = saved
+  saved.stageDefinitionVersion = 'v999999'
+  assert.equal(JSON.parse(transform().code).skillDataSha256, '')
+  assert.match(warnings.pop(), /段階定義/)
+  saved.stageDefinitionVersion = stageDefinitionVersion
+  saved.stageDefinitionSha256 = 'invalid'
+  plugin.configResolved({ root, command: 'build' })
+  assert.throws(transform, /段階定義/)
+  saved.stageDefinitionSha256 = stageDefinitionSha256
+  plugin.configResolved({ root, command: 'serve' })
   const { outliers } = saved.statistics
   delete saved.statistics.outliers
   assert.equal(JSON.parse(transform().code).skillDataSha256, '')

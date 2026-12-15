@@ -713,6 +713,29 @@ test('棒の直接表示では折り返したスキル名も棒と左揃えに�
   })
 })
 
+test('ラボの得票条件には確認できた段階定義だけを表示する', async () => {
+  const { PhysicalArtsVoteSettings, usePhysicalArtsVotes } = await server.ssrLoadModule('/src/components/PhysicalArtsVoteSettings.tsx')
+  const { PageLayout } = await server.ssrLoadModule('/src/components/PageLayout.tsx')
+  function Settings({ stageDefinitionVersion }) {
+    const state = { ...usePhysicalArtsVotes([], true), enemyCount: 1, stageDefinitionVersion }
+    return createElement(PageLayout, { page: 'physical-arts-votes' }, createElement(PhysicalArtsVoteSettings, { state }))
+  }
+  const renderSettings = stageDefinitionVersion => renderToStaticMarkup(createElement(Settings, { stageDefinitionVersion }))
+  assert.doesNotMatch(renderSettings(null), /段階定義/)
+  assert.deepEqual(renderSettings('v1').match(/段階定義 v\d+/g), ['段階定義 v1'])
+})
+
+test('合計ダメージの各タブで分析版と共通の段階定義を区別する', async () => {
+  const { default: Page } = await server.ssrLoadModule('/src/components/PhysicalArtsEnemyDamageTotalsPage.tsx')
+  const html = renderToStaticMarkup(createElement(Page))
+  const panels = html.split('role="tabpanel"').slice(1)
+  assert.equal(panels.length, 3)
+  for (const panel of panels) {
+    assert.match(panel, /分析版 v\d+/)
+    assert.deepEqual(panel.match(/段階定義 v\d+/g), ['段階定義 v2'])
+  }
+})
+
 test('ラボのスキル単体の内訳は選択したスキルの有効票で分割票を集計する', async () => {
   const { PhysicalArtsVoteDetailDialog } = await server.ssrLoadModule('/src/components/PhysicalArtsVoteDetailDialog.tsx')
   const { GraphExportVoteBreakdown } = await server.ssrLoadModule('/src/components/GraphExportVoteBreakdown.tsx')
@@ -974,4 +997,23 @@ test('スキル別の得票は画像保存時だけ棒への直接表示を選�
   assert.match(filename(snapshot), /スキル別の得票_グラフ_スルト/)
   assert.doesNotMatch(filename(snapshot), /割合を棒に直接表示/)
   assert.match(filename(alternateLayout.snapshot), /^スルト｜物理・術の優勢率（スキル別）_グラフ_割合を棒に直接表示/)
+})
+
+test('操機術師の得票明細は行数ではなく元段階と倍率ごとの配分を表示する', async () => {
+  const { OperatorVoteDetailTable } = await server.ssrLoadModule('/src/components/DamageThreeOperatorVoteTables.tsx')
+  const { getEnemySkillVoteDetails } = await server.ssrLoadModule('/src/lib/damageThreeEnemySpawnAdvantage.ts')
+  const cells = [{ physical: 1, arts: 2 }]
+  const stages = [
+    { stageLabel: '初期状態', cells },
+    { stageLabel: '発動中・初撃', stageGroupKey: 'active', cells },
+    { stageLabel: '発動中・上限到達', stageGroupKey: 'active', cells },
+  ]
+  const renderVotes = spawnCount => {
+    const rows = getEnemySkillVoteDetails({ stages }, 0, spawnCount)
+    const markup = renderToStaticMarkup(createElement(OperatorVoteDetailTable, { rows, spawnCount }))
+    return [...markup.matchAll(/<td data-table-image-number="true">([^<]+)<\/td><td data-table-image-number="true">([^<]+)<\/td><\/tr>/g)]
+      .map(([, one, total]) => [one, total])
+  }
+  assert.deepEqual(renderVotes(3), [['1/2', '1.5'], ['1/4', '0.75'], ['1/4', '0.75']])
+  assert.deepEqual(renderVotes(10.5), [['1/2', '5.25'], ['1/4', '10.5/4'], ['1/4', '10.5/4']])
 })

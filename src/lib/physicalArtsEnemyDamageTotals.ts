@@ -12,6 +12,7 @@ export interface EnemyDamageTotalsResult {
 
 export interface EnemyDamageTotalsStage extends EnemyDamageTotalsResult {
   key: string
+  stageGroupKey?: string
   label: string
   kind: DamageThreeAttributeEntry['kind']
   unitLabel: string
