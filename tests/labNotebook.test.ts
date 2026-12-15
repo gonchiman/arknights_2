@@ -1,9 +1,14 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { countNoteCharacters, openLabNotebook } from '../src/lib/labNotebook.ts'
+import { addNotebookImages, clampImagePercent, openLabNotebook } from '../src/lib/labNotebook.ts'
 
 const parent = 'physical-arts-lab'
 const child = 'normal-elite-lab'
+const previousKey = 'arknights-lab-notebook-v1:physical-arts-lab'
+const key = 'arknights-lab-notebook-v2:physical-arts-lab'
+const empty = { units: [{ text: '' }], active: 0, cursor: 0, imagePercent: 34 }
+const all = { id: 1, name: '全敵.png', width: 1920, height: 1080 }
+const elite = { id: 2, name: 'エリート＋ボス.png', width: 1280, height: 720 }
 
 function memoryStorage() {
   const records = new Map<string, string>()
@@ -14,36 +19,114 @@ function memoryStorage() {
   }
 }
 
-test('ラボごとに空欄で始まり、本文とカーソル位置を個別に復元する', () => {
+test('未記入のラボは空のユニット1つで始まり、開いただけでは保存しない', () => {
   const storage = memoryStorage()
-  const note = openLabNotebook(parent, storage)
-  assert.deepEqual(note.initial, { text: '', cursor: 0 })
+  assert.deepEqual(openLabNotebook(parent, storage).initial, empty)
   assert.equal(storage.records.size, 0)
-  assert.equal(note.save('物理と術\n  台本', 3), true)
-  const other = openLabNotebook(child, storage)
-  assert.deepEqual(other.initial, { text: '', cursor: 0 })
-  assert.equal(other.save('通常敵', 1), true)
-  assert.deepEqual(openLabNotebook(parent, storage).initial, { text: '物理と術\n  台本', cursor: 3 })
-  assert.equal(note.save('', 0), true)
-  assert.deepEqual(openLabNotebook(parent, storage).initial, { text: '', cursor: 0 })
-  assert.deepEqual(openLabNotebook(child, storage).initial, { text: '通常敵', cursor: 1 })
 })
 
-test('文字数は改行を除外し、空白とサロゲートペアの文字を各1文字と数える', () => {
-  assert.equal(countNoteCharacters(''), 0)
-  assert.equal(countNoteCharacters('術\r\n物理\n 📖\r'), 5)
-})
-
-test('読み込めない記録を開いただけでは上書きせず、カーソルは本文内に収める', () => {
+test('旧版の本文とカーソルを最初のユニットに引き継ぎ、画像を付けても元の記録を残す', () => {
   const storage = memoryStorage()
-  const key = 'arknights-lab-notebook-v1:physical-arts-lab'
-  for (const raw of ['{', 'null', '{"text":15}']) {
-    storage.setItem(key, raw)
-    assert.deepEqual(openLabNotebook(parent, storage).initial, { text: '', cursor: 0 })
-    assert.equal(storage.getItem(key), raw)
+  const text = '物理と術\n  台本 📖'
+  const previous = JSON.stringify({ text, cursor: 3 })
+  storage.setItem(previousKey, previous)
+  const note = openLabNotebook(parent, storage)
+  assert.deepEqual(note.initial, { ...empty, units: [{ text }], cursor: 3 })
+  assert.equal(storage.getItem(key), null)
+  const next = addNotebookImages(note.initial, [all])
+  assert.deepEqual(next, { ...empty, units: [{ text, image: all }], cursor: 3 })
+  assert.equal(note.save(next), true)
+  assert.deepEqual(openLabNotebook(parent, storage).initial, next)
+  assert.equal(storage.getItem(previousKey), previous)
+})
+
+test('複数画像を選択順に追加し、本文を保ったまま最後の新規ユニットへ移る', () => {
+  const draft = { ...empty, units: [{ text: '初稿' }], cursor: 2, imagePercent: 45 }
+  assert.equal(addNotebookImages(draft, []), draft)
+  const next = addNotebookImages(draft, [all, elite])
+  assert.deepEqual(next, {
+    units: [{ text: '初稿', image: all }, { text: '', image: elite }],
+    active: 1, cursor: 0, imagePercent: 45,
+  })
+  assert.deepEqual(draft.units, [{ text: '初稿' }])
+  assert.deepEqual(addNotebookImages(addNotebookImages(draft, [all]), [elite]), next)
+})
+
+test('画像領域に1枚ドロップすると、そのユニットの画像だけが変わる', () => {
+  const draft = {
+    units: [{ text: '1枚目' }, { text: '2枚目', image: elite }],
+    active: 1, cursor: 2, imagePercent: 46,
   }
-  storage.setItem(key, '{"text":"術","cursor":100}')
-  assert.deepEqual(openLabNotebook(parent, storage).initial, { text: '術', cursor: 1 })
+  const filled = addNotebookImages(draft, [all], 0)
+  assert.deepEqual(filled, { ...draft, units: [{ text: '1枚目', image: all }, draft.units[1]] })
+  const replaced = addNotebookImages(filled, [elite], 0)
+  assert.deepEqual(replaced, { ...draft, units: [{ text: '1枚目', image: elite }, draft.units[1]] })
+  assert.equal(filled.units[0].image, all)
+  const storage = memoryStorage()
+  assert.equal(openLabNotebook(parent, storage).save(replaced), true)
+  assert.deepEqual(openLabNotebook(parent, storage).initial, replaced)
+})
+
+test('下部へのドロップは空の画像領域を残し、新しいユニットに追加する', () => {
+  const draft = { ...empty, units: [{ text: '下書き' }] }
+  const next = addNotebookImages(draft, [all], 'append')
+  assert.deepEqual(next.units, [draft.units[0], { image: all, text: '' }])
+  assert.equal(next.active, 1)
+})
+
+test('複数枚のドロップでは既存の画像と本文を維持し、空のドロップ先のみ1枚目を使う', () => {
+  const draft = { ...empty, units: [{ text: '元の本文', image: all }, { text: '続き' }] }
+  const added = addNotebookImages(draft, [elite, all], 0)
+  assert.deepEqual(added.units, [...draft.units, { image: elite, text: '' }, { image: all, text: '' }])
+  const filled = addNotebookImages(draft, [elite, all], 1)
+  assert.deepEqual(filled.units, [draft.units[0], { image: elite, text: '続き' }, { image: all, text: '' }])
+  assert.equal(filled.active, 2)
+})
+
+test('ラボごとに画像と本文、編集中のユニット、カーソル、画像領域の幅を復元する', () => {
+  const storage = memoryStorage()
+  const script = {
+    units: [{ text: '先頭', image: all }, { text: '絞り込んだ結果', image: elite }],
+    active: 1, cursor: 5, imagePercent: 55,
+  }
+  const other = { ...empty, units: [{ text: '通常敵' }], cursor: 1, imagePercent: 37 }
+  assert.equal(openLabNotebook(parent, storage).save(script), true)
+  assert.deepEqual(openLabNotebook(child, storage).initial, empty)
+  assert.equal(openLabNotebook(child, storage).save(other), true)
+  assert.deepEqual(openLabNotebook(parent, storage).initial, script)
+  assert.equal(openLabNotebook(parent, storage).save(empty), true)
+  assert.deepEqual(openLabNotebook(parent, storage).initial, empty)
+  assert.deepEqual(openLabNotebook(child, storage).initial, other)
+})
+
+test('読み込めない旧版・新版や破損した画像情報は、開いただけでは上書きしない', () => {
+  for (const [name, values] of [
+    [previousKey, ['{', 'null', '{"text":15}']],
+    [key, ['{', 'null', '{"units":[]}', '{"units":[null]}', '{"units":[{"text":15}]}',
+      ...[{ ...all, id: 0 }, { ...all, name: null }, { ...all, width: -1 }, { ...all, height: 0.5 }]
+        .map(image => JSON.stringify({ units: [{ text: '台本', image }] })),
+    ]],
+  ] as const) {
+    const storage = memoryStorage()
+    for (const raw of values) {
+      storage.setItem(name, raw)
+      assert.deepEqual(openLabNotebook(parent, storage).initial, empty)
+      assert.equal(storage.getItem(name), raw)
+    }
+  }
+})
+
+test('選択ユニットとカーソルを範囲内に収め、画像領域の幅を30〜70％に制限する', () => {
+  const storage = memoryStorage()
+  storage.setItem(previousKey, '{"text":"術","cursor":100}')
+  assert.equal(openLabNotebook(parent, storage).initial.cursor, 1)
+  const units = [{ text: '先頭' }, { text: '術' }]
+  storage.setItem(key, JSON.stringify({ units, active: 1, cursor: 90, imagePercent: 76 }))
+  assert.deepEqual(openLabNotebook(parent, storage).initial, { units, active: 1, cursor: 1, imagePercent: 70 })
+  storage.setItem(key, JSON.stringify({ units, active: 3, cursor: -1, imagePercent: '無効' }))
+  assert.deepEqual(openLabNotebook(parent, storage).initial, { ...empty, units })
+  assert.equal(clampImagePercent(15), 30)
+  assert.equal(clampImagePercent(41.6), 42)
 })
 
 test('保存できない原稿をラボ移動後も保持し、再試行が成功したら未保存を解除する', () => {
@@ -51,23 +134,41 @@ test('保存できない原稿をラボ移動後も保持し、再試行が成�
     getItem() { throw new Error('blocked') },
     setItem() { throw new Error('blocked') },
   }
-  const first = openLabNotebook(parent, blocked)
-  assert.equal(first.save('下書き', 2), false)
+  const draft = { ...empty, units: [{ text: '下書き', image: all }], cursor: 2, imagePercent: 38 }
+  assert.equal(openLabNotebook(parent, blocked).save(draft), false)
   assert.equal(openLabNotebook(child, blocked).pending, false)
   const storage = memoryStorage()
   const retry = openLabNotebook(parent, storage)
   assert.equal(retry.pending, true)
-  assert.deepEqual(retry.initial, { text: '下書き', cursor: 2 })
-  assert.equal(retry.save('改稿', 1), true)
+  assert.deepEqual(retry.initial, draft)
+  assert.equal(retry.save(retry.initial), true)
   assert.equal(openLabNotebook(parent, storage).pending, false)
-  assert.deepEqual(openLabNotebook(parent, storage).initial, { text: '改稿', cursor: 1 })
+  assert.deepEqual(openLabNotebook(parent, storage).initial, draft)
 })
 
-test('別タブが保存した新しい本文をカーソル移動だけでは上書きしない', () => {
+test('別タブが保存した新しい本文や画像をカーソル移動や幅変更だけでは上書きしない', () => {
   const storage = memoryStorage()
-  openLabNotebook(child, storage).save('初稿', 1)
+  openLabNotebook(child, storage).save({ ...empty, units: [{ text: '初稿' }], cursor: 1 })
   const previous = openLabNotebook(child, storage)
-  openLabNotebook(child, storage).save('修正済み', 4)
-  previous.save('初稿', 0)
-  assert.deepEqual(openLabNotebook(child, storage).initial, { text: '修正済み', cursor: 4 })
+  const newer = { ...empty, units: [{ text: '修正済み', image: elite }], cursor: 4 }
+  openLabNotebook(child, storage).save(newer)
+  previous.save({ ...previous.initial, cursor: 0 })
+  previous.save({ ...previous.initial, imagePercent: 50 })
+  assert.deepEqual(openLabNotebook(child, storage).initial, newer)
+})
+
+test('別タブが画像を追加した後に古いタブで編集しても上書きせず、移動後も原稿を保持する', () => {
+  const storage = memoryStorage()
+  const older = openLabNotebook(parent, storage)
+  const newer = addNotebookImages(empty, [all, elite])
+  openLabNotebook(parent, storage).save(newer)
+  const draft = { ...empty, units: [{ text: '別の原稿' }] }
+  assert.equal(older.save(draft), false)
+  assert.equal(older.conflict, true)
+  const retry = openLabNotebook(parent, storage)
+  assert.deepEqual(retry.initial, draft)
+  assert.equal(retry.save(retry.initial), false)
+  assert.deepEqual(JSON.parse(storage.getItem(key)!), newer)
+  storage.records.delete(key)
+  assert.equal(retry.save(retry.initial), true)
 })
