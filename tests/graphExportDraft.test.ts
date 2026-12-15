@@ -807,16 +807,27 @@ test('得票一覧の復帰条件は職業とレアリティを個別に指定�
   }
 })
 
-test('スキル別の得票は履歴で指定したオペレーターと詳細を開いたスキルを別々に復元する', t => {
-  const { sessionStorage } = mockBrowser(t)
-  const document = { kind: 'vote-breakdown', title: '得票内訳', conditions, votes }
-  const returnView = { ...common, ...list, tab: 'skills', sort, selectedId: skill.key, operatorId: operator.operatorId }
-  const key = 'arknights-graph-export:v1:recent'
-  sessionStorage.setItem(key, JSON.stringify({ sourceLab, document, returnView }))
-  assert.deepEqual(readGraphExportDraft('recent')?.returnView, returnView)
-  for (const invalid of [{ operatorId: 1 }, { operatorId: '' }, { operatorId: null }, { query: '' }]) {
-    sessionStorage.setItem(key, JSON.stringify({ sourceLab, document, returnView: { ...returnView, ...invalid } }))
-    assert.equal(readGraphExportDraft('recent'), null)
+test('オペレーター別・スキル別の得票は履歴による絞り込みと詳細の選択を別々に復元する', t => {
+  const browser = mockBrowser(t)
+  const recent = { ...common, ...list, page: 0, operatorId: operator.operatorId }
+  const drafts: GraphExportDraft[] = [
+    { sourceLab, document: { kind: 'vote-table', title: '得票表', conditions, table: { view: 'operator-list', rows: [operator], unit: 'rate' } },
+      returnView: { ...recent, tab: 'operators', selectedId: null } },
+    { sourceLab, document: { kind: 'operator-vote-breakdown', title: 'スルトのスキル別の得票', conditions,
+      operator: { ...operator, skills: [skill] }, unit: 'rate' },
+      returnView: { ...recent, tab: 'operators', selectedId: operator.operatorId } },
+    { sourceLab, document: { kind: 'vote-breakdown', title: '得票内訳', conditions, votes },
+      returnView: { ...recent, tab: 'skills', sort, selectedId: skill.key } },
+  ]
+  for (const draft of drafts) {
+    openGraphExport(draft)
+    const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
+    assert.deepEqual(readGraphExportDraft(id), draft)
+    for (const invalid of [{ operatorId: 1 }, { operatorId: '' }, { operatorId: ' ' }, { operatorId: null }, { query: '' }, { query: ' ' }]) {
+      browser.sessionStorage.setItem('arknights-graph-export:v1:' + id,
+        JSON.stringify({ ...draft, returnView: { ...draft.returnView, ...invalid } }))
+      assert.equal(readGraphExportDraft(id), null)
+    }
   }
 })
 

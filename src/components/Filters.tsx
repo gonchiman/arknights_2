@@ -1,7 +1,7 @@
 import { getProfessionColor, OPERATOR_INITIAL_LABELS } from '../lib/operatorFilters'
 import { hasActiveOperatorFilters, type FilterState } from '../lib/operatorSearchFilters'
 import { OPERATOR_INITIALS } from '../types/skill'
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 
 export type { FilterState } from '../lib/operatorSearchFilters'
 
@@ -22,6 +22,8 @@ interface Props {
   searchLabel?: string
   searchType?: 'text' | 'search'
   searchFirst?: boolean
+  afterSearch?: ReactNode
+  rarityFirst?: boolean
   showNameInitial?: boolean
   showSearch?: boolean
   headingLabel?: string | null
@@ -43,6 +45,8 @@ export function Filters({
   searchLabel = '文字検索',
   searchType = 'text',
   searchFirst = false,
+  afterSearch,
+  rarityFirst = false,
   showNameInitial = true,
   showSearch = true,
   headingLabel = '検索条件',
@@ -67,12 +71,38 @@ export function Filters({
     subProfession: profession === value.profession ? value.subProfession : 'ALL',
   })
 
+  const rarityFilter = (
+    <div className="initial-filter rarity-filter" role="group" aria-label="レアリティ">
+      <span className="initial-filter-label">レアリティ</span>
+      <button
+        type="button"
+        className={`initial-button ${value.rarity === 'ALL' ? 'active' : ''}`}
+        aria-pressed={value.rarity === 'ALL'}
+        onClick={() => onChange({ ...value, rarity: 'ALL' })}
+      >
+        すべて
+      </button>
+      {RARITIES.map((rarity) => (
+        <button
+          type="button"
+          className={`initial-button ${value.rarity === rarity ? 'active' : ''}`}
+          aria-pressed={value.rarity === rarity}
+          onClick={() => onChange({ ...value, rarity })}
+          key={rarity}
+        >
+          ★{rarity}
+        </button>
+      ))}
+    </div>
+  )
+
   return (
     <div className="filters">
       {searchFirst ? <div className="filters-search-first">{search}{reset}</div> : headingLabel !== null && <div className="filters-heading">
         {headingLabel && <span>{headingLabel}</span>}
         {reset}
       </div>}
+      {searchFirst && afterSearch}
       {showNameInitial && <div className="initial-filter" role="group" aria-label="オペレーター名の頭文字">
         <span className="initial-filter-label">頭文字</span>
         <button
@@ -95,6 +125,7 @@ export function Filters({
           </button>
         ))}
       </div>}
+      {rarityFirst && rarityFilter}
       <div className="initial-filter profession-filter" role="group" aria-label="職業">
         <span className="initial-filter-label">職業</span>
         <button
@@ -152,29 +183,8 @@ export function Filters({
           )}
         </div>
       )}
-      <div className="initial-filter rarity-filter" role="group" aria-label="レアリティ">
-        <span className="initial-filter-label">レアリティ</span>
-        <button
-          type="button"
-          className={`initial-button ${value.rarity === 'ALL' ? 'active' : ''}`}
-          aria-pressed={value.rarity === 'ALL'}
-          onClick={() => onChange({ ...value, rarity: 'ALL' })}
-        >
-          すべて
-        </button>
-        {RARITIES.map((rarity) => (
-          <button
-            type="button"
-            className={`initial-button ${value.rarity === rarity ? 'active' : ''}`}
-            aria-pressed={value.rarity === rarity}
-            onClick={() => onChange({ ...value, rarity })}
-            key={rarity}
-          >
-            ★{rarity}
-          </button>
-        ))}
-      </div>
-      {!searchFirst && search}
+      {!rarityFirst && rarityFilter}
+      {!searchFirst && <>{search}{afterSearch}</>}
     </div>
   )
 }
