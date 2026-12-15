@@ -12,7 +12,8 @@ import {
 } from '../src/lib/navigation.ts'
 import { MECH_ACCORD_LAB_HASH, NORMAL_ELITE_LAB_HASH, parseHashRoute } from '../src/lib/routes.ts'
 
-let server, HomePage, AppSidebar, ArchivePage, PhysicalArtsLabPage, NormalEliteLabPage, MechAccordLabPage, Dc3HomePage, NavigationDirectory
+let server, HomePage, AppSidebar, ArchivePage, Dc3HomePage, NavigationDirectory
+let PhysicalArtsLabPage, NormalEliteLabPage, MechAccordLabPage, LabNotebookPage
 
 before(async () => {
   server = await createServer({
@@ -24,6 +25,7 @@ before(async () => {
   ;({ AppSidebar } = await server.ssrLoadModule('/src/components/AppSidebar.tsx'))
   ;({ ArchivePage } = await server.ssrLoadModule('/src/components/ArchivePage.tsx'))
   ;({ PhysicalArtsLabPage, NormalEliteLabPage, MechAccordLabPage } = await server.ssrLoadModule('/src/components/PhysicalArtsLabPage.tsx'))
+  ;({ LabNotebookPage } = await server.ssrLoadModule('/src/components/LabNotebookPage.tsx'))
   ;({ Dc3HomePage } = await server.ssrLoadModule('/src/components/Dc3HomePage.tsx'))
   ;({ NavigationDirectory } = await server.ssrLoadModule('/src/components/NavigationDirectory.tsx'))
 })
@@ -66,11 +68,14 @@ test('物理・術比較ラボに研究テーマとコピーがあり、得票�
   assert.match(markup, /aria-label="ホーム \/ 物理・術比較ラボの場所をコピー"/)
   assert.match(markup, /aria-label="ホーム \/ 物理・術比較ラボ \/ 分析ページの場所をコピー"/)
   assert.match(markup, /aria-label="ホーム \/ 物理・術比較ラボ \/ 子ラボの場所をコピー"/)
+  assert.match(markup, /aria-label="ホーム \/ 物理・術比較ラボ \/ ツールの場所をコピー"/)
+  assert.match(markup, /<h2>子ラボ<\/h2>.*<h2>ツール<\/h2>.*ラボノート<\/a>/)
   assert.match(markup, /<h2>分析ページ<\/h2>.*敵の防御力・術耐性の水準.*<\/section>.*<h2>子ラボ<\/h2>.*通常敵・エリート比較ラボ<\/a>.*操機術師の倍率分布ラボ<\/a>/)
   assert.deepEqual(linkTargets(PhysicalArtsLabPage), [
     '#/', ATTRIBUTE_EFFECTS_ITEM.href, PHYSICAL_ARTS_VOTES_ITEM.href, PHYSICAL_ARTS_OPERATOR_COVERAGE_ITEM.href,
     PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_ITEM.href, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_ITEM.href, PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM.href,
     PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM.href, NORMAL_ELITE_LAB_HASH, MECH_ACCORD_LAB_HASH,
+    '#/labs/physical-arts/notebook',
   ])
   assert.match(markup, /出現敵に対する物理・術の得票<\/a><ul><li><a[^>]*>集計対象オペレーター<\/a><\/li><li><a[^>]*>出現敵に対する物理・術のダメージ差<\/a><ul><li><a[^>]*>出現敵への物理・術の合計ダメージ<\/a><\/li><\/ul><\/li><li><a[^>]*>敵別の物理・術ダメージ<\/a>/)
   assert.match(markup, /敵別の物理・術ダメージ<\/a><ul><li><a[^>]*>敵の防御力・術耐性の水準<\/a>/)
@@ -83,8 +88,26 @@ test('通常敵・エリート比較ラボは研究テーマと親への経路�
   assert.match(markup, /通常敵とエリートにはどのような違いがあるのか？/)
   assert.match(markup, /aria-current="page">通常敵・エリート比較ラボ</)
   assert.match(markup, /aria-label="ホーム \/ 物理・術比較ラボ \/ 通常敵・エリート比較ラボの場所をコピー"/)
-  assert.deepEqual(linkTargets(NormalEliteLabPage), ['#/', '#/labs/physical-arts'])
-  assert.doesNotMatch(markup, /ページ一覧|分析ページ|子ラボ|page-directory/)
+  assert.match(markup, /aria-label="ホーム \/ 物理・術比較ラボ \/ 通常敵・エリート比較ラボ \/ ツールの場所をコピー"/)
+  assert.match(markup, /<h2>ツール<\/h2>.*ラボノート<\/a>/)
+  assert.deepEqual(linkTargets(NormalEliteLabPage), ['#/', '#/labs/physical-arts', '#/labs/physical-arts/normal-elite/notebook'])
+  assert.doesNotMatch(markup, /ページ一覧|分析ページ|子ラボ/)
+})
+
+test('ラボノートのパンくずとコピーは開いたラボまでの階層を含み、初期本文は空欄', () => {
+  for (const [lab, parentPath, targets] of [
+    ['physical-arts-lab', 'ホーム / 物理・術比較ラボ', ['#/', '#/labs/physical-arts']],
+    ['normal-elite-lab', 'ホーム / 物理・術比較ラボ / 通常敵・エリート比較ラボ', ['#/', '#/labs/physical-arts', NORMAL_ELITE_LAB_HASH]],
+    ['mech-accord-lab', 'ホーム / 物理・術比較ラボ / 操機術師の倍率分布ラボ', ['#/', '#/labs/physical-arts', MECH_ACCORD_LAB_HASH]],
+  ]) {
+    const markup = renderToStaticMarkup(createElement(LabNotebookPage, { lab }))
+    assert.deepEqual(linkTargets(LabNotebookPage, { lab }), targets)
+    assert.match(markup, /aria-current="page">ラボノート</)
+    assert.deepEqual([...markup.matchAll(/aria-label="([^"]+の場所をコピー)"/g)].map(match => match[1]),
+      [parentPath + ' / ラボノートの場所をコピー'])
+    assert.match(markup, /<textarea\b[^>]*aria-label="ラボノート本文"[^>]*><\/textarea>/)
+    assert.match(markup, />0 文字</)
+  }
 })
 
 test('操機術師の倍率分布ラボは研究テーマと親への経路を表示し、空の一覧を出さない', () => {
@@ -92,8 +115,10 @@ test('操機術師の倍率分布ラボは研究テーマと親への経路を�
   assert.match(markup, /浮遊ユニットの攻撃倍率は、オペレーターやスキルごとにどう分布するのか？/)
   assert.match(markup, /aria-current="page">操機術師の倍率分布ラボ</)
   assert.match(markup, /aria-label="ホーム \/ 物理・術比較ラボ \/ 操機術師の倍率分布ラボの場所をコピー"/)
-  assert.deepEqual(linkTargets(MechAccordLabPage), ['#/', '#/labs/physical-arts'])
-  assert.doesNotMatch(markup, /ページ一覧|分析ページ|子ラボ|page-directory/)
+  assert.match(markup, /aria-label="ホーム \/ 物理・術比較ラボ \/ 操機術師の倍率分布ラボ \/ ツールの場所をコピー"/)
+  assert.match(markup, /<h2>ツール<\/h2>.*ラボノート<\/a>/)
+  assert.deepEqual(linkTargets(MechAccordLabPage), ['#/', '#/labs/physical-arts', '#/labs/physical-arts/mech-accord/notebook'])
+  assert.doesNotMatch(markup, /ページ一覧|分析ページ|子ラボ/)
 })
 
 test('関連するページは親ページと同じ項目内のリストに表示する', () => {

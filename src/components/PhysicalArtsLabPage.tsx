@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react'
 import {
-  HOME_LINK, PHYSICAL_ARTS_CHILD_LABS, PHYSICAL_ARTS_LAB_ITEM, PHYSICAL_ARTS_LAB_ITEMS,
+  getLabNotebookItem, LAB_PATHS, PHYSICAL_ARTS_CHILD_LABS, PHYSICAL_ARTS_LAB_ITEMS,
   STANDARD_PAGE_TITLES, type NavigationItem,
 } from '../lib/navigation'
+import type { LabId } from '../lib/routes'
 import { NavigationDirectory } from './NavigationDirectory'
-import { PageBreadcrumbs, type PageBreadcrumbsProps } from './PageBreadcrumbs'
+import { PageBreadcrumbs } from './PageBreadcrumbs'
 import { PageLayout, PageOutputHeader } from './PageLayout'
 
 function LabSection({ label, items, icon }: {
@@ -21,13 +22,13 @@ function LabSection({ label, items, icon }: {
   </section>
 }
 
-function LabPage({ page, parents, theme, pages = [], childLabs = [] }: {
-  page: 'physical-arts-lab' | 'normal-elite-lab' | 'mech-accord-lab'
-  parents: PageBreadcrumbsProps['parents']
+function LabPage({ page, theme, pages = [], childLabs = [] }: {
+  page: LabId
   theme: string
   pages?: readonly NavigationItem[]
   childLabs?: readonly NavigationItem[]
 }) {
+  const parents = LAB_PATHS[page].slice(0, -1)
   return <PageLayout page={page} addressParents={parents.map(parent => parent.label)} className="lab-page">
     <PageOutputHeader band="breadcrumb">
       <PageBreadcrumbs parents={parents} current={STANDARD_PAGE_TITLES[page]} />
@@ -42,21 +43,28 @@ function LabPage({ page, parents, theme, pages = [], childLabs = [] }: {
         <path d="M9 3h6M10 3v7L4 19a1.3 1.3 0 0 0 1.1 2h13.8a1.3 1.3 0 0 0 1.1-2l-6-9V3M7 15h10" />
       </svg>
     } />
+    <LabSection label="ツール" items={[getLabNotebookItem(page)]} icon={
+      <svg className="lab-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"
+        fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M18 14v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7M2 7h4M2 12h4M2 17h4" />
+        <path d="m11 11 8-8 3 3-8 8-4 1zM17 5l3 3" />
+      </svg>
+    } />
   </PageLayout>
 }
 
 export function PhysicalArtsLabPage() {
-  return <LabPage page="physical-arts-lab" parents={[HOME_LINK]}
+  return <LabPage page="physical-arts-lab"
     theme="物理属性と術属性はどちらのほうが強いのか？"
     pages={PHYSICAL_ARTS_LAB_ITEMS} childLabs={PHYSICAL_ARTS_CHILD_LABS} />
 }
 
 export function NormalEliteLabPage() {
-  return <LabPage page="normal-elite-lab" parents={[HOME_LINK, PHYSICAL_ARTS_LAB_ITEM]}
+  return <LabPage page="normal-elite-lab"
     theme="通常敵とエリートにはどのような違いがあるのか？" />
 }
 
 export function MechAccordLabPage() {
-  return <LabPage page="mech-accord-lab" parents={[HOME_LINK, PHYSICAL_ARTS_LAB_ITEM]}
+  return <LabPage page="mech-accord-lab"
     theme="浮遊ユニットの攻撃倍率は、オペレーターやスキルごとにどう分布するのか？" />
 }
