@@ -1,0 +1,50 @@
+.gg-s3-distribution .standard-page-settings > section,
+.gg-s3-distribution .analysis-tab-content:not([hidden]) {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.gg-s3-conditions,
+.gg-s3-versions,
+.gg-s3-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  color: var(--text-soft);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.gg-s3-versions { margin-inline-start: auto; column-gap: 12px; }
+.gg-s3-conditions > span,
+.gg-s3-summary > span { display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 2px 9px; }
+.gg-s3-conditions strong,
+.gg-s3-summary strong { font-size: 13px; color: var(--text); }
+
+.gg-s3-distribution .gg-performance-bar-chart { margin: 0; border: 0; }
+.gg-s3-distribution .gg-performance-bar-caption { margin: 0; padding: 0; border: 0; }
+.gg-s3-distribution .gg-performance-grouped-plot { padding: 10px 0 0; }
+.gg-s3-distribution .gg-performance-bar-heading strong,
+.gg-s3-distribution .analysis-tab-content h2 { margin: 0; font-size: 14px; font-weight: 600; }
+
+.gg-s3-distribution .damage-two-table { min-width: 0; font-size: 13px; }
+.gg-s3-distribution .damage-two-table :is(th:first-child, th:last-child) { width: 28%; }
+.gg-s3-distribution .damage-two-table thead th { font-size: 12px; padding-block: 7px; }
+.gg-s3-distribution .damage-two-table thead th:not(:first-child) { text-align: center; }
+.gg-s3-distribution .damage-two-table tbody th { font-size: inherit; color: inherit; }
+
+@media (max-width: 600px) {
+  .gg-s3-versions { flex-basis: 100%; font-size: 11px; }
+  .gg-s3-conditions,
+  .gg-s3-summary { gap: 6px 12px; }
+  .gg-s3-distribution .damage-two-table { font-size: 12px; }
+  .gg-s3-distribution .damage-two-table :is(th, td) { padding-inline: 3px; }
+}
+
+@media (max-width: 375px) {
+  .gg-s3-distribution .damage-two-table,
+  .gg-s3-distribution .damage-two-table thead th { font-size: 11px; }
+}

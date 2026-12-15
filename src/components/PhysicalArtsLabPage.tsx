@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import {
-  getLabNotebookItem, LAB_PATHS, NORMAL_ELITE_LAB_ITEMS, PHYSICAL_ARTS_CHILD_LABS, PHYSICAL_ARTS_LAB_GROUPS,
+  getLabNotebookItem, LAB_PATHS, MECH_ACCORD_LAB_ITEMS, NORMAL_ELITE_LAB_ITEMS, PHYSICAL_ARTS_CHILD_LABS, PHYSICAL_ARTS_LAB_GROUPS,
   STANDARD_PAGE_TITLES, type NavigationGroup, type NavigationItem,
 } from '../lib/navigation'
 import type { LabId } from '../lib/routes'
@@ -67,6 +67,6 @@ export function NormalEliteLabPage() {
 }
 
 export function MechAccordLabPage() {
-  return <LabPage page="mech-accord-lab"
+  return <LabPage page="mech-accord-lab" pages={MECH_ACCORD_LAB_ITEMS}
     theme="浮遊ユニットの攻撃倍率は、オペレーターやスキルごとにどう分布するのか？" />
 }

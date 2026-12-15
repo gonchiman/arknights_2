@@ -10,7 +10,7 @@ import {
   PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM, PHYSICAL_ARTS_OPERATOR_COVERAGE_ITEM, PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_ITEM,
   PHYSICAL_ARTS_VOTES_ITEM, PRIMARY_NAV_GROUPS, getStandardPageTitle,
 } from '../src/lib/navigation.ts'
-import { MECH_ACCORD_LAB_HASH, NORMAL_ELITE_LAB_HASH, NORMAL_ELITE_STATS_HASH, parseHashRoute } from '../src/lib/routes.ts'
+import { GG_S3_DISTRIBUTION_HASH, MECH_ACCORD_LAB_HASH, NORMAL_ELITE_LAB_HASH, NORMAL_ELITE_STATS_HASH, parseHashRoute } from '../src/lib/routes.ts'
 
 let server, HomePage, AppSidebar, ArchivePage, Dc3HomePage, NavigationDirectory
 let PhysicalArtsLabPage, NormalEliteLabPage, MechAccordLabPage, LabNotebookPage
@@ -121,15 +121,37 @@ test('ラボノートはラボごとのパンくずとページのコピーを�
   }
 })
 
-test('操機術師の倍率分布ラボは研究テーマと親への経路を表示し、空の一覧を出さない', () => {
+test('操機術師の倍率分布ラボからGG S3の分布とラボノートを開ける', () => {
   const markup = renderToStaticMarkup(createElement(MechAccordLabPage))
   assert.match(markup, /浮遊ユニットの攻撃倍率は、オペレーターやスキルごとにどう分布するのか？/)
   assert.match(markup, /aria-current="page">操機術師の倍率分布ラボ</)
   assert.match(markup, /aria-label="ホーム \/ 物理・術比較ラボ \/ 操機術師の倍率分布ラボの場所をコピー"/)
   assert.match(markup, /aria-label="ホーム \/ 物理・術比較ラボ \/ 操機術師の倍率分布ラボ \/ ツールの場所をコピー"/)
   assert.match(markup, /<h2>ツール<\/h2>.*ラボノート<\/a>/)
-  assert.deepEqual(linkTargets(MechAccordLabPage), ['#/', '#/labs/physical-arts', '#/labs/physical-arts/mech-accord/notebook'])
-  assert.doesNotMatch(markup, /ページ一覧|分析ページ|子ラボ/)
+  assert.match(markup, /<h2>分析ページ<\/h2>.*>GG S3の攻撃倍率分布<\/a>/)
+  assert.deepEqual(linkTargets(MechAccordLabPage), [
+    '#/', '#/labs/physical-arts', GG_S3_DISTRIBUTION_HASH, MECH_ACCORD_LAB_HASH + '/notebook',
+  ])
+  assert.doesNotMatch(markup, /ページ一覧|子ラボ/)
+})
+
+test('GG S3は固定の試算条件と通常弾の棒グラフ・テーブルを分けて表示する', async () => {
+  const { default: Page } = await server.ssrLoadModule('/src/components/GgS3DistributionPage.tsx')
+  assert.deepEqual(linkTargets(Page), ['#/', '#/labs/physical-arts', MECH_ACCORD_LAB_HASH])
+  const markup = renderToStaticMarkup(createElement(Page))
+  assert.doesNotMatch(markup, /敵を選択|敵を変更|<select|<input/)
+  assert.match(markup, /集計範囲.*メインストーリー.*重み付け.*出現回数/)
+  assert.match(markup, /仮想連戦.*30秒 × 200,000回/)
+  assert.match(markup, /平均倍率.*48\.3%.*62\.48発/)
+  assert.match(markup, /role="tab" aria-selected="true"[^>]*>棒グラフ<\/button>/)
+  assert.match(markup, /role="tab" aria-selected="false"[^>]*>テーブル<\/button>/)
+  assert.match(markup, /aria-label="グラフ出力へ"/)
+  assert.equal(markup.match(/data-category-group=/g)?.length, 7)
+  assert.match(markup, /攻撃倍率 20%・構成比 27\.7%/)
+  assert.match(markup, /攻撃倍率 110%・構成比 7\.9%/)
+  const path = 'ホーム / 物理・術比較ラボ / 操機術師の倍率分布ラボ / GG S3の攻撃倍率分布'
+  assert.deepEqual([...markup.matchAll(/aria-label="([^"]+の場所をコピー)"/g)].map(m => m[1]),
+    [path + 'の場所をコピー', path + ' / 設定の場所をコピー', path + ' / 棒グラフの場所をコピー'])
 })
 
 test('関連するページは親ページと同じ項目内のリストに表示する', () => {
@@ -156,7 +178,7 @@ test('保管庫から全ての保管対象を重複なく開け、ホームに�
   const targets = linkTargets(ArchivePage)
   assert.ok(targets.includes('#/'))
   const outsideArchive = [
-    'physical-arts-lab', 'normal-elite-lab', 'normal-elite-stats', 'mech-accord-lab', 'attribute-effects', 'physical-arts-votes', 'physical-arts-operator-coverage',
+    'physical-arts-lab', 'normal-elite-lab', 'normal-elite-stats', 'mech-accord-lab', 'gg-s3-distribution', 'attribute-effects', 'physical-arts-votes', 'physical-arts-operator-coverage',
     'physical-arts-relative-damage-margin', 'physical-arts-enemy-damage-totals', 'physical-arts-enemy-damage',
     'physical-arts-enemy-stat-level', 'skill-stage-definitions', 'main-enemy-spawns', 'dc3-home', 'damage-three-comparison', 'damage-three-coverage',
     'operator-wiki-views', 'graph-export', 'archive',

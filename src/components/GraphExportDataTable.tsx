@@ -1,11 +1,16 @@
 import { DAMAGE_THREE_STATISTIC_COLORS } from '../lib/damageThreeAdvantageChart'
-import type { GraphExportEnemyDamageTotalsTableDocument, GraphExportNormalEliteStatsDocument } from '../lib/graphExportDraft'
+import type { GraphExportDocument, GraphExportTableImageSource } from '../lib/graphExportDraft'
 import { VOTE_EXPORT_ASPECT, VOTE_EXPORT_WIDTH } from './GraphExportVoteTable'
 import { prepareComparisonTableImage } from './prepareComparisonTableImage'
 import './DamageCalculatorTwo.css'
 import './PhysicalArtsEnemyDamageTotals.css'
 
-export type DataTableDocument = GraphExportEnemyDamageTotalsTableDocument | GraphExportNormalEliteStatsDocument
+export type DataTableDocument = Extract<GraphExportDocument, { table: GraphExportTableImageSource }>
+
+export function isDataTableDocument(document: GraphExportDocument): document is DataTableDocument {
+  return document.kind === 'enemy-damage-totals-table' || document.kind === 'normal-elite-stats'
+    || document.kind === 'gg-s3-distribution'
+}
 
 export function prepareDataTableImage(document: DataTableDocument) {
   const { title, table: { columns, rows, rangeLabel }, conditions } = document
@@ -18,10 +23,12 @@ export function prepareDataTableImage(document: DataTableDocument) {
       {column.label}
     </th>)}</tr></thead>
     <tbody>{rows.map((row, rowIndex) => <tr key={rowIndex}>
-      {row.map((cell, column) => column === 0
-        ? <th key={column} scope="row">{cell}</th>
-        : <td key={column} data-table-image-number={columns[column].numeric || undefined}
-          data-numeric={columns[column].numeric || undefined}>{cell}</td>)}
+      {row.map((cell, column) => {
+        const Cell = column === 0 ? 'th' : 'td'
+        const numeric = columns[column].numeric || undefined
+        return <Cell key={column} scope={column === 0 ? 'row' : undefined}
+          data-table-image-number={numeric} data-numeric={numeric}>{cell}</Cell>
+      })}
     </tr>)}</tbody>
   </table>
   return prepareComparisonTableImage({

@@ -305,6 +305,7 @@ test('主要ページと保管庫の全リンクが該当するページへ解�
       ['normal-elite-stats', 'normal-elite-stats'],
       ['mech-accord-lab', 'mech-accord-lab'],
       ['skill-stage-definitions', 'skill-stage-definitions'],
+      ['gg-s3-distribution', 'gg-s3-distribution'],
       ['physical-arts-votes', 'physical-arts-votes'],
       ['physical-arts-operator-coverage', 'physical-arts-operator-coverage'],
       ['physical-arts-relative-damage-margin', 'physical-arts-relative-damage-margin'],

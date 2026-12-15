@@ -5,6 +5,7 @@ import type { TableChartView } from '../components/PageViewSwitch'
 import type { EnemyOperatorVoteSummary, EnemySkillVoteSummary, WeightedVotes } from './damageThreeEnemySpawnAdvantage'
 import type { VoteSort } from './damageThreeVoteList'
 import { ENEMY_STAT_LEVEL_CHART_VIEWS, type EnemyStatLevelChartMode, type EnemyStatLevelResult } from './enemyStatLevel.ts'
+import { GG_S3_V1, type GgS3DistributionBin } from './ggS3Distribution.ts'
 import { isInkPavilionAppearanceVersion, type InkPavilionAppearanceVersion } from './inkPavilionAppearance.ts'
 import { INK_PAVILION_ENEMY_CLASS_VERSION } from './inkPavilionEnemyClasses.ts'
 import { isInkPavilionAttackRangeView, type InkPavilionAttackRangeView } from './inkPavilionPlacement.ts'
@@ -37,7 +38,7 @@ import {
   SKILL_DAMAGE_RATE_BIN_WIDTH, SKILL_DAMAGE_RATE_MAX, SKILL_DAMAGE_RATE_MIN, type SkillDamageRateHistogram,
 } from './skillDamageRateHistogram.ts'
 import {
-  GRAPH_EXPORT_HASH, INK_PAVILION_HASH, MAIN_STORY_SPAWNS_HASH, NORMAL_ELITE_STATS_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_HASH,
+  GG_S3_DISTRIBUTION_HASH, GRAPH_EXPORT_HASH, INK_PAVILION_HASH, MAIN_STORY_SPAWNS_HASH, NORMAL_ELITE_STATS_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_HASH,
   PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH, PHYSICAL_ARTS_OPERATOR_COVERAGE_HASH, PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_HASH, PHYSICAL_ARTS_VOTES_HASH,
   SKILL_STAGE_DEFINITIONS_HASH, isVoteEnemyLevels, type PhysicalArtsVoteConditions,
 } from './routes.ts'
@@ -106,6 +107,14 @@ export interface GraphExportTableImageSource {
 }
 
 export type EnemyDamageTotalsTableImageSource = GraphExportTableImageSource
+
+export type GraphExportGgS3DistributionDocument = ImageDocument & {
+  aggregationVersion: string
+  analysisVersion: string
+} & (
+  | { kind: 'gg-s3-distribution'; table: GraphExportTableImageSource }
+  | { kind: 'gg-s3-distribution-chart'; bins: readonly GgS3DistributionBin[]; footerConditions: readonly string[] }
+)
 
 export interface GraphExportNormalEliteStatsDocument extends ImageDocument {
   kind: 'normal-elite-stats'
@@ -195,7 +204,7 @@ export type GraphExportVoteDocument = GraphExportBreakdownDocument | GraphExport
 export type GraphExportDocument = GraphExportVoteDocument | GraphExportEnemyDamageDocument | GraphExportEnemyStatLevelDocument
   | GraphExportRelativeDamageMarginDocument | GraphExportOperatorCoverageDocument | GraphExportMainStorySpawnListDocument
   | GraphExportMainStoryChapterDocument | GraphExportInkPavilionDocument | GraphExportNormalEliteStatsDocument
-  | SkillStageHistoryDocument | GraphExportNormalEliteBoxplotDocument
+  | SkillStageHistoryDocument | GraphExportNormalEliteBoxplotDocument | GraphExportGgS3DistributionDocument
   | GraphExportEnemyDamageTotalsDocument | GraphExportEnemyDamageTotalsTableDocument | GraphExportSkillDamageRateHistogramDocument
 export type GraphExportLabId = 'physical-arts'
 
@@ -345,6 +354,7 @@ export type GraphExportDraft = (GraphExportDraftSource & (
   | { document: GraphExportEnemyDamageTotalsDocument; returnView: EnemyDamageTotalsReturnView }
   | { document: GraphExportEnemyDamageTotalsTableDocument; returnView: EnemyDamageTotalsTableReturnView }
   | { document: GraphExportSkillDamageRateHistogramDocument; returnView: SkillDamageRateHistogramReturnView }
+  | { document: GraphExportGgS3DistributionDocument; returnView: { tab: 'gg-s3-distribution'; aggregationVersion: string } }
   | { document: GraphExportNormalEliteStatsDocument | GraphExportNormalEliteBoxplotDocument; returnView: NormalEliteStatsReturnView }
   | { document: GraphExportEnemyStatLevelDocument; returnView: EnemyStatLevelReturnView }
   | { document: GraphExportRelativeDamageMarginDocument; returnView: RelativeDamageMarginReturnView }
@@ -578,6 +588,16 @@ function validDocument(value: unknown): value is GraphExportDocument {
   if (value.kind === 'enemy-damage-totals-table') {
     return nonempty(value.aggregationVersion) && validTableImageSource(value.table)
       && (value.footerConditions === undefined || strings(value.footerConditions))
+  }
+  if (value.kind === 'gg-s3-distribution' || value.kind === 'gg-s3-distribution-chart') {
+    if (value.aggregationVersion !== GG_S3_V1.enemyVersion || value.analysisVersion !== GG_S3_V1.version) return false
+    if (value.kind === 'gg-s3-distribution-chart') {
+      return strings(value.footerConditions) && Array.isArray(value.bins) && value.bins.length === GG_S3_V1.scales.length
+        && value.bins.every((bin, i) => record(bin) && bin.scale === GG_S3_V1.scales[i]
+          && nonnegative(bin.hits) && nonnegative(bin.share) && bin.share <= 100)
+    }
+    return validTableImageSource(value.table) && value.table.columns.length === 3
+      && value.table.rows.length === GG_S3_V1.scales.length
   }
   if (value.kind === 'normal-elite-stats') {
     return value.aggregationVersion === NORMAL_ELITE_AGGREGATION_VERSION
@@ -813,6 +833,10 @@ export function readGraphExportDraft(id: string): GraphExportDraft | null {
       return validSkillDamageRateHistogramView(view, draft.document.aggregationVersion)
         ? { sourceLab, document: draft.document, returnView: view } : null
     }
+    if (draft.document.kind === 'gg-s3-distribution' || draft.document.kind === 'gg-s3-distribution-chart') {
+      return view.tab === 'gg-s3-distribution' && view.aggregationVersion === draft.document.aggregationVersion
+        ? { sourceLab, document: draft.document, returnView: { tab: view.tab, aggregationVersion: view.aggregationVersion } } : null
+    }
     if (draft.document.kind === 'normal-elite-stats' || draft.document.kind === 'normal-elite-boxplot') {
       return validNormalEliteStatsView(view, draft.document)
         ? { sourceLab, document: draft.document, returnView: view } : null
@@ -843,6 +867,7 @@ export function readGraphExportDraft(id: string): GraphExportDraft | null {
 export function graphExportReturnHash(id: string, aggregationVersion = '', tab?: GraphExportDraft['returnView']['tab']) {
   if (tab === 'skill-stage-definitions') return SKILL_STAGE_DEFINITIONS_HASH
   if (tab === 'main-story-spawns') return MAIN_STORY_SPAWNS_HASH + '?' + new URLSearchParams({ exportReturn: id })
+  if (tab === 'gg-s3-distribution') return GG_S3_DISTRIBUTION_HASH + '?' + new URLSearchParams({ exportReturn: id })
   if (tab === 'normal-elite-stats') return NORMAL_ELITE_STATS_HASH + '?' + new URLSearchParams({ exportReturn: id })
   if (tab === 'ink-pavilion') return INK_PAVILION_HASH + '?' + new URLSearchParams({ exportReturn: id })
   if (tab === 'relative-damage-margin') return PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_HASH + '?' + new URLSearchParams({ exportReturn: id })
