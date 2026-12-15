@@ -14,7 +14,8 @@ import { useEnemyAggregation } from '../lib/useEnemyAggregation'
 import { AnalysisTabPanel } from './AnalysisTabs'
 import { NormalEliteBoxplot, NormalEliteBoxplotLegend } from './NormalEliteBoxplot'
 import { usePlotWidth } from './usePlotWidth'
-import { EnemyAggregationScopeSelector, ENEMY_MAIN_STORY_LABEL } from './EnemyAggregationScopeSelector'
+import { EnemyAggregationFields } from './EnemyAggregationFields'
+import { EnemyAggregationScopeSelector, ENEMY_AGGREGATION_SCOPE_LABELS } from './EnemyAggregationScopeSelector'
 import { EnemyAggregationStatus } from './EnemyAggregationSelector'
 import { OpenImageOutputButton } from './OutputImageSaveButton'
 import { PageBreadcrumbs } from './PageBreadcrumbs'
@@ -47,9 +48,8 @@ export default function NormalEliteStatsPage({ exportReturn }: { exportReturn?: 
   const [selection, setSelection] = useState(initial ?? DEFAULT_NORMAL_ELITE_SELECTION)
   const { scope, unit, mode, metric, range, settingsOpen } = selection
   const tabs = { idPrefix: useId(), activeTab: mode }
-  const fieldsId = useId()
   const chart = mode === 'chart'
-  const scopeLabel = scope === 'main' ? ENEMY_MAIN_STORY_LABEL : '全体'
+  const scopeLabel = ENEMY_AGGREGATION_SCOPE_LABELS[scope]
   const unitLabel = viewLabel(NORMAL_ELITE_UNITS, unit)
   const selectedMetric = NORMAL_ELITE_METRICS.find(item => item.key === metric)!
   const chartTitle = selectedMetric.axisLabel + 'の箱ひげ図'
@@ -125,24 +125,18 @@ export default function NormalEliteStatsPage({ exportReturn }: { exportReturn?: 
       <section aria-label={SETTINGS}>
         <PageOutputHeader band="section" segments={[SETTINGS]}><h2>{SETTINGS}</h2></PageOutputHeader>
         <div className="normal-elite-conditions">
-          <div className="normal-elite-fields" id={fieldsId}>
-            {settingsOpen ? <>
-              <EnemyAggregationScopeSelector scope={scope} onChange={scope => change({ scope })} disabled={!data} />
-              <fieldset className="enemy-chart-visibility enemy-analysis-scope" disabled={!data}>
-                <legend>集計単位</legend>
-                <div>{NORMAL_ELITE_UNITS.map(([key, label]) =>
-                  <label key={key} className={key === unit ? 'active' : ''}>
-                    <input type="radio" name={unitName} value={key} checked={key === unit} onChange={() => change({ unit: key })} />
-                    <span>{label}</span>
-                  </label>)}</div>
-              </fieldset>
-            </> : <>
-              <span>集計範囲<strong>{scopeLabel}</strong></span>
-              <span>集計単位<strong>{unitLabel}</strong></span>
-            </>}
-          </div>
-          <button type="button" className="button secondary" aria-expanded={settingsOpen} aria-controls={fieldsId}
-            onClick={() => change({ settingsOpen: !settingsOpen })}>{settingsOpen ? '閉じる' : '変更'}</button>
+          <EnemyAggregationFields open={settingsOpen} onOpenChange={settingsOpen => change({ settingsOpen })}
+            summary={[['集計範囲', scopeLabel], ['集計単位', unitLabel]]}>
+            <EnemyAggregationScopeSelector scope={scope} onChange={scope => change({ scope })} disabled={!data} />
+            <fieldset className="enemy-chart-visibility enemy-analysis-scope" disabled={!data}>
+              <legend>集計単位</legend>
+              <div>{NORMAL_ELITE_UNITS.map(([key, label]) =>
+                <label key={key} className={key === unit ? 'active' : ''}>
+                  <input type="radio" name={unitName} value={key} checked={key === unit} onChange={() => change({ unit: key })} />
+                  <span>{label}</span>
+                </label>)}</div>
+            </fieldset>
+          </EnemyAggregationFields>
           <div className="normal-elite-versions"><span>{AGGREGATION}</span><span>{ANALYSIS}</span></div>
         </div>
         <div className="normal-elite-options">

@@ -1,0 +1,29 @@
+.enemy-aggregation-fields,
+.enemy-aggregation-fields > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.enemy-aggregation-fields > div { column-gap: 22px; }
+.enemy-aggregation-fields > div > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12px;
+  color: var(--text-soft);
+}
+.enemy-aggregation-fields strong { font-size: 13px; color: var(--text); overflow-wrap: anywhere; }
+.enemy-aggregation-fields .button { font-size: 12px; font-weight: 500; }
+
+@media (max-width: 600px) {
+  .enemy-aggregation-fields { width: 100%; }
+  .enemy-aggregation-fields > div { display: grid; gap: 6px; }
+  .enemy-aggregation-fields .button { margin-inline-start: auto; }
+}
+
+@media (pointer: coarse) {
+  .enemy-aggregation-fields .button { min-height: 44px; }
+}
