@@ -1,5 +1,8 @@
-import { useLayoutEffect, useRef, useState } from 'react'
-import { countNoteCharacters, openLabNotebook } from '../lib/labNotebook'
+import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { addNotebookImages, openLabNotebook, type NotebookImage, type NotebookImageTarget } from '../lib/labNotebook'
+import { discardNotebookImages, storeNotebookImages } from '../lib/labNotebookImages'
+import { LabNotebookDropZone } from './LabNotebookDropZone'
+import { LabNotebookUnit } from './LabNotebookUnit'
 import { LAB_PATHS, STANDARD_PAGE_TITLES } from '../lib/navigation'
 import type { LabId } from '../lib/routes'
 import { PageBreadcrumbs } from './PageBreadcrumbs'
@@ -10,7 +13,7 @@ function restoreCursor(field: HTMLTextAreaElement, cursor: number) {
   field.focus({ preventScroll: true })
   field.setSelectionRange(cursor, cursor)
   const bounds = field.getBoundingClientRect()
-  if (!cursor || bounds.bottom <= window.innerHeight) return
+  if (bounds.bottom <= window.innerHeight) return
 
   // A textarea exposes no caret rectangle. Measure just the preceding text
   // at the editor's current width so wrapped lines count on narrower screens.
@@ -29,93 +32,153 @@ function restoreCursor(field: HTMLTextAreaElement, cursor: number) {
 export function LabNotebookPage({ lab }: { lab: LabId }) {
   const parents = LAB_PATHS[lab]
   const [notebook] = useState(() => openLabNotebook(lab))
-  const [count, setCount] = useState(() => countNoteCharacters(notebook.initial.text))
-  const [status, setStatus] = useState(notebook.pending ? '未保存' : notebook.initial.text ? '保存済み' : '')
-  const editor = useRef<HTMLTextAreaElement>(null)
+  const draft = useRef(notebook.initial)
+  const [units, setUnits] = useState(notebook.initial.units)
+  const [percent, setPercent] = useState(notebook.initial.imagePercent)
+  const [saveError, setSaveError] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const fields = useRef<HTMLDivElement>(null)
+  const picker = useRef<HTMLInputElement>(null)
+  const timer = useRef<number>(undefined)
+  const dirty = useRef(notebook.pending)
+  const focusAdded = useRef(false)
+  const replaced = useRef<NotebookImage[]>([])
+
+  const save = useCallback(() => {
+    window.clearTimeout(timer.current)
+    if (!dirty.current) return
+    dirty.current = !notebook.save(draft.current)
+    // The persisted note still needs the old files if localStorage refused the change.
+    if (!dirty.current && replaced.current.length) {
+      const unused = replaced.current.filter(image => !draft.current.units.some(unit => unit.image?.id === image.id))
+      replaced.current = []
+      if (unused.length) void discardNotebookImages(unused).catch(console.warn)
+    }
+    setSaveError(notebook.conflict
+      ? '別のタブで更新されたため未保存です。再読み込みの前に編集中の本文をコピーしてください。'
+      : dirty.current ? '未保存' : '')
+  }, [notebook])
 
   useLayoutEffect(() => {
-    const field = editor.current!
-    let timer: number | undefined
-    let composing = false
-    let last = notebook.initial
-    let pending = notebook.pending
-
-    function save() {
-      window.clearTimeout(timer)
-      const text = field.value
-      const cursor = field.selectionStart
-      if (!pending && last.text === text && last.cursor === cursor) return
-      pending = !notebook.save(text, cursor)
-      last = { text, cursor }
-      setStatus(pending ? '未保存' : '保存済み')
-    }
-
-    function fit() {
-      field.style.height = 'auto'
-      field.style.height = `${field.scrollHeight + 2}px`
-    }
-    let width = field.clientWidth
-    const resize = CSS.supports('field-sizing', 'content') ? null : new ResizeObserver(() => {
-      if (field.clientWidth !== width) {
-        width = field.clientWidth
-        fit()
-      }
-    })
-    if (resize) {
-      fit()
-      resize.observe(field)
-    }
-
-    function changed() {
-      window.clearTimeout(timer)
-      pending = true
-      if (resize) fit()
-      setCount(countNoteCharacters(field.value))
-      setStatus('保存中…')
-      if (!composing) timer = window.setTimeout(save, 500)
-    }
-    function startComposition() {
-      window.clearTimeout(timer)
-      composing = true
-    }
-    function endComposition() {
-      composing = false
-      changed()
-    }
+    if (notebook.pending) save()
+    const field = fields.current!.querySelectorAll('textarea')[notebook.initial.active]
+    restoreCursor(field, notebook.initial.cursor)
     function onVisibilityChange() {
       if (document.hidden) save()
     }
-
-    restoreCursor(field, last.cursor)
-    field.addEventListener('input', changed)
-    field.addEventListener('compositionstart', startComposition)
-    field.addEventListener('compositionend', endComposition)
-    field.addEventListener('blur', save)
+    function preventFileNavigation(event: DragEvent) {
+      if (event.defaultPrevented || !event.dataTransfer?.types.includes('Files')) return
+      event.preventDefault()
+      event.dataTransfer.dropEffect = 'none'
+    }
+    window.addEventListener('dragover', preventFileNavigation)
+    window.addEventListener('drop', preventFileNavigation)
     document.addEventListener('visibilitychange', onVisibilityChange)
     window.addEventListener('pagehide', save)
     return () => {
       save()
-      resize?.disconnect()
-      field.removeEventListener('input', changed)
-      field.removeEventListener('compositionstart', startComposition)
-      field.removeEventListener('compositionend', endComposition)
-      field.removeEventListener('blur', save)
+      window.removeEventListener('dragover', preventFileNavigation)
+      window.removeEventListener('drop', preventFileNavigation)
       document.removeEventListener('visibilitychange', onVisibilityChange)
       window.removeEventListener('pagehide', save)
     }
-  }, [notebook])
+  }, [notebook, save])
 
-  return <PageLayout page="lab-notebook" addressParents={parents.map(parent => parent.label)}>
+  useLayoutEffect(() => {
+    if (!focusAdded.current) return
+    const field = fields.current!.querySelectorAll('textarea')[draft.current.active]
+    field.focus()
+    field.setSelectionRange(draft.current.cursor, draft.current.cursor)
+    focusAdded.current = false
+  }, [units])
+
+  function updateField(index: number, field: HTMLTextAreaElement) {
+    const current = draft.current
+    const cursor = field.selectionStart
+    let next = current.units
+    if (next[index].text !== field.value) {
+      next = next.slice()
+      next[index] = { ...next[index], text: field.value }
+    } else if (current.active === index && current.cursor === cursor) {
+      return
+    }
+    draft.current = { ...current, units: next, active: index, cursor }
+    dirty.current = true
+  }
+
+  function resize(value: number, commit: boolean) {
+    setPercent(value)
+    if (commit && draft.current.imagePercent !== value) {
+      draft.current = { ...draft.current, imagePercent: value }
+      dirty.current = true
+      save()
+    }
+  }
+
+  async function addImages(files: File[], target?: NotebookImageTarget) {
+    if (!files.length || loading) return
+    setLoading(true)
+    setError('')
+    try {
+      const images = await storeNotebookImages(files)
+      if (!fields.current) {
+        await discardNotebookImages(images)
+        return
+      }
+      const previous = draft.current
+      draft.current = addNotebookImages(previous, images, target)
+      if (typeof target === 'number') {
+        const old = previous.units[target].image
+        if (old && old !== draft.current.units[target].image) replaced.current.push(old)
+      }
+      dirty.current = true
+      save()
+      focusAdded.current = target === undefined || draft.current.units.length > previous.units.length
+      setUnits(draft.current.units)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : '画像を追加できませんでした。')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return <PageLayout page="lab-notebook" className="lab-notebook-page" addressParents={parents.map(parent => parent.label)}>
     <PageOutputHeader band="breadcrumb">
       <PageBreadcrumbs parents={parents} current={STANDARD_PAGE_TITLES['lab-notebook']} />
     </PageOutputHeader>
     <div className="lab-notebook">
-      <textarea ref={editor} defaultValue={notebook.initial.text} aria-label="ラボノート本文"
-        rows={10} placeholder="ここから書き始める" spellCheck={false} />
-      <div className="lab-notebook-meta">
-        <span>{count.toLocaleString('ja-JP')} 文字</span>
-        <span role="status" className={status === '未保存' ? 'lab-notebook-unsaved' : undefined}>{status}</span>
+      <div ref={fields} className="lab-notebook-units" style={{ '--image-width': `${percent}%` } as CSSProperties}>
+        {units.map((unit, index) => <LabNotebookUnit key={index} unit={unit} index={index}
+          percent={percent} onResize={resize} onFiles={loading ? undefined : addImages}
+          onEdit={(field, composing) => {
+            updateField(index, field)
+            window.clearTimeout(timer.current)
+            if (!composing) timer.current = window.setTimeout(save, 500)
+          }}
+          onLeave={field => {
+            // Dropping files can move focus directly from the old editor to the new one.
+            if (focusAdded.current) return
+            updateField(index, field)
+            save()
+          }} />)}
       </div>
+      <LabNotebookDropZone target="append" onFiles={loading ? undefined : addImages}>
+        <input ref={picker} type="file" multiple hidden accept="image/png,image/jpeg,image/webp"
+          onChange={event => {
+            const files = Array.from(event.currentTarget.files ?? [])
+            event.currentTarget.value = ''
+            void addImages(files)
+          }} />
+        <button type="button" disabled={loading} onClick={() => picker.current?.click()}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+            <path d="M4 12h16M12 4v16" />
+          </svg>
+          {loading ? '画像を追加中…' : '画像を追加'}
+        </button>
+        {error && <span role="alert">{error}</span>}
+        {saveError && <span role="alert">{saveError}{!notebook.conflict && <button type="button" onClick={save}>再試行</button>}</span>}
+      </LabNotebookDropZone>
     </div>
   </PageLayout>
 }

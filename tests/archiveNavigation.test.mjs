@@ -101,7 +101,7 @@ test('通常敵・エリート比較ラボは研究テーマと親への経路�
   assert.doesNotMatch(markup, /<h2>子ラボ<\/h2>/)
 })
 
-test('ラボノートのパンくずとコピーは開いたラボまでの階層を含み、初期本文は空欄', () => {
+test('ラボノートはラボごとのパンくずとページのコピーを保ち、空のユニット1つで始まる', () => {
   for (const [lab, parentPath, targets] of [
     ['physical-arts-lab', 'ホーム / 物理・術比較ラボ', ['#/', '#/labs/physical-arts']],
     ['normal-elite-lab', 'ホーム / 物理・術比較ラボ / 通常敵・エリート比較ラボ', ['#/', '#/labs/physical-arts', NORMAL_ELITE_LAB_HASH]],
@@ -112,8 +112,12 @@ test('ラボノートのパンくずとコピーは開いたラボまでの階�
     assert.match(markup, /aria-current="page">ラボノート</)
     assert.deepEqual([...markup.matchAll(/aria-label="([^"]+の場所をコピー)"/g)].map(match => match[1]),
       [parentPath + ' / ラボノートの場所をコピー'])
-    assert.match(markup, /<textarea\b[^>]*aria-label="ラボノート本文"[^>]*><\/textarea>/)
-    assert.match(markup, />0 文字</)
+    assert.match(markup, /aria-label="画像領域"/)
+    assert.match(markup, /role="separator"/)
+    assert.equal([...markup.matchAll(/<textarea\b/g)].length, 1)
+    assert.match(markup, /<textarea\b[^>]*aria-label="ユニット1のテキスト領域"[^>]*><\/textarea>/)
+    assert.match(markup, /画像を追加<\/button>/)
+    assert.doesNotMatch(markup, /\d+\s*文字/)
   }
 })
 
