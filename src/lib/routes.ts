@@ -10,6 +10,7 @@ export const GRAPH_EXPORT_HASH = '#/charts/export'
 export const INK_PAVILION_HASH = '#/maps/crisis-5/ink-pavilion'
 export const MAIN_STORY_SPAWNS_HASH = '#/analysis/enemies/main-spawns'
 export const NORMAL_ELITE_LAB_HASH = '#/labs/physical-arts/normal-elite'
+export const NORMAL_ELITE_STATS_HASH = `${NORMAL_ELITE_LAB_HASH}/stats`
 export const MECH_ACCORD_LAB_HASH = '#/labs/physical-arts/mech-accord'
 export const LAB_HASHES = {
   'physical-arts-lab': '#/labs/physical-arts',
@@ -26,6 +27,7 @@ export const PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH = '#/labs/physical-arts/enemy-s
 
 type PhysicalArtsAnalysisView = 'physical-arts-votes' | 'physical-arts-enemy-damage'
   | 'physical-arts-relative-damage-margin' | 'physical-arts-enemy-damage-totals'
+  | 'normal-elite-stats'
 
 export interface PhysicalArtsVoteConditions {
   aggregationVersion: string
@@ -264,6 +266,7 @@ export function parseHashRoute(hash: string): AppRoute {
     ?? parsePhysicalArtsAnalysisRoute(hash, PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, 'physical-arts-enemy-damage')
     ?? parsePhysicalArtsAnalysisRoute(hash, PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_HASH, 'physical-arts-relative-damage-margin')
     ?? parsePhysicalArtsAnalysisRoute(hash, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_HASH, 'physical-arts-enemy-damage-totals')
+    ?? parsePhysicalArtsAnalysisRoute(hash, NORMAL_ELITE_STATS_HASH, 'normal-elite-stats')
   if (physicalArtsAnalysis) return physicalArtsAnalysis
   if (hash === PHYSICAL_ARTS_OPERATOR_COVERAGE_HASH) return { view: 'physical-arts-operator-coverage' }
   if (hash.startsWith(`${PHYSICAL_ARTS_OPERATOR_COVERAGE_HASH}?`)) {

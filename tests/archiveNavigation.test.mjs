@@ -10,7 +10,7 @@ import {
   PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM, PHYSICAL_ARTS_OPERATOR_COVERAGE_ITEM, PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_ITEM,
   PHYSICAL_ARTS_VOTES_ITEM, PRIMARY_NAV_GROUPS, getStandardPageTitle,
 } from '../src/lib/navigation.ts'
-import { MECH_ACCORD_LAB_HASH, NORMAL_ELITE_LAB_HASH, parseHashRoute } from '../src/lib/routes.ts'
+import { MECH_ACCORD_LAB_HASH, NORMAL_ELITE_LAB_HASH, NORMAL_ELITE_STATS_HASH, parseHashRoute } from '../src/lib/routes.ts'
 
 let server, HomePage, AppSidebar, ArchivePage, Dc3HomePage, NavigationDirectory
 let PhysicalArtsLabPage, NormalEliteLabPage, MechAccordLabPage, LabNotebookPage
@@ -83,15 +83,19 @@ test('物理・術比較ラボに研究テーマとコピーがあり、得票�
   assert.equal(getStandardPageTitle('physical-arts-enemy-stat-level'), PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM.label)
 })
 
-test('通常敵・エリート比較ラボは研究テーマと親への経路を表示し、空の一覧を出さない', () => {
+test('通常敵・エリート比較ラボは研究テーマと親への経路を表示し、分析ページからステータス比較を開ける', () => {
   const markup = renderToStaticMarkup(createElement(NormalEliteLabPage))
   assert.match(markup, /通常敵とエリートにはどのような違いがあるのか？/)
   assert.match(markup, /aria-current="page">通常敵・エリート比較ラボ</)
   assert.match(markup, /aria-label="ホーム \/ 物理・術比較ラボ \/ 通常敵・エリート比較ラボの場所をコピー"/)
+  assert.match(markup, /aria-label="ホーム \/ 物理・術比較ラボ \/ 通常敵・エリート比較ラボ \/ 分析ページの場所をコピー"/)
+  assert.match(markup, /<h2>分析ページ<\/h2>.*>ステータス比較<\/a>/)
   assert.match(markup, /aria-label="ホーム \/ 物理・術比較ラボ \/ 通常敵・エリート比較ラボ \/ ツールの場所をコピー"/)
   assert.match(markup, /<h2>ツール<\/h2>.*ラボノート<\/a>/)
-  assert.deepEqual(linkTargets(NormalEliteLabPage), ['#/', '#/labs/physical-arts', '#/labs/physical-arts/normal-elite/notebook'])
-  assert.doesNotMatch(markup, /ページ一覧|分析ページ|子ラボ/)
+  assert.deepEqual(linkTargets(NormalEliteLabPage), [
+    '#/', '#/labs/physical-arts', NORMAL_ELITE_STATS_HASH, '#/labs/physical-arts/normal-elite/notebook',
+  ])
+  assert.doesNotMatch(markup, /<h2>子ラボ<\/h2>/)
 })
 
 test('ラボノートのパンくずとコピーは開いたラボまでの階層を含み、初期本文は空欄', () => {
@@ -145,7 +149,7 @@ test('保管庫から全ての保管対象を重複なく開け、ホームに�
   const targets = linkTargets(ArchivePage)
   assert.ok(targets.includes('#/'))
   const outsideArchive = [
-    'physical-arts-lab', 'normal-elite-lab', 'mech-accord-lab', 'attribute-effects', 'physical-arts-votes', 'physical-arts-operator-coverage',
+    'physical-arts-lab', 'normal-elite-lab', 'normal-elite-stats', 'mech-accord-lab', 'attribute-effects', 'physical-arts-votes', 'physical-arts-operator-coverage',
     'physical-arts-relative-damage-margin', 'physical-arts-enemy-damage-totals', 'physical-arts-enemy-damage',
     'physical-arts-enemy-stat-level', 'main-enemy-spawns', 'dc3-home', 'damage-three-comparison', 'damage-three-coverage',
     'operator-wiki-views', 'graph-export', 'archive',

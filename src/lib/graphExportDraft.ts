@@ -19,6 +19,8 @@ import {
   getInkPavilionRouteData, INK_PAVILION_ROUTE_SECTION_VERSION, isInkPavilionRouteSection, type InkPavilionRouteSection,
 } from './inkPavilionRouteSections.ts'
 import { MAIN_STORY_SPAWN_AGGREGATION_VERSION, type MainStorySpawnChapterRow, type MainStorySpawnChapterSort, type MainStorySpawnSort } from './mainStoryEnemySpawns.ts'
+import { NORMAL_ELITE_AGGREGATION_VERSION, NORMAL_ELITE_METRICS } from './normalEliteStats.ts'
+import { isNormalEliteStatsSelection, NORMAL_ELITE_STATISTICS, type NormalEliteStatsSelection } from './normalEliteStatsTable.ts'
 import { isOperatorCoverageDensity, MAX_OPERATOR_COVERAGE_COLUMNS, MAX_OPERATOR_COVERAGE_ROWS } from './operatorCoverageLayout.ts'
 import { PROFESSION_ORDER, type ProfessionId } from './operatorFilters.ts'
 import type { OperatorCoverageRow, OperatorCoverageStatus } from './physicalArtsOperatorCoverage'
@@ -31,7 +33,7 @@ import {
   SKILL_DAMAGE_RATE_BIN_WIDTH, SKILL_DAMAGE_RATE_MAX, SKILL_DAMAGE_RATE_MIN, type SkillDamageRateHistogram,
 } from './skillDamageRateHistogram.ts'
 import {
-  GRAPH_EXPORT_HASH, INK_PAVILION_HASH, MAIN_STORY_SPAWNS_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_HASH,
+  GRAPH_EXPORT_HASH, INK_PAVILION_HASH, MAIN_STORY_SPAWNS_HASH, NORMAL_ELITE_STATS_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_HASH,
   PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH, PHYSICAL_ARTS_OPERATOR_COVERAGE_HASH, PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_HASH, PHYSICAL_ARTS_VOTES_HASH,
   isVoteEnemyLevels, type PhysicalArtsVoteConditions,
 } from './routes.ts'
@@ -88,10 +90,18 @@ export interface GraphExportEnemyDamageTotalsDocument extends ImageDocument {
   result: EnemyDamageTotalsResult
 }
 
-export interface EnemyDamageTotalsTableImageSource {
+export interface GraphExportTableImageSource {
   columns: readonly { label: string; numeric?: boolean; swatch?: 'physical' | 'arts' }[]
   rows: readonly (readonly string[])[]
   rangeLabel?: string
+}
+
+export type EnemyDamageTotalsTableImageSource = GraphExportTableImageSource
+
+export interface GraphExportNormalEliteStatsDocument extends ImageDocument {
+  kind: 'normal-elite-stats'
+  aggregationVersion: string
+  table: GraphExportTableImageSource
 }
 
 export interface GraphExportEnemyDamageTotalsTableDocument extends ImageDocument {
@@ -167,7 +177,7 @@ export type GraphExportInkPavilionDocument = ImageDocument & {
 export type GraphExportVoteDocument = GraphExportBreakdownDocument | GraphExportOperatorVoteDocument | GraphExportTableDocument
 export type GraphExportDocument = GraphExportVoteDocument | GraphExportEnemyDamageDocument | GraphExportEnemyStatLevelDocument
   | GraphExportRelativeDamageMarginDocument | GraphExportOperatorCoverageDocument | GraphExportMainStorySpawnListDocument
-  | GraphExportMainStoryChapterDocument | GraphExportInkPavilionDocument
+  | GraphExportMainStoryChapterDocument | GraphExportInkPavilionDocument | GraphExportNormalEliteStatsDocument
   | GraphExportEnemyDamageTotalsDocument | GraphExportEnemyDamageTotalsTableDocument | GraphExportSkillDamageRateHistogramDocument
 export type GraphExportLabId = 'physical-arts'
 
@@ -254,6 +264,11 @@ type SkillDamageRateHistogramReturnView = EnemyDamageTotalsReturnView & {
   skillListState: EnemyDamageTotalsSkillListState & { view: 'histogram'; skillId?: never }
 }
 
+export type NormalEliteStatsReturnView = NormalEliteStatsSelection & {
+  tab: 'normal-elite-stats'
+  aggregationVersion: string
+}
+
 export interface EnemyStatLevelReturnView {
   tab: 'enemy-stat-level'
   aggregationVersion: string
@@ -310,6 +325,7 @@ export type GraphExportDraft = (GraphExportDraftSource & (
   | { document: GraphExportEnemyDamageTotalsDocument; returnView: EnemyDamageTotalsReturnView }
   | { document: GraphExportEnemyDamageTotalsTableDocument; returnView: EnemyDamageTotalsTableReturnView }
   | { document: GraphExportSkillDamageRateHistogramDocument; returnView: SkillDamageRateHistogramReturnView }
+  | { document: GraphExportNormalEliteStatsDocument; returnView: NormalEliteStatsReturnView }
   | { document: GraphExportEnemyStatLevelDocument; returnView: EnemyStatLevelReturnView }
   | { document: GraphExportRelativeDamageMarginDocument; returnView: RelativeDamageMarginReturnView }
   | { document: GraphExportOperatorCoverageDocument; returnView: OperatorCoverageReturnView }
@@ -471,7 +487,7 @@ function validOperatorCoverageDocument(value: Record<string, unknown>): boolean 
     })
 }
 
-function validEnemyDamageTotalsTable(value: unknown): boolean {
+function validTableImageSource(value: unknown): value is GraphExportTableImageSource {
   if (!record(value)) return false
   const { columns, rows, rangeLabel } = value
   return (rangeLabel === undefined || nonempty(rangeLabel))
@@ -535,8 +551,12 @@ function validDocument(value: unknown): value is GraphExportDocument {
       && validVotes(result.votes) && result.votes.count > 0
   }
   if (value.kind === 'enemy-damage-totals-table') {
-    return nonempty(value.aggregationVersion) && validEnemyDamageTotalsTable(value.table)
+    return nonempty(value.aggregationVersion) && validTableImageSource(value.table)
       && (value.footerConditions === undefined || strings(value.footerConditions))
+  }
+  if (value.kind === 'normal-elite-stats') {
+    return value.aggregationVersion === NORMAL_ELITE_AGGREGATION_VERSION
+      && validTableImageSource(value.table) && value.table.columns.length === 4
   }
   if (value.kind === 'enemy-damage-totals-histogram') {
     return nonempty(value.aggregationVersion) && validSkillDamageRateHistogram(value.result)
@@ -653,6 +673,13 @@ function validSkillDamageRateHistogramView(value: Record<string, unknown>, aggre
     && value.skillListState?.view === 'histogram' && value.skillListState.skillId === undefined
 }
 
+function validNormalEliteStatsView(value: Record<string, unknown>, document: GraphExportNormalEliteStatsDocument):
+  value is Record<string, unknown> & NormalEliteStatsReturnView {
+  return value.tab === 'normal-elite-stats' && value.aggregationVersion === document.aggregationVersion
+    && isNormalEliteStatsSelection(value)
+    && document.table.rows.length === (value.mode === 'list' ? NORMAL_ELITE_METRICS.length : NORMAL_ELITE_STATISTICS.length)
+}
+
 function validEnemyStatLevelView(value: Record<string, unknown>): value is Record<string, unknown> & EnemyStatLevelReturnView {
   return value.tab === 'enemy-stat-level' && nonempty(value.aggregationVersion)
     && nonempty(value.enemyId) && (value.scope === 'main' || value.scope === 'all')
@@ -747,6 +774,10 @@ export function readGraphExportDraft(id: string): GraphExportDraft | null {
       return validSkillDamageRateHistogramView(view, draft.document.aggregationVersion)
         ? { sourceLab, document: draft.document, returnView: view } : null
     }
+    if (draft.document.kind === 'normal-elite-stats') {
+      return validNormalEliteStatsView(view, draft.document)
+        ? { sourceLab, document: draft.document, returnView: view } : null
+    }
     if (draft.document.kind === 'enemy-stat-level') {
       return validEnemyStatLevelView(view) && view.aggregationVersion === draft.document.aggregationVersion
         ? { sourceLab, document: draft.document, returnView: view } : null
@@ -772,6 +803,7 @@ export function readGraphExportDraft(id: string): GraphExportDraft | null {
 
 export function graphExportReturnHash(id: string, aggregationVersion: string, tab?: GraphExportDraft['returnView']['tab']) {
   if (tab === 'main-story-spawns') return MAIN_STORY_SPAWNS_HASH + '?' + new URLSearchParams({ exportReturn: id })
+  if (tab === 'normal-elite-stats') return NORMAL_ELITE_STATS_HASH + '?' + new URLSearchParams({ exportReturn: id })
   if (tab === 'ink-pavilion') return INK_PAVILION_HASH + '?' + new URLSearchParams({ exportReturn: id })
   if (tab === 'relative-damage-margin') return PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_HASH + '?' + new URLSearchParams({ exportReturn: id })
   if (tab === 'enemy-damage-totals') return PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_HASH + '?' + new URLSearchParams({ exportReturn: id })
