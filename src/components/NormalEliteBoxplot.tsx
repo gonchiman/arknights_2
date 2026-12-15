@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import type { EnemyBoxplotRange } from '../lib/enemyBoxplotComparison'
+import type { EnemyStatKey } from '../lib/enemyStatMetrics'
 import type { NormalEliteBoxSeries } from '../lib/normalEliteBoxplot'
 import {
   BoxplotAxis, BoxplotMarks, EnemyBoxplotComparisonLegend, getBoxplotAxis,
@@ -7,6 +8,7 @@ import {
 import './NormalEliteBoxplot.css'
 
 interface PlotProps {
+  metric: EnemyStatKey
   series: readonly NormalEliteBoxSeries[]
   range: EnemyBoxplotRange
   width: number
@@ -22,7 +24,7 @@ export function NormalEliteBoxplotLegend({ range, imageMode }: Pick<PlotProps, '
 }
 
 /** Both groups use one raw-value axis, including when either median is zero. */
-export function NormalEliteBoxplot({ series, range, width, height, title, imageMode = false }: PlotProps) {
+export function NormalEliteBoxplot({ metric, series, range, width, height, title, imageMode = false }: PlotProps) {
   const titleId = useId()
   const descriptionId = useId()
   const count = Math.max(1, series.length)
@@ -32,10 +34,13 @@ export function NormalEliteBoxplot({ series, range, width, height, title, imageM
   const rowHeight = bottom / count
   const left = plotWidth < 390 ? 61 : 82
   const right = plotWidth - 16
-  const axis = getBoxplotAxis(series, range, 0)
+  const fixedAxis = metric === 'magicResistance'
+  const axis = fixedAxis
+    ? { minimum: 0, maximum: 100, ticks: [0, 20, 40, 60, 80, 100] }
+    : getBoxplotAxis(series, range, 0)
   // The last tick is right-aligned. Leave room for it and half its neighbour on small screens.
   const spacing = (right - left) / (axis.ticks.length - 1)
-  if (axis.ticks.length > 3 && spacing < format.format(axis.maximum).length * 10 + 4) {
+  if (!fixedAxis && axis.ticks.length > 3 && spacing < format.format(axis.maximum).length * 10 + 4) {
     axis.ticks = [axis.minimum, (axis.minimum + axis.maximum) / 2, axis.maximum]
   }
   const description = series.map(({ label, statistics: data }) => data
