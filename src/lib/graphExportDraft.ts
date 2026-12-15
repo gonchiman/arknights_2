@@ -191,7 +191,7 @@ interface VoteListReturnView extends VoteListSelection {
 export type VoteReturnView = VoteReturnConditions & (
   | { tab: 'overall' }
   | ({ tab: 'operators' } & VoteListReturnView)
-  | ({ tab: 'skills'; sort: VoteSort } & VoteListReturnView)
+  | ({ tab: 'skills'; sort: VoteSort; operatorId?: string } & VoteListReturnView)
 )
 
 export interface OperatorCoverageReturnView extends Omit<VoteReturnConditions, 'scrollLeft'>, VoteListSelection {
@@ -592,6 +592,7 @@ function validView(value: unknown): value is VoteReturnView {
   if (value.tab === 'overall') return true
   if (!validVoteListSelection(value) || !isUnit(value.unit) || !isIndex(value.page)) return false
   return value.tab === 'operators' || (value.tab === 'skills' && record(value.sort)
+    && (value.operatorId === undefined || (nonempty(value.operatorId) && nonempty(value.query)))
     && typeof value.sort.key === 'string' && skillSortKeys.includes(value.sort.key)
     && (value.sort.direction === 'asc' || value.sort.direction === 'desc'))
 }

@@ -33,10 +33,11 @@ function voteSortValue(row: VoteRow, column: VoteColumn, unit: VoteDisplayUnit) 
 
 export function getVoteListRows(
   operators: readonly EnemyOperatorVoteSummary[], group: VoteListGroup, unit: VoteDisplayUnit,
-  sort: VoteSort, query = '',
+  sort: VoteSort, query = '', operatorId?: string,
 ): VoteRow[] {
   const rows: VoteRow[] = []
   for (const operator of operators) {
+    if (operatorId !== undefined && operator.operatorId !== operatorId) continue
     if (group === 'operator') {
       rows.push({ id: operator.operatorId, operator, votes: operator.votes })
     } else {
