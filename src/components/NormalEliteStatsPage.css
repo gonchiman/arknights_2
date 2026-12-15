@@ -1,5 +1,5 @@
 .normal-elite-stats .standard-page-settings > section,
-.normal-elite-stats > section {
+.normal-elite-stats .analysis-tab-content:not([hidden]) {
   width: 100%;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -7,22 +7,30 @@
 }
 
 .normal-elite-conditions,
+.normal-elite-fields,
 .normal-elite-versions,
 .normal-elite-counts,
 .normal-elite-options,
-.normal-elite-stats [data-band='section'] .page-output-heading {
+.normal-elite-heading {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px 12px;
 }
-.normal-elite-conditions,
+.normal-elite-fields,
 .normal-elite-counts { column-gap: 22px; }
+.normal-elite-fields > span { display: inline-flex; align-items: center; gap: 9px; }
+.normal-elite-fields > span strong { font-size: 13px; color: var(--text); }
+.normal-elite-conditions .button { font-size: 12px; font-weight: 500; }
+.normal-elite-heading { justify-content: space-between; }
+.normal-elite-stats .analysis-tab-content h2 { margin: 0; font-size: 14px; font-weight: 600; }
 .normal-elite-versions { margin-inline-start: auto; }
 .normal-elite-versions,
-.normal-elite-options > span { font-size: 11px; color: var(--text-soft); }
+.normal-elite-fields > span,
+.normal-elite-options > span { font-size: 12px; color: var(--text-soft); }
 .normal-elite-counts { font-size: 12px; font-variant-numeric: tabular-nums; }
-.normal-elite-counts > span:first-child { color: var(--text-soft); }
+.normal-elite-counts > span { color: var(--text-soft); }
+.normal-elite-counts strong { color: var(--text); }
 .normal-elite-stats .page-view-switch button { padding-inline: 10px; font-size: 12px; }
 
 .normal-elite-stats .damage-two-table { min-width: 0; font-size: 13px; }
@@ -52,12 +60,16 @@
 }
 
 @media (max-width: 600px) {
-  .normal-elite-versions,
-  .normal-elite-counts > span:first-child { flex-basis: 100%; }
-  .normal-elite-conditions,
-  .normal-elite-counts { column-gap: 12px; }
+  .normal-elite-versions { flex-basis: 100%; font-size: 11px; }
+  .normal-elite-fields { display: grid; gap: 6px; }
+  .normal-elite-conditions .button { margin-inline-start: auto; }
+  .normal-elite-counts { gap: 5px 12px; }
   .normal-elite-stats .damage-two-table { font-size: 12px; }
   .normal-elite-stats .damage-two-table :is(th, td) { padding-inline: 3px; }
+}
+
+@media (pointer: coarse) {
+  .normal-elite-conditions .button { min-height: 44px; }
 }
 
 @media (max-width: 375px) {

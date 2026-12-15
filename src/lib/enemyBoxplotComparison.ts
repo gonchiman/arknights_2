@@ -5,6 +5,7 @@ import {
   type EnemyHistogramCounts,
 } from './enemyHistogramCounts.ts'
 import { ENEMY_RATING_COMPARISON_METRICS } from './enemyRatingComparison.ts'
+import type { NumericStatistics } from './enemyStatistics.ts'
 import { calculateWeightedPercentile, type WeightedHistogramObservation } from './enemyWeightedHistogram.ts'
 
 export type EnemyBoxplotScale = 'RAW' | 'MEDIAN'
@@ -36,7 +37,11 @@ export interface EnemyBoxplotComparison {
   hasData: boolean
 }
 
-function summarizeObservations(source: readonly WeightedHistogramObservation[]) {
+/** Reuse table quartiles when the caller has already summarized these observations. */
+export function summarizeEnemyBoxplot(
+  source: readonly WeightedHistogramObservation[],
+  summary?: Pick<NumericStatistics, 'firstQuartile' | 'median' | 'thirdQuartile' | 'mean'>,
+) {
   const frequencies = new Map<number, number>()
   let validCount = 0
   let missingCount = 0
@@ -53,9 +58,11 @@ function summarizeObservations(source: readonly WeightedHistogramObservation[]) 
   const observations = [...frequencies].map(([value, weight]) => ({ value, weight }))
     .sort((left, right) => left.value - right.value)
   // Preserve the histogram's summation order for fractional expected counts.
-  const firstQuartile = calculateWeightedPercentile(source, 25)
-  const median = calculateWeightedPercentile(source, 50)
-  const thirdQuartile = calculateWeightedPercentile(source, 75)
+  const { firstQuartile, median, thirdQuartile } = summary ?? {
+    firstQuartile: calculateWeightedPercentile(source, 25),
+    median: calculateWeightedPercentile(source, 50),
+    thirdQuartile: calculateWeightedPercentile(source, 75),
+  }
   if (firstQuartile === null || median === null || thirdQuartile === null) {
     return { validCount, missingCount, statistics: null }
   }
@@ -75,7 +82,7 @@ function summarizeObservations(source: readonly WeightedHistogramObservation[]) 
     maximum: observations[observations.length - 1].value,
     lowerWhisker: inside[0].value,
     upperWhisker: inside[inside.length - 1].value,
-    mean: observations.reduce((sum, { value, weight }) => sum + value * (weight / validCount), 0),
+    mean: summary?.mean ?? observations.reduce((sum, { value, weight }) => sum + value * (weight / validCount), 0),
     outliers,
     outlierCount: outliers.reduce((sum, { count }) => sum + count, 0),
   }
@@ -90,7 +97,7 @@ export function buildEnemyBoxplotComparison(
   const series = ENEMY_RATING_COMPARISON_METRICS.map(({ key, label }) => ({
     key,
     label,
-    ...summarizeObservations(buildEnemyHistogramObservations(rows, enemy => enemy.stats[key], mode, counts)),
+    ...summarizeEnemyBoxplot(buildEnemyHistogramObservations(rows, enemy => enemy.stats[key], mode, counts)),
   }))
   return { series, hasData: series.some(({ statistics }) => statistics !== null) }
 }

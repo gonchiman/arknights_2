@@ -17,6 +17,8 @@ import {
 } from '../lib/graphExportVoteListRange'
 import { INK_PAVILION_ROUTE_VIEW_LABELS } from '../lib/inkPavilionRoutes'
 import { readLocalGraphExportLabel, writeLocalGraphExport } from '../lib/localGraphExport'
+import { normalEliteBoxCounts } from '../lib/normalEliteBoxplot'
+import { NORMAL_ELITE_METRICS } from '../lib/normalEliteStats'
 import { HOME_LINK, PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM, PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM, PHYSICAL_ARTS_LAB_ITEM, PHYSICAL_ARTS_VOTES_ITEM, STANDARD_PAGE_TITLES } from '../lib/navigation'
 import { MAX_OPERATOR_COVERAGE_IMAGE_COLUMNS, MAX_OPERATOR_COVERAGE_IMAGE_TILES } from '../lib/operatorCoverageLayout'
 import { getRelativeDamageOutputLabel } from '../lib/physicalArtsRelativeDamageOutput'
@@ -50,6 +52,7 @@ import { createMainStoryChapterSpawnImage } from './mainStoryChapterSpawnImage'
 import { MainStoryChapterSpawnTable } from './MainStoryChapterSpawnTable'
 import { MainStorySpawnExportData } from './MainStorySpawnExportData'
 import { useMainStorySpawnOutput, type MainStorySpawnImageSelection } from './MainStorySpawnOutputSettings'
+import { NormalEliteBoxplot, NormalEliteBoxplotLegend } from './NormalEliteBoxplot'
 import { OperatorCoverageGrid, OperatorCoverageLegend } from './OperatorCoverageGrid'
 import { OutputImageSaveButton } from './OutputImageSaveButton'
 import { PageBreadcrumbs } from './PageBreadcrumbs'
@@ -154,6 +157,19 @@ function createGraphExportImage(
       className: maximumTiles ? 'graph-export-operator-coverage-image is-maximum-density' : 'graph-export-operator-coverage-image',
       legend: <OperatorCoverageLegend counts={counts} />,
       chart: () => <OperatorCoverageGrid tiles={imageTiles} columns={imageColumns} />,
+    }
+  }
+  if (document.kind === 'normal-elite-boxplot') {
+    const { title, series, selection: { metric, range, unit }, conditions, footerConditions = [] } = document
+    const counts = series.map(row => [row.label, ...normalEliteBoxCounts(row, unit, range)].join('　'))
+    return {
+      title, conditions, filenameParts: [...conditions, ...footerConditions],
+      footerNote: [counts.join('　　　'), footerConditions.join('・')].filter(Boolean).join('\n'),
+      className: 'graph-export-normal-elite-image',
+      outputWidth: VOTE_EXPORT_WIDTH, naturalChartHeight: 360,
+      axisTitle: NORMAL_ELITE_METRICS.find(item => item.key === metric)!.axisLabel,
+      legend: <NormalEliteBoxplotLegend range={range} imageMode />,
+      chart: ({ width, height }) => <NormalEliteBoxplot series={series} range={range} width={width} height={height} title={title} imageMode />,
     }
   }
   if (document.kind === 'enemy-stat-level') {
@@ -632,7 +648,8 @@ export default function GraphExportPage({ draftId }: { draftId: string | null })
     : output.kind === 'enemy-damage-totals' || output.kind === 'enemy-damage-totals-table'
       ? STANDARD_PAGE_TITLES['physical-arts-enemy-damage-totals']
     : output.kind === 'enemy-stat-level' ? PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM.label
-    : output.kind === 'normal-elite-stats' ? `${STANDARD_PAGE_TITLES['normal-elite-lab']} / ${STANDARD_PAGE_TITLES['normal-elite-stats']}`
+    : output.kind === 'normal-elite-stats' || output.kind === 'normal-elite-boxplot'
+      ? `${STANDARD_PAGE_TITLES['normal-elite-lab']} / ${STANDARD_PAGE_TITLES['normal-elite-stats']}`
     : output.kind === 'relative-damage-margin' ? STANDARD_PAGE_TITLES['physical-arts-relative-damage-margin']
     : output.kind === 'operator-coverage' ? STANDARD_PAGE_TITLES['physical-arts-operator-coverage']
       : output.kind === 'main-story-spawn-list' ? `${STANDARD_PAGE_TITLES['main-enemy-spawns']} / 出現一覧`
@@ -644,6 +661,7 @@ export default function GraphExportPage({ draftId }: { draftId: string | null })
   const composition = output.kind === 'ink-pavilion'
     ? (output.mode === 'enemies' || output.mode === 'waves' ? 'テーブル' : INK_PAVILION_MODE_LABELS[output.mode])
     : output.kind === 'operator-coverage' ? 'オペレーター一覧'
+    : output.kind === 'normal-elite-boxplot' ? '箱ひげ図'
     : output.kind === 'enemy-damage-totals-histogram' ? 'ヒストグラム'
     : output.kind === 'relative-damage-margin' ? 'ヒストグラム＋テーブル'
     : output.kind === 'main-story-chapter-spawns' && output.format === 'chart' ? '棒グラフ'

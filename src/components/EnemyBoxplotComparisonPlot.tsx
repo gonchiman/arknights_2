@@ -46,15 +46,17 @@ export function getEnemyBoxplotComparisonPlotHeight(scale: EnemyBoxplotScale): n
   return scale === 'RAW' ? 392 : 394
 }
 
-export function EnemyBoxplotComparisonLegend({ imageMode = false }: { imageMode?: boolean }) {
+export function EnemyBoxplotComparisonLegend({ imageMode = false, range }: {
+  imageMode?: boolean; range?: EnemyBoxplotRange
+}) {
   const items = [
     { key: 'box', label: '箱 中央50%' },
     { key: 'median', label: '中央値' },
     { key: 'whisker', label: 'ひげ 1.5IQR' },
-    { key: 'outlier', label: 'ひげ外' },
+    { key: 'outlier', label: range ? '外れ値' : 'ひげ外' },
   ] as const
   return <ul className={`chart-image-frame-legend-list enemy-boxplot-legend${imageMode ? ' is-image' : ''}`} aria-label="箱ひげ図の凡例">
-    {items.map(({ key, label }) => <li className="chart-image-frame-legend-item" key={key}>
+    {items.filter(item => item.key !== 'outlier' || range !== 'WHISKERS').map(({ key, label }) => <li className="chart-image-frame-legend-item" key={key}>
       <svg width="18" height="12" className="chart-image-frame-legend-swatch" aria-hidden="true">
         {key === 'box' && <rect {...INK} x="2" y="2" width="14" height="8" fill="currentColor" fillOpacity="0.14" stroke="currentColor" />}
         {key === 'median' && <line {...INK} x1="9" x2="9" y1="1" y2="11" stroke="currentColor" strokeWidth="2.5" />}
@@ -68,14 +70,17 @@ export function EnemyBoxplotComparisonLegend({ imageMode = false }: { imageMode?
   </ul>
 }
 
-function makeAxis(series: readonly DisplaySeries[], range: EnemyBoxplotRange, normalized: boolean): ValueAxis {
+export function getBoxplotAxis(
+  series: readonly Pick<DisplaySeries, 'statistics'>[], range: EnemyBoxplotRange, minimumStep = 1,
+): ValueAxis {
+  // With small weighted samples an interpolated quartile can extend past the last inlier.
   const bounds = series.flatMap(({ statistics }) => statistics ? [
-    range === 'ALL' ? statistics.minimum : statistics.lowerWhisker,
-    range === 'ALL' ? statistics.maximum : statistics.upperWhisker,
+    range === 'ALL' ? statistics.minimum : Math.min(statistics.lowerWhisker, statistics.firstQuartile),
+    range === 'ALL' ? statistics.maximum : Math.max(statistics.upperWhisker, statistics.thirdQuartile),
   ] : [])
   const minimum = Math.min(0, ...bounds)
   const observedMaximum = Math.max(0, ...bounds)
-  const axis = createZeroBasedValueAxis(observedMaximum - minimum, normalized ? 0 : 1)
+  const axis = createZeroBasedValueAxis(observedMaximum - minimum, minimumStep)
   return { minimum, maximum: minimum + axis.maximum, ticks: axis.ticks.map(value => minimum + value) }
 }
 
@@ -89,7 +94,7 @@ export function EnemyBoxplotComparisonPlot({ data, scale, range, width, height, 
   const plotWidth = Math.max(320, Number.isFinite(width) ? width : 320)
   const left = 66
   const right = plotWidth - 16
-  const sharedAxis = makeAxis(series, range, scale === 'MEDIAN')
+  const sharedAxis = getBoxplotAxis(series, range, scale === 'MEDIAN' ? 0 : 1)
   const extraHeight = plotHeight - naturalHeight
   const description = series.map((item, index) => `${item.label}、${
     item.unavailable === 'median-zero' ? '中央値0のため換算不可' : item.unavailable === 'no-data' ? 'データなし'
@@ -104,7 +109,7 @@ export function EnemyBoxplotComparisonPlot({ data, scale, range, width, height, 
     <desc id={descriptionId}>{description}</desc>
     {scale === 'RAW' ? series.map((item, index) => {
       const top = index * (200 + extraHeight / 2)
-      const axis = makeAxis([item], range, false)
+      const axis = getBoxplotAxis([item], range)
       return <g key={item.key} className={`enemy-rating-comparison-series ${item.key}`}>
         <text {...INK} x="8" y={top + 16} className="enemy-boxplot-series-label">{item.label}</text>
         <SeriesStatus series={item} unit={unit} range={range} x={left} y={top + 34}
@@ -148,25 +153,35 @@ function Axis({ axis, left, right, top, bottom }: {
   </g>
 }
 
-function Box({ series, axis, left, right, y, range }: {
-  series: DisplaySeries; axis: ValueAxis; left: number; right: number; y: number; range: EnemyBoxplotRange
+function Box({ series, axis, left, right, y, range, halfHeight = 14, showMedian = false }: {
+  series: { statistics: EnemyBoxplotStatistics | null; unavailable?: DisplaySeries['unavailable'] }
+  axis: ValueAxis; left: number; right: number; y: number; range: EnemyBoxplotRange
+  halfHeight?: number; showMedian?: boolean
 }) {
   const { statistics } = series
   if (!statistics) return <text {...INK} x={(left + right) / 2} y={y + 4} textAnchor="middle"
     className="enemy-boxplot-status">{series.unavailable === 'median-zero' ? '換算不可（中央値0）' : 'データなし'}</text>
   const x = (value: number) => left + (right - left) * (value - axis.minimum) / (axis.maximum - axis.minimum)
+  const medianX = x(statistics.median)
+  const cap = Math.round(halfHeight * 0.55)
   return <g className="enemy-boxplot-marks" {...INK}>
     <line x1={x(statistics.lowerWhisker)} x2={x(statistics.upperWhisker)} y1={y} y2={y} stroke="currentColor" strokeWidth="1.5" />
     {[statistics.lowerWhisker, statistics.upperWhisker].map((value, index) =>
-      <line key={index} x1={x(value)} x2={x(value)} y1={y - 8} y2={y + 8} stroke="currentColor" strokeWidth="1.5" />)}
-    <rect x={x(statistics.firstQuartile)} y={y - 14}
-      width={Math.max(0, x(statistics.thirdQuartile) - x(statistics.firstQuartile))} height="28"
+      <line key={index} x1={x(value)} x2={x(value)} y1={y - cap} y2={y + cap} stroke="currentColor" strokeWidth="1.5" />)}
+    <rect x={x(statistics.firstQuartile)} y={y - halfHeight}
+      width={Math.max(0, x(statistics.thirdQuartile) - x(statistics.firstQuartile))} height={2 * halfHeight}
       fill="currentColor" fillOpacity="0.14" stroke="currentColor" strokeWidth="1.5" />
-    <line x1={x(statistics.median)} x2={x(statistics.median)} y1={y - 14} y2={y + 14} stroke="currentColor" strokeWidth="2.5" />
+    <line x1={medianX} x2={medianX} y1={y - halfHeight} y2={y + halfHeight} stroke="currentColor" strokeWidth="2.5" />
+    {showMedian && <text x={medianX} y={y - halfHeight - 7} className="enemy-boxplot-median"
+      textAnchor={medianX < left + 26 ? 'start' : medianX > right - 26 ? 'end' : 'middle'}>
+      {formatValue.format(statistics.median)}
+    </text>}
     {range === 'ALL' && statistics.outliers.map(({ value }) => <circle key={value}
       cx={x(value)} cy={y} r="2.5" className="enemy-boxplot-outlier" stroke="currentColor" strokeWidth="1.2" />)}
   </g>
 }
+
+export { Axis as BoxplotAxis, Box as BoxplotMarks }
 
 function SummaryBand({ statistics, left, right, top }: {
   statistics: EnemyBoxplotStatistics | null; left: number; right: number; top: number

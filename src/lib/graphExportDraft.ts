@@ -20,7 +20,10 @@ import {
 } from './inkPavilionRouteSections.ts'
 import { MAIN_STORY_SPAWN_AGGREGATION_VERSION, type MainStorySpawnChapterRow, type MainStorySpawnChapterSort, type MainStorySpawnSort } from './mainStoryEnemySpawns.ts'
 import { NORMAL_ELITE_AGGREGATION_VERSION, NORMAL_ELITE_METRICS } from './normalEliteStats.ts'
-import { isNormalEliteStatsSelection, NORMAL_ELITE_STATISTICS, type NormalEliteStatsSelection } from './normalEliteStatsTable.ts'
+import { isNormalEliteBoxSeries, type NormalEliteBoxSeries } from './normalEliteBoxplot.ts'
+import {
+  isNormalEliteStatsSelection, NORMAL_ELITE_STATISTICS, type NormalEliteStatsSelection, type NormalEliteV1Selection,
+} from './normalEliteStatsTable.ts'
 import { isOperatorCoverageDensity, MAX_OPERATOR_COVERAGE_COLUMNS, MAX_OPERATOR_COVERAGE_ROWS } from './operatorCoverageLayout.ts'
 import { PROFESSION_ORDER, type ProfessionId } from './operatorFilters.ts'
 import type { OperatorCoverageRow, OperatorCoverageStatus } from './physicalArtsOperatorCoverage'
@@ -110,6 +113,14 @@ export interface GraphExportNormalEliteStatsDocument extends ImageDocument {
   table: GraphExportTableImageSource
 }
 
+export interface GraphExportNormalEliteBoxplotDocument extends ImageDocument {
+  kind: 'normal-elite-boxplot'
+  aggregationVersion: string
+  footerConditions?: readonly string[]
+  series: readonly NormalEliteBoxSeries[]
+  selection: Pick<NormalEliteStatsSelection, 'metric' | 'range' | 'scope' | 'unit'>
+}
+
 export interface GraphExportEnemyDamageTotalsTableDocument extends ImageDocument {
   kind: 'enemy-damage-totals-table'
   aggregationVersion: string
@@ -184,7 +195,7 @@ export type GraphExportVoteDocument = GraphExportBreakdownDocument | GraphExport
 export type GraphExportDocument = GraphExportVoteDocument | GraphExportEnemyDamageDocument | GraphExportEnemyStatLevelDocument
   | GraphExportRelativeDamageMarginDocument | GraphExportOperatorCoverageDocument | GraphExportMainStorySpawnListDocument
   | GraphExportMainStoryChapterDocument | GraphExportInkPavilionDocument | GraphExportNormalEliteStatsDocument
-  | SkillStageHistoryDocument
+  | SkillStageHistoryDocument | GraphExportNormalEliteBoxplotDocument
   | GraphExportEnemyDamageTotalsDocument | GraphExportEnemyDamageTotalsTableDocument | GraphExportSkillDamageRateHistogramDocument
 export type GraphExportLabId = 'physical-arts'
 
@@ -271,7 +282,7 @@ type SkillDamageRateHistogramReturnView = EnemyDamageTotalsReturnView & {
   skillListState: EnemyDamageTotalsSkillListState & { view: 'histogram'; skillId?: never }
 }
 
-export type NormalEliteStatsReturnView = NormalEliteStatsSelection & {
+export type NormalEliteStatsReturnView = (NormalEliteStatsSelection | NormalEliteV1Selection) & {
   tab: 'normal-elite-stats'
   aggregationVersion: string
 }
@@ -333,7 +344,7 @@ export type GraphExportDraft = (GraphExportDraftSource & (
   | { document: GraphExportEnemyDamageTotalsDocument; returnView: EnemyDamageTotalsReturnView }
   | { document: GraphExportEnemyDamageTotalsTableDocument; returnView: EnemyDamageTotalsTableReturnView }
   | { document: GraphExportSkillDamageRateHistogramDocument; returnView: SkillDamageRateHistogramReturnView }
-  | { document: GraphExportNormalEliteStatsDocument; returnView: NormalEliteStatsReturnView }
+  | { document: GraphExportNormalEliteStatsDocument | GraphExportNormalEliteBoxplotDocument; returnView: NormalEliteStatsReturnView }
   | { document: GraphExportEnemyStatLevelDocument; returnView: EnemyStatLevelReturnView }
   | { document: GraphExportRelativeDamageMarginDocument; returnView: RelativeDamageMarginReturnView }
   | { document: GraphExportOperatorCoverageDocument; returnView: OperatorCoverageReturnView }
@@ -571,6 +582,11 @@ function validDocument(value: unknown): value is GraphExportDocument {
     return value.aggregationVersion === NORMAL_ELITE_AGGREGATION_VERSION
       && validTableImageSource(value.table) && value.table.columns.length === 4
   }
+  if (value.kind === 'normal-elite-boxplot') {
+    return value.aggregationVersion === NORMAL_ELITE_AGGREGATION_VERSION
+      && (value.footerConditions === undefined || strings(value.footerConditions))
+      && record(value.selection) && isNormalEliteBoxSeries(value.series) && value.series.some(row => row.validCount > 0)
+  }
   if (value.kind === 'enemy-damage-totals-histogram') {
     return nonempty(value.aggregationVersion) && validSkillDamageRateHistogram(value.result)
       && (value.footerConditions === undefined || strings(value.footerConditions))
@@ -686,10 +702,15 @@ function validSkillDamageRateHistogramView(value: Record<string, unknown>, aggre
     && value.skillListState?.view === 'histogram' && value.skillListState.skillId === undefined
 }
 
-function validNormalEliteStatsView(value: Record<string, unknown>, document: GraphExportNormalEliteStatsDocument):
+function validNormalEliteStatsView(value: Record<string, unknown>, document: GraphExportNormalEliteStatsDocument | GraphExportNormalEliteBoxplotDocument):
   value is Record<string, unknown> & NormalEliteStatsReturnView {
-  return value.tab === 'normal-elite-stats' && value.aggregationVersion === document.aggregationVersion
-    && isNormalEliteStatsSelection(value)
+  if (value.tab !== 'normal-elite-stats' || value.aggregationVersion !== document.aggregationVersion
+    || !isNormalEliteStatsSelection(value)) return false
+  if (document.kind === 'normal-elite-boxplot') {
+    const { metric, range, scope, unit } = document.selection
+    return value.mode === 'chart' && value.metric === metric && value.range === range && value.scope === scope && value.unit === unit
+  }
+  return value.mode !== 'chart'
     && document.table.rows.length === (value.mode === 'list' ? NORMAL_ELITE_METRICS.length : NORMAL_ELITE_STATISTICS.length)
 }
 
@@ -791,7 +812,7 @@ export function readGraphExportDraft(id: string): GraphExportDraft | null {
       return validSkillDamageRateHistogramView(view, draft.document.aggregationVersion)
         ? { sourceLab, document: draft.document, returnView: view } : null
     }
-    if (draft.document.kind === 'normal-elite-stats') {
+    if (draft.document.kind === 'normal-elite-stats' || draft.document.kind === 'normal-elite-boxplot') {
       return validNormalEliteStatsView(view, draft.document)
         ? { sourceLab, document: draft.document, returnView: view } : null
     }

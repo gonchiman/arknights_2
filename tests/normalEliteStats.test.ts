@@ -33,9 +33,13 @@ test('keeps each spawned ID once and weights valid observations by the selected 
   })
   assert.equal(normal.metrics.attack.count, 3)
   assert.equal(normal.metrics.attack.mean, 0)
+  assert.equal(normal.boxes.attack?.median, 0)
+  assert.equal(normal.boxes.defense?.upperWhisker, 0)
+  assert.deepEqual(normal.boxes.defense?.outliers, [{ value: 20, count: 1 }])
   assert.equal(elite.total, 1)
   assert.equal(elite.metrics.attack.count, 0)
   assert.equal(elite.metrics.attack.mean, null)
+  assert.equal(elite.boxes.attack, null)
   assert.equal(elite.metrics.defense.standardDeviation, 0)
 
   const types = buildNormalEliteStats(rows, counts, 'TYPES')
@@ -45,10 +49,12 @@ test('keeps each spawned ID once and weights valid observations by the selected 
     minimum: 0, firstQuartile: 5, median: 10, thirdQuartile: 15, maximum: 20,
   })
   assert.equal(types.normal.metrics.attack.count, 1)
+  assert.equal(types.normal.boxes.defense?.upperWhisker, 20)
+  assert.deepEqual(types.normal.boxes.defense?.outliers, [])
 })
 
-test('v1 reproduces normal and elite statistics from both scopes of the archived v12 data', async () => {
-  assert.equal(NORMAL_ELITE_STATS_VERSION, 'v1')
+test('v2 preserves v1 summaries and uses the same weighted data for box plots in both v12 scopes', async () => {
+  assert.equal(NORMAL_ELITE_STATS_VERSION, 'v2')
   assert.equal(NORMAL_ELITE_AGGREGATION_VERSION, 'v12')
   assert.equal(NORMAL_ELITE_METRICS, ENEMY_STAT_METRICS)
   const folder = new URL('../public/data/enemy-aggregation/', import.meta.url)
@@ -61,16 +67,30 @@ test('v1 reproduces normal and elite statistics from both scopes of the archived
   const main = getEnemyMainStoryScope(all)
   assert.ok(main.spawnCountsAvailable)
 
-  for (const [scope, unit, totals, defense, resistance, normalWeightCount] of [
-    [main, 'SPAWNS', [9653, 1717], [100, 500], [20, 35], 9642],
-    [main, 'TYPES', [131, 112], [150, 500], [20, 30], 130],
-    [all, 'SPAWNS', [52719, 10469], [100, 550], [10, 30], 52515],
-    [all, 'TYPES', [555, 523], [150, 550], [20, 30], 548],
+  for (const [scope, unit, totals, defense, resistance, normalWeightCount, upperWhiskers, outlierCounts] of [
+    [main, 'SPAWNS', [9653, 1717], [100, 500], [20, 35], 9642, [400, 1600], [282, 76]],
+    [main, 'TYPES', [131, 112], [150, 500], [20, 30], 130, [400, 1600], [8, 3]],
+    [all, 'SPAWNS', [52719, 10469], [100, 550], [10, 30], 52515, [400, 2000], [2278, 364]],
+    [all, 'TYPES', [555, 523], [150, 550], [20, 30], 548, [460, 1600], [42, 20]],
   ] as const) {
     const { normal, elite } = buildNormalEliteStats(scope.rows, scope.counts, unit)
     assert.deepEqual([normal.total, elite.total], totals)
     assert.deepEqual([normal.metrics.defense.median, elite.metrics.defense.median], defense)
     assert.deepEqual([normal.metrics.magicResistance.median, elite.metrics.magicResistance.median], resistance)
     assert.equal(normal.metrics.massLevel.count, normalWeightCount)
+    const defenseBoxes = [normal.boxes.defense, elite.boxes.defense]
+    assert.deepEqual(defenseBoxes.map(box => box?.lowerWhisker), [0, 0])
+    assert.deepEqual(defenseBoxes.map(box => box?.upperWhisker), upperWhiskers)
+    assert.deepEqual(defenseBoxes.map(box => box?.outlierCount), outlierCounts)
+    for (const group of [normal, elite]) {
+      for (const { key } of ENEMY_STAT_METRICS) {
+        const box = group.boxes[key]
+        assert.ok(box)
+        for (const field of ['minimum', 'firstQuartile', 'median', 'thirdQuartile', 'maximum', 'mean'] as const) {
+          assert.equal(box[field], group.metrics[key][field])
+        }
+        assert.equal(box.outlierCount, box.outliers.reduce((sum, entry) => sum + entry.count, 0))
+      }
+    }
   }
 })
