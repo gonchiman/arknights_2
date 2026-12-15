@@ -42,19 +42,24 @@ test('グラフ出力の見本・受け渡し・分析結果への復帰をル�
   assert.equal(getStandardPageTitle('graph-export'), 'グラフ出力')
 })
 
-test('通常敵・エリート比較ラボは物理・術比較ラボの子ラボ一覧から開く', () => {
-  const lab = PHYSICAL_ARTS_CHILD_LABS.find(item => item.id === 'normal-elite-lab')
-  assert.ok(lab)
-  assert.equal(lab.href, '#/labs/physical-arts/normal-elite')
-  assert.equal(lab.label, '通常敵・エリート比較ラボ')
-  assert.equal(getStandardPageTitle(lab.id), lab.label)
-  assert.deepEqual(parseHashRoute(lab.href), { view: 'normal-elite-lab' })
-  assert.deepEqual(APP_NAV_ITEMS.find(item => item.id === lab.id), lab)
+for (const [id, href, label] of [
+  ['normal-elite-lab', '#/labs/physical-arts/normal-elite', '通常敵・エリート比較ラボ'],
+  ['mech-accord-lab', '#/labs/physical-arts/mech-accord', '操機術師の倍率分布ラボ'],
+] as const) {
+  test(`${label}は物理・術比較ラボの子ラボ一覧から開く`, () => {
+    const lab = PHYSICAL_ARTS_CHILD_LABS.find(item => item.id === id)
+    assert.ok(lab)
+    assert.equal(lab.href, href)
+    assert.equal(lab.label, label)
+    assert.equal(getStandardPageTitle(id), label)
+    assert.deepEqual(parseHashRoute(href), { view: id })
+    assert.deepEqual(APP_NAV_ITEMS.find(item => item.id === id), lab)
 
-  const linksToLab = (item: NavigationItem): boolean => item.href === lab.href || !!item.children?.some(linksToLab)
-  assert.equal(PRIMARY_NAV_GROUPS.some(group => group.items.some(linksToLab)), false)
-  assert.equal(PHYSICAL_ARTS_LAB_ITEMS.some(linksToLab), false)
-})
+    const linksToLab = (item: NavigationItem): boolean => item.href === href || !!item.children?.some(linksToLab)
+    assert.equal(PRIMARY_NAV_GROUPS.some(group => group.items.some(linksToLab)), false)
+    assert.equal(PHYSICAL_ARTS_LAB_ITEMS.some(linksToLab), false)
+  })
+}
 
 test('集計対象オペレーターをラボから開き、得票の条件と出力の復帰先を引き継ぐ', () => {
   const { href, label } = PHYSICAL_ARTS_OPERATOR_COVERAGE_ITEM
@@ -248,6 +253,7 @@ test('主要ページと保管庫の全リンクが該当するページへ解�
     new Map([
       ['physical-arts-lab', 'physical-arts-lab'],
       ['normal-elite-lab', 'normal-elite-lab'],
+      ['mech-accord-lab', 'mech-accord-lab'],
       ['physical-arts-votes', 'physical-arts-votes'],
       ['physical-arts-operator-coverage', 'physical-arts-operator-coverage'],
       ['physical-arts-relative-damage-margin', 'physical-arts-relative-damage-margin'],

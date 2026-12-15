@@ -10,9 +10,9 @@ import {
   PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM, PHYSICAL_ARTS_OPERATOR_COVERAGE_ITEM, PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_ITEM,
   PHYSICAL_ARTS_VOTES_ITEM, PRIMARY_NAV_GROUPS, getStandardPageTitle,
 } from '../src/lib/navigation.ts'
-import { NORMAL_ELITE_LAB_HASH, parseHashRoute } from '../src/lib/routes.ts'
+import { MECH_ACCORD_LAB_HASH, NORMAL_ELITE_LAB_HASH, parseHashRoute } from '../src/lib/routes.ts'
 
-let server, HomePage, AppSidebar, ArchivePage, PhysicalArtsLabPage, NormalEliteLabPage, Dc3HomePage, NavigationDirectory
+let server, HomePage, AppSidebar, ArchivePage, PhysicalArtsLabPage, NormalEliteLabPage, MechAccordLabPage, Dc3HomePage, NavigationDirectory
 
 before(async () => {
   server = await createServer({
@@ -23,7 +23,7 @@ before(async () => {
   ;({ HomePage } = await server.ssrLoadModule('/src/components/HomePage.tsx'))
   ;({ AppSidebar } = await server.ssrLoadModule('/src/components/AppSidebar.tsx'))
   ;({ ArchivePage } = await server.ssrLoadModule('/src/components/ArchivePage.tsx'))
-  ;({ PhysicalArtsLabPage, NormalEliteLabPage } = await server.ssrLoadModule('/src/components/PhysicalArtsLabPage.tsx'))
+  ;({ PhysicalArtsLabPage, NormalEliteLabPage, MechAccordLabPage } = await server.ssrLoadModule('/src/components/PhysicalArtsLabPage.tsx'))
   ;({ Dc3HomePage } = await server.ssrLoadModule('/src/components/Dc3HomePage.tsx'))
   ;({ NavigationDirectory } = await server.ssrLoadModule('/src/components/NavigationDirectory.tsx'))
 })
@@ -52,17 +52,25 @@ test('ホームとサイドバーに敵・オペレーターデータとグラ�
   assert.deepEqual(sidebar.filter(href => href !== '#/'), entries)
 })
 
+test('親ラボと子ラボは研究の問いを独立した見出し帯に収め、ページのコピーを重複させない', () => {
+  for (const lab of [PhysicalArtsLabPage, NormalEliteLabPage, MechAccordLabPage]) {
+    const markup = renderToStaticMarkup(createElement(lab))
+    assert.match(markup, /data-band="section"><div class="page-output-heading"><h2 class="lab-theme">[^<]+？<\/h2><\/div><\/div>/)
+    assert.doesNotMatch(markup, /<h2[^>]*>研究テーマ<\/h2>/)
+  }
+})
+
 test('物理・術比較ラボに研究テーマとコピーがあり、得票に関連する分析へ進める', () => {
   const markup = renderToStaticMarkup(createElement(PhysicalArtsLabPage))
   assert.match(markup, /物理属性と術属性はどちらのほうが強いのか？/)
   assert.match(markup, /aria-label="ホーム \/ 物理・術比較ラボの場所をコピー"/)
   assert.match(markup, /aria-label="ホーム \/ 物理・術比較ラボ \/ 分析ページの場所をコピー"/)
   assert.match(markup, /aria-label="ホーム \/ 物理・術比較ラボ \/ 子ラボの場所をコピー"/)
-  assert.match(markup, /<h2>分析ページ<\/h2>.*敵の防御力・術耐性の水準.*<\/section>.*<h2>子ラボ<\/h2>.*通常敵・エリート比較ラボ<\/a>/)
+  assert.match(markup, /<h2>分析ページ<\/h2>.*敵の防御力・術耐性の水準.*<\/section>.*<h2>子ラボ<\/h2>.*通常敵・エリート比較ラボ<\/a>.*操機術師の倍率分布ラボ<\/a>/)
   assert.deepEqual(linkTargets(PhysicalArtsLabPage), [
     '#/', ATTRIBUTE_EFFECTS_ITEM.href, PHYSICAL_ARTS_VOTES_ITEM.href, PHYSICAL_ARTS_OPERATOR_COVERAGE_ITEM.href,
     PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_ITEM.href, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_ITEM.href, PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM.href,
-    PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM.href, NORMAL_ELITE_LAB_HASH,
+    PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM.href, NORMAL_ELITE_LAB_HASH, MECH_ACCORD_LAB_HASH,
   ])
   assert.match(markup, /出現敵に対する物理・術の得票<\/a><ul><li><a[^>]*>集計対象オペレーター<\/a><\/li><li><a[^>]*>出現敵に対する物理・術のダメージ差<\/a><ul><li><a[^>]*>出現敵への物理・術の合計ダメージ<\/a><\/li><\/ul><\/li><li><a[^>]*>敵別の物理・術ダメージ<\/a>/)
   assert.match(markup, /敵別の物理・術ダメージ<\/a><ul><li><a[^>]*>敵の防御力・術耐性の水準<\/a>/)
@@ -76,6 +84,15 @@ test('通常敵・エリート比較ラボは研究テーマと親への経路�
   assert.match(markup, /aria-current="page">通常敵・エリート比較ラボ</)
   assert.match(markup, /aria-label="ホーム \/ 物理・術比較ラボ \/ 通常敵・エリート比較ラボの場所をコピー"/)
   assert.deepEqual(linkTargets(NormalEliteLabPage), ['#/', '#/labs/physical-arts'])
+  assert.doesNotMatch(markup, /ページ一覧|分析ページ|子ラボ|page-directory/)
+})
+
+test('操機術師の倍率分布ラボは研究テーマと親への経路を表示し、空の一覧を出さない', () => {
+  const markup = renderToStaticMarkup(createElement(MechAccordLabPage))
+  assert.match(markup, /浮遊ユニットの攻撃倍率は、オペレーターやスキルごとにどう分布するのか？/)
+  assert.match(markup, /aria-current="page">操機術師の倍率分布ラボ</)
+  assert.match(markup, /aria-label="ホーム \/ 物理・術比較ラボ \/ 操機術師の倍率分布ラボの場所をコピー"/)
+  assert.deepEqual(linkTargets(MechAccordLabPage), ['#/', '#/labs/physical-arts'])
   assert.doesNotMatch(markup, /ページ一覧|分析ページ|子ラボ|page-directory/)
 })
 
@@ -103,7 +120,7 @@ test('保管庫から全ての保管対象を重複なく開け、ホームに�
   const targets = linkTargets(ArchivePage)
   assert.ok(targets.includes('#/'))
   const outsideArchive = [
-    'physical-arts-lab', 'normal-elite-lab', 'attribute-effects', 'physical-arts-votes', 'physical-arts-operator-coverage',
+    'physical-arts-lab', 'normal-elite-lab', 'mech-accord-lab', 'attribute-effects', 'physical-arts-votes', 'physical-arts-operator-coverage',
     'physical-arts-relative-damage-margin', 'physical-arts-enemy-damage-totals', 'physical-arts-enemy-damage',
     'physical-arts-enemy-stat-level', 'main-enemy-spawns', 'dc3-home', 'damage-three-comparison', 'damage-three-coverage',
     'operator-wiki-views', 'graph-export', 'archive',

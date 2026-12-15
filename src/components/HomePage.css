@@ -77,13 +77,22 @@
   list-style: none;
 }
 
-.lab-page .lab-theme {
-  margin: 0;
-  padding-block: 3px 4px;
-  font-size: clamp(1.25rem, 3vw, 1.5rem);
-  font-weight: 600;
-  line-height: 1.5;
+.lab-page .page-output-header:has(.lab-theme) {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 14px 16px;
+}
+
+.lab-page .page-output-header[data-band='section'] .lab-theme {
+  font-size: 22px;
+  line-height: 1.55;
   text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 540px) {
+  .lab-page .page-output-header[data-band='section'] .lab-theme {
+    font-size: 19px;
+  }
 }
 
 .lab-section .page-directory {
