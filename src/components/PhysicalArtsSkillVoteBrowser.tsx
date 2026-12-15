@@ -2,22 +2,18 @@ import { useMemo, useState, type Ref } from 'react'
 import type { EnemyOperatorVoteSummary } from '../lib/damageThreeEnemySpawnAdvantage'
 import type { SkillVoteTableRow, VoteReturnView } from '../lib/graphExportDraft'
 import { getVoteListRows, nextVoteSort, VOTE_PAGE_SIZE, voteSortLabel, type VoteColumn, type VoteSort } from '../lib/damageThreeVoteList'
-import { getRecentOperatorRows, type FilterState } from '../lib/operatorSearchFilters'
 import type { SkillRecord } from '../types/skill'
 import { VOTE_DISPLAY_UNITS, type VoteDisplayUnit } from './DamageThreeOperatorVoteTables'
 import { VoteTable } from './DamageThreeVoteTable'
 import { PageViewSwitch } from './PageViewSwitch'
-import { useVoteListFilters, VoteListFilters, VoteListPagination } from './PhysicalArtsVoteTables'
-import { useRecentOperators } from './useRecentOperators'
+import { useVoteListFilters, VoteBrowserFilters, VoteListPagination } from './PhysicalArtsVoteTables'
 
 export function useSkillVoteBrowser(operators: readonly EnemyOperatorVoteSummary[], skills: readonly SkillRecord[],
   initial?: Extract<VoteReturnView, { tab: 'skills' }>) {
-  const { filters, setFilters, filteredOperators } = useVoteListFilters(operators, skills, initial)
-  const [operatorId, setOperatorId] = useState(initial?.operatorId)
+  const list = useVoteListFilters(operators, skills, initial)
+  const { filters, filteredOperators, operatorId, requestedPage, setPage, selectedId } = list
   const [unit, setUnit] = useState<VoteDisplayUnit>(initial?.unit ?? 'rate')
   const [sort, setSort] = useState<VoteSort>(initial?.sort ?? { key: 'physicalWins', direction: 'desc' })
-  const [requestedPage, setRequestedPage] = useState(initial?.page ?? 0)
-  const [selectedId, select] = useState<string | null>(initial?.selectedId ?? null)
   const matches = useMemo(() => getVoteListRows(filteredOperators, 'skill', unit, sort, filters.query, operatorId),
     [filteredOperators, unit, sort, filters.query, operatorId])
   const pageCount = Math.ceil(matches.length / VOTE_PAGE_SIZE)
@@ -32,15 +28,6 @@ export function useSkillVoteBrowser(operators: readonly EnemyOperatorVoteSummary
   const start = page * VOTE_PAGE_SIZE
   const rangeLabel = matches.length ? `${start + 1}–${start + visible.length} / ${matches.length}件` : '0件'
 
-  function setPage(value: number) {
-    setRequestedPage(value)
-    select(null)
-  }
-  function changeFilters(value: FilterState, nextOperatorId = value.query === filters.query ? operatorId : undefined) {
-    setOperatorId(nextOperatorId)
-    setFilters(value)
-    setPage(0)
-  }
   function changeUnit(value: VoteDisplayUnit) {
     setUnit(value)
     setPage(0)
@@ -54,8 +41,8 @@ export function useSkillVoteBrowser(operators: readonly EnemyOperatorVoteSummary
       id, operator: { operatorName: operator.operatorName }, skill: { skillIndex: skill.skillIndex, skillName: skill.skillName }, votes,
     }] : [])
   }
-  return { filters, changeFilters, filteredOperators, operatorId, unit, changeUnit, sort, onSort, sortLabel: voteSortLabel('skill', unit, sort),
-    page, setPage, pageCount, totalMatches: matches.length, visible, selected, select, rangeLabel, getExportRows }
+  return { ...list, unit, changeUnit, sort, onSort, sortLabel: voteSortLabel('skill', unit, sort),
+    page, pageCount, totalMatches: matches.length, visible, selected, rangeLabel, getExportRows }
 }
 
 export function SkillVoteBrowser({ browser, tabLabel, tableRef }: {
@@ -63,27 +50,10 @@ export function SkillVoteBrowser({ browser, tabLabel, tableRef }: {
   tabLabel: string
   tableRef?: Ref<HTMLDivElement>
 }) {
-  const { filters, changeFilters, filteredOperators, unit, changeUnit, sort, onSort } = browser
-  const { recentOperatorIds, rememberOperator } = useRecentOperators()
-  const recent = useMemo(() => getRecentOperatorRows(filteredOperators, recentOperatorIds), [filteredOperators, recentOperatorIds])
+  const { unit, changeUnit, sort, onSort, rememberOperator } = browser
   return <div className="dc3-operator-votes dc3-vote-list physical-arts-vote-browser">
-    <VoteListFilters tabLabel={tabLabel} filters={filters} changeFilters={changeFilters}
-      searchLabel="スキル検索" searchPlaceholder="オペレーター名・スキル名・S番号で検索"
-      beforeFilters={recent.length > 0 && <div className="initial-filter" role="group" aria-label="最近選んだオペレーター">
-        <span className="initial-filter-label">最近の選択</span>
-        {recent.map(({ operatorId, operatorName }) => {
-          const active = browser.operatorId === operatorId
-          return <button key={operatorId} type="button" className={active ? 'initial-button active' : 'initial-button'}
-            aria-pressed={active} onClick={() => {
-              if (active) {
-                changeFilters({ ...filters, query: '' })
-              } else {
-                rememberOperator(operatorId)
-                changeFilters({ ...filters, query: operatorName }, operatorId)
-              }
-            }}>{operatorName}</button>
-        })}
-      </div>} />
+    <VoteBrowserFilters tabLabel={tabLabel} browser={browser}
+      searchLabel="スキル検索" searchPlaceholder="オペレーター名・スキル名・S番号" />
     <div className="physical-arts-vote-toolbar">
       <PageViewSwitch label="表示する値" views={VOTE_DISPLAY_UNITS} selected={unit} onChange={changeUnit} />
       <VoteListPagination title={tabLabel} browser={browser} />
