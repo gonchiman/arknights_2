@@ -807,6 +807,19 @@ test('得票一覧の復帰条件は職業とレアリティを個別に指定�
   }
 })
 
+test('スキル別の得票は履歴で指定したオペレーターと詳細を開いたスキルを別々に復元する', t => {
+  const { sessionStorage } = mockBrowser(t)
+  const document = { kind: 'vote-breakdown', title: '得票内訳', conditions, votes }
+  const returnView = { ...common, ...list, tab: 'skills', sort, selectedId: skill.key, operatorId: operator.operatorId }
+  const key = 'arknights-graph-export:v1:recent'
+  sessionStorage.setItem(key, JSON.stringify({ sourceLab, document, returnView }))
+  assert.deepEqual(readGraphExportDraft('recent')?.returnView, returnView)
+  for (const invalid of [{ operatorId: 1 }, { operatorId: '' }, { operatorId: null }, { query: '' }]) {
+    sessionStorage.setItem(key, JSON.stringify({ sourceLab, document, returnView: { ...returnView, ...invalid } }))
+    assert.equal(readGraphExportDraft('recent'), null)
+  }
+})
+
 test('タブ情報を持たない従来のv1スキル内訳をスキル選択状態として復元する', t => {
   const { sessionStorage } = mockBrowser(t)
   const document = { kind: 'vote-breakdown', title: '得票内訳', conditions, votes }

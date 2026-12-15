@@ -10,6 +10,7 @@ import { VoteCells, VOTE_DISPLAY_UNITS, VOTE_NUMBER, votePercentage, type VoteDi
 import { FilterResetButton, Filters } from './Filters'
 import { PageOutputHeader } from './PageLayout'
 import { PageViewSwitch } from './PageViewSwitch'
+import { useRecentOperators } from './useRecentOperators'
 import './DamageCalculatorTwo.css'
 import './DamageThreeSkillAttributeMatrixPage.css'
 import './DamageThreeOperatorVotes.css'
@@ -160,6 +161,7 @@ export function OperatorVoteBrowser({ browser, tabLabel, tableRef }: {
   tableRef?: Ref<HTMLDivElement>
 }) {
   const { unit, setUnit, select, filters, changeFilters } = browser
+  const { rememberOperator } = useRecentOperators()
   return <div className="dc3-operator-votes physical-arts-vote-browser">
     <VoteListFilters tabLabel={tabLabel} filters={filters} changeFilters={changeFilters}
       searchLabel="オペレーター名" searchPlaceholder="オペレーター名で検索" />
@@ -168,7 +170,10 @@ export function OperatorVoteBrowser({ browser, tabLabel, tableRef }: {
       <VoteListPagination title={tabLabel} browser={browser} />
     </div>
     <div className="damage-two-table-wrap" ref={tableRef} role="region" tabIndex={0} aria-label="オペレーター別の得票">
-      <OperatorListTable rows={browser.visible} unit={unit} onSelect={select} />
+      <OperatorListTable rows={browser.visible} unit={unit} onSelect={id => {
+        rememberOperator(id)
+        select(id)
+      }} />
     </div>
   </div>
 }

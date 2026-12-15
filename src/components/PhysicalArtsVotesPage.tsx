@@ -61,7 +61,8 @@ export default function PhysicalArtsVotesPage({ rows, operatorAppellations, load
   const viewConditions = overall ? [] : [viewLabel(VOTE_DISPLAY_UNITS, browser.unit)]
   if (skillTab) viewConditions.push(skills.sortLabel)
   if (!overall) {
-    if (query.trim()) viewConditions.push(`検索「${query.trim()}」`)
+    if (skillTab && skills.operatorId) viewConditions.push(`オペレーター「${query}」`)
+    else if (query.trim()) viewConditions.push(`検索「${query.trim()}」`)
     if (profession !== 'ALL') viewConditions.push(`職業 ${getProfessionLabel(profession)}`)
     if (rarity !== 'ALL') viewConditions.push(`レアリティ ★${rarity}`)
   }
@@ -104,7 +105,7 @@ export default function PhysicalArtsVotesPage({ rows, operatorAppellations, load
       profession: PROFESSION_ORDER.find(value => value === profession), rarity: rarity === 'ALL' ? undefined : rarity,
     }
     const returnView: VoteReturnView = activeTab === 'skills'
-      ? { ...base, ...list, tab: 'skills', sort: skills.sort, selectedId: skills.selected?.id ?? null }
+      ? { ...base, ...list, tab: 'skills', sort: skills.sort, operatorId: skills.operatorId, selectedId: skills.selected?.id ?? null }
       : activeTab === 'operators' ? { ...base, ...list, tab: 'operators', selectedId: operators.selectedOperator?.operatorId ?? null }
       : { ...base, tab: 'overall' }
     openGraphExport({ sourceLab: 'physical-arts', document, returnView })

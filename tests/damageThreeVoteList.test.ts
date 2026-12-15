@@ -51,3 +51,16 @@ test('オペレーター名・S番号・スキル名をまたいで正規化し�
   assert.deepEqual(lookup('すると  ラグナ  S1'), [])
   assert.deepEqual(lookup('　'), ['other3', 's1', 's3'])
 })
+
+test('履歴からの選択は本人のスキルに限定し、手入力では部分一致を維持する', () => {
+  const operators = [
+    operator('aak', 'ア', skill('a3', 3, 'スキル'), skill('a1', 1, 'スキル')),
+    operator('amiya', 'アーミヤ', skill('other', 1, 'スキル')),
+    operator('another', 'テスト', skill('by-name', 2, 'アイス')),
+  ]
+  const sort = { key: 'skillIndex', direction: 'asc' } as const
+  const lookup = (id?: string) => getVoteListRows(operators, 'skill', 'rate', sort, 'ア', id).map(row => row.id)
+  assert.deepEqual(lookup('aak'), ['a1', 'a3'])
+  assert.deepEqual(lookup('missing'), [])
+  assert.equal(lookup().length, 4)
+})
