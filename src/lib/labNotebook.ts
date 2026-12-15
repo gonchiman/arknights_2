@@ -1,9 +1,11 @@
 import type { LabId } from './routes'
 
 export type NotebookImage = { id: number; name: string; width: number; height: number }
-export type NotebookUnit = { text: string; image?: NotebookImage }
+export type NotebookUnit = { text: string; image?: NotebookImage; placeholder?: true }
+export type DeletedNotebookUnit = { unit: NotebookUnit; slot: number; deletedAt: number }
 export type LabNote = {
   units: NotebookUnit[]
+  trash?: DeletedNotebookUnit[]
   active: number
   cursor: number
   imagePercent: number
@@ -33,6 +35,19 @@ function isUnit(unit: NotebookUnit): boolean {
     Number.isInteger(image.height) && image.height > 0
 }
 
+function readTrash(entries: unknown, unitCount: number): DeletedNotebookUnit[] {
+  if (!Array.isArray(entries)) return []
+  const slots = new Set<number>()
+  return entries.filter(entry => {
+    if (!isUnit(entry?.unit) || !Number.isSafeInteger(entry.deletedAt) ||
+        !Number.isFinite(new Date(entry.deletedAt).getTime()) ||
+        !Number.isInteger(entry.slot) || entry.slot < 0 || entry.slot >= unitCount + entries.length ||
+        slots.has(entry.slot)) return false
+    slots.add(entry.slot)
+    return true
+  })
+}
+
 function readNote(raw: string | null, previous: string | null): LabNote {
   const data = JSON.parse(raw ?? previous ?? 'null')
   const units: NotebookUnit[] = raw === null && typeof data?.text === 'string'
@@ -43,19 +58,69 @@ function readNote(raw: string | null, previous: string | null): LabNote {
   }
   const active = Number.isInteger(data.active) && units[data.active] ? data.active : 0
   const cursor = Number.isInteger(data.cursor) ? Math.max(0, Math.min(data.cursor, units[active].text.length)) : 0
-  return { units, active, cursor, imagePercent: clampImagePercent(data.imagePercent) }
+  const trash = readTrash(data.trash, units.length)
+  const note = { units, active, cursor, imagePercent: clampImagePercent(data.imagePercent) }
+  return trash.length ? { ...note, trash } : note
 }
 
 export type NotebookImageTarget = number | 'append'
 
+function unitsForAppend(note: LabNote): NotebookUnit[] {
+  // Once another unit follows it, the empty editor has a position of its own.
+  const units = note.units.slice()
+  if (units[0].placeholder) {
+    units[0] = { ...units[0] }
+    delete units[0].placeholder
+  }
+  return units
+}
+
+export function addNotebookUnit(note: LabNote): LabNote {
+  const units = unitsForAppend(note)
+  units.push({ text: '' })
+  return { ...note, units, active: note.units.length, cursor: 0 }
+}
+
+export function removeNotebookUnit(note: LabNote, index: number, deletedAt = Date.now()): LabNote {
+  const unit = note.units[index]
+  if (!unit || (note.units.length === 1 && !unit.text && !unit.image)) return note
+  // Reserve the unit's slot in the full sequence, including earlier deletions.
+  // This keeps neighbouring units in order even when restored out of order.
+  const previous = note.trash ?? []
+  let slot = index
+  for (const occupied of previous.map(entry => entry.slot).sort((a, b) => a - b)) {
+    if (occupied > slot) break
+    slot++
+  }
+  const trash = [{ unit, slot, deletedAt }, ...previous]
+  const units = note.units.filter((_, i) => i !== index)
+  if (!units.length) units.push({ text: '', placeholder: true })
+  const active = index < note.active ? note.active - 1 : Math.min(note.active, units.length - 1)
+  return { ...note, units, trash, active, cursor: note.active === index ? 0 : note.cursor }
+}
+
+export function restoreNotebookUnit(note: LabNote, entry: DeletedNotebookUnit): LabNote {
+  if (!note.trash?.includes(entry)) return note
+  const trash = note.trash.filter(item => item !== entry)
+  const [first] = note.units
+  const replaceBlank = note.units.length === 1 && first.placeholder && !first.text && !first.image
+  const units = replaceBlank ? [] : note.units.slice()
+  const before = trash.filter(item => item.slot < entry.slot).length
+  const active = Math.min(units.length, entry.slot - before)
+  units.splice(active, 0, entry.unit)
+  const restored: LabNote = { units, active, cursor: 0, imagePercent: note.imagePercent }
+  if (trash.length) restored.trash = trash
+  return restored
+}
+
 export function addNotebookImages(note: LabNote, images: NotebookImage[], target?: NotebookImageTarget): LabNote {
   if (!images.length) return note
-  const units = note.units.slice()
+  const units = unitsForAppend(note)
   // File selection fills an empty last unit. Only a single, targeted drop replaces an image.
   const index = target ?? units.length - 1
   let firstNew = 0
   if (index !== 'append' && units[index] && (!units[index].image || (target !== undefined && images.length === 1))) {
-    units[index] = { ...units[index], image: images[0] }
+    units[index] = { text: units[index].text, image: images[0] }
     firstNew = 1
   }
   for (const image of images.slice(firstNew)) units.push({ image, text: '' })
@@ -85,9 +150,10 @@ export function openLabNotebook(lab: LabId, storage = browserStorage()) {
         const latest = storage.getItem(key)
         if (latest !== raw) {
           // Ignore cursor-only changes. Never replace a newer script or image list.
-          if (next.units === saved.units) return true
+          if (next.units === saved.units && next.trash === saved.trash) return true
           const other = readNote(latest, null)
-          if (JSON.stringify(other.units) !== JSON.stringify(saved.units)) {
+          if (JSON.stringify(other.units) !== JSON.stringify(saved.units) ||
+              JSON.stringify(other.trash) !== JSON.stringify(saved.trash)) {
             conflict = true
             unsaved.set(lab, { draft: next, base: raw })
             return false

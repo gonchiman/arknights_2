@@ -1,7 +1,11 @@
-import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
-import { addNotebookImages, openLabNotebook, type NotebookImage, type NotebookImageTarget } from '../lib/labNotebook'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import {
+  addNotebookImages, addNotebookUnit, openLabNotebook, removeNotebookUnit, restoreNotebookUnit,
+  type DeletedNotebookUnit, type LabNote, type NotebookImage, type NotebookImageTarget,
+} from '../lib/labNotebook'
 import { discardNotebookImages, storeNotebookImages } from '../lib/labNotebookImages'
 import { LabNotebookDropZone } from './LabNotebookDropZone'
+import { LabNotebookTrash } from './LabNotebookTrash'
 import { LabNotebookUnit } from './LabNotebookUnit'
 import { LAB_PATHS, STANDARD_PAGE_TITLES } from '../lib/navigation'
 import type { LabId } from '../lib/routes'
@@ -33,26 +37,32 @@ export function LabNotebookPage({ lab }: { lab: LabId }) {
   const parents = LAB_PATHS[lab]
   const [notebook] = useState(() => openLabNotebook(lab))
   const draft = useRef(notebook.initial)
-  const [units, setUnits] = useState(notebook.initial.units)
+  // Keep uncontrolled editors and their undo histories attached to the same unit after a deletion.
+  const [rows, setRows] = useState(() => notebook.initial.units.map((unit, key) => ({ unit, key })))
+  const nextKey = useRef(rows.length)
+  const [trash, setTrash] = useState(notebook.initial.trash ?? [])
+  const [trashOpen, setTrashOpen] = useState(false)
+  const [lastDeleted, setLastDeleted] = useState<DeletedNotebookUnit>()
   const [percent, setPercent] = useState(notebook.initial.imagePercent)
   const [saveError, setSaveError] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const fields = useRef<HTMLDivElement>(null)
-  const picker = useRef<HTMLInputElement>(null)
   const timer = useRef<number>(undefined)
   const dirty = useRef(notebook.pending)
-  const focusAdded = useRef(false)
-  const replaced = useRef<NotebookImage[]>([])
+  const pendingFocus = useRef(false)
+  const retiredImages = useRef<NotebookImage[]>([])
 
   const save = useCallback(() => {
     window.clearTimeout(timer.current)
     if (!dirty.current) return
     dirty.current = !notebook.save(draft.current)
     // The persisted note still needs the old files if localStorage refused the change.
-    if (!dirty.current && replaced.current.length) {
-      const unused = replaced.current.filter(image => !draft.current.units.some(unit => unit.image?.id === image.id))
-      replaced.current = []
+    if (!dirty.current && retiredImages.current.length) {
+      const referenced = new Set(draft.current.units.map(unit => unit.image?.id))
+      draft.current.trash?.forEach(entry => referenced.add(entry.unit.image?.id))
+      const unused = retiredImages.current.filter(image => !referenced.has(image.id))
+      retiredImages.current = []
       if (unused.length) void discardNotebookImages(unused).catch(console.warn)
     }
     setSaveError(notebook.conflict
@@ -86,12 +96,18 @@ export function LabNotebookPage({ lab }: { lab: LabId }) {
   }, [notebook, save])
 
   useLayoutEffect(() => {
-    if (!focusAdded.current) return
+    if (!pendingFocus.current) return
     const field = fields.current!.querySelectorAll('textarea')[draft.current.active]
     field.focus()
     field.setSelectionRange(draft.current.cursor, draft.current.cursor)
-    focusAdded.current = false
-  }, [units])
+    pendingFocus.current = false
+  }, [rows])
+
+  useEffect(() => {
+    if (!lastDeleted) return
+    const timeout = window.setTimeout(() => setLastDeleted(undefined), 10000)
+    return () => window.clearTimeout(timeout)
+  }, [lastDeleted])
 
   function updateField(index: number, field: HTMLTextAreaElement) {
     const current = draft.current
@@ -99,7 +115,7 @@ export function LabNotebookPage({ lab }: { lab: LabId }) {
     let next = current.units
     if (next[index].text !== field.value) {
       next = next.slice()
-      next[index] = { ...next[index], text: field.value }
+      next[index] = { image: next[index].image, text: field.value }
     } else if (current.active === index && current.cursor === cursor) {
       return
     }
@@ -116,7 +132,51 @@ export function LabNotebookPage({ lab }: { lab: LabId }) {
     }
   }
 
-  async function addImages(files: File[], target?: NotebookImageTarget) {
+  function commitUnits(next: LabNote, change?: { remove: number } | { insert: number }) {
+    const keys = rows.map(row => row.key)
+    if (change && 'remove' in change) keys.splice(change.remove, 1)
+    if (change && 'insert' in change) keys.splice(change.insert, 0, nextKey.current++)
+    pendingFocus.current = !!change || next.units.length > draft.current.units.length
+    draft.current = next
+    dirty.current = true
+    save()
+    setTrash(next.trash ?? [])
+    setRows(next.units.map((unit, index) => ({ unit, key: keys[index] ?? nextKey.current++ })))
+  }
+
+  function removeUnit(index: number) {
+    const unit = draft.current.units[index]
+    if (loading || !unit) return
+    if ((unit.text || unit.image) && !window.confirm(`ユニット${index + 1}をゴミ箱に移動しますか？`)) return
+    const next = removeNotebookUnit(draft.current, index)
+    if (next === draft.current) return
+    setLastDeleted(next.trash?.[0])
+    setError('')
+    commitUnits(next, { remove: index })
+  }
+
+  function restoreUnit(entry: DeletedNotebookUnit) {
+    if (loading) return
+    const next = restoreNotebookUnit(draft.current, entry)
+    if (next === draft.current) return
+    setTrashOpen(false)
+    setLastDeleted(undefined)
+    setError('')
+    commitUnits(next, { insert: next.active })
+  }
+
+  function emptyTrash() {
+    if (!trash.length || !window.confirm(`このラボのゴミ箱にある${trash.length}件のユニットを完全に削除しますか？\nこの操作は取り消せません。`)) return
+    for (const { unit } of trash) {
+      if (unit.image) retiredImages.current.push(unit.image)
+    }
+    setTrashOpen(false)
+    const next = { ...draft.current }
+    delete next.trash
+    commitUnits(next)
+  }
+
+  async function addImages(files: File[], target: NotebookImageTarget) {
     if (!files.length || loading) return
     setLoading(true)
     setError('')
@@ -127,15 +187,12 @@ export function LabNotebookPage({ lab }: { lab: LabId }) {
         return
       }
       const previous = draft.current
-      draft.current = addNotebookImages(previous, images, target)
+      const next = addNotebookImages(previous, images, target)
       if (typeof target === 'number') {
         const old = previous.units[target].image
-        if (old && old !== draft.current.units[target].image) replaced.current.push(old)
+        if (old && old !== next.units[target].image) retiredImages.current.push(old)
       }
-      dirty.current = true
-      save()
-      focusAdded.current = target === undefined || draft.current.units.length > previous.units.length
-      setUnits(draft.current.units)
+      commitUnits(next)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : '画像を追加できませんでした。')
     } finally {
@@ -149,7 +206,8 @@ export function LabNotebookPage({ lab }: { lab: LabId }) {
     </PageOutputHeader>
     <div className="lab-notebook">
       <div ref={fields} className="lab-notebook-units" style={{ '--image-width': `${percent}%` } as CSSProperties}>
-        {units.map((unit, index) => <LabNotebookUnit key={index} unit={unit} index={index}
+        {rows.map(({ unit, key }, index) => <LabNotebookUnit key={key} unit={unit} index={index}
+          onRemove={loading ? undefined : () => removeUnit(index)}
           percent={percent} onResize={resize} onFiles={loading ? undefined : addImages}
           onEdit={(field, composing) => {
             updateField(index, field)
@@ -158,27 +216,36 @@ export function LabNotebookPage({ lab }: { lab: LabId }) {
           }}
           onLeave={field => {
             // Dropping files can move focus directly from the old editor to the new one.
-            if (focusAdded.current) return
+            if (pendingFocus.current) return
             updateField(index, field)
             save()
           }} />)}
       </div>
       <LabNotebookDropZone target="append" onFiles={loading ? undefined : addImages}>
-        <input ref={picker} type="file" multiple hidden accept="image/png,image/jpeg,image/webp"
-          onChange={event => {
-            const files = Array.from(event.currentTarget.files ?? [])
-            event.currentTarget.value = ''
-            void addImages(files)
-          }} />
-        <button type="button" disabled={loading} onClick={() => picker.current?.click()}>
+        <button type="button" disabled={loading} onClick={() => {
+          setError('')
+          commitUnits(addNotebookUnit(draft.current))
+        }}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
             <path d="M4 12h16M12 4v16" />
           </svg>
-          {loading ? '画像を追加中…' : '画像を追加'}
+          ユニットを追加
         </button>
+        <button type="button" aria-haspopup="dialog" disabled={loading}
+          onClick={() => { setLastDeleted(undefined); setTrashOpen(true) }}>
+          ゴミ箱（{trash.length}）
+        </button>
+        {loading && <span role="status">画像を読み込み中…</span>}
         {error && <span role="alert">{error}</span>}
         {saveError && <span role="alert">{saveError}{!notebook.conflict && <button type="button" onClick={save}>再試行</button>}</span>}
       </LabNotebookDropZone>
+      {lastDeleted && <div className="lab-notebook-undo">
+        <span role="status">ユニットをゴミ箱に移動しました</span>
+        <button type="button" className="button secondary" disabled={loading}
+          onClick={() => restoreUnit(lastDeleted)}>元に戻す</button>
+      </div>}
+      {trashOpen && <LabNotebookTrash entries={trash} onRestore={restoreUnit}
+        onEmpty={emptyTrash} onClose={() => setTrashOpen(false)} />}
     </div>
   </PageLayout>
 }

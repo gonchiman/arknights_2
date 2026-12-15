@@ -116,7 +116,11 @@ test('ラボノートはラボごとのパンくずとページのコピーを�
     assert.match(markup, /role="separator"/)
     assert.equal([...markup.matchAll(/<textarea\b/g)].length, 1)
     assert.match(markup, /<textarea\b[^>]*aria-label="ユニット1のテキスト領域"[^>]*><\/textarea>/)
-    assert.match(markup, /画像を追加<\/button>/)
+    assert.match(markup, /ユニットを追加<\/button>/)
+    assert.match(markup, /aria-label="ユニット1の画像を選択"/)
+    assert.match(markup, /aria-label="ユニット1を削除"/)
+    assert.match(markup, /ゴミ箱（0）/)
+    assert.doesNotMatch(markup, /画像を追加<\/button>/)
     assert.doesNotMatch(markup, /\d+\s*文字/)
   }
 })

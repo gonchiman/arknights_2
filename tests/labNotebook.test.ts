@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { addNotebookImages, clampImagePercent, openLabNotebook } from '../src/lib/labNotebook.ts'
+import {
+  addNotebookImages, addNotebookUnit, clampImagePercent, openLabNotebook, removeNotebookUnit, restoreNotebookUnit,
+} from '../src/lib/labNotebook.ts'
 
 const parent = 'physical-arts-lab'
 const child = 'normal-elite-lab'
@@ -23,6 +25,139 @@ test('未記入のラボは空のユニット1つで始まり、開いただけ�
   const storage = memoryStorage()
   assert.deepEqual(openLabNotebook(parent, storage).initial, empty)
   assert.equal(storage.records.size, 0)
+})
+
+test('空のユニットを続けて追加でき、末尾の入力位置と比率を含めて復元する', () => {
+  const storage = memoryStorage()
+  const draft = { ...empty, units: [{ text: '本文', image: all }], cursor: 2, imagePercent: 48 }
+  const next = addNotebookUnit(addNotebookUnit(draft))
+  assert.deepEqual(next, {
+    units: [{ text: '本文', image: all }, { text: '' }, { text: '' }],
+    active: 2, cursor: 0, imagePercent: 48,
+  })
+  assert.equal(draft.units.length, 1)
+  assert.equal(openLabNotebook(parent, storage).save(next), true)
+  const restored = openLabNotebook(parent, storage).initial
+  assert.deepEqual(restored, next)
+  const filled = addNotebookImages(restored, [elite], 1)
+  assert.deepEqual(filled.units, [draft.units[0], { text: '', image: elite }, { text: '' }])
+})
+
+test('途中のユニットの削除後も前後の画像と本文、編集中の位置を復元する', () => {
+  const storage = memoryStorage()
+  const draft = {
+    units: [{ text: '全体', image: all }, { text: '不要' }, { text: 'エリート', image: elite }],
+    active: 2, cursor: 3, imagePercent: 50,
+  }
+  const next = removeNotebookUnit(draft, 1, 123)
+  assert.deepEqual(next, {
+    ...draft, units: [draft.units[0], draft.units[2]], active: 1,
+    trash: [{ unit: draft.units[1], slot: 1, deletedAt: 123 }],
+  })
+  assert.equal(draft.units.length, 3)
+  assert.equal(openLabNotebook(parent, storage).save(next), true)
+  const loaded = openLabNotebook(parent, storage).initial
+  assert.deepEqual(loaded, next)
+  assert.deepEqual(openLabNotebook(child, storage).initial, empty)
+  const entry = loaded.trash![0]
+  const restored = restoreNotebookUnit(loaded, entry)
+  assert.deepEqual(restored, { ...draft, active: 1, cursor: 0 })
+  assert.equal(restoreNotebookUnit(restored, entry), restored)
+})
+
+test('編集中のユニットを削除すると次のユニット、末尾なら前のユニットの先頭へ移る', () => {
+  const draft = { ...empty, units: [{ text: '先頭' }, { text: '途中', image: all }, { text: '末尾' }], active: 1, cursor: 2 }
+  const next = removeNotebookUnit(draft, 1)
+  assert.deepEqual(next.units, [draft.units[0], draft.units[2]])
+  assert.equal(next.active, 1)
+  assert.equal(next.cursor, 0)
+  const last = removeNotebookUnit({ ...next, cursor: 1 }, 1)
+  assert.deepEqual(last.units, [draft.units[0]])
+  assert.equal(last.active, 0)
+  assert.equal(last.cursor, 0)
+})
+
+test('最後の1つを削除すると幅を保って空のユニットに戻り、範囲外の削除は無視する', () => {
+  const draft = { ...empty, units: [{ text: '下書き', image: all }], cursor: 2, imagePercent: 41 }
+  assert.equal(removeNotebookUnit(draft, -1), draft)
+  assert.equal(removeNotebookUnit(draft, 1), draft)
+  const deleted = removeNotebookUnit(draft, 0)
+  assert.deepEqual(deleted.units, [{ text: '', placeholder: true }])
+  assert.equal(deleted.imagePercent, 41)
+  assert.equal(removeNotebookUnit(deleted, 0), deleted)
+  assert.deepEqual(restoreNotebookUnit(deleted, deleted.trash![0]), { ...draft, cursor: 0 })
+  const edited = addNotebookImages(deleted, [elite], 0)
+  assert.deepEqual(restoreNotebookUnit(edited, edited.trash![0]).units,
+    [...draft.units, { text: '', image: elite }])
+})
+
+test('連続削除後に末尾を追記し、再読み込み後に任意の順で復元しても並びを保つ', () => {
+  const storage = memoryStorage()
+  const units = [{ text: 'A' }, { text: 'B', image: all }, { text: 'C', image: elite }, { text: 'D' }]
+  let note = removeNotebookUnit({ ...empty, units }, 1, 111)
+  note = removeNotebookUnit(note, 1, 111)
+  note = removeNotebookUnit(note, 0, 111)
+  note = addNotebookUnit(note)
+  assert.equal(openLabNotebook(parent, storage).save(note), true)
+  note = openLabNotebook(parent, storage).initial
+  for (const label of ['B', 'A', 'C']) {
+    note = restoreNotebookUnit(note, note.trash!.find(entry => entry.unit.text === label)!)
+  }
+  assert.deepEqual(note.units, [...units, { text: '' }])
+  assert.equal(note.trash, undefined)
+})
+
+test('最後の削除で生じた空欄の後に追加したユニットは、削除・復元後もゴミ箱から消えない', () => {
+  const storage = memoryStorage()
+  const original = { ...empty, units: [{ text: '初稿' }] }
+  const deleted = removeNotebookUnit(original, 0)
+  const appended = addNotebookImages(deleted, [all, elite], 'append')
+  const removed = removeNotebookUnit(removeNotebookUnit(appended, 2), 1)
+  const restored = restoreNotebookUnit(removed, removed.trash![2])
+  assert.equal(openLabNotebook(parent, storage).save(restored), true)
+  const loaded = openLabNotebook(parent, storage).initial
+  assert.deepEqual(loaded.units, [...original.units, { text: '' }])
+  assert.deepEqual(loaded.trash!.map(entry => entry.unit.image), [all, elite])
+})
+
+test('ゴミ箱への移動を保存できない場合も以前の記録を壊さず再試行できる', () => {
+  const storage = memoryStorage()
+  const draft = { ...empty, units: [{ text: '原稿', image: all }] }
+  openLabNotebook(parent, storage).save(draft)
+  const blocked = openLabNotebook(parent, { ...storage, setItem() { throw new Error('full') } })
+  const next = removeNotebookUnit(blocked.initial, 0)
+  assert.equal(blocked.save(next), false)
+  assert.deepEqual(JSON.parse(storage.getItem(key)!), draft)
+  const retry = openLabNotebook(parent, storage)
+  assert.deepEqual(retry.initial, next)
+  assert.equal(retry.save(retry.initial), true)
+  const loaded = openLabNotebook(parent, storage).initial
+  assert.deepEqual(restoreNotebookUnit(loaded, loaded.trash![0]), draft)
+})
+
+test('別タブでゴミ箱だけ変更された場合も古いタブの編集で上書きしない', () => {
+  const storage = memoryStorage()
+  const deleted = removeNotebookUnit({ ...empty, units: [{ text: '残す' }, { text: '削除', image: elite }] }, 1)
+  openLabNotebook(parent, storage).save(deleted)
+  const older = openLabNotebook(parent, storage)
+  const cleared = { ...empty, units: deleted.units }
+  openLabNotebook(parent, storage).save(cleared)
+  const next = restoreNotebookUnit(older.initial, older.initial.trash![0])
+  assert.equal(older.save(next), false)
+  assert.equal(older.conflict, true)
+  assert.deepEqual(JSON.parse(storage.getItem(key)!), cleared)
+  storage.setItem(key, JSON.stringify(deleted))
+  assert.equal(older.save(next), true)
+})
+
+test('ゴミ箱の不正な記録だけを無視して原稿と復元できる記録を残す', () => {
+  const storage = memoryStorage()
+  const deleted = removeNotebookUnit({ ...empty, units: [{ text: '本文', image: all }] }, 0)
+  const entry = deleted.trash![0]
+  storage.setItem(key, JSON.stringify({
+    ...deleted, trash: [null, { ...entry, slot: -1 }, { ...entry, deletedAt: 'x' }, entry, entry],
+  }))
+  assert.deepEqual(openLabNotebook(parent, storage).initial, deleted)
 })
 
 test('旧版の本文とカーソルを最初のユニットに引き継ぎ、画像を付けても元の記録を残す', () => {
