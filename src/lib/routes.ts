@@ -10,6 +10,7 @@ export const GRAPH_EXPORT_HASH = '#/charts/export'
 export const INK_PAVILION_HASH = '#/maps/crisis-5/ink-pavilion'
 export const MAIN_STORY_SPAWNS_HASH = '#/analysis/enemies/main-spawns'
 export const NORMAL_ELITE_LAB_HASH = '#/labs/physical-arts/normal-elite'
+export const MECH_ACCORD_LAB_HASH = '#/labs/physical-arts/mech-accord'
 export const PHYSICAL_ARTS_VOTES_HASH = '#/labs/physical-arts/votes'
 export const PHYSICAL_ARTS_OPERATOR_COVERAGE_HASH = '#/labs/physical-arts/operator-coverage'
 export const PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_HASH = '#/labs/physical-arts/relative-damage-margin'
@@ -38,6 +39,7 @@ export type AppRoute =
   | { view: 'home' }
   | { view: 'physical-arts-lab' }
   | { view: 'normal-elite-lab' }
+  | { view: 'mech-accord-lab' }
   | { view: PhysicalArtsAnalysisView; exportReturn?: string }
   | { view: 'physical-arts-operator-coverage'; conditions?: Partial<PhysicalArtsVoteConditions>; exportReturn?: string }
   | { view: 'physical-arts-enemy-stat-level'; enemyId?: string; exportReturn?: string }
@@ -242,6 +244,7 @@ export function parseHashRoute(hash: string): AppRoute {
   if (hash === '' || hash === '#' || hash === '#/') return { view: 'home' }
   if (hash === '#/labs/physical-arts') return { view: 'physical-arts-lab' }
   if (hash === NORMAL_ELITE_LAB_HASH) return { view: 'normal-elite-lab' }
+  if (hash === MECH_ACCORD_LAB_HASH) return { view: 'mech-accord-lab' }
   if (hash === GRAPH_EXPORT_HASH) return { view: 'graph-export', draftId: null }
   if (hash.startsWith(`${GRAPH_EXPORT_HASH}?`)) {
     const params = new URLSearchParams(hash.slice(GRAPH_EXPORT_HASH.length + 1))

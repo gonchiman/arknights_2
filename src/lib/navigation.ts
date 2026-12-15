@@ -1,5 +1,5 @@
 import {
-  GRAPH_EXPORT_HASH, INK_PAVILION_HASH, NORMAL_ELITE_LAB_HASH,
+  GRAPH_EXPORT_HASH, INK_PAVILION_HASH, MECH_ACCORD_LAB_HASH, NORMAL_ELITE_LAB_HASH,
   PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_HASH, PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH,
   PHYSICAL_ARTS_OPERATOR_COVERAGE_HASH, PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_HASH, PHYSICAL_ARTS_VOTES_HASH, type AppRoute,
 } from './routes.ts'
@@ -23,6 +23,7 @@ export type NavigationPage = 'home' | 'operators' | 'operator-pca' | 'operator-w
   | 'skill-numeric-statistics'
   | 'physical-arts-lab'
   | 'normal-elite-lab'
+  | 'mech-accord-lab'
   | 'physical-arts-votes'
   | 'physical-arts-relative-damage-margin'
   | 'physical-arts-enemy-damage-totals'
@@ -69,6 +70,7 @@ export const STANDARD_PAGE_TITLES = {
   home: HOME_LINK.label,
   'physical-arts-lab': '物理・術比較ラボ',
   'normal-elite-lab': '通常敵・エリート比較ラボ',
+  'mech-accord-lab': '操機術師の倍率分布ラボ',
   'physical-arts-votes': '出現敵に対する物理・術の得票',
   'physical-arts-relative-damage-margin': '出現敵に対する物理・術のダメージ差',
   'physical-arts-enemy-damage-totals': '出現敵への物理・術の合計ダメージ',
@@ -328,6 +330,12 @@ export const PHYSICAL_ARTS_CHILD_LABS: readonly NavigationItem[] = [{
   id: 'normal-elite-lab',
   href: NORMAL_ELITE_LAB_HASH,
   label: STANDARD_PAGE_TITLES['normal-elite-lab'],
+  description: '',
+  section: 'analysis',
+}, {
+  id: 'mech-accord-lab',
+  href: MECH_ACCORD_LAB_HASH,
+  label: STANDARD_PAGE_TITLES['mech-accord-lab'],
   description: '',
   section: 'analysis',
 }]

@@ -22,7 +22,7 @@ function LabSection({ label, items, icon }: {
 }
 
 function LabPage({ page, parents, theme, pages = [], childLabs = [] }: {
-  page: 'physical-arts-lab' | 'normal-elite-lab'
+  page: 'physical-arts-lab' | 'normal-elite-lab' | 'mech-accord-lab'
   parents: PageBreadcrumbsProps['parents']
   theme: string
   pages?: readonly NavigationItem[]
@@ -32,7 +32,9 @@ function LabPage({ page, parents, theme, pages = [], childLabs = [] }: {
     <PageOutputHeader band="breadcrumb">
       <PageBreadcrumbs parents={parents} current={STANDARD_PAGE_TITLES[page]} />
     </PageOutputHeader>
-    <h2 className="lab-theme">{theme}</h2>
+    <PageOutputHeader band="section" showAddressCopy={false}>
+      <h2 className="lab-theme">{theme}</h2>
+    </PageOutputHeader>
     <LabSection label="分析ページ" items={pages} />
     <LabSection label="子ラボ" items={childLabs} icon={
       <svg className="lab-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"
@@ -52,4 +54,9 @@ export function PhysicalArtsLabPage() {
 export function NormalEliteLabPage() {
   return <LabPage page="normal-elite-lab" parents={[HOME_LINK, PHYSICAL_ARTS_LAB_ITEM]}
     theme="通常敵とエリートにはどのような違いがあるのか？" />
+}
+
+export function MechAccordLabPage() {
+  return <LabPage page="mech-accord-lab" parents={[HOME_LINK, PHYSICAL_ARTS_LAB_ITEM]}
+    theme="浮遊ユニットの攻撃倍率は、オペレーターやスキルごとにどう分布するのか？" />
 }
