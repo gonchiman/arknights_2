@@ -13,7 +13,8 @@ import { getSkillStageDefinitionLabel } from '../lib/skillStageDefinitionVersion
 import { useEnemyAggregation } from '../lib/useEnemyAggregation'
 import { ENEMY_LEVEL_TYPES, type EnemyLevelType } from '../types/enemy'
 import { getDamageThreeStatisticsImageConditions } from './createDamageThreeStatisticsChartImage'
-import { EnemyAggregationScopeSelector, type EnemyAggregationScope } from './EnemyAggregationScopeSelector'
+import { EnemyAggregationFields } from './EnemyAggregationFields'
+import { EnemyAggregationScopeSelector, ENEMY_AGGREGATION_SCOPE_LABELS, type EnemyAggregationScope } from './EnemyAggregationScopeSelector'
 import { EnemyAggregationSelector } from './EnemyAggregationSelector'
 import { PageOutputHeader } from './PageLayout'
 import { PageViewSwitch } from './PageViewSwitch'
@@ -101,14 +102,19 @@ export function usePhysicalArtsVotes(
 }
 
 export function PhysicalArtsVoteSettings({ state }: { state: ReturnType<typeof usePhysicalArtsVotes> }) {
-  const { levelOptions, setEnemyLevels } = state
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const { aggregation, scope, levelOptions, setEnemyLevels } = state
   const { enemyLevels } = state.conditions
+  const versionLabel = aggregation.selectedId || (aggregation.loading ? '読み込み中' : '—')
   const selected = enemyLevels ?? levelOptions
   return <section className="physical-arts-vote-settings" aria-label={TITLE}>
     <PageOutputHeader band="section" segments={[TITLE]}><h2>{TITLE}</h2></PageOutputHeader>
     <div className="physical-arts-vote-controls">
-      <EnemyAggregationSelector state={state.aggregation} />
-      <EnemyAggregationScopeSelector scope={state.scope} onChange={state.setScope} disabled={!state.aggregation.data} />
+      <EnemyAggregationFields open={settingsOpen} onOpenChange={setSettingsOpen}
+        summary={[['集計版', versionLabel], ['集計範囲', ENEMY_AGGREGATION_SCOPE_LABELS[scope]]]}>
+        <EnemyAggregationSelector state={aggregation} />
+        <EnemyAggregationScopeSelector scope={scope} onChange={state.setScope} disabled={!aggregation.data} />
+      </EnemyAggregationFields>
       <div className="physical-arts-vote-policy"><span>属性限定効果</span>
         <PageViewSwitch views={ADVANTAGE_POLICIES} label="属性限定効果" selected={state.policy} onChange={state.setPolicy} />
       </div>

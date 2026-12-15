@@ -1,8 +1,8 @@
 import { useId } from 'react'
 
-const SCOPE_LABELS = { all: '全体', main: 'メインストーリー' } as const
-export type EnemyAggregationScope = keyof typeof SCOPE_LABELS
-export const ENEMY_MAIN_STORY_LABEL = SCOPE_LABELS.main
+export const ENEMY_AGGREGATION_SCOPE_LABELS = { all: '全体', main: 'メインストーリー' } as const
+export type EnemyAggregationScope = keyof typeof ENEMY_AGGREGATION_SCOPE_LABELS
+export const ENEMY_MAIN_STORY_LABEL = ENEMY_AGGREGATION_SCOPE_LABELS.main
 
 export function EnemyAggregationScopeSelector({ scope, onChange, disabled }: {
   scope: EnemyAggregationScope
@@ -16,7 +16,7 @@ export function EnemyAggregationScopeSelector({ scope, onChange, disabled }: {
       {(['all', 'main'] as const).map(key => (
         <label key={key} className={scope === key ? 'active' : ''}>
           <input type="radio" name={name} value={key} checked={scope === key} onChange={() => onChange(key)} />
-          <span>{SCOPE_LABELS[key]}</span>
+          <span>{ENEMY_AGGREGATION_SCOPE_LABELS[key]}</span>
         </label>
       ))}
     </div>

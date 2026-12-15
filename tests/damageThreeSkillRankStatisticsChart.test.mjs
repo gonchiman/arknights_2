@@ -713,6 +713,28 @@ test('棒の直接表示では折り返したスキル名も棒と左揃えに�
   })
 })
 
+test('得票の共通条件は集計版と集計範囲だけを現在値で表示し、他の条件はそのまま操作できる', async () => {
+  const { PhysicalArtsVoteSettings, usePhysicalArtsVotes } = await server.ssrLoadModule('/src/components/PhysicalArtsVoteSettings.tsx')
+  const { PageLayout } = await server.ssrLoadModule('/src/components/PageLayout.tsx')
+  function Settings({ page, initial }) {
+    const state = usePhysicalArtsVotes([], true, initial)
+    return createElement(PageLayout, { page }, createElement(PhysicalArtsVoteSettings, { state }))
+  }
+  for (const [page, initial, scope] of [
+    ['physical-arts-votes', { aggregationVersion: 'v12' }, 'メインストーリー'],
+    ['physical-arts-operator-coverage', { aggregationVersion: 'v11', scope: 'all' }, '全体'],
+  ]) {
+    const html = renderToStaticMarkup(createElement(Settings, { page, initial }))
+    assert.ok(html.includes(`集計版<strong>${initial.aggregationVersion}</strong>`))
+    assert.ok(html.includes(`集計範囲<strong>${scope}</strong>`))
+    assert.match(html, /aria-expanded="false"[^>]*>変更<\/button>/)
+    assert.doesNotMatch(html, /type="radio"|<option value="v\d+"/)
+    assert.match(html, /aria-label="属性限定効果"/)
+    assert.match(html, /出力型<\/span><select/)
+    assert.match(html, /<legend>対象の敵<\/legend>.*type="checkbox"/)
+  }
+})
+
 test('ラボの得票条件には確認できた段階定義だけを表示する', async () => {
   const { PhysicalArtsVoteSettings, usePhysicalArtsVotes } = await server.ssrLoadModule('/src/components/PhysicalArtsVoteSettings.tsx')
   const { PageLayout } = await server.ssrLoadModule('/src/components/PageLayout.tsx')
