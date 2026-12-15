@@ -163,7 +163,7 @@ export default function NormalEliteStatsPage({ exportReturn }: { exportReturn?: 
         <NormalEliteBoxplotLegend range={range} />
       </>)}
       <div ref={plotRef}>
-        {chart && !status && <NormalEliteBoxplot series={series} range={range} width={plotWidth} title={chartTitle} />}
+        {chart && !status && <NormalEliteBoxplot metric={metric} series={series} range={range} width={plotWidth} title={chartTitle} />}
       </div>
       {chart && !status && <div className="normal-elite-counts" role="status">
         {series.map(row => <span key={row.key}><strong>{row.label}</strong>　{normalEliteBoxCounts(row, unit, range).join('　')}</span>)}

@@ -169,7 +169,8 @@ function createGraphExportImage(
       outputWidth: VOTE_EXPORT_WIDTH, naturalChartHeight: 360,
       axisTitle: NORMAL_ELITE_METRICS.find(item => item.key === metric)!.axisLabel,
       legend: <NormalEliteBoxplotLegend range={range} imageMode />,
-      chart: ({ width, height }) => <NormalEliteBoxplot series={series} range={range} width={width} height={height} title={title} imageMode />,
+      chart: ({ width, height }) => <NormalEliteBoxplot metric={metric} series={series} range={range}
+        width={width} height={height} title={title} imageMode />,
     }
   }
   if (document.kind === 'enemy-stat-level') {

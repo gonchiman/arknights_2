@@ -35,6 +35,31 @@ const render = options => renderToStaticMarkup(createElement(charts.EnemyBoxplot
 const marks = markup => [...markup.matchAll(/<g class="enemy-boxplot-marks"[^>]*>(.*?)<\/g>/g)].map(match => match[1])
 const medianPositions = markup => marks(markup).map(mark => Number(mark.match(/<line[^>]*x1="([^"]+)"[^>]*stroke-width="2.5"/)?.[1]))
 const finite = markup => assert.doesNotMatch(markup, /NaN|Infinity|undefined/)
+const axisTicks = markup => [...markup.matchAll(/<text[^>]*class="enemy-rating-comparison-tick">([^<]+)<\/text>/g)]
+  .map(match => Number(match[1].replaceAll(',', '')))
+
+test('normal and elite resistance keeps the same 0–100 axis on screen and in images with or without outliers', () => {
+  const normal = { ...data.series[1].statistics, mean: 20, upperWhisker: 65, outliers: [{ value: 90, count: 3 }] }
+  const series = [
+    { key: 'normal', label: '通常敵', validCount: 100, statistics: normal },
+    { key: 'elite', label: 'エリート', validCount: 80, statistics: {
+      ...normal, firstQuartile: 20, median: 35, thirdQuartile: 50, mean: 35, upperWhisker: 80, maximum: 80,
+      outliers: [], outlierCount: 0,
+    } },
+  ]
+  for (const options of [{ width: 220 }, { width: 960 }, { width: 928, height: 425, imageMode: true }]) {
+    const plot = range => renderToStaticMarkup(createElement(comparison.NormalEliteBoxplot,
+      { metric: 'magicResistance', series, range, title: '術耐性の箱ひげ図', ...options }))
+    const whiskers = plot('WHISKERS')
+    const all = plot('ALL')
+    for (const html of [whiskers, all]) {
+      assert.deepEqual(axisTicks(html), [0, 20, 40, 60, 80, 100])
+    }
+    assert.deepEqual(medianPositions(whiskers), medianPositions(all))
+    assert.doesNotMatch(whiskers, /class="enemy-boxplot-outlier"/)
+    assert.match(all, /class="enemy-boxplot-outlier"/)
+  }
+})
 
 test('normal and elite share an unscaled axis and keep directly labelled medians in both ranges', () => {
   const series = [
@@ -44,13 +69,14 @@ test('normal and elite share an unscaled axis and keep directly labelled medians
     } },
   ]
   const plot = (range, options = {}) => renderToStaticMarkup(createElement(comparison.NormalEliteBoxplot,
-    { series, range, title: '防御力の箱ひげ図', width: 288, ...options }))
+    { metric: 'defense', series, range, title: '防御力の箱ひげ図', width: 288, ...options }))
   for (const range of ['WHISKERS', 'ALL']) {
     const legend = renderToStaticMarkup(createElement(comparison.NormalEliteBoxplotLegend, { range }))
     assert.equal(legend.includes('外れ値'), range === 'ALL')
     for (const options of [{}, { imageMode: true, width: 928, height: 425 }]) {
       const html = plot(range, options)
       finite(html)
+      assert.equal(axisTicks(html).at(-1), range === 'ALL' ? 4000 : 2000)
       assert.match(html, /防御力の箱ひげ図/)
       assert.match(html, /通常敵.*下ひげ 0.*中央値 120.*エリート.*中央値 500/)
       assert.equal((html.match(/class="enemy-boxplot-axis"/g) ?? []).length, 1)
