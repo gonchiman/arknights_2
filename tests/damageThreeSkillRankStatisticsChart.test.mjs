@@ -775,6 +775,35 @@ test('全体とスキル単体の得票画像で積み上げ棒と得票表の�
   assert.equal((empty.match(/>—<\/td>/g) ?? []).length, 4)
 })
 
+test('全体の優勢率はどの構成でも敵区分を見出しに一度だけ表示し、ファイル名の条件を維持する', async () => {
+  const { ChartImageFrame } = await server.ssrLoadModule('/src/components/ChartImageFrame.tsx')
+  const { prepareChartImage } = await server.ssrLoadModule('/src/components/DamageCalculatorThreeAttributeChartImageDialog.tsx')
+  const { createGraphExportVoteListChartImage } = await server.ssrLoadModule('/src/components/GraphExportVoteListChart.tsx')
+  const { prepareVoteTableImage, VOTE_EXPORT_ASPECT } = await server.ssrLoadModule('/src/components/GraphExportVoteTable.tsx')
+  const votes = { physicalWins: 6.5, ties: 1, artsWins: 2.5, count: 10 }
+  const title = '全体の優勢率'
+  for (const [levels, label] of [[undefined, '全敵'], [['ELITE', 'BOSS'], 'エリート＋ボス'], [['NORMAL'], '通常']]) {
+    const conditions = ['メインストーリー', ...(levels ? ['敵 ' + label] : []), 'スキル単位']
+    const doc = { kind: 'vote-table', title, conditions, table: { view: 'overall', votes } }
+    const table = prepareVoteTableImage(doc, '0', levels)
+    const heading = renderToStaticMarkup(table.frameProps.title)
+    assert.ok(heading.includes(title) && heading.includes('>' + label + '</span>'))
+    const footer = renderToStaticMarkup(table.frameProps.footer)
+    assert.match(footer, /メインストーリー · スキル単位/)
+    assert.ok(!footer.includes(label))
+    if (levels) assert.ok(table.filename.includes('敵' + label))
+    for (const composition of ['combined', 'chart']) {
+      const image = createGraphExportVoteListChartImage(doc, undefined, undefined, composition, conditions, levels)
+      const { frameProps } = prepareChartImage(image, VOTE_EXPORT_ASPECT)
+      const html = renderToStaticMarkup(createElement(ChartImageFrame, frameProps))
+      assert.ok(html.includes('<strong>' + heading + '</strong>'))
+      assert.equal(html.split(label).length, 2)
+      assert.ok(image.footerNote.startsWith('メインストーリー・スキル単位'))
+      assert.deepEqual(image.filenameParts, conditions)
+    }
+  }
+})
+
 test('ラボの全体の優勢率は表と同じ得票率を描き、同じの割合を棒の下に示す', async () => {
   const { OverallVoteChart } = await server.ssrLoadModule('/src/components/GraphExportVoteBreakdown.tsx')
   const { OverallVoteTable } = await server.ssrLoadModule('/src/components/PhysicalArtsVoteTables.tsx')

@@ -6,6 +6,7 @@ import './ChartImageFrame.css'
 
 export interface ChartImageFrameProps {
   title: string
+  titleContent?: ReactNode
   legend?: ReactNode
   conditions?: string
   axisTitle?: string
@@ -44,24 +45,24 @@ export interface ChartImageSurfaceMeasurement {
 }
 
 /** One header renderer keeps single-panel and shared-stack headings identical. */
-export function ChartImageHeading({ title, legend, conditions, informationPlacement = 'header', headingRef }: Pick<ChartImageFrameProps,
-  'title' | 'legend' | 'conditions' | 'informationPlacement'> & { headingRef?: Ref<HTMLElement> }) {
+export function ChartImageHeading({ title, titleContent, legend, conditions, informationPlacement = 'header', headingRef }: Pick<ChartImageFrameProps,
+  'title' | 'titleContent' | 'legend' | 'conditions' | 'informationPlacement'> & { headingRef?: Ref<HTMLElement> }) {
   const boxed = informationPlacement === 'top-right-box'
   return <figcaption ref={headingRef} className={`chart-image-frame-heading${boxed ? ' is-top-right-box' : ''}`}>
     {boxed ? <>
-      <strong>{title}</strong>
+      <strong>{titleContent ?? title}</strong>
       {legend && <div className="chart-image-frame-legends">{legend}</div>}
       {conditions && <p className="chart-image-frame-conditions">{conditions}</p>}
     </> : <>
       <div className="chart-image-frame-legends">{legend}</div>
-      <strong>{title}</strong>
+      <strong>{titleContent ?? title}</strong>
       <p className="chart-image-frame-conditions">{conditions}</p>
     </>}
   </figcaption>
 }
 
 /** Shared rendering surface for single and stacked exports; dimensions are owned by their frames. */
-export function ChartImageSurface({ title, legend, conditions, axisTitle, footerNote, informationPlacement = 'header', className, children,
+export function ChartImageSurface({ title, titleContent, legend, conditions, axisTitle, footerNote, informationPlacement = 'header', className, children,
   layout, onMeasure }: Omit<ChartImageFrameProps, 'naturalChartHeight' | 'aspectRatio' | 'exactAspect' | 'onLayout'> & {
   layout: ChartImageLayout
   onMeasure: (measurement: ChartImageSurfaceMeasurement) => void
@@ -122,7 +123,8 @@ export function ChartImageSurface({ title, legend, conditions, axisTitle, footer
   return <figure className={`chart-image-frame${boxed ? ' has-top-right-box' : ''}${className ? ` ${className}` : ''}`}
     data-chart-image-information-reserved={boxed && reservedBoxHeight > 0 || undefined}
     style={{ width: layout.width, height: layout.height }} aria-label={title}>
-    <ChartImageHeading title={title} legend={legend} conditions={conditions} informationPlacement={informationPlacement} headingRef={headingRef} />
+    <ChartImageHeading title={title} titleContent={titleContent} legend={legend} conditions={conditions}
+      informationPlacement={informationPlacement} headingRef={headingRef} />
     <div ref={plotRef} className="chart-image-frame-plot" style={boxed && reservedBoxHeight > 0 ? { paddingTop: reservedBoxHeight } : undefined}>
       {children({ width: layout.width - 32, height: layout.chartHeight })}
     </div>

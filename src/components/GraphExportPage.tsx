@@ -273,6 +273,7 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
   spawnSelection?: MainStorySpawnImageSelection | null
 }) {
   const table = document.kind === 'vote-table' ? document : null
+  const enemyLevels = returnView?.enemyLevels
   const list = table?.table.view === 'operator-list' || table?.table.view === 'skill-list' ? table.table : null
   const chooseVoteComposition = canChooseVoteComposition(document)
   const [composition, setComposition] = useState<VoteComposition>(table && !chooseVoteComposition ? 'table' : 'combined')
@@ -326,17 +327,17 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
     if (document.kind === 'vote-table') {
       if (composition === 'table' || (list && !chartPage)) return null
       return createGraphExportVoteListChartImage(document, chartPage?.rowIndices, chartPage?.label,
-        composition, voteListFilenameParts(document, composition, chartPage?.label))
+        composition, voteListFilenameParts(document, composition, chartPage?.label), enemyLevels)
     }
     if (document.kind === 'main-story-spawn-list' || document.kind === 'enemy-damage-totals-table') return null
     if (isInkPavilionRouteExport(document) && routeComposition === 'timeline') {
       return createInkPavilionRouteTimelineChartImage(document)
     }
     return createGraphExportImage(document, composition, coveragePage)
-  }, [chartPage, composition, coveragePage, document, list, routeComposition])
+  }, [chartPage, composition, coveragePage, document, enemyLevels, list, routeComposition])
   const preparedChart = useMemo(() => chart && prepareChartImage(chart, VOTE_EXPORT_ASPECT), [chart])
   const preparedTable = useMemo(() => {
-    if (table) return showVoteTableChart ? null : prepareVoteTableImage(table, previewRange)
+    if (table) return showVoteTableChart ? null : prepareVoteTableImage(table, previewRange, enemyLevels)
     if (document.kind === 'enemy-damage-totals-table') return prepareEnemyDamageTotalsTableImage(document)
     if (document.kind === 'operator-vote-breakdown' && composition === 'table') {
       return prepareOperatorVoteBreakdownTableImage(document, operatorVoteFilenameParts(document, composition))
@@ -354,7 +355,7 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
       ...document.selection, table: <MainStoryChapterSpawnTable rows={document.selection.rows} />,
     })
     return prepareComparisonTableImage(snapshot, VOTE_EXPORT_ASPECT, VOTE_EXPORT_WIDTH)
-  }, [document, composition, table, showVoteTableChart, previewRange, spawnOutput.snapshot])
+  }, [document, composition, enemyLevels, table, showVoteTableChart, previewRange, spawnOutput.snapshot])
   const onTableReady = useCallback((size: { width: number; height: number }) => {
     setReadyTable(size.width === VOTE_EXPORT_WIDTH && size.height === VOTE_EXPORT_HEIGHT ? preparedTable : null)
   }, [preparedTable])

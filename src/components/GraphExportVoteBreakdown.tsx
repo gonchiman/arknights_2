@@ -87,8 +87,9 @@ export function GraphExportVoteBreakdown({ votes, title }: { votes: WeightedVote
   </div>
 }
 
-export function createGraphExportVoteBreakdownImage({ title, votes, conditions, filenameParts, showTable }: {
+export function createGraphExportVoteBreakdownImage({ title, titleContent, votes, conditions, filenameParts, showTable }: {
   title: string
+  titleContent?: DamageCalculatorThreeAttributeChartImageSnapshot['titleContent']
   votes: WeightedVotes
   conditions: readonly string[]
   filenameParts: readonly string[]
@@ -98,6 +99,7 @@ export function createGraphExportVoteBreakdownImage({ title, votes, conditions, 
   const plotHeight = PLOT_HEIGHT + CALLOUT_HEIGHT
   return {
     title,
+    titleContent,
     conditions: showTable ? [] : [`有効票 ${total}票`],
     filenameParts,
     footerNote: [conditions.join('・'), fractionalVoteNote([votes], showTable ? 'votes' : 'rate')].filter(Boolean).join('\n'),

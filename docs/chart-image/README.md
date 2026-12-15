@@ -207,9 +207,13 @@ await saveComparisonChartImage({
 
 [一覧のグラフ画像処理](../../src/components/GraphExportVoteListChart.tsx)は、一覧で表示する行の有効票から積み上げ棒を描く。併記する表にはオペレーター別とスキル別の一覧と同じ描画部品を使う。「全体の優勢率」はスキル単体の内訳と同じ[得票内訳の画像テンプレート](../../src/components/GraphExportVoteBreakdown.tsx)を呼び出す。見出し右端でコピーするプレビューのアドレスには選択中の構成名を加える。
 
+「全体の優勢率」は3構成とも[共通の見出し](../../src/components/GraphExportVoteTable.tsx)を使う。タイトル自体を画像中央に固定し、右隣に無彩色のバッジを置く。出力時に引き継いだ「対象の敵」を[区分名の共通書式](../../src/lib/enemyLevelSelection.ts)で表示する。絞り込みなしは「全敵」とする。区分名は下部の集計条件から省き、絞り込み時は自動ファイル名にも残す。棒グラフのみの場合は、バッジと右端の有効票が重ならないことを確認する。
+
 オペレーター別とスキル別の一覧は各棒の左に項目名を表示する。凡例は最初の棒のすぐ上に置き、左端を棒にそろえる。
 
 併記の見本は集計版v12・メインストーリー・スキル単位・属性限定効果を除外・全出力型・絞り込みなしで、出力設定の初期値「棒グラフ＋テーブル」で保存したもの。[全体の優勢率](examples/physical-arts-lab-overall-votes-combined.png)は全体集計、[オペレーター別の得票](examples/physical-arts-lab-operator-votes-combined.png)は票数表示の16〜20行目、[スキル別の得票](examples/physical-arts-lab-skill-votes-combined.png)は得票率表示で物理が降順の16〜20行目を出力している。
+
+見出しを見比べるには、上記の「全体の優勢率」で「対象の敵」をエリートとボスだけにして、同じ構成で保存する。[エリート＋ボスの見本](examples/physical-arts-lab-overall-votes-elite-boss.png)と全敵の見本でタイトルの位置がそろい、バッジの文字が欠けないことを確認する。「全体の優勢率」の見本は[事前集計](../../src/data/damageThreeEnemySpawnDefault.json)の752スキルで生成した。敵の集計版が同じでも、読み込んだスキルデータによって対象数は変わる。
 
 全16行以上のオペレーター一覧では、タイトル右に出力する行範囲と、絞り込み後の全行に対する位置を示す帯を表示する。後続の行がある画像は右下に続きの開始行を表示する。ZIP内の各PNGにも、その画像の行範囲を示す。
 
