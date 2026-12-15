@@ -3,10 +3,10 @@ import { clampImagePercent, type NotebookImage, type NotebookUnit } from '../lib
 import { loadNotebookImage } from '../lib/labNotebookImages'
 import { LabNotebookDropZone, type NotebookDrop } from './LabNotebookDropZone'
 
-function UnitImage({ image, expanded, toggle }: {
+export function UnitImage({ image, expanded, toggle }: {
   image: NotebookImage
-  expanded: boolean
-  toggle: () => void
+  expanded?: boolean
+  toggle?: () => void
 }) {
   const [src, setSrc] = useState<string>()
   const [failed, setFailed] = useState(false)
@@ -25,6 +25,7 @@ function UnitImage({ image, expanded, toggle }: {
   }, [image.id])
 
   if (failed) return <p role="alert">「{image.name}」を読み込めませんでした。</p>
+  if (!toggle) return <img src={src} alt={image.name} onError={() => setFailed(true)} />
   return <button className="lab-unit-picture" type="button" onClick={toggle} disabled={!src}
     aria-expanded={expanded} aria-label={image.name + (expanded ? 'を元の大きさに戻す' : 'を拡大')}>
     <img src={src} alt={image.name} width={image.width} height={image.height} draggable={false}
@@ -92,12 +93,14 @@ type UnitProps = DividerProps & {
   unit: NotebookUnit
   index: number
   onFiles?: NotebookDrop
+  onRemove?: () => void
   onEdit: (field: HTMLTextAreaElement, composing: boolean) => void
   onLeave: (field: HTMLTextAreaElement) => void
 }
 
-export function LabNotebookUnit({ unit, index, percent, onResize, onEdit, onLeave, onFiles }: UnitProps) {
+export function LabNotebookUnit({ unit, index, percent, onResize, onEdit, onLeave, onFiles, onRemove }: UnitProps) {
   const [expanded, setExpanded] = useState(false)
+  const picker = useRef<HTMLInputElement>(null)
   const editor = useRef<HTMLTextAreaElement>(null)
   const composing = useRef(false)
   const beforeZoom = useRef<number | null>(null)
@@ -136,10 +139,26 @@ export function LabNotebookUnit({ unit, index, percent, onResize, onEdit, onLeav
   return <div role="group" aria-label={`ユニット${index + 1}`} className="lab-unit"
     data-expanded={expanded} onKeyDown={event => { if (event.key === 'Escape') setExpanded(false) }}>
     <LabNotebookDropZone target={index} occupied={!!unit.image} onFiles={onFiles}>
-      {unit.image && <UnitImage key={unit.image.id} image={unit.image} expanded={expanded} toggle={() => {
+      {unit.image ? <UnitImage key={unit.image.id} image={unit.image} expanded={expanded} toggle={() => {
         if (!expanded) beforeZoom.current = window.scrollY
         setExpanded(!expanded)
-      }} />}
+      }} /> : <>
+        <input ref={picker} type="file" multiple hidden accept="image/png,image/jpeg,image/webp"
+          onChange={event => {
+            const files = Array.from(event.currentTarget.files ?? [])
+            event.currentTarget.value = ''
+            if (files.length) onFiles?.(files, index)
+          }} />
+        <button type="button" className="lab-unit-pick" aria-label={`ユニット${index + 1}の画像を選択`}
+          disabled={!onFiles} onClick={() => picker.current?.click()}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"
+            strokeLinejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="2" />
+            <circle cx="9" cy="9" r="1.5" />
+            <path d="m4 18 5-5 3 3 4-5 5 6" />
+          </svg>
+        </button>
+      </>}
     </LabNotebookDropZone>
     <Divider percent={percent} onResize={onResize} />
     <textarea ref={editor} rows={1} defaultValue={unit.text} spellCheck={false}
@@ -149,5 +168,14 @@ export function LabNotebookUnit({ unit, index, percent, onResize, onEdit, onLeav
       onCompositionStart={event => { composing.current = true; onEdit(event.currentTarget, true) }}
       onCompositionEnd={event => { composing.current = false; onEdit(event.currentTarget, false) }}
       onBlur={event => onLeave(event.currentTarget)} />
+    <button type="button" className="output-icon-button lab-unit-remove"
+      aria-label={`ユニット${index + 1}を削除`} disabled={!onRemove} onClick={onRemove}>
+      <span className="output-icon-face" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+          strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7" />
+        </svg>
+      </span>
+    </button>
   </div>
 }
