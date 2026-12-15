@@ -7,7 +7,16 @@ import { enemySpawnDefaultPlugin } from './scripts/enemySpawnDefaultPlugin.mjs'
 import { localGraphExportPlugin } from './scripts/localGraphExportPlugin.mjs'
 
 export default defineConfig({
-  plugins: [react(), icedBrowserPlugin(), localMetadataPlugin(), localGameDataPlugin(), enemySpawnDefaultPlugin(), localGraphExportPlugin()],
+  plugins: [react(), icedBrowserPlugin(), localMetadataPlugin(), localGameDataPlugin(), enemySpawnDefaultPlugin(), localGraphExportPlugin(), {
+    // Keep the full stage archives out of both the dev server response and the production bundle.
+    name: 'skill-stage-summary',
+    enforce: 'pre',
+    transform(source, id) {
+      if (!id.endsWith('.json?skill-stage-summary')) return
+      const { version, summary } = JSON.parse(source)
+      return { code: `export default ${JSON.stringify({ version, summary })}`, map: null }
+    },
+  }],
   worker: { format: 'es', plugins: () => [icedBrowserPlugin()] },
   base: '/arknights_2/',
 })

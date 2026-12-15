@@ -1,7 +1,8 @@
 import {
   createLabNotebookHash, GRAPH_EXPORT_HASH, INK_PAVILION_HASH, LAB_HASHES, type LabId,
   PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_HASH, PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH,
-  PHYSICAL_ARTS_OPERATOR_COVERAGE_HASH, PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_HASH, PHYSICAL_ARTS_VOTES_HASH, type AppRoute,
+  PHYSICAL_ARTS_OPERATOR_COVERAGE_HASH, PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_HASH, PHYSICAL_ARTS_VOTES_HASH,
+  SKILL_STAGE_DEFINITIONS_HASH, type AppRoute,
 } from './routes.ts'
 
 export type NavigationPage = 'home' | 'operators' | 'operator-pca' | 'operator-wiki-views' | 'skills' | 'skill-classification' | 'talent-classification' | 'trait-classification' | 'trait-structure' | 'talent-structure' | 'skill-effects' | 'skill-summary' | 'skill-structure' | 'structure-coverage' | 'skill-json' | 'skill-kmeans' | 'skill-hdbscan' | 'skill-hierarchical' | 'code-analysis' | 'damage' | 'damage-two' | 'damage-three' | 'damage-three-coverage' | 'damage-three-comparison' | 'damage-verification' | 'comparison' | 'enemies' | 'enemy-analysis' | 'enemy-wiki-stats' | 'enemy-regression' | 'enemy-immunities' | 'enemy-defense-resistance' | 'enemy-map-coverage' | 'main-enemy-trends' | 'maps' | 'roguelike' | 'sources' | 'slide-maker' | 'goldenglow-home' | 'surtr-home' | 'surtr-s3' | 'surtr-s3-comparison' | 'surtr-skill-comparison' | 'surtr-total-damage' | 'surtr-duration' | 'surtr-remnant-attacks' | 'goldenglow-guide' | 'goldenglow-performance' | 'goldenglow-target-switch' | 'goldenglow-target-switch-two' | 'goldenglow-target-switch-three' | 'goldenglow-single-trial' | 'goldenglow-trial-benchmark'
@@ -23,6 +24,7 @@ export type NavigationPage = 'home' | 'operators' | 'operator-pca' | 'operator-w
   | 'skill-numeric-statistics'
   | LabId
   | 'lab-notebook'
+  | 'skill-stage-definitions'
   | 'physical-arts-votes'
   | 'physical-arts-relative-damage-margin'
   | 'physical-arts-enemy-damage-totals'
@@ -71,6 +73,7 @@ export const STANDARD_PAGE_TITLES = {
   'normal-elite-lab': '通常敵・エリート比較ラボ',
   'mech-accord-lab': '操機術師の倍率分布ラボ',
   'lab-notebook': 'ラボノート',
+  'skill-stage-definitions': 'スキル段階定義',
   'physical-arts-votes': '出現敵に対する物理・術の得票',
   'physical-arts-relative-damage-margin': '出現敵に対する物理・術のダメージ差',
   'physical-arts-enemy-damage-totals': '出現敵への物理・術の合計ダメージ',
@@ -317,14 +320,29 @@ export const PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM: NavigationItem = {
   section: 'analysis',
 }
 
-export const PHYSICAL_ARTS_LAB_ITEMS: readonly NavigationItem[] = [
-  ATTRIBUTE_EFFECTS_ITEM,
-  { ...PHYSICAL_ARTS_VOTES_ITEM, children: [
-    PHYSICAL_ARTS_OPERATOR_COVERAGE_ITEM,
-    PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_ITEM,
-    { ...PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM, children: [PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM] },
-  ] },
+const SKILL_STAGE_DEFINITIONS_ITEM: NavigationItem = {
+  id: 'skill-stage-definitions',
+  href: SKILL_STAGE_DEFINITIONS_HASH,
+  label: STANDARD_PAGE_TITLES['skill-stage-definitions'],
+  description: '',
+  section: 'analysis',
+}
+
+export const PHYSICAL_ARTS_LAB_GROUPS: readonly NavigationGroup[] = [
+  {
+    label: '参照',
+    items: [ATTRIBUTE_EFFECTS_ITEM, SKILL_STAGE_DEFINITIONS_ITEM, PHYSICAL_ARTS_OPERATOR_COVERAGE_ITEM],
+  },
+  {
+    label: '分析',
+    items: [
+      { ...PHYSICAL_ARTS_VOTES_ITEM, children: [PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_ITEM] },
+      { ...PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM, children: [PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM] },
+    ],
+  },
 ]
+
+export const PHYSICAL_ARTS_LAB_ITEMS = PHYSICAL_ARTS_LAB_GROUPS.flatMap(group => group.items)
 
 const NORMAL_ELITE_LAB_ITEM: NavigationItem = {
   id: 'normal-elite-lab',

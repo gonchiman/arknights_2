@@ -7,6 +7,7 @@ type NavigationDirectoryProps = {
   label: string
   archive?: boolean
   linkIcon?: ReactNode
+  groupHeading?: 'h2' | 'h3'
 }
 
 function PageLinks({ items, linkIcon }: { items: readonly NavigationItem[]; linkIcon?: ReactNode }) {
@@ -18,11 +19,11 @@ function PageLinks({ items, linkIcon }: { items: readonly NavigationItem[]; link
   </ul>
 }
 
-export function NavigationDirectory({ groups, label, archive, linkIcon }: NavigationDirectoryProps) {
+export function NavigationDirectory({ groups, label, archive, linkIcon, groupHeading: Heading = 'h2' }: NavigationDirectoryProps) {
   return <nav aria-label={label} className={archive ? 'page-directory page-directory-archive' : 'page-directory'}>
     {groups.map(group => <div key={group.label}
       className={group.label ? 'page-directory-group' : 'page-directory-group page-directory-secondary'}>
-      {group.label && <h2>{group.label}</h2>}
+      {group.label && <Heading>{group.label}</Heading>}
       <PageLinks items={group.items} linkIcon={linkIcon} />
     </div>)}
   </nav>

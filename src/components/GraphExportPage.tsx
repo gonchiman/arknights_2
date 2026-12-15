@@ -59,6 +59,7 @@ import { PhysicalArtsEnemyDamageTotalsResult } from './PhysicalArtsEnemyDamageTo
 import { RelativeDamageMarginPlot, RelativeDamageMarginTable } from './PhysicalArtsRelativeDamageMarginResult'
 import { generatePreparedTableImagePng, prepareComparisonTableImage, savePreparedTableImage } from './prepareComparisonTableImage'
 import { SkillDamageRateHistogramChart, SKILL_DAMAGE_RATE_TITLE } from './SkillDamageRateHistogram'
+import { SkillStageHistoryTable, STAGE_HISTORY_TITLE } from './SkillStageHistoryTable'
 import { generateChartImageBatchPng, useImageBatchSave, type ChartImageBatchOutput } from './useChartImageBatchSave'
 import './GraphExportPage.css'
 
@@ -118,7 +119,8 @@ function voteListFilenameParts(document: GraphExportTableDocument, composition: 
 }
 
 function createGraphExportImage(
-  document: Exclude<GraphExportDocument, GraphExportTableDocument | GraphExportMainStorySpawnListDocument | { kind: 'enemy-damage-totals-table' }>,
+  document: Exclude<GraphExportDocument, GraphExportTableDocument | GraphExportMainStorySpawnListDocument
+    | { kind: 'enemy-damage-totals-table' | 'skill-stage-history' }>,
   composition: VoteComposition,
   coveragePage: number | null,
 ): DamageCalculatorThreeAttributeChartImageSnapshot | null {
@@ -329,7 +331,8 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
       return createGraphExportVoteListChartImage(document, chartPage?.rowIndices, chartPage?.label,
         composition, voteListFilenameParts(document, composition, chartPage?.label), enemyLevels)
     }
-    if (document.kind === 'main-story-spawn-list' || document.kind === 'enemy-damage-totals-table') return null
+    if (document.kind === 'main-story-spawn-list' || document.kind === 'enemy-damage-totals-table'
+      || document.kind === 'skill-stage-history') return null
     if (isInkPavilionRouteExport(document) && routeComposition === 'timeline') {
       return createInkPavilionRouteTimelineChartImage(document)
     }
@@ -339,6 +342,12 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
   const preparedTable = useMemo(() => {
     if (table) return showVoteTableChart ? null : prepareVoteTableImage(table, previewRange, enemyLevels)
     if (document.kind === 'enemy-damage-totals-table') return prepareEnemyDamageTotalsTableImage(document)
+    if (document.kind === 'skill-stage-history') {
+      return prepareComparisonTableImage({
+        title: document.title, conditions: document.conditions, filenameConditions: [document.rows[0].version],
+        table: <SkillStageHistoryTable rows={document.rows} />,
+      }, VOTE_EXPORT_ASPECT, VOTE_EXPORT_WIDTH)
+    }
     if (document.kind === 'operator-vote-breakdown' && composition === 'table') {
       return prepareOperatorVoteBreakdownTableImage(document, operatorVoteFilenameParts(document, composition))
     }
@@ -616,6 +625,7 @@ export default function GraphExportPage({ draftId }: { draftId: string | null })
   const inkPavilionTabLabel = output.kind === 'ink-pavilion'
     ? (output.mode === 'routes' ? '地形 / 移動経路' + inkPavilionRouteLabel : INK_PAVILION_MODE_LABELS[output.mode]) : null
   const sourceLabel = inkPavilionTabLabel ? `${STANDARD_PAGE_TITLES['ink-pavilion']} / ${inkPavilionTabLabel}`
+    : output.kind === 'skill-stage-history' ? `${STANDARD_PAGE_TITLES['skill-stage-definitions']} / ${STAGE_HISTORY_TITLE}`
     : output.kind === 'enemy-damage-comparison' ? PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM.label
     : output.kind === 'enemy-damage-totals-histogram'
       ? `${STANDARD_PAGE_TITLES['physical-arts-enemy-damage-totals']} / スキル別 / ${SKILL_DAMAGE_RATE_TITLE}`
@@ -637,7 +647,7 @@ export default function GraphExportPage({ draftId }: { draftId: string | null })
     : output.kind === 'relative-damage-margin' ? 'ヒストグラム＋テーブル'
     : output.kind === 'main-story-chapter-spawns' && output.format === 'chart' ? '棒グラフ'
       : output.kind === 'vote-table' || output.kind === 'main-story-spawn-list' || output.kind === 'main-story-chapter-spawns'
-        || output.kind === 'enemy-damage-totals-table'
+        || output.kind === 'enemy-damage-totals-table' || output.kind === 'skill-stage-history'
       ? 'テーブル' : '棒グラフ＋テーブル'
   return <PageLayout className="graph-export-page" page="graph-export"
     settings={<PageOutputHeader band="breadcrumb" showAddressCopy={false}>

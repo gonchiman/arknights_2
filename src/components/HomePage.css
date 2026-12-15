@@ -97,6 +97,47 @@
 
 .lab-section .page-directory {
   padding: 6px 10px 0;
+  row-gap: 6px;
+}
+
+.lab-section .page-directory-group:not(.page-directory-secondary) {
+  display: grid;
+  grid-template-columns: 22% minmax(0, 1fr);
+  align-items: start;
+  column-gap: 12px;
+}
+
+.lab-section .page-directory-group + .page-directory-group {
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+.lab-section .page-directory-group h3 {
+  margin: 0;
+  padding: 5px 0;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.lab-section .page-directory-group > ul > li:has(ul) + li {
+  margin-top: 8px;
+}
+
+@media (max-width: 620px) {
+  .lab-section .page-directory-group:not(.page-directory-secondary) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lab-section .page-directory-group h3 + ul {
+    padding-inline-start: 10px;
+  }
+}
+
+@media (max-width: 360px) {
+  .lab-section .page-directory-group h3 + ul {
+    font-size: 13px;
+  }
 }
 
 .lab-section + .lab-section {

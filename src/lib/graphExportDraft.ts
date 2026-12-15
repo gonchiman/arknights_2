@@ -27,18 +27,24 @@ import {
   RELATIVE_DAMAGE_MARGIN_BIN_WIDTH, type RelativeDamageMarginResult, type RelativeDamageMarginWinner,
 } from './physicalArtsRelativeDamageMargin.ts'
 import { isRelativeDamageOutputSelection, type RelativeDamageOutputSelection } from './physicalArtsRelativeDamageOutput.ts'
+import type { SkillStageHistoryEntry } from './skillStageDefinitionVersions'
 import {
   SKILL_DAMAGE_RATE_BIN_WIDTH, SKILL_DAMAGE_RATE_MAX, SKILL_DAMAGE_RATE_MIN, type SkillDamageRateHistogram,
 } from './skillDamageRateHistogram.ts'
 import {
   GRAPH_EXPORT_HASH, INK_PAVILION_HASH, MAIN_STORY_SPAWNS_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_HASH,
   PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH, PHYSICAL_ARTS_OPERATOR_COVERAGE_HASH, PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_HASH, PHYSICAL_ARTS_VOTES_HASH,
-  isVoteEnemyLevels, type PhysicalArtsVoteConditions,
+  SKILL_STAGE_DEFINITIONS_HASH, isVoteEnemyLevels, type PhysicalArtsVoteConditions,
 } from './routes.ts'
 
 interface ImageDocument {
   title: string
   conditions: readonly string[]
+}
+
+interface SkillStageHistoryDocument extends ImageDocument {
+  kind: 'skill-stage-history'
+  rows: readonly SkillStageHistoryEntry[]
 }
 
 export interface GraphExportBreakdownDocument extends ImageDocument {
@@ -167,7 +173,7 @@ export type GraphExportInkPavilionDocument = ImageDocument & {
 export type GraphExportVoteDocument = GraphExportBreakdownDocument | GraphExportOperatorVoteDocument | GraphExportTableDocument
 export type GraphExportDocument = GraphExportVoteDocument | GraphExportEnemyDamageDocument | GraphExportEnemyStatLevelDocument
   | GraphExportRelativeDamageMarginDocument | GraphExportOperatorCoverageDocument | GraphExportMainStorySpawnListDocument
-  | GraphExportMainStoryChapterDocument | GraphExportInkPavilionDocument
+  | GraphExportMainStoryChapterDocument | GraphExportInkPavilionDocument | SkillStageHistoryDocument
   | GraphExportEnemyDamageTotalsDocument | GraphExportEnemyDamageTotalsTableDocument | GraphExportSkillDamageRateHistogramDocument
 export type GraphExportLabId = 'physical-arts'
 
@@ -305,6 +311,7 @@ type GraphExportDraftSource = {
 }
 
 export type GraphExportDraft = (GraphExportDraftSource & (
+  | { document: SkillStageHistoryDocument; returnView: { tab: 'skill-stage-definitions'; aggregationVersion?: never } }
   | { document: GraphExportVoteDocument; returnView: VoteReturnView }
   | { document: GraphExportEnemyDamageDocument; returnView: EnemyDamageReturnView }
   | { document: GraphExportEnemyDamageTotalsDocument; returnView: EnemyDamageTotalsReturnView }
@@ -499,6 +506,11 @@ function validSkillDamageRateHistogram(value: unknown): value is SkillDamageRate
 
 function validDocument(value: unknown): value is GraphExportDocument {
   if (!record(value) || !nonempty(value.title) || !strings(value.conditions)) return false
+  if (value.kind === 'skill-stage-history') {
+    const { rows } = value
+    return Array.isArray(rows) && rows.length > 0 && rows.every((row, index) =>
+      record(row) && row.version === 'v' + (rows.length - index) && nonempty(row.summary))
+  }
   if (value.kind === 'ink-pavilion') {
     if (value.dataVersion !== 1 || typeof value.includeConditional !== 'boolean') return false
     if (value.enemyClassVersion !== undefined
@@ -732,6 +744,10 @@ export function readGraphExportDraft(id: string): GraphExportDraft | null {
     // The physical-arts lab was the only producer before sourceLab was recorded.
     const sourceLab = draft.sourceLab === undefined ? 'physical-arts' : draft.sourceLab
     if (sourceLab !== 'physical-arts') return null
+    if (draft.document.kind === 'skill-stage-history') {
+      return view.tab === 'skill-stage-definitions'
+        ? { sourceLab, document: draft.document, returnView: { tab: view.tab } } : null
+    }
     if (draft.document.kind === 'enemy-damage-comparison') {
       return validEnemyDamageView(view) ? { sourceLab, document: draft.document, returnView: view } : null
     }
@@ -770,7 +786,8 @@ export function readGraphExportDraft(id: string): GraphExportDraft | null {
   }
 }
 
-export function graphExportReturnHash(id: string, aggregationVersion: string, tab?: GraphExportDraft['returnView']['tab']) {
+export function graphExportReturnHash(id: string, aggregationVersion = '', tab?: GraphExportDraft['returnView']['tab']) {
+  if (tab === 'skill-stage-definitions') return SKILL_STAGE_DEFINITIONS_HASH
   if (tab === 'main-story-spawns') return MAIN_STORY_SPAWNS_HASH + '?' + new URLSearchParams({ exportReturn: id })
   if (tab === 'ink-pavilion') return INK_PAVILION_HASH + '?' + new URLSearchParams({ exportReturn: id })
   if (tab === 'relative-damage-margin') return PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_HASH + '?' + new URLSearchParams({ exportReturn: id })
