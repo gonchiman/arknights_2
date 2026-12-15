@@ -1,5 +1,5 @@
 import {
-  createLabNotebookHash, GRAPH_EXPORT_HASH, INK_PAVILION_HASH, LAB_HASHES, type LabId, NORMAL_ELITE_STATS_HASH,
+  createLabNotebookHash, GG_S3_DISTRIBUTION_HASH, GRAPH_EXPORT_HASH, INK_PAVILION_HASH, LAB_HASHES, type LabId, NORMAL_ELITE_STATS_HASH,
   PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_HASH, PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH,
   PHYSICAL_ARTS_OPERATOR_COVERAGE_HASH, PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_HASH, PHYSICAL_ARTS_VOTES_HASH,
   SKILL_STAGE_DEFINITIONS_HASH, type AppRoute,
@@ -26,6 +26,7 @@ export type NavigationPage = 'home' | 'operators' | 'operator-pca' | 'operator-w
   | 'lab-notebook'
   | 'normal-elite-stats'
   | 'skill-stage-definitions'
+  | 'gg-s3-distribution'
   | 'physical-arts-votes'
   | 'physical-arts-relative-damage-margin'
   | 'physical-arts-enemy-damage-totals'
@@ -74,6 +75,7 @@ export const STANDARD_PAGE_TITLES = {
   'normal-elite-lab': '通常敵・エリート比較ラボ',
   'normal-elite-stats': 'ステータス比較',
   'mech-accord-lab': '操機術師の倍率分布ラボ',
+  'gg-s3-distribution': 'GG S3の攻撃倍率分布',
   'lab-notebook': 'ラボノート',
   'skill-stage-definitions': 'スキル段階定義',
   'physical-arts-votes': '出現敵に対する物理・術の得票',
@@ -371,6 +373,14 @@ const MECH_ACCORD_LAB_ITEM: NavigationItem = {
   description: '',
   section: 'analysis',
 }
+
+export const MECH_ACCORD_LAB_ITEMS: readonly NavigationItem[] = [{
+  id: 'gg-s3-distribution',
+  href: GG_S3_DISTRIBUTION_HASH,
+  label: STANDARD_PAGE_TITLES['gg-s3-distribution'],
+  description: '',
+  section: 'analysis',
+}]
 
 export const PHYSICAL_ARTS_CHILD_LABS: readonly NavigationItem[] = [NORMAL_ELITE_LAB_ITEM, MECH_ACCORD_LAB_ITEM]
 
@@ -791,6 +801,7 @@ export const APP_NAV_ITEMS: readonly NavigationItem[] = collectNavigationItems([
   ...PHYSICAL_ARTS_LAB_ITEMS,
   ...PHYSICAL_ARTS_CHILD_LABS,
   ...NORMAL_ELITE_LAB_ITEMS,
+  ...MECH_ACCORD_LAB_ITEMS,
   ...DC3_NAV_ITEMS.map(item => ({ ...item, label: `${DC3_HOME_ITEM.label} ${item.label}` })),
   ...ARCHIVE_NAV_GROUPS.flatMap(group => group.items),
 ])

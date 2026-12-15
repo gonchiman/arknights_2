@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test, { type TestContext } from 'node:test'
+import { buildGgS3Distribution, GG_S3_V1 } from '../src/lib/ggS3Distribution.ts'
 import { graphExportReturnHash, openGraphExport, readGraphExportDraft, type GraphExportDraft } from '../src/lib/graphExportDraft.ts'
 import {
   INK_PAVILION_ROUTE_CLASS_DISPLAY_VERSION, INK_PAVILION_ROUTE_CLASS_VERSION,
@@ -145,6 +146,63 @@ test('相対ダメージ差の個別スキルを保存し、不整合な選択�
     })),
   ]) {
     browser.sessionStorage.setItem('arknights-graph-export:v1:' + id, JSON.stringify(invalid))
+    assert.equal(readGraphExportDraft(id), null)
+  }
+})
+
+test('GG S3の倍率分布は7行を維持して操機術師の子ラボへ戻る', t => {
+  const browser = mockBrowser(t)
+  const { table, population, sampling, battle } = buildGgS3Distribution()
+  assert.deepEqual(table.rows, [
+    ['20%', '17.28発', '27.7%'], ['35%', '14.95発', '23.9%'], ['50%', '11.34発', '18.2%'],
+    ['65%', '7.54発', '12.1%'], ['80%', '4.16発', '6.7%'], ['95%', '2.26発', '3.6%'], ['110%', '4.95発', '7.9%'],
+  ])
+  const document = {
+    kind: 'gg-s3-distribution', title: 'GG S3の攻撃倍率分布', table,
+    conditions: [population, sampling, battle], aggregationVersion: GG_S3_V1.enemyVersion, analysisVersion: GG_S3_V1.version,
+  } as const
+  const returnView = { tab: document.kind, aggregationVersion: document.aggregationVersion }
+  const draft = { sourceLab, document, returnView } satisfies GraphExportDraft
+  openGraphExport(draft)
+  const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
+  assert.deepEqual(readGraphExportDraft(id), draft)
+  assert.equal(browser.history.replacedUrl, '#/labs/physical-arts/mech-accord/gg-s3-distribution?exportReturn=' + id)
+  assert.deepEqual(parseHashRoute(browser.history.replacedUrl), { view: document.kind, exportReturn: id })
+  for (const invalid of [
+    { ...draft, document: { ...document, table: { ...table, rows: table.rows.slice(1) } } },
+    { ...draft, document: { ...document, analysisVersion: 'v2' } },
+    { ...draft, returnView: { ...returnView, aggregationVersion: 'v11' } },
+    { ...draft, returnView: { ...returnView, tab: 'normal-elite-stats' } },
+  ]) {
+    browser.sessionStorage.setItem('arknights-graph-export:v1:' + id, JSON.stringify(invalid))
+    assert.equal(readGraphExportDraft(id), null)
+  }
+})
+
+test('GG S3の棒グラフは7本の未丸めの構成比と試算条件を保持する', t => {
+  const browser = mockBrowser(t)
+  const { bins, table, population, sampling, battle, versions } = buildGgS3Distribution()
+  const document = {
+    kind: 'gg-s3-distribution-chart', title: 'GG S3の攻撃倍率分布', bins,
+    conditions: [population, sampling, battle], footerConditions: [versions],
+    aggregationVersion: GG_S3_V1.enemyVersion, analysisVersion: GG_S3_V1.version,
+  } as const
+  const returnView = { tab: 'gg-s3-distribution', aggregationVersion: document.aggregationVersion } as const
+  const draft = { sourceLab, document, returnView } satisfies GraphExportDraft
+  openGraphExport(draft)
+  const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
+  assert.deepEqual(readGraphExportDraft(id), draft)
+  assert.deepEqual(parseHashRoute(browser.history.replacedUrl), { view: returnView.tab, exportReturn: id })
+  assert.ok(Math.abs(bins.reduce((sum, bin) => sum + bin.share, 0) - 100) < 1e-9)
+  assert.deepEqual(bins.map(b => [b.scale + '%', b.hits.toFixed(2) + '発', b.share.toFixed(1) + '%']), table.rows)
+  for (const invalid of [
+    { ...document, bins: bins.slice(1) },
+    { ...document, bins: [...bins].reverse() },
+    { ...document, bins: [{ ...bins[0], share: 110 }, ...bins.slice(1)] },
+    { ...document, footerConditions: null },
+    { ...document, analysisVersion: 'v2' },
+  ]) {
+    browser.sessionStorage.setItem('arknights-graph-export:v1:' + id, JSON.stringify({ ...draft, document: invalid }))
     assert.equal(readGraphExportDraft(id), null)
   }
 })
