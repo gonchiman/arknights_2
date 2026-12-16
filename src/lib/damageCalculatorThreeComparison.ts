@@ -20,6 +20,8 @@ export interface DamageThreeComparisonEntry {
   key: string
   /** Only fixed by analyses that split a native DC3 stage by drone state. */
   droneState?: 'FIRST' | 'CAPPED'
+  /** Charge selected by the physical/Arts analysis. Ordinary DC3 stays editable. */
+  liberatorCharge?: { percent: number; label: string; overcharged?: boolean }
   skill: SkillRecord
   structure: SkillStructure
   stageId: string
@@ -156,6 +158,11 @@ export function evaluateDamageThreeComparisonEntry(
   const fixed = options.normalAttack ? null : fixedStageValue(entry)
   if (fixed) values[fixed.key] = fixed.value
   if (!options.normalAttack && entry.droneState) values['guard.droneState'] = entry.droneState
+  const charge = options.normalAttack ? undefined : entry.liberatorCharge
+  if (charge) {
+    values['guard.traitChargePercent'] = charge.percent
+    if (charge.overcharged !== undefined) values['guard.overcharged'] = charge.overcharged
+  }
   let output: DamageCalculatorThreeOutput | null = null
   try {
     // Discover the skill's cap with one target; then calculate the actual common enemy count.
@@ -173,7 +180,9 @@ export function evaluateDamageThreeComparisonEntry(
     ? output.guard.inputs.map(input => ({ ...input, key: `guard.${input.key}`,
       value: output!.guard!.conditions[input.key] ?? input.defaultValue,
       locked: ['actualAttackTargetCount', 'enemyResistance'].includes(input.key) || fixed?.key === `guard.${input.key}`
-        || (!options.normalAttack && !!entry.droneState && input.key === 'droneState'),
+        || (!options.normalAttack && !!entry.droneState && input.key === 'droneState')
+        || (!!charge && input.key === 'traitChargePercent')
+        || (charge?.overcharged !== undefined && input.key === 'overcharged'),
     }))
     : (output?.conditionInputs ?? []).map(input => ({ ...input, key: input.metric,
       value: input.metric === 'actualAttackTargetCount' ? output!.actualTargetCount

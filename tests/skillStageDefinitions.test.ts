@@ -8,29 +8,31 @@ import { evaluateDamageThreeComparisonEntry } from '../src/lib/damageCalculatorT
 import { filterDamageThreeSkillEntries } from '../src/lib/damageThreeSkillFilters.ts'
 import { evaluateSkillRankStageSample } from '../src/lib/damageThreeSkillRankStatistics.ts'
 import { collectSkillStageDefinitions } from '../src/lib/skillStageDefinitions.ts'
+import { getStageWeightDenominators } from '../src/lib/skillStageWeights.ts'
 import type { OperatorCombatProfile, RawSkillLevel, SkillRecord } from '../src/types/skill.ts'
 
 // The reviewed fixtures exercise both legacy and recipe-backed DC3 stages without a game data cache.
 const read = <T>(path: string): T => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'))
 const arts = read<ExpandedOperatorSource[]>('../src/data/expandedArtsSources.json')
+const melee = read<ExpandedOperatorSource[]>('../src/data/expandedMeleeSources.json')
 const { guards } = read<{ guards: { id: string; name: string; subProfessionId: string;
   skills: { skillId: string; skillIndex: number; raw: RawSkillLevel }[] }[] }>('./fixtures/sixStarGuardSources.json')
 const profiles = read<{ operatorId: string; operatorProfile: OperatorCombatProfile }[]>('./fixtures/sixStarGuardProfiles.json')
 
 function record(operatorId: string, skillIndex: number): SkillRecord {
-  const caster = arts.find(source => source.operatorId === operatorId)
+  const expanded = arts.find(source => source.operatorId === operatorId) ?? melee.find(source => source.operatorId === operatorId)
   const guard = guards.find(source => source.id === operatorId)
-  const operatorName = caster?.operatorName ?? guard!.name
-  const subProfessionId = caster?.subProfessionId ?? guard!.subProfessionId
-  const { raw, skillId } = (caster ?? guard)!.skills.find(skill => skill.skillIndex === skillIndex)!
+  const operatorName = expanded?.operatorName ?? guard!.name
+  const subProfessionId = expanded?.subProfessionId ?? guard!.subProfessionId
+  const { raw, skillId } = (expanded ?? guard)!.skills.find(skill => skill.skillIndex === skillIndex)!
   return {
     id: `${operatorId}/${skillIndex}`, operatorId, operatorName, skillId, skillIndex, skillName: raw.name!,
-    profession: caster?.profession ?? 'WARRIOR', professionLabel: caster ? '術師' : '前衛',
-    rarity: caster?.rarity ?? 6, subProfessionId, subProfessionName: subProfessionId, nameInitial: 'OTHER',
+    profession: expanded?.profession ?? 'WARRIOR', professionLabel: expanded?.profession === 'CASTER' ? '術師' : '前衛',
+    rarity: expanded?.rarity ?? 6, subProfessionId, subProfessionName: subProfessionId, nameInitial: 'OTHER',
     description: raw.description!, duration: raw.duration!, durationType: raw.durationType!, skillType: raw.skillType!,
     spType: raw.spData!.spType!, spCost: raw.spData!.spCost!, initSp: raw.spData!.initSp!, classification: classifySkill(raw),
-    skillLevels: Array.from({ length: (caster?.skillLevelIndex ?? 9) + 1 }, () => structuredClone(raw)), raw,
-    operatorProfile: caster?.profile ?? profiles.find(profile => profile.operatorId === operatorId)!.operatorProfile,
+    skillLevels: Array.from({ length: (expanded?.skillLevelIndex ?? 9) + 1 }, () => structuredClone(raw)), raw,
+    operatorProfile: expanded?.profile ?? profiles.find(profile => profile.operatorId === operatorId)!.operatorProfile,
   }
 }
 
@@ -87,6 +89,49 @@ test('物理・術の主攻撃に含む操機術師の9段階だけを展開し�
     assert.ok(samples[1].cells[0].physical! > samples[0].cells[0].physical!)
     const state = evaluateDamageThreeComparisonEntry(capped, reference, { 'guard.droneState': 'FIRST' })
     assert.equal(state.fields.find(f => f.key === 'guard.droneState')?.value, 'CAPPED')
+  }
+})
+
+test('解放者は元段階ごとに同じ蓄積率を統合し、初回と再発動が同じ場合も上限と同じ場合も重複させない', () => {
+  const expected = new Map([
+    ['char_445_wscoot', [[20, 45, 100], [62.5, 100]]],
+    ['char_486_takila', [[50, 100], [20, 50, 100]]],
+    ['char_4064_mlynar', [[37.5, 75, 100], [37.5, 62.5, 100], [55, 100]]],
+    ['char_1043_leizi2', [[0, 27.5, 100], [52.5, 100], [37.5, 90, 100]]],
+  ])
+  const reference = { defense: 100, resistance: 20, enemyCount: 1 }
+  for (const [operatorId, skills] of expected) for (const [index, charges] of skills.entries()) {
+    const skill = record(operatorId, index + 1)
+    const originals = getOrderedDamageThreeAttributeEntries([skill])
+    const entries = getPhysicalArtsStageEntries([skill])
+    const groups = originals.filter(entry => entry.capability.supported)
+    assert.equal(groups.length, skill.skillId === 'skchr_leizi2_3' ? 2 : 1)
+    assert.deepEqual(entries.filter(e => !e.capability.supported), originals.filter(e => !e.capability.supported))
+    const variants = entries.filter(e => e.capability.supported)
+    assert.deepEqual(getStageWeightDenominators(variants), variants.map(() => groups.length * charges.length))
+    for (const native of groups) {
+      const rows = variants.filter(e => e.stageGroupKey === native.key)
+      assert.deepEqual(rows.map(e => e.liberatorCharge?.percent), charges)
+      for (const term of ['初回最速', '再発動最速', '最大蓄積']) {
+        assert.equal(filterDamageThreeSkillEntries(rows,
+          { kind: 'ALL', query: term, profession: 'ALL', rarity: 'ALL' }).length, 1)
+      }
+      for (const [i, row] of rows.entries()) {
+        const percent = charges[i]
+        const result = evaluateDamageThreeComparisonEntry(row, reference,
+          { 'guard.traitChargePercent': 99, 'guard.overcharged': percent !== 100 })
+        assert.deepEqual(result.errors, [])
+        const charge = result.fields.find(field => field.key === 'guard.traitChargePercent')!
+        assert.deepEqual([charge.value, charge.locked], [percent, true])
+        if (skill.skillId === 'skchr_takila_2') {
+          const oc = result.fields.find(field => field.key === 'guard.overcharged')!
+          assert.deepEqual([oc.value, oc.locked], [percent === 100, true])
+        }
+        const manual = evaluateDamageThreeComparisonEntry(native, reference, { 'guard.traitChargePercent': percent })
+        assert.equal(manual.fields.find(field => field.key === 'guard.traitChargePercent')?.locked, false)
+        assert.equal(result.perAttack, manual.perAttack)
+      }
+    }
   }
 })
 

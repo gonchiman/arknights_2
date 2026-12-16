@@ -18,7 +18,7 @@ export function getPhysicalArtsEnemyDamageUnitLabel(kind: DamageThreeAttributeEn
   return UNIT_LABELS[kind]
 }
 
-export function getPhysicalArtsEnemyDamageStageLabel(entry: Pick<DamageThreeAttributeEntry, 'stageId' | 'stageLabel' | 'droneState'>) {
+export function getPhysicalArtsEnemyDamageStageLabel(entry: Pick<DamageThreeAttributeEntry, 'stageId' | 'stageLabel' | 'droneState' | 'liberatorCharge'>) {
   return entry.stageId === 'active' && entry.stageLabel === '通常' ? '発動中' : getAttributeStageLabel(entry)
 }
 

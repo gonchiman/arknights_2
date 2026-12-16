@@ -10,7 +10,7 @@ import type { SkillRecord } from '../types/skill.ts'
 export type DamageThreeAttributeAxis = 'defense' | 'resistance'
 export type DamageThreeAttributeType = 'PHYSICAL' | 'ARTS'
 export interface DamageThreeAttributeEntry extends DamageThreeComparisonEntry {
-  /** Original stage key shared by the two endpoints of a split stage. */
+  /** Original stage key shared by all variants of a split stage. */
   stageGroupKey?: string
   capability: { supported: boolean; reason: string | null }
 }
@@ -56,11 +56,39 @@ export function getOrderedDamageThreeAttributeEntries(rows: readonly SkillRecord
     || left.skill.skillIndex - right.skill.skillIndex || left.levelIndex - right.levelIndex)
 }
 
-/** Keep DC3's editable inputs and older analyses intact. Only a main attack
- * from a released drone contributes to the physical/Arts comparison. */
+// v3 models one SP and one of 40 trait stacks per idle second. Recast starts
+// with an empty SP gauge, no stored charges and no carried-over trait stacks.
+function liberatorStages(entry: DamageThreeAttributeEntry): DamageThreeAttributeEntry[] {
+  const sp = entry.skill.skillLevels[entry.levelIndex]?.spData
+  if (sp?.spType !== 'INCREASE_WITH_TIME' || sp.initSp == null || sp.spCost == null || sp.spCost <= 0) return [entry]
+  const secondsToCap = 40
+  const timings: [number, string][] = [
+    [Math.max(0, sp.spCost - sp.initSp), '初回最速'],
+    [sp.spCost, '再発動最速'],
+    [secondsToCap, '最大蓄積'],
+  ]
+  // Group within this native attack only. Equal charge changes neither the
+  // comparison nor its weight, but both timing names remain searchable.
+  const byCharge = new Map<number, string[]>()
+  for (const [seconds, name] of timings) {
+    const percent = Math.min(seconds, secondsToCap) * 100 / secondsToCap
+    byCharge.set(percent, [...(byCharge.get(percent) ?? []), name])
+  }
+  return Array.from(byCharge, ([percent, names]) => ({
+    ...entry, key: entry.key + ':charge-' + percent, stageGroupKey: entry.key,
+    liberatorCharge: {
+      percent, label: names.join('／') + ' ' + percent + '%',
+      ...(entry.skill.skillId === 'skchr_takila_2' ? { overcharged: percent === 100 } : {}),
+    },
+  }))
+}
+
+/** Keep DC3's editable inputs and older analyses intact. */
 export function getPhysicalArtsStageEntries(rows: readonly SkillRecord[]): DamageThreeAttributeEntry[] {
   return getOrderedDamageThreeAttributeEntries(rows).flatMap(entry => {
-    if (entry.skill.subProfessionId !== 'funnel' || !entry.capability.supported) return [entry]
+    if (!entry.capability.supported) return [entry]
+    if (entry.skill.subProfessionId === 'librator') return liberatorStages(entry)
+    if (entry.skill.subProfessionId !== 'funnel') return [entry]
     const stage = entry.structure.guardRecipe?.stages.find(item => item.id === entry.stageId)
     if (!stage || stage.unresolved?.length || stage.when?.input === 'droneState'
       || !stage.actions.some(action => action.role === 'MAIN' && action.drone?.atMaximum !== undefined)) return [entry]
@@ -70,7 +98,8 @@ export function getPhysicalArtsStageEntries(rows: readonly SkillRecord[]): Damag
   })
 }
 
-export function getAttributeStageLabel(entry: Pick<DamageThreeAttributeEntry, 'stageLabel' | 'droneState'>) {
+export function getAttributeStageLabel(entry: Pick<DamageThreeAttributeEntry, 'stageLabel' | 'droneState' | 'liberatorCharge'>) {
+  if (entry.liberatorCharge) return entry.stageLabel + '・' + entry.liberatorCharge.label
   if (!entry.droneState) return entry.stageLabel
   const state = entry.droneState === 'FIRST' ? '初撃' : '上限到達'
   return entry.stageLabel + '・' + state

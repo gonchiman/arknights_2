@@ -3,29 +3,29 @@
   "aggregationPayloadSha256": "f5e3c2ded9c19144541fae7093e0df2f11eba7a399bfcf7d73b277e5db012a77",
   "gameDataRevision": "270115d3ef5dc0e97530bedc168eb3ddb3d14bc6",
   "skillDataSha256": "cd70c1e641874c657bbe46ca80b35e8228640f30a58f93841d7a86e29ac000f4",
-  "calculationSha256": "de8e739bcc2d7fe2e0727a3014ea2728eb3b905738cd41c355c52930b0db8c11",
-  "stageDefinitionVersion": "v2",
-  "stageDefinitionSha256": "2ef82290a6bc487facfb50da0840f296ac2cd94d69c9db630de181107ea57759",
+  "calculationSha256": "826e6b309f4b1b3b0c0ec0c05987432c9de73224e76af4f0b6bedf4b01f0e2b4",
+  "stageDefinitionVersion": "v3",
+  "stageDefinitionSha256": "81e72c8f0e79e01878eb350e4f6677bb78e635e04e61f2836b39ce89d739d071",
   "statistics": {
     "rows": [
       {
         "label": "全体",
         "spawnCount": 11409,
         "skill": {
-          "physicalWins": 4627926.25,
+          "physicalWins": 4623426.583333332,
           "ties": 710455.5,
-          "artsWins": 3241186.2499999995,
+          "artsWins": 3245685.916666666,
           "count": 8579568
         },
         "stage": {
-          "physicalWins": 5212763,
-          "ties": 814971,
-          "artsWins": 3738370,
-          "count": 9766104
+          "physicalWins": 5324542,
+          "ties": 831189,
+          "artsWins": 3815735,
+          "count": 9971466
         },
         "meanDamage": {
-          "physical": 1731.3982893829532,
-          "arts": 1571.2334838991528,
+          "physical": 1723.335599541057,
+          "arts": 1564.817640701381,
           "spawnCount": 11409
         }
       },
@@ -33,20 +33,20 @@
         "label": "200未満",
         "spawnCount": 7384,
         "skill": {
-          "physicalWins": 3151886.833333333,
+          "physicalWins": 3150827.499999999,
           "ties": 697875.5,
-          "artsWins": 1703005.6666666665,
+          "artsWins": 1704064.9999999995,
           "count": 5552768
         },
         "stage": {
-          "physicalWins": 3558447,
-          "ties": 798308,
-          "artsWins": 1963949,
-          "count": 6320704
+          "physicalWins": 3634540,
+          "ties": 814526,
+          "artsWins": 2004550,
+          "count": 6453616
         },
         "meanDamage": {
-          "physical": 1889.2940599235078,
-          "arts": 1662.4865298300106,
+          "physical": 1881.1083846132235,
+          "arts": 1655.6951020600495,
           "spawnCount": 7384
         }
       },
@@ -54,20 +54,20 @@
         "label": "200〜499",
         "spawnCount": 2834,
         "skill": {
-          "physicalWins": 1315273.166666667,
+          "physicalWins": 1312986.666666667,
           "ties": 8507,
-          "artsWins": 807387.8333333335,
+          "artsWins": 809674.3333333335,
           "count": 2131168
         },
         "stage": {
-          "physicalWins": 1471681,
+          "physicalWins": 1503546,
           "ties": 11341,
-          "artsWins": 942882,
-          "count": 2425904
+          "artsWins": 962029,
+          "count": 2476916
         },
         "meanDamage": {
-          "physical": 1668.1237670093428,
-          "arts": 1469.8091140194997,
+          "physical": 1659.9383435797176,
+          "arts": 1463.816009678883,
           "spawnCount": 2834
         }
       },
@@ -75,20 +75,20 @@
         "label": "500〜999",
         "spawnCount": 669,
         "skill": {
-          "physicalWins": 121019.25000000007,
+          "physicalWins": 120490.58333333343,
           "ties": 2010,
-          "artsWins": 380058.7499999997,
+          "artsWins": 380587.4166666663,
           "count": 503088
         },
         "stage": {
-          "physicalWins": 136336,
+          "physicalWins": 139518,
           "ties": 2680,
-          "artsWins": 433648,
-          "count": 572664
+          "artsWins": 442508,
+          "count": 584706
         },
         "meanDamage": {
-          "physical": 1191.8704939842783,
-          "arts": 1469.2066774126738,
+          "physical": 1183.8786328609096,
+          "arts": 1463.2032370673971,
           "spawnCount": 669
         }
       },
@@ -96,20 +96,20 @@
         "label": "1,000以上",
         "spawnCount": 522,
         "skill": {
-          "physicalWins": 39747,
+          "physicalWins": 39121.833333333336,
           "ties": 2063,
-          "artsWins": 350734,
+          "artsWins": 351359.16666666674,
           "count": 392544
         },
         "stage": {
-          "physicalWins": 46299,
+          "physicalWins": 46938,
           "ties": 2642,
-          "artsWins": 397891,
-          "count": 446832
+          "artsWins": 406648,
+          "count": 456228
         },
         "meanDamage": {
-          "physical": 532.8575266570332,
-          "arts": 961.808400805175,
+          "physical": 527.1100997912338,
+          "arts": 957.8817856754911,
           "spawnCount": 522
         }
       }
@@ -123,16 +123,16 @@
           "spawnCount": 11409,
           "spawnShare": 1,
           "skill": {
-            "physicalWins": 4627926.25,
+            "physicalWins": 4623426.583333334,
             "ties": 710455.5,
-            "artsWins": 3241186.250000001,
+            "artsWins": 3245685.9166666665,
             "count": 8579568
           },
           "stage": {
-            "physicalWins": 5212763,
-            "ties": 814971,
-            "artsWins": 3738370,
-            "count": 9766104
+            "physicalWins": 5324542,
+            "ties": 831189,
+            "artsWins": 3815735,
+            "count": 9971466
           }
         },
         {
@@ -140,16 +140,16 @@
           "spawnCount": 114,
           "spawnShare": 0.009992111490928214,
           "skill": {
-            "physicalWins": 4744.333333333333,
+            "physicalWins": 4669.5,
             "ties": 798,
-            "artsWins": 80185.66666666667,
+            "artsWins": 80260.5,
             "count": 85728
           },
           "stage": {
-            "physicalWins": 5595,
+            "physicalWins": 5643,
             "ties": 968,
-            "artsWins": 91021,
-            "count": 97584
+            "artsWins": 93025,
+            "count": 99636
           }
         },
         {
@@ -157,16 +157,16 @@
           "spawnCount": 1143,
           "spawnShare": 0.100184065211675,
           "skill": {
-            "physicalWins": 187679.83333333326,
+            "physicalWins": 186586.6666666667,
             "ties": 3473,
-            "artsWins": 668383.1666666667,
+            "artsWins": 669476.3333333331,
             "count": 859536
           },
           "stage": {
-            "physicalWins": 212249,
+            "physicalWins": 216939,
             "ties": 4618,
-            "artsWins": 761541,
-            "count": 978408
+            "artsWins": 777425,
+            "count": 998982
           }
         },
         {
@@ -191,16 +191,16 @@
           "spawnCount": 10152,
           "spawnShare": 0.8898238232973968,
           "skill": {
-            "physicalWins": 4435502.083333333,
+            "physicalWins": 4432170.416666667,
             "ties": 706184.5,
-            "artsWins": 2492617.4166666674,
+            "artsWins": 2495949.0833333335,
             "count": 7634304
           },
           "stage": {
-            "physicalWins": 4994919,
-            "ties": 809385,
-            "artsWins": 2885808,
-            "count": 8690112
+            "physicalWins": 5101960,
+            "ties": 825603,
+            "artsWins": 2945285,
+            "count": 8872848
           }
         }
       ],
@@ -210,16 +210,16 @@
           "spawnCount": 1756,
           "spawnShare": 1,
           "skill": {
-            "physicalWins": 632174.0833333334,
+            "physicalWins": 630748.25,
             "ties": 22014.5,
-            "artsWins": 666323.4166666667,
+            "artsWins": 667749.25,
             "count": 1320512
           },
           "stage": {
-            "physicalWins": 710997,
-            "ties": 26071,
-            "artsWins": 766068,
-            "count": 1503136
+            "physicalWins": 726310,
+            "ties": 26467,
+            "artsWins": 781967,
+            "count": 1534744
           }
         },
         {
@@ -227,16 +227,16 @@
           "spawnCount": 51,
           "spawnShare": 0.029043280182232345,
           "skill": {
-            "physicalWins": 2021,
+            "physicalWins": 1947.166666666667,
             "ties": 334.5,
-            "artsWins": 35996.5,
+            "artsWins": 36070.333333333336,
             "count": 38352
           },
           "stage": {
-            "physicalWins": 2416,
+            "physicalWins": 2432,
             "ties": 411,
-            "artsWins": 40829,
-            "count": 43656
+            "artsWins": 41731,
+            "count": 44574
           }
         },
         {
@@ -244,16 +244,16 @@
           "spawnCount": 924,
           "spawnShare": 0.5261958997722096,
           "skill": {
-            "physicalWins": 160679,
+            "physicalWins": 159741.83333333334,
             "ties": 2816,
-            "artsWins": 531353.0000000001,
+            "artsWins": 532290.1666666666,
             "count": 694848
           },
           "stage": {
-            "physicalWins": 181670,
+            "physicalWins": 185752,
             "ties": 3742,
-            "artsWins": 605532,
-            "count": 790944
+            "artsWins": 618082,
+            "count": 807576
           }
         },
         {
@@ -278,16 +278,16 @@
           "spawnCount": 781,
           "spawnShare": 0.4447608200455581,
           "skill": {
-            "physicalWins": 469474.0833333334,
+            "physicalWins": 469059.25,
             "ties": 18864,
-            "artsWins": 98973.91666666666,
+            "artsWins": 99388.75000000001,
             "count": 587312
           },
           "stage": {
-            "physicalWins": 526911,
-            "ties": 21918,
-            "artsWins": 119707,
-            "count": 668536
+            "physicalWins": 538126,
+            "ties": 22314,
+            "artsWins": 122154,
+            "count": 682594
           }
         }
       ]
@@ -1019,12 +1019,27 @@
         "physicalRate": 0.3364887369620475
       },
       {
-        "key": "char_445_wscoot:skchr_wscoot_1:9:active",
+        "key": "char_445_wscoot:skchr_wscoot_1:9:active:charge-20",
+        "finalAttack": 448,
+        "physicalRate": 0.2494521868700149
+      },
+      {
+        "key": "char_445_wscoot:skchr_wscoot_1:9:active:charge-45",
+        "finalAttack": 608,
+        "physicalRate": 0.3602419142782014
+      },
+      {
+        "key": "char_445_wscoot:skchr_wscoot_1:9:active:charge-100",
         "finalAttack": 960,
         "physicalRate": 0.5042510298886844
       },
       {
-        "key": "char_445_wscoot:skchr_wscoot_2:9:active",
+        "key": "char_445_wscoot:skchr_wscoot_2:9:active:charge-62.5",
+        "finalAttack": 1440,
+        "physicalRate": 0.5790165658690507
+      },
+      {
+        "key": "char_445_wscoot:skchr_wscoot_2:9:active:charge-100",
         "finalAttack": 1920,
         "physicalRate": 0.6276623718117276
       },
@@ -2414,12 +2429,27 @@
         "physicalRate": 0.6308177754404417
       },
       {
-        "key": "char_486_takila:skchr_takila_1:9:active",
+        "key": "char_486_takila:skchr_takila_1:9:active:charge-50",
+        "finalAttack": 1196.8,
+        "physicalRate": 0.5674467525637654
+      },
+      {
+        "key": "char_486_takila:skchr_takila_1:9:active:charge-100",
         "finalAttack": 1795.2,
         "physicalRate": 0.62573406959418
       },
       {
-        "key": "char_486_takila:skchr_takila_2:9:active",
+        "key": "char_486_takila:skchr_takila_2:9:active:charge-20",
+        "finalAttack": 1131.6,
+        "physicalRate": 0.5673591024629678
+      },
+      {
+        "key": "char_486_takila:skchr_takila_2:9:active:charge-50",
+        "finalAttack": 1619.1999999999998,
+        "physicalRate": 0.6225786659654658
+      },
+      {
+        "key": "char_486_takila:skchr_takila_2:9:active:charge-100",
         "finalAttack": 2428.7999999999997,
         "physicalRate": 0.6336225786659655
       },
@@ -3529,17 +3559,42 @@
         "physicalRate": 0.5674467525637654
       },
       {
-        "key": "char_4064_mlynar:skchr_mlynar_1:9:active",
+        "key": "char_4064_mlynar:skchr_mlynar_1:9:active:charge-37.5",
+        "finalAttack": 1480.6000000000001,
+        "physicalRate": 0.5790165658690507
+      },
+      {
+        "key": "char_4064_mlynar:skchr_mlynar_1:9:active:charge-75",
+        "finalAttack": 2116.4,
+        "physicalRate": 0.631431326146025
+      },
+      {
+        "key": "char_4064_mlynar:skchr_mlynar_1:9:active:charge-100",
         "finalAttack": 2541,
         "physicalRate": 0.6410728372337628
       },
       {
-        "key": "char_4064_mlynar:skchr_mlynar_2:9:active",
+        "key": "char_4064_mlynar:skchr_mlynar_2:9:active:charge-37.5",
+        "finalAttack": 1406.57,
+        "physicalRate": 0.5788412656674555
+      },
+      {
+        "key": "char_4064_mlynar:skchr_mlynar_2:9:active:charge-62.5",
+        "finalAttack": 1809.9399999999998,
+        "physicalRate": 0.62573406959418
+      },
+      {
+        "key": "char_4064_mlynar:skchr_mlynar_2:9:active:charge-100",
         "finalAttack": 2413.95,
         "physicalRate": 0.6336225786659655
       },
       {
-        "key": "char_4064_mlynar:skchr_mlynar_3:9:active",
+        "key": "char_4064_mlynar:skchr_mlynar_3:9:active:charge-55",
+        "finalAttack": 2439.36,
+        "physicalRate": 0.6336225786659655
+      },
+      {
+        "key": "char_4064_mlynar:skchr_mlynar_3:9:active:charge-100",
         "finalAttack": 3811.5000000000005,
         "physicalRate": 0.6671049171706548
       },
@@ -4209,22 +4264,57 @@
         "physicalRate": 0.6336225786659655
       },
       {
-        "key": "char_1043_leizi2:skchr_leizi2_1:9:active",
+        "key": "char_1043_leizi2:skchr_leizi2_1:9:active:charge-0",
+        "finalAttack": 1481.4150000000002,
+        "physicalRate": 0.5790165658690507
+      },
+      {
+        "key": "char_1043_leizi2:skchr_leizi2_1:9:active:charge-27.5",
+        "finalAttack": 2294.2940000000003,
+        "physicalRate": 0.6333596283635726
+      },
+      {
+        "key": "char_1043_leizi2:skchr_leizi2_1:9:active:charge-100",
         "finalAttack": 4444.245,
         "physicalRate": 0.669997370496976
       },
       {
-        "key": "char_1043_leizi2:skchr_leizi2_2:9:active",
+        "key": "char_1043_leizi2:skchr_leizi2_2:9:active:charge-52.5",
+        "finalAttack": 1282.395,
+        "physicalRate": 0.5740205101235867
+      },
+      {
+        "key": "char_1043_leizi2:skchr_leizi2_2:9:active:charge-100",
         "finalAttack": 1877.85,
         "physicalRate": 0.6276623718117276
       },
       {
-        "key": "char_1043_leizi2:skchr_leizi2_3:9:normal",
+        "key": "char_1043_leizi2:skchr_leizi2_3:9:normal:charge-37.5",
+        "finalAttack": 2189.22,
+        "physicalRate": 0.633271978262775
+      },
+      {
+        "key": "char_1043_leizi2:skchr_leizi2_3:9:normal:charge-90",
+        "finalAttack": 3505.32,
+        "physicalRate": 0.6640371636427382
+      },
+      {
+        "key": "char_1043_leizi2:skchr_leizi2_3:9:normal:charge-100",
         "finalAttack": 3755.7,
         "physicalRate": 0.6671049171706548
       },
       {
-        "key": "char_1043_leizi2:skchr_leizi2_3:9:current",
+        "key": "char_1043_leizi2:skchr_leizi2_3:9:current:charge-37.5",
+        "finalAttack": 477.4,
+        "physicalRate": 0.26575510561837146
+      },
+      {
+        "key": "char_1043_leizi2:skchr_leizi2_3:9:current:charge-90",
+        "finalAttack": 764.4,
+        "physicalRate": 0.4532386712244719
+      },
+      {
+        "key": "char_1043_leizi2:skchr_leizi2_3:9:current:charge-100",
         "finalAttack": 819,
         "physicalRate": 0.4950477693049347
       },
@@ -4575,36 +4665,36 @@
       }
     ],
     "attackQuartiles": {
-      "includedStageCount": 787,
+      "includedStageCount": 805,
       "excludedStageCount": 69,
       "rows": [
         {
           "label": "下位25%",
           "minAttack": 90.89999999999999,
           "maxAttack": 839,
-          "stageCount": 198,
-          "meanPhysicalRate": 0.35989131387501094
+          "stageCount": 202,
+          "meanPhysicalRate": 0.35934241596655064
         },
         {
           "label": "25～50%",
           "minAttack": 844,
-          "maxAttack": 1364,
-          "stageCount": 196,
-          "meanPhysicalRate": 0.5482831312909068
+          "maxAttack": 1373,
+          "stageCount": 201,
+          "meanPhysicalRate": 0.5489046135786136
         },
         {
           "label": "50～75%",
-          "minAttack": 1364.3999999999999,
-          "maxAttack": 2104,
-          "stageCount": 196,
-          "meanPhysicalRate": 0.6057681815823882
+          "minAttack": 1373.1,
+          "maxAttack": 2111.4,
+          "stageCount": 201,
+          "meanPhysicalRate": 0.6058143849950003
         },
         {
           "label": "上位25%",
-          "minAttack": 2111.4,
+          "minAttack": 2116,
           "maxAttack": 9497.6,
-          "stageCount": 197,
-          "meanPhysicalRate": 0.6432578608125294
+          "stageCount": 201,
+          "meanPhysicalRate": 0.6432143777562357
         }
       ]
     },
@@ -4631,18 +4721,18 @@
         "key": "WARRIOR",
         "label": "前衛",
         "skillCount": 179,
-        "stageCount": 200,
+        "stageCount": 218,
         "skill": {
-          "physicalWins": 1182197,
+          "physicalWins": 1177697.3333333333,
           "ties": 193139.5,
-          "artsWins": 666874.5,
+          "artsWins": 671374.1666666667,
           "count": 2042211
         },
         "stage": {
-          "physicalWins": 1312358,
-          "ties": 222871,
-          "artsWins": 746571,
-          "count": 2281800
+          "physicalWins": 1424137,
+          "ties": 239089,
+          "artsWins": 823936,
+          "count": 2487162
         }
       },
       {
@@ -4759,54 +4849,54 @@
         "key": "6",
         "label": "★6",
         "skillCount": 342,
-        "stageCount": 409,
+        "stageCount": 421,
         "skill": {
-          "physicalWins": 2213416.25,
+          "physicalWins": 2211337.25,
           "ties": 340493.5,
-          "artsWins": 1347968.2500000002,
+          "artsWins": 1350047.2500000002,
           "count": 3901878
         },
         "stage": {
-          "physicalWins": 2614213,
-          "ties": 411671,
-          "artsWins": 1640397,
-          "count": 4666281
+          "physicalWins": 2692380,
+          "ties": 422483,
+          "artsWins": 1688326,
+          "count": 4803189
         }
       },
       {
         "key": "5",
         "label": "★5",
         "skillCount": 302,
-        "stageCount": 336,
+        "stageCount": 339,
         "skill": {
-          "physicalWins": 1804632.5000000002,
+          "physicalWins": 1804006.0000000002,
           "ties": 272348,
-          "artsWins": 1368537.5,
+          "artsWins": 1369164,
           "count": 3445518
         },
         "stage": {
-          "physicalWins": 1977954,
-          "ties": 302983,
-          "artsWins": 1552487,
-          "count": 3833424
+          "physicalWins": 1998004,
+          "ties": 305686,
+          "artsWins": 1563961,
+          "count": 3867651
         }
       },
       {
         "key": "4",
         "label": "★4",
         "skillCount": 96,
-        "stageCount": 99,
+        "stageCount": 102,
         "skill": {
-          "physicalWins": 555130.5,
+          "physicalWins": 553336.3333333333,
           "ties": 86802,
-          "artsWins": 453331.5,
+          "artsWins": 455125.6666666667,
           "count": 1095264
         },
         "stage": {
-          "physicalWins": 565849,
-          "ties": 89505,
-          "artsWins": 474137,
-          "count": 1129491
+          "physicalWins": 579411,
+          "ties": 92208,
+          "artsWins": 492099,
+          "count": 1163718
         }
       },
       {
@@ -4865,7 +4955,7 @@
       }
     ],
     "skillCount": 752,
-    "stageCount": 856,
+    "stageCount": 874,
     "skillPhysicalRateBins": [
       {
         "lower": 0,
@@ -4885,7 +4975,7 @@
       {
         "lower": 30,
         "upper": 40,
-        "count": 99
+        "count": 100
       },
       {
         "lower": 40,
@@ -4900,7 +4990,7 @@
       {
         "lower": 60,
         "upper": 70,
-        "count": 302
+        "count": 301
       },
       {
         "lower": 70,
@@ -7140,9 +7230,9 @@
         "operatorId": "char_445_wscoot",
         "operatorName": "ウィンドスクート",
         "votes": {
-          "physicalWins": 12914,
+          "physicalWins": 11119.833333333332,
           "ties": 1802,
-          "artsWins": 8102,
+          "artsWins": 9896.166666666668,
           "count": 22818
         },
         "skills": [
@@ -7151,9 +7241,9 @@
             "skillIndex": 1,
             "skillName": "攻防一如",
             "votes": {
-              "physicalWins": 5753,
+              "physicalWins": 4236.333333333332,
               "ties": 901,
-              "artsWins": 4755,
+              "artsWins": 6271.666666666667,
               "count": 11409
             }
           },
@@ -7162,9 +7252,9 @@
             "skillIndex": 2,
             "skillName": "快刀連斬",
             "votes": {
-              "physicalWins": 7161,
+              "physicalWins": 6883.5,
               "ties": 901,
-              "artsWins": 3347,
+              "artsWins": 3624.5,
               "count": 11409
             }
           }
@@ -11343,9 +11433,9 @@
         "operatorId": "char_486_takila",
         "operatorName": "テキーラ",
         "votes": {
-          "physicalWins": 14368,
+          "physicalWins": 13741.500000000002,
           "ties": 1802,
-          "artsWins": 6648,
+          "artsWins": 7274.5,
           "count": 22818
         },
         "skills": [
@@ -11354,9 +11444,9 @@
             "skillIndex": 1,
             "skillName": "即断即決",
             "votes": {
-              "physicalWins": 7139,
+              "physicalWins": 6806.5,
               "ties": 901,
-              "artsWins": 3369,
+              "artsWins": 3701.5,
               "count": 11409
             }
           },
@@ -11365,9 +11455,9 @@
             "skillIndex": 2,
             "skillName": "極刃奇襲",
             "votes": {
-              "physicalWins": 7229,
+              "physicalWins": 6935.000000000002,
               "ties": 901,
-              "artsWins": 3279,
+              "artsWins": 3573.0000000000005,
               "count": 11409
             }
           }
@@ -14601,9 +14691,9 @@
         "operatorId": "char_4064_mlynar",
         "operatorName": "ムリナール",
         "votes": {
-          "physicalWins": 22154,
+          "physicalWins": 21452,
           "ties": 2703,
-          "artsWins": 9370,
+          "artsWins": 10072,
           "count": 34227
         },
         "skills": [
@@ -14612,9 +14702,9 @@
             "skillIndex": 1,
             "skillName": "秘めたる怒り",
             "votes": {
-              "physicalWins": 7314,
+              "physicalWins": 7041.333333333334,
               "ties": 901,
-              "artsWins": 3194,
+              "artsWins": 3466.6666666666674,
               "count": 11409
             }
           },
@@ -14623,9 +14713,9 @@
             "skillIndex": 2,
             "skillName": "癒えぬ悲しみ",
             "votes": {
-              "physicalWins": 7229,
+              "physicalWins": 6990.666666666668,
               "ties": 901,
-              "artsWins": 3279,
+              "artsWins": 3517.3333333333335,
               "count": 11409
             }
           },
@@ -14634,9 +14724,9 @@
             "skillIndex": 3,
             "skillName": "輝かざる栄光",
             "votes": {
-              "physicalWins": 7611,
+              "physicalWins": 7420,
               "ties": 901,
-              "artsWins": 2897,
+              "artsWins": 3088,
               "count": 11409
             }
           }
@@ -16433,9 +16523,9 @@
         "operatorId": "char_1043_leizi2",
         "operatorName": "司霆レイズ",
         "votes": {
-          "physicalWins": 21434.5,
+          "physicalWins": 20057.5,
           "ties": 2703,
-          "artsWins": 10089.5,
+          "artsWins": 11466.500000000002,
           "count": 34227
         },
         "skills": [
@@ -16444,9 +16534,9 @@
             "skillIndex": 1,
             "skillName": "浩気不滅",
             "votes": {
-              "physicalWins": 7644,
+              "physicalWins": 7158.666666666667,
               "ties": 901,
-              "artsWins": 2864,
+              "artsWins": 3349.333333333334,
               "count": 11409
             }
           },
@@ -16455,9 +16545,9 @@
             "skillIndex": 2,
             "skillName": "雷霆摂威",
             "votes": {
-              "physicalWins": 7161,
+              "physicalWins": 6855,
               "ties": 901,
-              "artsWins": 3347,
+              "artsWins": 3653,
               "count": 11409
             }
           },
@@ -16466,9 +16556,9 @@
             "skillIndex": 3,
             "skillName": "天地通明",
             "votes": {
-              "physicalWins": 6629.5,
+              "physicalWins": 6043.83333333333,
               "ties": 901,
-              "artsWins": 3878.5,
+              "artsWins": 4464.166666666668,
               "count": 11409
             }
           }
@@ -18145,15 +18235,15 @@
           "count": 9653
         },
         "[\"char_445_wscoot\",1,\"skchr_wscoot_1\"]": {
-          "physicalWins": 5053,
+          "physicalWins": 3824.0000000000005,
           "ties": 879,
-          "artsWins": 3721,
+          "artsWins": 4950.000000000001,
           "count": 9653
         },
         "[\"char_445_wscoot\",2,\"skchr_wscoot_2\"]": {
-          "physicalWins": 6116,
+          "physicalWins": 5902.5,
           "ties": 879,
-          "artsWins": 2658,
+          "artsWins": 2871.5,
           "count": 9653
         },
         "[\"char_4083_chimes\",1,\"skcom_atk_up[3]\"]": {
@@ -19639,15 +19729,15 @@
           "count": 9653
         },
         "[\"char_486_takila\",1,\"skchr_takila_1\"]": {
-          "physicalWins": 6116,
+          "physicalWins": 5879.5,
           "ties": 879,
-          "artsWins": 2658,
+          "artsWins": 2894.5,
           "count": 9653
         },
         "[\"char_486_takila\",2,\"skchr_takila_2\"]": {
-          "physicalWins": 6116,
+          "physicalWins": 5951.000000000001,
           "ties": 879,
-          "artsWins": 2658,
+          "artsWins": 2823,
           "count": 9653
         },
         "[\"char_102_texas\",2,\"skchr_texas_2\"]": {
@@ -20827,21 +20917,21 @@
           "count": 9653
         },
         "[\"char_4064_mlynar\",1,\"skchr_mlynar_1\"]": {
-          "physicalWins": 6142,
+          "physicalWins": 5982.333333333334,
           "ties": 879,
-          "artsWins": 2632,
+          "artsWins": 2791.666666666667,
           "count": 9653
         },
         "[\"char_4064_mlynar\",2,\"skchr_mlynar_2\"]": {
-          "physicalWins": 6116,
+          "physicalWins": 5973.666666666667,
           "ties": 879,
-          "artsWins": 2658,
+          "artsWins": 2800.3333333333335,
           "count": 9653
         },
         "[\"char_4064_mlynar\",3,\"skchr_mlynar_3\"]": {
-          "physicalWins": 6220,
+          "physicalWins": 6168,
           "ties": 879,
-          "artsWins": 2554,
+          "artsWins": 2606,
           "count": 9653
         },
         "[\"char_133_mm\",1,\"skchr_mm_1\"]": {
@@ -21499,21 +21589,21 @@
           "count": 9653
         },
         "[\"char_1043_leizi2\",1,\"skchr_leizi2_1\"]": {
-          "physicalWins": 6220,
+          "physicalWins": 6008.333333333334,
           "ties": 879,
-          "artsWins": 2554,
+          "artsWins": 2765.666666666667,
           "count": 9653
         },
         "[\"char_1043_leizi2\",2,\"skchr_leizi2_2\"]": {
-          "physicalWins": 6116,
+          "physicalWins": 5902.5,
           "ties": 879,
-          "artsWins": 2658,
+          "artsWins": 2871.5,
           "count": 9653
         },
         "[\"char_1043_leizi2\",3,\"skchr_leizi2_3\"]": {
-          "physicalWins": 5615.5,
+          "physicalWins": 5164.833333333332,
           "ties": 879,
-          "artsWins": 3158.5,
+          "artsWins": 3609.1666666666665,
           "count": 9653
         },
         "[\"char_4183_mortis\",1,\"skchr_mortis_1\"]": {
@@ -22659,15 +22749,15 @@
           "count": 1717
         },
         "[\"char_445_wscoot\",1,\"skchr_wscoot_1\"]": {
-          "physicalWins": 685,
+          "physicalWins": 402.00000000000006,
           "ties": 22,
-          "artsWins": 1010,
+          "artsWins": 1293,
           "count": 1717
         },
         "[\"char_445_wscoot\",2,\"skchr_wscoot_2\"]": {
-          "physicalWins": 1015,
+          "physicalWins": 955,
           "ties": 22,
-          "artsWins": 680,
+          "artsWins": 740,
           "count": 1717
         },
         "[\"char_4083_chimes\",1,\"skcom_atk_up[3]\"]": {
@@ -24153,15 +24243,15 @@
           "count": 1717
         },
         "[\"char_486_takila\",1,\"skchr_takila_1\"]": {
-          "physicalWins": 993,
+          "physicalWins": 902,
           "ties": 22,
-          "artsWins": 702,
+          "artsWins": 793,
           "count": 1717
         },
         "[\"char_486_takila\",2,\"skchr_takila_2\"]": {
-          "physicalWins": 1083,
+          "physicalWins": 957.6666666666667,
           "ties": 22,
-          "artsWins": 612,
+          "artsWins": 737.3333333333334,
           "count": 1717
         },
         "[\"char_102_texas\",2,\"skchr_texas_2\"]": {
@@ -25341,21 +25431,21 @@
           "count": 1717
         },
         "[\"char_4064_mlynar\",1,\"skchr_mlynar_1\"]": {
-          "physicalWins": 1142,
+          "physicalWins": 1031.6666666666667,
           "ties": 22,
-          "artsWins": 553,
+          "artsWins": 663.3333333333334,
           "count": 1717
         },
         "[\"char_4064_mlynar\",2,\"skchr_mlynar_2\"]": {
-          "physicalWins": 1083,
+          "physicalWins": 989.6666666666667,
           "ties": 22,
-          "artsWins": 612,
+          "artsWins": 705.3333333333333,
           "count": 1717
         },
         "[\"char_4064_mlynar\",3,\"skchr_mlynar_3\"]": {
-          "physicalWins": 1357,
+          "physicalWins": 1220,
           "ties": 22,
-          "artsWins": 338,
+          "artsWins": 475,
           "count": 1717
         },
         "[\"char_133_mm\",1,\"skchr_mm_1\"]": {
@@ -26013,21 +26103,21 @@
           "count": 1717
         },
         "[\"char_1043_leizi2\",1,\"skchr_leizi2_1\"]": {
-          "physicalWins": 1388,
+          "physicalWins": 1121.0000000000002,
           "ties": 22,
-          "artsWins": 307,
+          "artsWins": 574.0000000000001,
           "count": 1717
         },
         "[\"char_1043_leizi2\",2,\"skchr_leizi2_2\"]": {
-          "physicalWins": 1015,
+          "physicalWins": 927,
           "ties": 22,
-          "artsWins": 680,
+          "artsWins": 768,
           "count": 1717
         },
         "[\"char_1043_leizi2\",3,\"skchr_leizi2_3\"]": {
-          "physicalWins": 990,
+          "physicalWins": 857.1666666666667,
           "ties": 22,
-          "artsWins": 705,
+          "artsWins": 837.8333333333331,
           "count": 1717
         },
         "[\"char_4183_mortis\",1,\"skchr_mortis_1\"]": {
@@ -27173,15 +27263,15 @@
           "count": 39
         },
         "[\"char_445_wscoot\",1,\"skchr_wscoot_1\"]": {
-          "physicalWins": 15,
+          "physicalWins": 10.333333333333336,
           "ties": 0,
-          "artsWins": 24,
+          "artsWins": 28.666666666666668,
           "count": 39
         },
         "[\"char_445_wscoot\",2,\"skchr_wscoot_2\"]": {
-          "physicalWins": 30,
+          "physicalWins": 26,
           "ties": 0,
-          "artsWins": 9,
+          "artsWins": 13,
           "count": 39
         },
         "[\"char_4083_chimes\",1,\"skcom_atk_up[3]\"]": {
@@ -28667,15 +28757,15 @@
           "count": 39
         },
         "[\"char_486_takila\",1,\"skchr_takila_1\"]": {
-          "physicalWins": 30,
+          "physicalWins": 25,
           "ties": 0,
-          "artsWins": 9,
+          "artsWins": 14,
           "count": 39
         },
         "[\"char_486_takila\",2,\"skchr_takila_2\"]": {
-          "physicalWins": 30,
+          "physicalWins": 26.33333333333334,
           "ties": 0,
-          "artsWins": 9,
+          "artsWins": 12.666666666666666,
           "count": 39
         },
         "[\"char_102_texas\",2,\"skchr_texas_2\"]": {
@@ -29855,21 +29945,21 @@
           "count": 39
         },
         "[\"char_4064_mlynar\",1,\"skchr_mlynar_1\"]": {
-          "physicalWins": 30,
+          "physicalWins": 27.33333333333334,
           "ties": 0,
-          "artsWins": 9,
+          "artsWins": 11.666666666666666,
           "count": 39
         },
         "[\"char_4064_mlynar\",2,\"skchr_mlynar_2\"]": {
-          "physicalWins": 30,
+          "physicalWins": 27.33333333333334,
           "ties": 0,
-          "artsWins": 9,
+          "artsWins": 11.666666666666666,
           "count": 39
         },
         "[\"char_4064_mlynar\",3,\"skchr_mlynar_3\"]": {
-          "physicalWins": 34,
+          "physicalWins": 32,
           "ties": 0,
-          "artsWins": 5,
+          "artsWins": 7,
           "count": 39
         },
         "[\"char_133_mm\",1,\"skchr_mm_1\"]": {
@@ -30527,21 +30617,21 @@
           "count": 39
         },
         "[\"char_1043_leizi2\",1,\"skchr_leizi2_1\"]": {
-          "physicalWins": 36,
+          "physicalWins": 29.33333333333334,
           "ties": 0,
-          "artsWins": 3,
+          "artsWins": 9.666666666666666,
           "count": 39
         },
         "[\"char_1043_leizi2\",2,\"skchr_leizi2_2\"]": {
-          "physicalWins": 30,
+          "physicalWins": 25.5,
           "ties": 0,
-          "artsWins": 9,
+          "artsWins": 13.5,
           "count": 39
         },
         "[\"char_1043_leizi2\",3,\"skchr_leizi2_3\"]": {
-          "physicalWins": 24,
+          "physicalWins": 21.833333333333332,
           "ties": 0,
-          "artsWins": 15,
+          "artsWins": 17.166666666666664,
           "count": 39
         },
         "[\"char_4183_mortis\",1,\"skchr_mortis_1\"]": {
