@@ -412,6 +412,10 @@ export function getLabNotebookItem(lab: LabId): NavigationItem {
   }
 }
 
+export function labNotebookTarget(lab: LabId): string {
+  return `arknights-notebook-${lab}`
+}
+
 export const DC3_HOME_ITEM: NavigationItem = {
   id: 'dc3-home',
   href: '#/dc3',
@@ -806,6 +810,21 @@ function collectNavigationItems(items: readonly NavigationItem[]): NavigationIte
   }
   items.forEach(visit)
   return [...indexed.values()]
+}
+
+// Use the same hierarchy as the lab directories, including nested analysis pages.
+const labPages: Record<LabId, readonly NavigationItem[]> = {
+  'physical-arts-lab': PHYSICAL_ARTS_LAB_ITEMS,
+  'normal-elite-lab': NORMAL_ELITE_LAB_ITEMS,
+  'mech-accord-lab': MECH_ACCORD_LAB_ITEMS,
+}
+const labByPage = new Map<NavigationPage, LabId>()
+for (const lab of Object.keys(labPages) as LabId[]) {
+  for (const item of collectNavigationItems(labPages[lab])) labByPage.set(item.id, lab)
+}
+
+export function getLabForPage(page: NavigationPage): LabId | undefined {
+  return labByPage.get(page)
 }
 
 export const APP_NAV_ITEMS: readonly NavigationItem[] = collectNavigationItems([

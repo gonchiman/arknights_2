@@ -7,7 +7,7 @@ import { discardNotebookImages, storeNotebookImages } from '../lib/labNotebookIm
 import { LabNotebookDropZone } from './LabNotebookDropZone'
 import { LabNotebookTrash } from './LabNotebookTrash'
 import { LabNotebookUnit, type UnitSwap } from './LabNotebookUnit'
-import { LAB_PATHS, STANDARD_PAGE_TITLES } from '../lib/navigation'
+import { LAB_PATHS, labNotebookTarget, STANDARD_PAGE_TITLES } from '../lib/navigation'
 import type { LabId } from '../lib/routes'
 import { PageBreadcrumbs } from './PageBreadcrumbs'
 import { PageLayout, PageOutputHeader } from './PageLayout'
@@ -54,6 +54,16 @@ export function LabNotebookPage({ lab }: { lab: LabId }) {
   const dirty = useRef(notebook.pending)
   const pendingFocus = useRef<'editor' | number | null>(null)
   const retiredImages = useRef<NotebookImage[]>([])
+
+  // A tab is a reusable destination only while it displays this lab's notebook.
+  useLayoutEffect(() => {
+    const target = labNotebookTarget(lab)
+    if (window.name && window.name !== target) return
+    window.name = target
+    return () => {
+      if (window.name === target) window.name = ''
+    }
+  }, [lab])
 
   const save = useCallback(() => {
     window.clearTimeout(timer.current)
