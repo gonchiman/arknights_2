@@ -100,6 +100,12 @@
 
 .sidebar-nav-group + .sidebar-nav-group { margin-top: 18px; }
 
+.sidebar-nav-group li > ul > li {
+  display: flow-root;
+  /* リンク左端の罫線3pxを含めて、一覧と同じ20pxの字下げにする。 */
+  padding-inline-start: 17px;
+}
+
 .sidebar-nav-link {
   min-width: 0;
   display: flex;
@@ -287,6 +293,10 @@
   .app-content { padding: 10px 10px 32px; }
   .site-footer { width: calc(100% - 20px); display: block; }
   .site-footer > * { display: block; margin-bottom: 5px; }
+}
+
+@media (max-width: 360px) {
+  .sidebar-nav-group li > ul .sidebar-nav-link { font-size: 13px; }
 }
 
 @media (pointer: coarse) {

@@ -435,7 +435,7 @@ export const ARCHIVE_ITEM: NavigationItem = {
 }
 
 export const PRIMARY_NAV_GROUPS: readonly NavigationGroup[] = [
-  { label: 'ラボ', items: [PHYSICAL_ARTS_LAB_ITEM] },
+  { label: 'ラボ', items: [{ ...PHYSICAL_ARTS_LAB_ITEM, children: PHYSICAL_ARTS_CHILD_LABS }] },
   { label: '敵データ', items: [{
     id: 'main-enemy-spawns',
     href: '#/analysis/enemies/main-spawns',
@@ -830,7 +830,6 @@ export function getLabForPage(page: NavigationPage): LabId | undefined {
 export const APP_NAV_ITEMS: readonly NavigationItem[] = collectNavigationItems([
   ...PRIMARY_NAV_GROUPS.flatMap(group => group.items),
   ...PHYSICAL_ARTS_LAB_ITEMS,
-  ...PHYSICAL_ARTS_CHILD_LABS,
   ...NORMAL_ELITE_LAB_ITEMS,
   ...MECH_ACCORD_LAB_ITEMS,
   ...DC3_NAV_ITEMS.map(item => ({ ...item, label: `${DC3_HOME_ITEM.label} ${item.label}` })),

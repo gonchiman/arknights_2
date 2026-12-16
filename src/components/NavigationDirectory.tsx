@@ -10,11 +10,17 @@ type NavigationDirectoryProps = {
   groupHeading?: 'h2' | 'h3'
 }
 
-function PageLinks({ items, linkIcon }: { items: readonly NavigationItem[]; linkIcon?: ReactNode }) {
+type PageLinksProps = {
+  items: readonly NavigationItem[]
+  linkIcon?: ReactNode
+  renderLink?: (item: NavigationItem) => ReactNode
+}
+
+export function PageLinks({ items, linkIcon, renderLink }: PageLinksProps) {
   return <ul>
     {items.map(item => <li key={item.id}>
-      <a href={item.href}>{linkIcon}{item.label}</a>
-      {!!item.children?.length && <PageLinks items={item.children} />}
+      {renderLink ? renderLink(item) : <a href={item.href}>{linkIcon}{item.label}</a>}
+      {!!item.children?.length && <PageLinks items={item.children} renderLink={renderLink} />}
     </li>)}
   </ul>
 }
