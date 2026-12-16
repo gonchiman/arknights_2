@@ -6,7 +6,7 @@ import { formatAdvantagePercentage } from './DamageThreeSkillRankStatisticsTable
 export const VOTE_NUMBER = new Intl.NumberFormat('ja-JP', { maximumFractionDigits: 3 })
 export const VOTE_DISPLAY_UNITS = [['votes', '票数'], ['rate', '得票率']] as const
 export type VoteDisplayUnit = typeof VOTE_DISPLAY_UNITS[number][0]
-const FRACTIONAL_VOTE_NOTE = '敵の出現1回につき各スキルの1票を有効な段階に均等配分し、初撃と上限到達の両方がある段階ではその票を折半します。'
+const FRACTIONAL_VOTE_NOTE = '敵の出現1回につき各スキルの1票を有効な段階に均等配分し、段階内に複数の条件がある場合はさらに等分します。'
 const PRECISE_DAMAGE = new Intl.NumberFormat('ja-JP', { maximumSignificantDigits: 12 })
 const EXACT_COUNT = new Intl.NumberFormat('ja-JP', { maximumSignificantDigits: 21 })
 const TABLE = 'damage-two-table dc3-statistics-table dc3-operator-vote-table'

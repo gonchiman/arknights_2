@@ -18,9 +18,10 @@ const readData = async name => JSON.parse(await readFile(new URL('../src/data/' 
 test('段階定義の変更履歴は新版順に短い概要だけを表示し、未指定の版は保存済みの更新概要を使う', () => {
   const second = readDefinition(folder, 'v2')
   const notes = [baseline.summary, second.summary]
-  const history = getSkillStageHistory([baseline, { version: 'v10', summary: '新しい定義' }, second])
+  const history = getSkillStageHistory([baseline, { version: 'v10', summary: '新しい定義' }, second, readDefinition(folder, 'v3')])
   assert.deepEqual(history, [
     { version: 'v10', summary: '新しい定義' },
+    { version: 'v3', summary: '解放者の発動条件を蓄積率別に整理' },
     { version: 'v2', summary: '操機術師の初撃と上限到達を分割' },
     { version: 'v1', summary: '段階定義の初版' },
   ])
@@ -73,10 +74,32 @@ test('v2は操機術師8スキルの9段階だけを初撃と上限到達に分�
   }
 })
 
-test('段階定義v2の合計ダメージから各スキルの標準条件の得票を再現できる', async () => {
-  const definition = readDefinition(folder, 'v2')
+test('段階定義v3は解放者の比較可能な11段階だけを置き換え、4つの重複条件を統合する', () => {
+  const previous = readDefinition(folder, 'v2')
+  const current = readDefinition(folder, 'v3')
+  assert.equal(current.previousVersion, previous.version)
+  assert.deepEqual(current.counts, { candidates: 1113, operators: 345, skills: 752, stages: 874 })
+  const { conditions, changed, removed, added } = compareDefinitions(previous, current)
+  assert.deepEqual([conditions, changed.length, removed.length, added.length], [null, 0, 11, 29])
+  assert.deepEqual(removed, previous.rows.filter(row =>
+    row.comparable && row.fields.some(field => field.key === 'guard.traitChargePercent')))
+  const groups = Map.groupBy(added, row => row.stageGroupKey)
+  assert.deepEqual(new Set(groups.keys()), new Set(removed.map(row => row.key)))
+  assert.equal([...groups.values()].filter(rows => rows.length === 2).length, 4)
+  for (const rows of groups.values()) {
+    const charges = rows.map(row => row.fields.find(field => field.key === 'guard.traitChargePercent'))
+    assert.ok(charges.every(field => field.locked && field.defaultValue === 100))
+    assert.equal(new Set(charges.map(field => field.value)).size, rows.length)
+    for (const name of ['初回最速', '再発動最速', '最大蓄積']) {
+      assert.equal(rows.filter(row => row.label.includes(name)).length, 1)
+    }
+  }
+})
+
+test('段階定義v3の合計ダメージから各スキルの標準条件の得票を再現できる', async () => {
+  const definition = readDefinition(folder, 'v3')
   const [totals, votes] = await Promise.all([
-    readData('physicalArtsEnemyDamageTotalsV6.json'), readData('damageThreeEnemySpawnDefault.json'),
+    readData('physicalArtsEnemyDamageTotalsV7.json'), readData('damageThreeEnemySpawnDefault.json'),
   ])
   assert.equal(totals.stageDefinitionVersion, definition.version)
   assert.equal(totals.stageDefinitionSha256, definition.definitionSha256)

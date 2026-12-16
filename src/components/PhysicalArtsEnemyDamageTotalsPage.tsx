@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import archivedTotals from '../data/physicalArtsEnemyDamageTotalsV6.json'
+import archivedTotals from '../data/physicalArtsEnemyDamageTotalsV7.json'
 import { openGraphExport, readGraphExportDraft, type EnemyDamageTotalsTableImageSource } from '../lib/graphExportDraft'
 import { HOME_LINK, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_ITEM, PHYSICAL_ARTS_LAB_ITEM } from '../lib/navigation'
 import { getProfessionLabel } from '../lib/operatorFilters'
@@ -81,8 +81,12 @@ export default function PhysicalArtsEnemyDamageTotalsPage({ exportReturn }: { ex
   const [restoredView] = useState(() => {
     const draft = exportReturn ? readGraphExportDraft(exportReturn) : null
     const view = draft?.returnView
-    if (view?.tab === 'enemy-damage-totals' && view.aggregationVersion === archive.aggregationVersion
-      && selectionsByEntry.has(view.entryId)) return view
+    if (view?.tab === 'enemy-damage-totals' && view.aggregationVersion === archive.aggregationVersion) {
+      if (selectionsByEntry.has(view.entryId)) return view
+      // A saved v6 Liberator comparison always used full charge.
+      const capped = selectionsByEntry.get(view.entryId + ':charge-100')
+      if (capped) return { ...view, entryId: capped.stage.key }
+    }
     return undefined
   })
   const [selection, setSelection] = useState<Selection | undefined>(() =>
