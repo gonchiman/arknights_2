@@ -1,6 +1,7 @@
 import type { EnemyBoxplotRange, EnemyBoxplotStatistics } from './enemyBoxplotComparison.ts'
 import type { EnemyStatKey } from './enemyStatMetrics.ts'
-import type { NormalEliteStats, NormalEliteUnit } from './normalEliteStats.ts'
+import type { GraphExportNormalEliteBoxplotDocument } from './graphExportDraft.ts'
+import { NORMAL_ELITE_METRICS, type NormalEliteStats, type NormalEliteUnit } from './normalEliteStats.ts'
 import { normalEliteCountLabel } from './normalEliteStatsTable.ts'
 
 const GROUPS = [['normal', '通常敵'], ['elite', 'エリート']] as const
@@ -16,6 +17,31 @@ export function normalEliteBoxSeries(stats: NormalEliteStats, metric: EnemyStatK
   return GROUPS.map(([key, label]) => ({
     key, label, validCount: stats[key].metrics[metric].count, statistics: stats[key].boxes[metric],
   }))
+}
+
+export function normalEliteBoxplotTitle(axisLabel: string) {
+  return `通常敵・エリート　${axisLabel}の箱ひげ図`
+}
+
+// Keep the current metric in the original draft slot so its data is stored only once.
+export function normalEliteOtherBoxSeries(stats: NormalEliteStats, selected: EnemyStatKey) {
+  const otherSeries: Partial<Record<EnemyStatKey, NormalEliteBoxSeries[]>> = {}
+  for (const { key } of NORMAL_ELITE_METRICS) {
+    if (key === selected) continue
+    const series = normalEliteBoxSeries(stats, key)
+    if (!series.some(row => row.validCount > 0)) return undefined
+    otherSeries[key] = series
+  }
+  return otherSeries
+}
+
+export function normalEliteBoxplotDocuments(document: GraphExportNormalEliteBoxplotDocument): GraphExportNormalEliteBoxplotDocument[] {
+  const { otherSeries, ...current } = document
+  if (!otherSeries) return [document]
+  return NORMAL_ELITE_METRICS.map(({ key, axisLabel }) => key === current.selection.metric ? current : {
+    ...current, title: normalEliteBoxplotTitle(axisLabel), series: otherSeries[key]!,
+    selection: { ...current.selection, metric: key },
+  })
 }
 
 export function normalEliteBoxCounts(series: NormalEliteBoxSeries, unit: NormalEliteUnit, range: EnemyBoxplotRange) {

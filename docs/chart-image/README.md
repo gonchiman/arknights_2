@@ -231,7 +231,7 @@ await saveComparisonChartImage({
 
 このページで出力するPNGはすべて1,920×1,080 px（16:9）とする。1枚のPNGと全行のZIPでそれぞれファイル名を指定できる。既定のファイル名には出力名、集計条件、縦横比が入る。「自動名に戻す」を押すと現在の条件から再生成する。
 
-[通常敵・エリート比較ラボのステータス比較](../normal-elite-stats/README.md#分析版-v2)では、表示中のタブに応じて[箱ひげ図](../normal-elite-stats/examples/main-defense-boxplot-v2.png)または[テーブル](../normal-elite-stats/examples/main-defense-table-v2.png)を出力する。箱ひげ図は通常敵とエリートで目盛りをそろえ、画面で選択した外れ値の表示範囲を維持する。
+[通常敵・エリート比較ラボのステータス比較](../normal-elite-stats/README.md#分析版-v2)では、表示中のタブに応じて[箱ひげ図](../normal-elite-stats/examples/main-defense-boxplot-v2.png)または[テーブル](../normal-elite-stats/examples/main-defense-table-v2.png)を出力する。箱ひげ図は通常敵とエリートで目盛りをそろえ、画面で選択した外れ値の表示範囲を維持する。[箱ひげ図の一括保存](../normal-elite-stats/README.md#箱ひげ図の一括保存)では、同じ集計結果から7項目分のPNGを専用フォルダーに個別に書き込む。
 
 [メインストーリーの出現敵一覧](../main-story-spawn-table-image/README.md)からは、出現一覧と章別の表・棒グラフを出力できる。出現一覧では開始行・終了行と行・列の強調を「出力設定」で指定する。専用フォルダーを使う場合は `Arknights Analyze Tool` の直下に保存する。
 

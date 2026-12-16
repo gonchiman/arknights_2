@@ -131,6 +131,33 @@ test('folder retry uses the retained blobs and handle, and cancelled reselection
   assert.equal(f.states.at(-1).folderProgress, null)
 })
 
+test('a supplied folder writer saves individual PNGs without a picker and resumes with renewed access', async () => {
+  const f = fixture(), written = []
+  const items = ['HP', '攻撃力', '防御力', '術耐性', '移動速度', '攻撃間隔', '重量']
+    .map(key => ({ key, filename: key + '.png' }))
+  const options = { ...f.options, outputs: items, folderExport: true, archive: false }
+  const writer = { type: 'directory', name: '物理・術比較ラボ', async write(name, blob) {
+    if (written.length === 2) throw new Error('permission expired')
+    written.push([name, await blob.text()])
+    return name
+  } }
+  await f.controller.save({ ...options, directoryWriter: writer }, '', true)
+  assert.equal(f.closed(), 0)
+  assert.deepEqual(f.states.at(-1).folderProgress, { completed: 2, total: items.length })
+  assert.equal(f.states.at(-1).error, 'フォルダへの保存に失敗しました（2/7枚保存済み）。')
+  const renewed = { ...writer, async write(name, blob) {
+    written.push([name, await blob.text()])
+    return name
+  } }
+  await f.controller.save({ ...options, directoryWriter: renewed }, '', true)
+  assert.deepEqual(written, items.map(item => [item.filename, item.key]))
+  assert.deepEqual(f.events, items.map(item => 'generate:' + item.filename))
+  assert.deepEqual(f.downloads, [])
+  assert.equal(f.closed(), 1)
+  assert.equal(f.states.at(-1).error, false)
+  assert.equal(f.states.at(-1).folderProgress, null)
+})
+
 test('reset drops an unfinished folder transaction; later exports avoid existing names', async () => {
   const f = fixture(), folder = directory(f.events, 2)
   let pickers = 0

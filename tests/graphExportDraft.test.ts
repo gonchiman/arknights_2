@@ -6,6 +6,8 @@ import {
   INK_PAVILION_ROUTE_CLASS_DISPLAY_VERSION, INK_PAVILION_ROUTE_CLASS_VERSION,
 } from '../src/lib/inkPavilionRouteClasses.ts'
 import { RELATIVE_DAMAGE_MARGIN_BIN_WIDTH } from '../src/lib/physicalArtsRelativeDamageMargin.ts'
+import { normalEliteBoxplotDocuments } from '../src/lib/normalEliteBoxplot.ts'
+import { NORMAL_ELITE_METRICS } from '../src/lib/normalEliteStats.ts'
 import { DEFAULT_NORMAL_ELITE_SELECTION } from '../src/lib/normalEliteStatsTable.ts'
 import { parseHashRoute } from '../src/lib/routes.ts'
 import { summarizeSkillDamageRateHistogram } from '../src/lib/skillDamageRateHistogram.ts'
@@ -262,6 +264,26 @@ test('ステータス比較の箱ひげ図とテーブルは表示範囲と設�
     { key: 'elite', label: 'エリート', validCount: 9, statistics: box },
   ] as const
   const chart = { ...base, kind: 'normal-elite-boxplot', selection, series } as const
+  assert.deepEqual(normalEliteBoxplotDocuments(chart), [chart])
+  const otherSeries = Object.fromEntries(NORMAL_ELITE_METRICS
+    .filter(({ key }) => key !== selection.metric).map(({ key }) => [key, series]))
+  const batch = {
+    sourceLab, document: { ...chart, otherSeries },
+    returnView: { tab: 'normal-elite-stats', aggregationVersion, ...selection, mode: 'chart', settingsOpen: true },
+  } satisfies GraphExportDraft
+  openGraphExport(batch)
+  const batchId = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
+  assert.deepEqual(readGraphExportDraft(batchId), batch)
+  for (const invalid of [
+    null, {}, { ...otherSeries, defense: undefined }, { ...otherSeries, massLevel: series },
+    { ...otherSeries, attack: [series[1], series[0]] },
+    { ...otherSeries, maxHp: [series[0], { ...series[1], validCount: 0, statistics: null }] },
+  ]) {
+    browser.sessionStorage.setItem('arknights-graph-export:v1:' + batchId, JSON.stringify({
+      ...batch, document: { ...chart, otherSeries: invalid },
+    }))
+    assert.equal(readGraphExportDraft(batchId), null)
+  }
   const table = { ...base, kind: 'normal-elite-stats', table: {
     columns: ['統計量', '通常敵', 'エリート', '差'].map(label => ({ label })),
     rows: Array.from({ length: 8 }, () => ['中央値', '—', '2', '—']),
