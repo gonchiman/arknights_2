@@ -5,22 +5,27 @@ import { classifySkill } from '../src/lib/classifier.ts'
 import type { ExpandedOperatorSource } from '../src/lib/expandedCombatTypes.ts'
 import { getOrderedDamageThreeAttributeEntries, getPhysicalArtsStageEntries } from '../src/lib/damageCalculatorThreeAttributeComparison.ts'
 import { evaluateDamageThreeComparisonEntry } from '../src/lib/damageCalculatorThreeComparison.ts'
+import { evaluateDamageThreePairedAttacks } from '../src/lib/damageCalculatorThreeAttributeTables.ts'
 import { filterDamageThreeSkillEntries } from '../src/lib/damageThreeSkillFilters.ts'
 import { evaluateSkillRankStageSample } from '../src/lib/damageThreeSkillRankStatistics.ts'
 import { collectSkillStageDefinitions } from '../src/lib/skillStageDefinitions.ts'
 import { getStageWeightDenominators } from '../src/lib/skillStageWeights.ts'
+import { physicalArtsConditionRules } from '../src/lib/physicalArtsCondition.ts'
+import { getPhysicalArtsEnemyDamageStageLabel } from '../src/lib/physicalArtsEnemyDamage.ts'
 import type { OperatorCombatProfile, RawSkillLevel, SkillRecord } from '../src/types/skill.ts'
 
 // The reviewed fixtures exercise both legacy and recipe-backed DC3 stages without a game data cache.
 const read = <T>(path: string): T => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'))
 const arts = read<ExpandedOperatorSource[]>('../src/data/expandedArtsSources.json')
 const melee = read<ExpandedOperatorSource[]>('../src/data/expandedMeleeSources.json')
+const sources = [arts, melee, ...['Caster', 'Ranged', 'Special', 'Summon'].map(name =>
+  read<ExpandedOperatorSource[]>('../src/data/expanded' + name + 'Sources.json'))].flat()
 const { guards } = read<{ guards: { id: string; name: string; subProfessionId: string;
   skills: { skillId: string; skillIndex: number; raw: RawSkillLevel }[] }[] }>('./fixtures/sixStarGuardSources.json')
 const profiles = read<{ operatorId: string; operatorProfile: OperatorCombatProfile }[]>('./fixtures/sixStarGuardProfiles.json')
 
 function record(operatorId: string, skillIndex: number): SkillRecord {
-  const expanded = arts.find(source => source.operatorId === operatorId) ?? melee.find(source => source.operatorId === operatorId)
+  const expanded = sources.find(source => source.operatorId === operatorId)
   const guard = guards.find(source => source.id === operatorId)
   const operatorName = expanded?.operatorName ?? guard!.name
   const subProfessionId = expanded?.subProfessionId ?? guard!.subProfessionId
@@ -133,6 +138,64 @@ test('解放者は元段階ごとに同じ蓄積率を統合し、初回と再�
       }
     }
   }
+})
+
+test('強化・戦闘条件は指定した主攻撃だけを分割し、手動DC3の結果と一致する', () => {
+  const records = [
+    ...sources.map(({ operatorId, skills }) => ({ operatorId, skills })),
+    ...guards.map(({ id, skills }) => ({ operatorId: id, skills })),
+  ].flatMap(({ operatorId, skills }) => skills.filter(skill =>
+    physicalArtsConditionRules.some(rule => skill.skillId === rule.skillId))
+    .map(skill => record(operatorId, skill.skillIndex)))
+  const native = getOrderedDamageThreeAttributeEntries(records)
+  const entries = getPhysicalArtsStageEntries(records)
+  const covered = new Set<string>()
+  const pairs = [{ defense: 0, resistance: 0 }, { defense: 450, resistance: 30 }, { defense: 4000, resistance: 90 }]
+  for (const rule of physicalArtsConditionRules) {
+    const targets = native.filter(row => row.skill.skillId === rule.skillId &&
+      (!rule.operatorId || row.skill.operatorId === rule.operatorId) && rule.stageIds.includes(row.stageId))
+    assert.equal(targets.length, rule.stageIds.length, rule.skillId)
+    for (const original of targets) {
+      assert.ok(!covered.has(original.key), original.key)
+      covered.add(original.key)
+      const group = entries.filter(entry => entry.stageGroupKey === original.key)
+      assert.deepEqual(group.map(e => e.conditionState), rule.states)
+      const common = { ...pairs[1], enemyCount: 1 }
+      const baseline = evaluateDamageThreeComparisonEntry(original, common)
+      const results = new Set<string>()
+      for (const [i, row] of group.entries()) {
+        const { values, label } = rule.states[i]
+        assert.ok(getPhysicalArtsEnemyDamageStageLabel(row).endsWith('・' + label))
+        // A conflicting user input must not replace a fixed state, even for 0 or false.
+        const other = rule.states[(i + 1) % group.length].values
+        const actual = evaluateDamageThreeComparisonEntry(row, common, other)
+        assert.deepEqual(actual.errors, [], row.key)
+        for (const [key, value] of Object.entries(values)) {
+          const field = actual.fields.find(f => f.key === key)!
+          assert.deepEqual([field.value, field.locked], [value, true], row.key + ' ' + key)
+          const manual = baseline.fields.find(f => f.key === key)!
+          assert.equal(manual.locked, false)
+          if (i === 0) assert.equal(manual.value, value)
+        }
+        const sample = evaluateSkillRankStageSample(row, pairs, 'excludeAttributeEffects')!
+        const manual = evaluateDamageThreePairedAttacks({
+          entry: original, enemyCount: 1, overrides: values, excludeAttributeEffects: true,
+        }, pairs)
+        assert.deepEqual(manual.errors, [], row.key)
+        assert.deepEqual(sample.cells, manual.cells, row.key)
+        results.add(JSON.stringify(manual.cells))
+      }
+      assert.equal(results.size, group.length, original.key)
+    }
+  }
+  assert.deepEqual(new Set(entries.filter(e => e.conditionState).map(e => e.stageGroupKey)), covered)
+  for (const entry of native.filter(e => !covered.has(e.key))) {
+    assert.deepEqual(entries.find(e => e.key === entry.key), entry)
+  }
+  const found = filterDamageThreeSkillEntries(entries,
+    { kind: 'ALL', query: 'エイヤフィヤトラ S1 2回目以降', profession: 'ALL', rarity: 'ALL' })
+  assert.equal(found.length, 1)
+  assert.equal(found[0].conditionState?.values['guard.skillActivationCount'], 2)
 })
 
 test('発動回数の既定値と各段階で使う値、敵から取得する術耐性を区別する', () => {

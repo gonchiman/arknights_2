@@ -5,6 +5,7 @@ import {
   type DamageThreeComparisonEvaluationOptions,
 } from './damageCalculatorThreeComparison.ts'
 import { getDamageCalculatorThreeVirtualAttackCapability } from './damageCalculatorThree.ts'
+import { getPhysicalArtsConditionStates } from './physicalArtsCondition.ts'
 import type { SkillRecord } from '../types/skill.ts'
 
 export type DamageThreeAttributeAxis = 'defense' | 'resistance'
@@ -87,6 +88,10 @@ function liberatorStages(entry: DamageThreeAttributeEntry): DamageThreeAttribute
 export function getPhysicalArtsStageEntries(rows: readonly SkillRecord[]): DamageThreeAttributeEntry[] {
   return getOrderedDamageThreeAttributeEntries(rows).flatMap(entry => {
     if (!entry.capability.supported) return [entry]
+    const states = getPhysicalArtsConditionStates(entry.skill.operatorId, entry.skill.skillId, entry.stageId)
+    if (states) return states.map(conditionState => ({
+      ...entry, key: entry.key + ':' + conditionState.id, stageGroupKey: entry.key, conditionState,
+    }))
     if (entry.skill.subProfessionId === 'librator') return liberatorStages(entry)
     if (entry.skill.subProfessionId !== 'funnel') return [entry]
     const stage = entry.structure.guardRecipe?.stages.find(item => item.id === entry.stageId)
@@ -98,7 +103,8 @@ export function getPhysicalArtsStageEntries(rows: readonly SkillRecord[]): Damag
   })
 }
 
-export function getAttributeStageLabel(entry: Pick<DamageThreeAttributeEntry, 'stageLabel' | 'droneState' | 'liberatorCharge'>) {
+export function getAttributeStageLabel(entry: Pick<DamageThreeAttributeEntry, 'stageLabel' | 'droneState' | 'liberatorCharge' | 'conditionState'>) {
+  if (entry.conditionState) return entry.stageLabel + '・' + entry.conditionState.label
   if (entry.liberatorCharge) return entry.stageLabel + '・' + entry.liberatorCharge.label
   if (!entry.droneState) return entry.stageLabel
   const state = entry.droneState === 'FIRST' ? '初撃' : '上限到達'

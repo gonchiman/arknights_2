@@ -16,6 +16,7 @@ const shortSummaries: Record<string, string> = {
   v1: '段階定義の初版',
   v2: '操機術師の初撃と上限到達を分割',
   v3: '解放者の発動条件を蓄積率別に整理',
+  v4: '45スキルを強化・発動状態と戦闘条件で分割',
 }
 
 export function getSkillStageHistory(entries: readonly SkillStageHistoryEntry[]): SkillStageHistoryEntry[] {
