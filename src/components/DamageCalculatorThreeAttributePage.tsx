@@ -11,6 +11,7 @@ import { buildDamageCalculatorThreeSkillInformation } from '../lib/damageCalcula
 import { getEnemyMainStoryScope } from '../lib/enemyAggregationData'
 import { buildEnemyDefenseResistanceBands } from '../lib/enemyDefenseResistance'
 import { getEnemyRatingRanges } from '../lib/enemyStatRatings'
+import { DC3_NAV_ITEMS } from '../lib/navigation'
 import type { GuardInput } from '../lib/guardCombatTypes'
 import type { DamageThreeAttributeRouteSelection } from '../lib/routes'
 import type { SkillStructureSelection } from '../lib/skillStructure'
@@ -255,10 +256,8 @@ export function DamageCalculatorThreeAttributePage({ rows, loading, initialSelec
 
   return <section className="calculator-page damage-two-page damage-three-page damage-three-attribute-page">
     <h1 className="visually-hidden">攻撃属性の比較</h1>
-    <nav className="damage-three-page-actions" aria-label="計算機3の関連ページ">
-      <a className="button secondary" href="#/damage-3">計算機3</a>
-      <a className="button secondary" href="#/damage-3/comparison">スキル比較</a>
-      <a className="button secondary" href="#/damage-3/coverage">実装範囲</a>
+    <nav className="damage-three-page-actions" aria-label="DC3の関連ページ">
+      {DC3_NAV_ITEMS.map(item => <a key={item.id} className="button secondary" href={item.href}>{item.label}</a>)}
     </nav>
     <CollapsibleCalculatorPanel id="damage-three-attribute-conditions" number="01" title="スキル・共通条件"
       summary={operator ? `${operator.operatorName} · ${attackLabel}` : '未選択'} collapsedLabel="条件を表示">

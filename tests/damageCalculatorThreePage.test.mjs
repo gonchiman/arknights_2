@@ -89,18 +89,24 @@ before(async () => {
 
 after(async () => { await server?.close() })
 
-test('スキル比較の初期表示は共通ヘッドバーと単一の比較表を使い、各セクションの場所をコピーできる', async () => {
-  const { default: ComparisonPage } = await server.ssrLoadModule('/src/components/DamageCalculatorThreeComparisonPage.tsx')
-  const { getStandardPageTitle } = await server.ssrLoadModule('/src/lib/navigation.ts')
-  const route = parseHashRoute('#/damage-3/comparison')
-  assert.equal(getStandardPageTitle(route.view), 'DC3 スキル比較')
+function assertDc3Page(markup, title, sections) {
+  assert.doesNotMatch(markup, /<h1\b/)
+  const breadcrumbs = markup.match(/<nav\b[^>]*aria-label="パンくず"[^>]*>(.*?)<\/nav>/)?.[1]
+  assert.ok(breadcrumbs)
+  assert.match(breadcrumbs, /href="#\/">ホーム<\/a>.*href="#\/dc3">DC3<\/a>/)
+  assert.equal(breadcrumbs.match(/aria-current="page">([^<]+)</)?.[1], title)
+  const path = `ホーム / DC3 / ${title}`
+  const addresses = [...markup.matchAll(/<button\b[^>]*aria-label="([^"]+)の場所をコピー"/g)].map(match => match[1])
+  assert.deepEqual(addresses, [path, ...sections.map(section => `${path} / ${section}`)])
+}
 
+test('計算結果一覧の初期表示は共通ヘッドバーと単一の比較表を使い、各セクションの場所をコピーできる', async () => {
+  const { default: ComparisonPage } = await server.ssrLoadModule('/src/components/DamageCalculatorThreeComparisonPage.tsx')
   const markup = renderToStaticMarkup(createElement(ComparisonPage, { rows, loading: false }))
-  assert.doesNotMatch(markup, /<h1\b|role="tablist"/)
+  assert.doesNotMatch(markup, /role="tablist"/)
   const sections = [...markup.matchAll(/<h2\b[^>]*>([^<]+)<\/h2>/g)].map(match => match[1])
   assert.deepEqual(sections, ['絞り込み', '共通条件', '計算結果'])
-  const addresses = [...markup.matchAll(/<button\b[^>]*aria-label="([^"]+)の場所をコピー"/g)].map(match => match[1])
-  assert.deepEqual(addresses, sections.map(section => `DC3 スキル比較 / ${section}`))
+  assertDc3Page(markup, '計算結果一覧', sections)
   assert.equal([...markup.matchAll(/<table\b/g)].length, 1)
   assert.match(markup, /<th scope="col">OP<\/th>/)
   assert.match(markup, /aria-label="表示指標"/)
@@ -142,6 +148,7 @@ test('初期表示はスルトS2で、選択・戦闘条件・効果の適用・
   const headings = [...markup.matchAll(/<span class="collapsible-panel-heading-label">([^<]*)<\/span>/g)]
     .map(match => match[1])
   assert.deepEqual(headings, ['オペレーター・スキル', '戦闘条件', '効果の適用', '計算結果'])
+  assertDc3Page(markup, '計算詳細', headings)
   assert.match(markup, /<span>01<\/span>/)
   assert.match(markup, /<span>02<\/span>/)
   assert.match(markup, /<span>03<\/span>/)
@@ -158,17 +165,18 @@ test('初期表示はスルトS2で、選択・戦闘条件・効果の適用・
   assert.deepEqual(data[1], ['0', '2,717', '2,173', '2,717', '2,173'])
 })
 
-test('計算機の実装範囲への導線と共有URLによるスキル選択が一致する', () => {
+test('計算詳細は共有URLでスキルを選択し、計算結果一覧と実装範囲を開ける', () => {
   const selection = selected('char_263_skadi', 3)
   const route = parseHashRoute(createDamageCalculatorThreeHash(selection))
   assert.equal(route.view, 'damage-three')
   const markup = render(route.selection)
+  assert.match(markup, /href="#\/damage-3\/comparison"[^>]*>計算結果一覧<\/a>/)
   const coverageLink = markup.match(/<a\b[^>]*href="([^"]+)"[^>]*>実装範囲<\/a>/)
   assert.ok(coverageLink)
   assert.deepEqual(parseHashRoute(coverageLink[1]), { view: 'damage-three-coverage' })
   assert.match(markup, /スカジ/)
   assert.match(markup, /スカジ · S3 特化3/)
-  assert.doesNotMatch(markup, /災厄の巨焔|指定されたスキル・レベルは計算機３の対象外/)
+  assert.doesNotMatch(markup, /災厄の巨焔|指定されたスキル・レベルは/)
 })
 
 test('対応済みでない技能・不整合な識別子はスルトS2へ代用せず選び直しを案内する', () => {

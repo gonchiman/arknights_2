@@ -1,5 +1,15 @@
 .damage-three-page .collapsible-panel-body { padding: 12px 14px; }
 .damage-three-page-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.dc3-detail-page .damage-three-page .collapsible-panel-actions {
+  align-items: center;
+  margin-inline-start: auto;
+  gap: 8px;
+  padding: 4px 8px;
+}
+.dc3-detail-page .damage-three-results-panel:not(.open) .damage-two-precision { display: none; }
+@media (min-width: 761px) {
+  .dc3-detail-page .open:not(.damage-three-results-panel) .collapsible-panel-heading-summary > span { display: block; }
+}
 .damage-three-page .collapsible-panel-body.damage-three-passives-body { padding: 0; }
 .damage-three-passives-body > .damage-two-table-wrap { border: 0; }
 .damage-three-passives-body > .damage-two-table-wrap:focus-visible { outline-offset: -2px; }

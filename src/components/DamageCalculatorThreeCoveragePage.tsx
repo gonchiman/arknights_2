@@ -16,7 +16,7 @@ import {
   filterDamageCalculatorThreeCoverage,
   type DamageCalculatorThreeCoverageFilters,
 } from '../lib/damageCalculatorThreeCoverageFilters'
-import { DC3_COVERAGE_ITEM, DC3_HOME_ITEM, HOME_LINK } from '../lib/navigation'
+import { DC3_COVERAGE_ITEM, DC3_DETAIL_ITEM } from '../lib/navigation'
 import { getProfessionLabel, PROFESSION_ORDER } from '../lib/operatorFilters'
 import { lockPageScroll } from '../lib/pageScrollLock'
 import { createDamageCalculatorThreeHash } from '../lib/routes'
@@ -28,7 +28,7 @@ import { DamageCalculatorThreeCoverageVersionComparison } from './DamageCalculat
 import { DamageCalculatorThreeModuleCoverage } from './DamageCalculatorThreeModuleCoverage'
 import { GoldenglowDetailModal } from './GoldenglowDetailModal'
 import { OperatorDetailLink, type OpenOperatorDetail } from './OperatorDetailLink'
-import { PageBreadcrumbs } from './PageBreadcrumbs'
+import { Dc3PageLayout } from './Dc3PageLayout'
 import './SkillDirectory.css'
 import './SkillCoarseClassificationPage.css'
 import './SkillEffectModal.css'
@@ -154,11 +154,7 @@ export function DamageCalculatorThreeCoveragePage({ rows, loading, onOpenOperato
   }
 
   return (
-    <section className="damage-three-coverage-page">
-      <div className="page-heading-with-breadcrumbs">
-        <PageBreadcrumbs parents={[HOME_LINK, DC3_HOME_ITEM]} current={DC3_COVERAGE_ITEM.label} />
-        <header className="page-intro"><h1>DC3 実装範囲</h1></header>
-      </div>
+    <Dc3PageLayout page={DC3_COVERAGE_ITEM.id} className="damage-three-coverage-page">
       <AnalysisTabs tabs={COVERAGE_TABS} activeTab={activeTab} onChange={tab => {
         setActiveTab(tab)
         if (tab === 'compare') setComparisonVisited(true)
@@ -255,7 +251,7 @@ export function DamageCalculatorThreeCoveragePage({ rows, loading, onOpenOperato
         historical={detail.historical ?? (versionId !== 'CURRENT' || detail.change?.kind === 'REMOVED')}
         beforeLabel={detail.beforeLabel ?? comparisonVersion?.label} afterLabel={detail.afterLabel ?? selectedVersion?.label ?? '現在の実装'} onClose={closeDetail} />}
       {historyOpen && index && <DamageCalculatorThreeCoverageHistoryDialog versions={index.versions} onClose={() => setHistoryOpen(false)} />}
-    </section>
+    </Dc3PageLayout>
   )
 }
 
@@ -436,7 +432,9 @@ export function DamageCalculatorThreeCoverageDialog({ row, change, historical = 
             </table>
           </div>}
           {row.selection && <div className="damage-three-coverage-actions">
-            <a className="button" href={createDamageCalculatorThreeHash(row.selection)}>{historical ? '現在の計算機3で開く' : '計算機3で開く'}</a>
+            <a className="button" href={createDamageCalculatorThreeHash(row.selection)}>
+              {historical && '現在の'}{DC3_DETAIL_ITEM.label}を開く
+            </a>
           </div>}
         </div>
       </div>

@@ -1,5 +1,5 @@
 import {
-  createLabNotebookHash, GG_S3_DISTRIBUTION_HASH, GRAPH_EXPORT_HASH, INK_PAVILION_HASH, LAB_HASHES, type LabId,
+  createDamageCalculatorThreeHash, createLabNotebookHash, GG_S3_DISTRIBUTION_HASH, GRAPH_EXPORT_HASH, INK_PAVILION_HASH, LAB_HASHES, type LabId,
   NORMAL_ELITE_STANDARDIZED_HASH, NORMAL_ELITE_STATS_HASH,
   PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_HASH, PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH,
   PHYSICAL_ARTS_OPERATOR_COVERAGE_HASH, PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_HASH, PHYSICAL_ARTS_VOTES_HASH,
@@ -55,21 +55,6 @@ export type NavigationGroup = {
 }
 
 export const HOME_LINK = { label: 'ホーム', href: '#/' } as const
-export const DC3_SKILL_COMPARISON_ITEM: NavigationItem = {
-  id: 'damage-three-comparison',
-  href: '#/damage-3/comparison',
-  label: 'スキル比較',
-  description: '',
-  section: 'analysis',
-}
-
-export const DC3_COVERAGE_ITEM: NavigationItem = {
-  id: 'damage-three-coverage',
-  href: '#/damage-3/coverage',
-  label: '実装範囲',
-  description: '',
-  section: 'analysis',
-}
 
 export const STANDARD_PAGE_TITLES = {
   home: HOME_LINK.label,
@@ -88,11 +73,13 @@ export const STANDARD_PAGE_TITLES = {
   'physical-arts-enemy-damage': '敵別の物理・術ダメージ',
   'physical-arts-enemy-stat-level': '敵の防御力・術耐性の水準',
   'dc3-home': 'DC3',
+  'damage-three-comparison': '計算結果一覧',
+  'damage-three': '計算詳細',
+  'damage-three-coverage': '実装範囲',
   archive: '保管庫',
   'operator-wiki-views': 'オペレーター別 Wiki 集計',
   'bar-chart-workbench': '棒グラフ作成',
   'graph-export': 'グラフ出力',
-  'damage-three-comparison': `DC3 ${DC3_SKILL_COMPARISON_ITEM.label}`,
   'damage-three-power-by-year': '火力水準の比較',
   'skill-dps-analysis': 'スキルDPS分析',
   'skill-numeric-statistics': 'スキル数値分析',
@@ -424,7 +411,20 @@ export const DC3_HOME_ITEM: NavigationItem = {
   section: 'analysis',
 }
 
-export const DC3_NAV_ITEMS: readonly NavigationItem[] = [DC3_SKILL_COMPARISON_ITEM, DC3_COVERAGE_ITEM]
+export const DC3_PAGE_PARENTS = [HOME_LINK, DC3_HOME_ITEM] as const
+export const DC3_RESULTS_ITEM = {
+  id: 'damage-three-comparison', href: '#/damage-3/comparison',
+  label: STANDARD_PAGE_TITLES['damage-three-comparison'], description: '', section: 'analysis',
+} satisfies NavigationItem
+export const DC3_DETAIL_ITEM = {
+  id: 'damage-three', href: createDamageCalculatorThreeHash(),
+  label: STANDARD_PAGE_TITLES['damage-three'], description: '', section: 'analysis',
+} satisfies NavigationItem
+export const DC3_COVERAGE_ITEM = {
+  id: 'damage-three-coverage', href: '#/damage-3/coverage',
+  label: STANDARD_PAGE_TITLES['damage-three-coverage'], description: '', section: 'analysis',
+} satisfies NavigationItem
+export const DC3_NAV_ITEMS = [DC3_RESULTS_ITEM, DC3_DETAIL_ITEM, DC3_COVERAGE_ITEM] as const
 
 export const ARCHIVE_ITEM: NavigationItem = {
   id: 'archive',
@@ -633,13 +633,6 @@ const DAMAGE_ITEMS: readonly NavigationItem[] = [
     href: '#/damage-2',
     label: 'Damage Calculator 2',
     description: 'ダメージ・DPSテーブル',
-    section: 'analysis',
-  },
-  {
-    id: 'damage-three',
-    href: '#/damage-3',
-    label: 'Damage Calculator 3',
-    description: 'スキル構造からダメージ・DPSを計算',
     section: 'analysis',
   },
   {

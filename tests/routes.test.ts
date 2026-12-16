@@ -657,15 +657,11 @@ test('Damage Calculator 2は既存の計算機と別のURLで開く', () => {
   }
 })
 
-test('Damage Calculator 3は計算機2の隣から独立したURLで開く', () => {
+test('DC3 計算詳細は従来のURLで独立したページとして開く', () => {
   assert.deepEqual(parseHashRoute('#/damage-3'), { view: 'damage-three' })
-  const calculatorIndex = APP_NAV_ITEMS.findIndex((item) => item.id === 'damage-two')
-  assert.deepEqual(APP_NAV_ITEMS[calculatorIndex + 1], {
-    id: 'damage-three',
-    href: '#/damage-3',
-    label: 'Damage Calculator 3',
-    description: 'スキル構造からダメージ・DPSを計算',
-    section: 'analysis',
+  assert.deepEqual(APP_NAV_ITEMS.find(item => item.id === 'damage-three'), {
+    id: 'damage-three', href: '#/damage-3', label: 'DC3 計算詳細',
+    description: '', section: 'analysis',
   })
   for (const suffix of ['/', '/extra', '-extra']) {
     assert.deepEqual(parseHashRoute(`#/damage-3${suffix}`), { view: 'operators' })
@@ -698,10 +694,10 @@ test('DC3の共有URLは選択なしと符号化されたスキル・レベル�
   })
 })
 
-test('DC3 スキル比較は従来のURLで独立したページとして開く', () => {
+test('DC3 計算結果一覧は従来のURLで独立したページとして開く', () => {
   assert.deepEqual(parseHashRoute('#/damage-3/comparison'), { view: 'damage-three-comparison' })
   assert.deepEqual(APP_NAV_ITEMS.find(item => item.id === 'damage-three-comparison'), {
-    id: 'damage-three-comparison', href: '#/damage-3/comparison', label: 'DC3 スキル比較',
+    id: 'damage-three-comparison', href: '#/damage-3/comparison', label: 'DC3 計算結果一覧',
     description: '', section: 'analysis',
   })
   for (const suffix of ['/', '/extra', '?operatorId=char_350_surtr', '-extra']) {
@@ -904,7 +900,7 @@ test('スルトのOP情報は参照元を復元し、重複指定は通常の詳
   }
 })
 
-test('計算機３からのOP情報は任意のOPの参照元を復元する', () => {
+test('計算詳細からのOP情報は任意のOPの参照元を復元する', () => {
   for (const operatorId of ['char_350_surtr', 'char_263_skadi', 'char_172_svrash', 'char_293_thorns', 'char/日本?from=surtr']) {
     const hash = createOperatorDetailHash(operatorId, { source: 'damage-three' })
     assert.equal(hash, `#/operators/${encodeURIComponent(operatorId)}?from=damage-3`)
@@ -912,7 +908,7 @@ test('計算機３からのOP情報は任意のOPの参照元を復元する', (
   }
 })
 
-test('計算機３の参照元は一意な正しいfrom指定だけを採用する', () => {
+test('計算詳細の参照元は一意な正しいfrom指定だけを採用する', () => {
   for (const query of [
     'from=damage-three', 'from=Damage-3', 'from=damage-3%20',
     'from=damage-3&from=damage-3', 'from=damage-3&from=surtr',

@@ -227,14 +227,21 @@ test('関連するページは親ページと同じ項目内のリストに表�
   assert.match(markup, /<\/a>\s*<ul\b[^>]*>\s*<li\b/)
 })
 
-test('DC3の入口からスキル比較、実装範囲を開け、ホームに戻れる', () => {
+test('DC3の入口に計算結果一覧、計算詳細、実装範囲がこの順で並び、ホームに戻れる', () => {
   assert.deepEqual(parseHashRoute('#/dc3'), { view: 'dc3-home' })
   assert.equal(getStandardPageTitle('dc3-home'), 'DC3')
   const markup = renderToStaticMarkup(createElement(Dc3HomePage))
-  assert.deepEqual(linkTargets(Dc3HomePage), ['#/', '#/damage-3/comparison', '#/damage-3/coverage'])
-  assert.match(markup, />スキル比較<\/a>/)
-  assert.match(markup, />実装範囲<\/a>/)
-  assert.match(markup, /aria-label="DC3の場所をコピー"/)
+  const links = [...markup.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([^<]+)<\/a>/g)]
+  assert.deepEqual(links.map(([, href, label]) => [href, label]), [
+    ['#/', 'ホーム'],
+    ['#/damage-3/comparison', '計算結果一覧'],
+    ['#/damage-3', '計算詳細'],
+    ['#/damage-3/coverage', '実装範囲'],
+  ])
+  for (const [, href, label] of links.slice(1)) {
+    assert.equal(getStandardPageTitle(parseHashRoute(href).view), label)
+  }
+  assert.match(markup, /aria-label="ホーム \/ DC3の場所をコピー"/)
 })
 
 test('保管庫から全ての保管対象を重複なく開け、ホームにも戻れる', () => {
@@ -246,7 +253,8 @@ test('保管庫から全ての保管対象を重複なく開け、ホームに�
     'physical-arts-lab', 'normal-elite-lab', 'normal-elite-stats', 'normal-elite-standardized', 'mech-accord-lab', 'gg-s3-distribution',
     'attribute-effects', 'physical-arts-votes', 'physical-arts-operator-coverage',
     'physical-arts-relative-damage-margin', 'physical-arts-enemy-damage-totals', 'physical-arts-enemy-damage',
-    'physical-arts-enemy-stat-level', 'skill-stage-definitions', 'main-enemy-spawns', 'dc3-home', 'damage-three-comparison', 'damage-three-coverage',
+    'physical-arts-enemy-stat-level', 'skill-stage-definitions', 'main-enemy-spawns',
+    'dc3-home', 'damage-three-comparison', 'damage-three', 'damage-three-coverage',
     'operator-wiki-views', 'graph-export', 'archive',
   ]
   const archived = APP_NAV_ITEMS.filter(item => !outsideArchive.includes(item.id))

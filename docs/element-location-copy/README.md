@@ -55,10 +55,14 @@
 
 [防御力と術耐性の対応](../../src/components/EnemyDefenseResistancePage.tsx)では、タブ列の1つのボタンで4タブ・8通りの表示に対応する。[コピー内容の見本](examples/paths.txt)に各表示のアドレスを1行ずつ示す。表示名や構成を変えたときは、各タブで実際にコピーした文字列と見本を照合して更新する。
 
-[DC3 スキル比較](../../src/components/DamageCalculatorThreeComparisonPage.tsx)では、設定と結果をそれぞれの見出しからコピーできる。
+DC3ではパンくず行からページのアドレスをコピーできる。[計算結果一覧](../../src/components/DamageCalculatorThreeComparisonPage.tsx)では設定と結果の見出し、[計算詳細](../../src/components/DamageCalculatorThree.tsx)では各パネルの見出しから、同じ階層に項目名を加えたアドレスをコピーできる。
 
 ```text
-〈DC3 スキル比較 / 絞り込み〉
-〈DC3 スキル比較 / 共通条件〉
-〈DC3 スキル比較 / 計算結果〉
+〈ホーム / DC3 / 計算結果一覧 / 絞り込み〉
+〈ホーム / DC3 / 計算結果一覧 / 共通条件〉
+〈ホーム / DC3 / 計算結果一覧 / 計算結果〉
+〈ホーム / DC3 / 計算詳細 / オペレーター・スキル〉
+〈ホーム / DC3 / 計算詳細 / 戦闘条件〉
+〈ホーム / DC3 / 計算詳細 / 効果の適用〉
+〈ホーム / DC3 / 計算詳細 / 計算結果〉
 ```

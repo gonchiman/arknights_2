@@ -59,7 +59,7 @@ import { applyManualClassification } from './lib/classifier'
 import { ARKNIGHTS_GAMEDATA_REPOSITORY } from './lib/dataSources'
 import { buildOperatorDatabaseRecords } from './lib/operatorDatabase'
 import { createDamageCalculatorThreeHash, createDamageCalculatorThreeAttributeHash, createOperatorDetailHash, parseHashRoute, type AppRoute } from './lib/routes'
-import { APP_NAV_ITEMS, getStandardPageTitle, GOLDENGLOW_ANALYSIS_ITEMS, GOLDENGLOW_HOME_LINK, HOME_LINK, SURTR_ANALYSIS_ITEMS, SURTR_HOME_LINK, type NavigationPage } from './lib/navigation'
+import { APP_NAV_ITEMS, DC3_DETAIL_ITEM, DC3_PAGE_PARENTS, getStandardPageTitle, GOLDENGLOW_ANALYSIS_ITEMS, GOLDENGLOW_HOME_LINK, HOME_LINK, SURTR_ANALYSIS_ITEMS, SURTR_HOME_LINK, type NavigationPage } from './lib/navigation'
 import { GOLDENGLOW_OPERATOR_ID } from './lib/goldenglowExplosion'
 import { PanelStateScope } from './lib/PanelStateScope'
 import {
@@ -316,7 +316,7 @@ export default function App() {
     : isSurtrOperatorDetail
       ? { parents: [SURTR_HOME_LINK], current: 'オペレーター情報' }
       : isDamageThreeOperatorDetail
-        ? { parents: [{ label: '計算機３へ戻る', href: '#/damage-3' }], current: 'オペレーター情報' }
+        ? { parents: [...DC3_PAGE_PARENTS, DC3_DETAIL_ITEM], current: 'オペレーター情報' }
         : undefined
   const activeNavigationPage: NavigationPage = displayedRoute.view === 'operator-detail'
     ? isGoldenglowOperatorDetail ? 'goldenglow-home' : isSurtrOperatorDetail ? 'surtr-home' : isDamageThreeOperatorDetail ? 'damage-three' : 'operators'
