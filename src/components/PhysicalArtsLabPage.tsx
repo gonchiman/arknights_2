@@ -63,7 +63,7 @@ export function PhysicalArtsLabPage() {
 
 export function NormalEliteLabPage() {
   return <LabPage page="normal-elite-lab"
-    theme="通常敵とエリートにはどのような違いがあるのか？" pages={NORMAL_ELITE_LAB_ITEMS} />
+    theme="通常敵とエリート敵では、HP・防御力・術耐性にどのような違いがあるのか？" pages={NORMAL_ELITE_LAB_ITEMS} />
 }
 
 export function MechAccordLabPage() {

@@ -75,7 +75,7 @@ test('物理・術比較ラボは「分析ページ」を参照と分析に分�
   assert.deepEqual([...markup.matchAll(/<h3\b[^>]*>([^<]+)<\/h3>/g)].map(match => match[1]), ['参照', '分析'])
   assert.match(markup, /<h2>分析ページ<\/h2>.*参照<\/h3>.*属性限定効果一覧<\/a>.*スキル段階定義<\/a>.*集計対象オペレーター<\/a>.*分析<\/h3>.*出現敵に対する物理・術の得票<\/a>/)
   assert.match(markup, /<h2>子ラボ<\/h2>.*<h2>ツール<\/h2>.*ラボノート<\/a>/)
-  assert.match(markup, /<h2>分析ページ<\/h2>.*敵の防御力・術耐性の水準.*<\/section>.*<h2>子ラボ<\/h2>.*通常敵・エリート比較ラボ<\/a>.*操機術師の倍率分布ラボ<\/a>/)
+  assert.match(markup, /<h2>分析ページ<\/h2>.*敵の防御力・術耐性の水準.*<\/section>.*<h2>子ラボ<\/h2>.*通常敵・エリート耐久力比較ラボ<\/a>.*操機術師の倍率分布ラボ<\/a>/)
   assert.deepEqual(linkTargets(PhysicalArtsLabPage), [
     '#/', ATTRIBUTE_EFFECTS_ITEM.href, '#/labs/physical-arts/skill-stage-definitions',
     PHYSICAL_ARTS_OPERATOR_COVERAGE_ITEM.href, PHYSICAL_ARTS_VOTES_ITEM.href,
@@ -89,14 +89,14 @@ test('物理・術比較ラボは「分析ページ」を参照と分析に分�
   assert.equal(getStandardPageTitle('physical-arts-enemy-stat-level'), PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM.label)
 })
 
-test('通常敵・エリート比較ラボは研究テーマと親への経路を表示し、分析ページからステータス比較を開ける', () => {
+test('通常敵・エリート耐久力比較ラボは研究テーマと親への経路を表示し、分析ページからステータス比較を開ける', () => {
   const markup = renderToStaticMarkup(createElement(NormalEliteLabPage))
-  assert.match(markup, /通常敵とエリートにはどのような違いがあるのか？/)
-  assert.match(markup, /aria-current="page">通常敵・エリート比較ラボ</)
-  assert.match(markup, /aria-label="ホーム \/ 物理・術比較ラボ \/ 通常敵・エリート比較ラボの場所をコピー"/)
-  assert.match(markup, /aria-label="ホーム \/ 物理・術比較ラボ \/ 通常敵・エリート比較ラボ \/ 分析ページの場所をコピー"/)
+  assert.match(markup, /通常敵とエリート敵では、HP・防御力・術耐性にどのような違いがあるのか？/)
+  assert.match(markup, /aria-current="page">通常敵・エリート耐久力比較ラボ</)
+  assert.match(markup, /aria-label="ホーム \/ 物理・術比較ラボ \/ 通常敵・エリート耐久力比較ラボの場所をコピー"/)
+  assert.match(markup, /aria-label="ホーム \/ 物理・術比較ラボ \/ 通常敵・エリート耐久力比較ラボ \/ 分析ページの場所をコピー"/)
   assert.match(markup, /<h2>分析ページ<\/h2>.*>ステータス比較<\/a><ul><li><a[^>]*>標準化ステータス比較<\/a>/)
-  assert.match(markup, /aria-label="ホーム \/ 物理・術比較ラボ \/ 通常敵・エリート比較ラボ \/ ツールの場所をコピー"/)
+  assert.match(markup, /aria-label="ホーム \/ 物理・術比較ラボ \/ 通常敵・エリート耐久力比較ラボ \/ ツールの場所をコピー"/)
   assert.match(markup, /<h2>ツール<\/h2>.*ラボノート<\/a>/)
   assert.deepEqual(linkTargets(NormalEliteLabPage), [
     '#/', '#/labs/physical-arts', NORMAL_ELITE_STATS_HASH, NORMAL_ELITE_STANDARDIZED_HASH, '#/labs/physical-arts/normal-elite/notebook',
@@ -107,7 +107,7 @@ test('通常敵・エリート比較ラボは研究テーマと親への経路�
 test('ラボノートはラボごとのパンくずとページのコピーを保ち、空のユニット1つで始まる', () => {
   for (const [lab, parentPath, targets] of [
     ['physical-arts-lab', 'ホーム / 物理・術比較ラボ', ['#/', '#/labs/physical-arts']],
-    ['normal-elite-lab', 'ホーム / 物理・術比較ラボ / 通常敵・エリート比較ラボ', ['#/', '#/labs/physical-arts', NORMAL_ELITE_LAB_HASH]],
+    ['normal-elite-lab', 'ホーム / 物理・術比較ラボ / 通常敵・エリート耐久力比較ラボ', ['#/', '#/labs/physical-arts', NORMAL_ELITE_LAB_HASH]],
     ['mech-accord-lab', 'ホーム / 物理・術比較ラボ / 操機術師の倍率分布ラボ', ['#/', '#/labs/physical-arts', MECH_ACCORD_LAB_HASH]],
   ]) {
     const markup = renderToStaticMarkup(createElement(LabNotebookPage, { lab }))

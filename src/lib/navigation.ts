@@ -74,7 +74,7 @@ export const DC3_COVERAGE_ITEM: NavigationItem = {
 export const STANDARD_PAGE_TITLES = {
   home: HOME_LINK.label,
   'physical-arts-lab': '物理・術比較ラボ',
-  'normal-elite-lab': '通常敵・エリート比較ラボ',
+  'normal-elite-lab': '通常敵・エリート耐久力比較ラボ',
   'normal-elite-stats': 'ステータス比較',
   'normal-elite-standardized': '標準化ステータス比較',
   'mech-accord-lab': '操機術師の倍率分布ラボ',
