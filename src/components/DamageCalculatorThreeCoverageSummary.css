@@ -5,12 +5,5 @@
   font-variant-numeric: tabular-nums;
 }
 
-.damage-three-coverage-summary-heading {
-  flex-wrap: wrap;
-  gap: 6px 12px;
-  font-size: 12px;
-}
-.damage-three-coverage-summary-heading h2 { margin: 0; color: var(--text-soft); font-size: 12px; font-weight: 700; }
-.damage-three-coverage-summary-heading > span { font-weight: 400; }
-.damage-three-coverage-summary-body { padding: 14px 10px 16px; }
+.damage-three-coverage-summary-body { padding-top: 12px; }
 .damage-three-coverage-summary-empty { margin: 0; padding: 16px 10px; color: var(--text-muted); font-size: 12px; }

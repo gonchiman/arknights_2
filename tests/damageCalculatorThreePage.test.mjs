@@ -107,10 +107,22 @@ test('計算結果一覧の初期表示は共通ヘッドバーと単一の比�
   const sections = [...markup.matchAll(/<h2\b[^>]*>([^<]+)<\/h2>/g)].map(match => match[1])
   assert.deepEqual(sections, ['絞り込み', '共通条件', '計算結果'])
   assertDc3Page(markup, '計算結果一覧', sections)
+  assert.deepEqual([...markup.matchAll(/data-band="([^"]+)"/g)].map(match => match[1]),
+    ['breadcrumb', 'section', 'section', 'section'])
+  assert.match(markup, /aria-label="敵の防御力".*aria-label="敵の術耐性".*aria-label="敵の数"/)
+  assert.equal(markup.match(/aria-label="表の画像出力へ"/g)?.length, 1)
+  assert.match(markup, /計算結果<\/h2>.*aria-label="表の画像出力へ".*aria-label="ホーム \/ DC3 \/ 計算結果一覧 \/ 計算結果の場所をコピー"/)
   assert.equal([...markup.matchAll(/<table\b/g)].length, 1)
   assert.match(markup, /<th scope="col">OP<\/th>/)
+  assert.match(markup, /<th scope="row"><a\b/)
+  assert.match(markup, /aria-sort="descending"[^>]*><button[^>]*><span>合計DPS<\/span>/)
   assert.match(markup, /aria-label="表示指標"/)
   assert.doesNotMatch(markup, /<th[^>]*>スキル名<\/th>/)
+  for (const state of [{ rows, loading: true }, { rows: [], loading: false }]) {
+    const pendingOrEmpty = renderToStaticMarkup(createElement(ComparisonPage, state))
+    assertDc3Page(pendingOrEmpty, '計算結果一覧', sections)
+    assert.doesNotMatch(pendingOrEmpty, /aria-label="表の画像出力へ"/)
+  }
 })
 
 const tableRows = markup => [...markup.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/g)]
@@ -143,16 +155,27 @@ const steadyTable = markup => {
   return tableRows(table[1])
 }
 
-test('初期表示はスルトS2で、選択・戦闘条件・効果の適用・結果の4パネルを順に表示する', () => {
+test('保管庫は旧レイアウトとオペレーターの戻り先を保ち、計算詳細と同じ結果を表示する', () => {
+  const initialSelection = selected('char_350_surtr', 3)
+  const legacy = renderToStaticMarkup(createElement(Page, { rows, loading: false, initialSelection, archived: true }))
+  assert.match(legacy, /href="#\/archive">保管庫<\/a>.*aria-current="page">Damage Calculator 3</)
+  assert.match(legacy, /ホーム \/ 保管庫 \/ Damage Calculator 3 \/ 計算結果の場所をコピー/)
+  assert.match(legacy, /href="#\/operators\/char_350_surtr\?from=dc3-legacy"/)
+  assert.deepEqual([...legacy.matchAll(/<span>(0[1-4])<\/span>/g)].map(match => match[1]), ['01', '02', '03', '04'])
+  assert.doesNotMatch(legacy, /表の画像出力へ/)
+  assert.deepEqual(resultTable(legacy), resultTable(render(initialSelection)))
+  assert.deepEqual(applicationTable(legacy), applicationTable(render(initialSelection)))
+})
+
+test('初期表示はスルトS2で、選択・戦闘条件・効果の適用・結果の見出しと出力を表示する', () => {
   const markup = render()
-  const headings = [...markup.matchAll(/<span class="collapsible-panel-heading-label">([^<]*)<\/span>/g)]
+  const headings = [...markup.matchAll(/<h2><button[^>]+><span>([^<]*)<\/span>/g)]
     .map(match => match[1])
   assert.deepEqual(headings, ['オペレーター・スキル', '戦闘条件', '効果の適用', '計算結果'])
-  assertDc3Page(markup, '計算詳細', headings)
-  assert.match(markup, /<span>01<\/span>/)
-  assert.match(markup, /<span>02<\/span>/)
-  assert.match(markup, /<span>03<\/span>/)
-  assert.match(markup, /<span>04<\/span>/)
+  assertDc3Page(markup, '計算詳細', [headings[0], 'オペレーター・スキル / S2 災厄の巨焔',
+    ...headings.slice(1), '計算結果 / 計算に使った値'])
+  assert.doesNotMatch(markup, /collapsible-calculator-panel/)
+  assert.equal([...markup.matchAll(/aria-label="表の画像出力へ"/g)].length, 3)
   assert.match(markup, /スルト/)
   assert.match(markup, /災厄の巨焔/)
   assert.match(markup, /特化3/)
@@ -276,7 +299,8 @@ test('説明文と効果の適用状態を常時表示し、計算範囲・使�
     assert.equal(descriptionMatch[1], escapeHtml(description))
     const details = [...markup.matchAll(/<details\b([^>]*)>([\s\S]*?)<\/details>/g)]
     assert.deepEqual(details.map(match => text(match[2].match(/<summary>([\s\S]*?)<\/summary>/)?.[1] ?? '')),
-      ['計算範囲', '計算に使った値'])
+      ['計算範囲'])
+    assert.match(markup, /id="damage-three-values-heading"[^>]*aria-expanded="false"/)
     assert.ok(details.every(match => !/\bopen\b/.test(match[1])))
     assert.ok(details.every(match => !match[2].includes(descriptionMatch[0])))
     assert.ok(details.every(match => !match[2].includes('damage-three-application-table')))

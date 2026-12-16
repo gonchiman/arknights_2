@@ -90,3 +90,95 @@
   .damage-three-operator-name,
   .damage-three-operator-change { min-height: 44px; display: inline-flex; align-items: center; }
 }
+
+.dc3-detail-current { container-type: inline-size; }
+.dc3-detail-current .standard-page-settings { row-gap: 12px; }
+.dc3-detail-current .standard-page-settings > * { width: 100%; min-width: 0; }
+.dc3-detail-current .damage-three-page-actions { justify-content: flex-end; gap: 4px 16px; }
+.dc3-detail-current .damage-three-page-actions a {
+  display: inline-flex; align-items: center; min-height: 30px;
+  color: var(--link); font-size: 13px; text-underline-offset: 3px;
+}
+.dc3-detail-section, .dc3-detail-body:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+}
+.dc3-detail-section > *, .dc3-detail-body > * { min-width: 0; max-width: 100%; }
+.dc3-detail-section > .page-output-header .page-output-heading { flex: 1 1 auto; }
+.dc3-detail-section > .page-output-header h3 { margin: 0; font-size: 13px; font-weight: 600; }
+.dc3-detail-toggle {
+  display: flex;
+  width: 100%;
+  min-height: 35px;
+  padding: 0;
+  gap: 10px;
+  align-items: center;
+  background: transparent;
+  border: 0;
+  font: inherit;
+  color: var(--text);
+  text-align: start;
+  cursor: pointer;
+}
+.dc3-detail-toggle::before {
+  content: '';
+  flex: 0 0 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
+}
+.dc3-detail-toggle[aria-expanded=true]::before { transform: translateY(-2px) rotate(45deg); }
+.dc3-detail-toggle:hover { color: var(--link); }
+.dc3-detail-toggle small {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 400;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dc3-detail-toggle span { flex-shrink: 0; }
+.dc3-detail-current .damage-three-operator-summary { min-height: 40px; border: 0; padding: 0; }
+.dc3-detail-current .damage-three-operator-meta { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+.dc3-detail-current .damage-three-operator-name { font-size: 14px; }
+.dc3-detail-current .damage-three-operator-meta small,
+.dc3-detail-current .damage-three-operator-change { font-size: 12px; }
+.dc3-detail-current .damage-three-growth { margin: 0; grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); }
+.dc3-detail-current .calculator-field > span { font-size: 12px; font-weight: 400; }
+.dc3-detail-current .calculator-field :is(select, input, .damage-three-fixed-value) { font-size: 13px; }
+.dc3-detail-current :is(.damage-three-descriptions, .damage-three-detail-wrap, .elemental-buildup-wrap) { margin: 0; }
+.dc3-detail-current .damage-three-skill-panel { margin-top: 8px; }
+.dc3-detail-current .damage-three-skill-panel > .skill-information-table :is(th, td) { border: 1px solid var(--border); }
+.dc3-detail-current .damage-three-description { padding: 8px 0; }
+.dc3-detail-current :is(.damage-three-trait-description, .damage-three-talent-description) {
+  display: grid;
+  grid-template-columns: minmax(130px, 20%) minmax(0, 1fr);
+  gap: 4px 12px;
+  border-top: 1px solid var(--border);
+  padding: 8px 0;
+}
+.dc3-detail-current :is(.damage-three-trait-description, .damage-three-talent-description) :is(h3,p) {
+  padding: 0;
+  border: 0;
+  line-height: 1.8;
+  background: transparent;
+}
+.dc3-detail-current :is(.damage-three-scope, .damage-two-help, .damage-two-context, .damage-two-note) {
+  margin: 0; padding-inline: 0; font-size: 12px; line-height: 1.7;
+}
+.dc3-detail-search .damage-operator-search-results { border: 0; }
+.dc3-detail-search .damage-operator-search-results .table-wrap { max-height: none; }
+@container (max-width: 540px) {
+  .dc3-detail-current :is(.damage-three-trait-description, .damage-three-talent-description) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px), (pointer: coarse) {
+  .dc3-detail-current .damage-three-page-actions a, .dc3-detail-toggle,
+  .dc3-detail-current .damage-three-operator-change,
+  .dc3-detail-current .calculator-field :is(select, input, .damage-three-fixed-value) { min-height: 44px; }
+  .dc3-detail-current .calculator-field :is(select, input) { font-size: 16px; }
+}

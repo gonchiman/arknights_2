@@ -1,12 +1,34 @@
-.damage-three-coverage-page { min-width: 0; }
-.damage-three-coverage-page > .analysis-tab-panel > .skill-directory-panel { border: 0; }
-
-.damage-three-coverage-meta { flex-wrap: wrap; }
+.damage-three-coverage-result,
+.damage-three-coverage-dialog .gg-detail-body,
+.damage-three-version-comparison,
+.damage-three-version-content,
+.damage-three-coverage-page .damage-three-module-coverage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.damage-three-coverage-page .page-output-header[data-band='section'] .page-output-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.damage-three-coverage-page .page-output-heading > span { color: var(--text-muted); }
+.damage-three-coverage-page .skill-directory-filter-grid { padding: 0; }
+.damage-three-coverage-page .skill-directory-filter-grid label > span { font-size: 12px; font-weight: 400; }
+.damage-three-coverage-page .result-meta {
+  min-height: 0;
+  flex-wrap: wrap;
+  padding: 0 0 8px;
+  border: 0;
+  font-size: 12px;
+}
 
 .skill-directory-filter-grid.damage-three-coverage-history-controls {
-  grid-template-columns: minmax(180px, 1fr) minmax(180px, 1fr) auto auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
   align-items: end;
-  margin-bottom: 16px;
 }
 .damage-three-coverage-history-controls label.damage-three-coverage-changes-only {
   display: flex;
@@ -15,13 +37,28 @@
   min-height: 34px;
   gap: 6px;
 }
-.damage-three-coverage-changes-only input { width: auto; margin: 0; }
-.damage-three-coverage-history-controls label.damage-three-coverage-changes-only > span { font-size: 12px; }
-.damage-three-coverage-history-error { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.damage-three-coverage-history-controls .damage-three-coverage-changes-only input {
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--text);
+}
+.damage-three-coverage-history-error { display: flex; align-items: center; gap: 12px; }
 .damage-three-coverage-history-error > span { overflow-wrap: anywhere; }
 .damage-three-coverage-history-error button { flex-shrink: 0; }
 
 .damage-three-coverage-table { min-width: 920px; }
+.damage-three-coverage-table tbody th,
+.damage-three-version-changes-table tbody th {
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.damage-three-coverage-table tbody tr:last-child th,
+.damage-three-version-changes-table tbody tr:last-child th { border-bottom: 0; }
 .damage-three-coverage-table th:nth-child(1) { width: 22%; }
 .damage-three-coverage-table th:nth-child(2) { width: 72px; }
 .damage-three-coverage-table th:nth-child(3) { width: auto; }
@@ -59,7 +96,6 @@
 .damage-three-coverage-detail-table td { overflow-wrap: anywhere; }
 .damage-three-coverage-detail-table tbody th { font-size: 12px; font-weight: 400; }
 .damage-three-coverage-detail-table tbody tr:last-child th { border-bottom: 0; }
-.damage-three-coverage-detail-wrap + .damage-three-coverage-detail-wrap { margin-top: 16px; }
 .damage-three-coverage-sections-table { min-width: 0; }
 .damage-three-coverage-sections-table th:first-child { width: 90px; }
 .damage-three-coverage-sections-table th:nth-child(2) { width: auto; }
@@ -73,9 +109,13 @@
 .damage-three-coverage-issues-table tbody th { font-size: 12px; font-weight: 400; }
 .damage-three-coverage-sections-table tbody tr:last-child th,
 .damage-three-coverage-issues-table tbody tr:last-child th { border-bottom: 0; }
-.damage-three-coverage-actions { display: flex; margin-top: 14px; }
+.damage-three-coverage-actions { display: flex; }
 
 @media (max-width: 620px) {
   .skill-directory-filter-grid.damage-three-coverage-history-controls { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .damage-three-coverage-meta span:last-child { display: inline; }
+  .damage-three-coverage-page .result-meta span:last-child { display: inline; }
+}
+@media (pointer: coarse) {
+  .damage-three-coverage-history-controls label.damage-three-coverage-changes-only,
+  .damage-three-coverage-page .filter-reset-button { min-height: 44px; }
 }

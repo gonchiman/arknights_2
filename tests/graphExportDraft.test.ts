@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test, { type TestContext } from 'node:test'
+import { dc3CoverageRanges } from '../src/lib/dc3CoverageImageRanges.ts'
 import { buildGgS3Distribution, GG_S3_V1 } from '../src/lib/ggS3Distribution.ts'
 import { graphExportReturnHash, openGraphExport, readGraphExportDraft, type GraphExportDraft } from '../src/lib/graphExportDraft.ts'
 import {
@@ -34,6 +35,66 @@ const votes = { physicalWins: 6.5, ties: 1, artsWins: 2.5, count: 10 }
 const conditions = ['集計版 v11', '全体', '属性限定効果を適用']
 const common = { aggregationVersion: 'v11', scope: 'all', kind: 'COUNTER', policy: 'apply', scrollLeft: 31, scrollY: 282 } as const
 const sourceLab = 'physical-arts'
+
+test('DC3は元のページ・スキル指定と表を保存し、無関係な戻り先や不揃いな列を拒否する', t => {
+  const browser = mockBrowser(t)
+  const table = { columns: [{ label: '項目' }, { label: '値', numeric: true }], rows: [['最終攻撃力', '3,319']] }
+  for (const hash of ['#/damage-3/comparison', '#/damage-3/coverage',
+    '#/damage-3?operatorId=char_350_surtr&skillId=skchr_surtr_3&skillIndex=3&levelIndex=9']) {
+    const draft = {
+      document: { kind: 'dc3-table', title: '計算結果', conditions: ['スルト S3'], table },
+      returnView: { tab: 'dc3', hash },
+    } satisfies GraphExportDraft
+    openGraphExport(draft)
+    const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
+    assert.equal(browser.history.replacedUrl, hash)
+    assert.equal(graphExportReturnHash(id, '', 'dc3'), hash)
+    assert.deepEqual(readGraphExportDraft(id), draft)
+    for (const invalid of [{ ...draft, returnView: { tab: 'dc3', hash: '#/archive' } },
+      { ...draft, sourceLab }, { ...draft, document: { ...draft.document, table: { ...table, rows: [['不足']] } } }]) {
+      browser.sessionStorage.setItem('arknights-graph-export:v1:' + id, JSON.stringify(invalid))
+      assert.equal(readGraphExportDraft(id), null)
+    }
+  }
+})
+
+test('DC3の対応状況は対象なしを保持し、件数が一致しないグラフを拒否する', t => {
+  const browser = mockBrowser(t)
+  const bar = { label: '総合', unit: 'スキル', total: 1,
+    buckets: [{ key: 'SUPPORTED', label: '対応', count: 1, color: 'var(--coverage-bar-blue)' }] }
+  const draft = {
+    document: { kind: 'dc3-coverage', title: '対応状況', conditions: [],
+      rows: [bar, { ...bar, total: 0, buckets: [{ ...bar.buckets[0], count: 0 }] }] },
+    returnView: { tab: 'dc3', hash: '#/damage-3/coverage' },
+  } satisfies GraphExportDraft
+  openGraphExport(draft)
+  const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
+  assert.deepEqual(readGraphExportDraft(id), draft)
+  for (const groupSize of [0, -1, 1.2, 3]) {
+    browser.sessionStorage.setItem('arknights-graph-export:v1:' + id, JSON.stringify({
+      ...draft, document: { ...draft.document, groupSize },
+    }))
+    assert.equal(readGraphExportDraft(id), null)
+  }
+  bar.total = 2
+  browser.sessionStorage.setItem('arknights-graph-export:v1:' + id, JSON.stringify(draft))
+  assert.equal(readGraphExportDraft(id), null)
+})
+
+test('DC3の版別グラフは項目ごとに最大6行ずつ、重複や抜けなく出力する', () => {
+  const groups = ['総合', 'スキル', '素質', '特性']
+  const rows = groups.flatMap(name => Array.from({ length: 11 }, (_, index) => ({ label: `${name} v${index + 1}` })))
+  assert.deepEqual(dc3CoverageRanges(rows.slice(0, 4)), [])
+  const pages = dc3CoverageRanges(rows, 11)
+  assert.equal(pages.length, 8)
+  assert.equal(pages[0].label, '総合 v1 ～ 総合 v6')
+  assert.equal(pages[7].label, '特性 v7 ～ 特性 v11')
+  assert.deepEqual(pages.flatMap(page => rows.slice(page.start, page.end)), rows)
+  for (const page of pages) {
+    assert.ok(page.end - page.start <= 6)
+    assert.equal(Math.floor(page.start / 11), Math.floor((page.end - 1) / 11))
+  }
+})
 
 test('段階定義の変更履歴は表示中の2列を保持し、敵集計版を付けずに元のページへ戻る', t => {
   const browser = mockBrowser(t)

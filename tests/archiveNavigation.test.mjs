@@ -248,6 +248,9 @@ test('保管庫から全ての保管対象を重複なく開け、ホームに�
   assert.deepEqual(parseHashRoute('#/archive'), { view: 'archive' })
   assert.equal(getStandardPageTitle('archive'), '保管庫')
   const targets = linkTargets(ArchivePage)
+  assert.deepEqual(targets.filter(href => href === '#/archive/damage-3'), ['#/archive/damage-3'])
+  assert.ok(!targets.includes('#/damage-3') && !targets.includes('#/damage-3/comparison'))
+  assert.match(renderToStaticMarkup(createElement(ArchivePage)), />Damage Calculator 3<\/a>/)
   assert.ok(targets.includes('#/'))
   const outsideArchive = [
     'physical-arts-lab', 'normal-elite-lab', 'normal-elite-stats', 'normal-elite-standardized', 'mech-accord-lab', 'gg-s3-distribution',

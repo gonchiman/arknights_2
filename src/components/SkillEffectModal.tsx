@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
 import { buildSkillEffectDetails, formatSkillEffectDescription } from '../lib/skillEffectDetails'
+import { lockPageScroll } from '../lib/pageScrollLock'
 import type { SkillRecord } from '../types/skill'
+import { ElementLocationCopyButton } from './ElementLocationCopyButton'
 import './SkillEffectModal.css'
 
 interface Props {
@@ -9,12 +11,15 @@ interface Props {
   showSkillId?: boolean
   descriptionOnly?: boolean
   skillInformation?: ReactNode
+  title?: string
+  parentLocation?: readonly string[]
   action?: ReactNode
   onClose: () => void
 }
 
 export function SkillEffectModal({
-  skill, skillLevelIndex, showSkillId = false, descriptionOnly = false, skillInformation, action, onClose,
+  skill, skillLevelIndex, showSkillId = false, descriptionOnly = false, skillInformation, action, onClose, parentLocation,
+  title = `${skill.operatorName} · S${skill.skillIndex} ${skill.skillName}`,
 }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const titleRef = useRef<HTMLHeadingElement>(null)
@@ -46,12 +51,12 @@ export function SkillEffectModal({
     if (!dialog) return
 
     if (!dialog.open) dialog.showModal()
-    window.requestAnimationFrame(() => titleRef.current?.focus())
-    const previousOverflow = document.documentElement.style.overflow
-    document.documentElement.style.overflow = 'hidden'
+    const focusFrame = window.requestAnimationFrame(() => titleRef.current?.focus())
+    const unlockScroll = lockPageScroll(document.documentElement)
 
     return () => {
-      document.documentElement.style.overflow = previousOverflow
+      window.cancelAnimationFrame(focusFrame)
+      unlockScroll()
       if (dialog.open) dialog.close()
     }
   }, [skill.id])
@@ -81,13 +86,15 @@ export function SkillEffectModal({
         <header className="skill-effect-modal-header">
           <div>
             <span>SKILL EFFECT</span>
-            <h2 ref={titleRef} id={titleId} tabIndex={-1}>{skill.operatorName} · S{skill.skillIndex} {skill.skillName}</h2>
+            <h2 ref={titleRef} id={titleId} tabIndex={-1}>{title}</h2>
             <p>★{skill.rarity} · {skill.professionLabel} / {skill.subProfessionName}</p>
           </div>
+          {parentLocation && <ElementLocationCopyButton segments={[...parentLocation, title]} />}
           <button type="button" aria-label="スキル効果の詳細を閉じる" onClick={onClose}>×</button>
         </header>
 
-        <div className="skill-effect-modal-body">
+        <div className="skill-effect-modal-body" role={parentLocation ? 'region' : undefined}
+          aria-labelledby={parentLocation ? titleId : undefined} tabIndex={parentLocation ? 0 : undefined}>
           <section className="skill-effect-description" aria-labelledby={`${titleId}-effect`}>
             <div className="skill-effect-section-heading">
               <h3 id={`${titleId}-effect`}>スキル効果</h3>

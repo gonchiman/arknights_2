@@ -13,18 +13,17 @@ interface Props {
   allowAllKinds?: boolean
   lockKind?: boolean
   damageTypeLabel?: string
+  withBand?: boolean
 }
 
 const TITLE = '絞り込み'
 
 export function DamageThreeSkillFilters({ filters, onChange, onReset, canReset, professionOptions,
-  allowAllKinds = false, lockKind = false, damageTypeLabel = '攻撃属性' }: Props) {
-  return <section className="dc3-skill-filters">
-    <PageOutputHeader segments={[TITLE]}>
-      <div className="dc3-skill-filters-heading">
-        <h2>{TITLE}</h2>
-        <button type="button" className="filter-reset-button" disabled={!canReset} onClick={onReset}>条件をリセット</button>
-      </div>
+  allowAllKinds = false, lockKind = false, damageTypeLabel = '攻撃属性', withBand = false }: Props) {
+  const reset = <button type="button" className="filter-reset-button" disabled={!canReset} onClick={onReset}>条件をリセット</button>
+  return <section className="dc3-skill-filters" aria-label={TITLE}>
+    <PageOutputHeader band={withBand ? 'section' : undefined} segments={[TITLE]} actions={withBand && reset}>
+      {withBand ? <h2>{TITLE}</h2> : <div className="dc3-skill-filters-heading"><h2>{TITLE}</h2>{reset}</div>}
     </PageOutputHeader>
     <div className="skill-directory-filter-grid">
       <label><span>出力型</span><select aria-label="出力型" value={filters.kind} disabled={lockKind}

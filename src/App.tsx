@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Activity, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AppHomeLink } from './components/AppHomeLink'
 import { AppSidebar } from './components/AppSidebar'
 import { PageToolsTarget } from './components/PageToolSidebar'
@@ -59,7 +59,7 @@ import { applyManualClassification } from './lib/classifier'
 import { ARKNIGHTS_GAMEDATA_REPOSITORY } from './lib/dataSources'
 import { buildOperatorDatabaseRecords } from './lib/operatorDatabase'
 import { createDamageCalculatorThreeHash, createDamageCalculatorThreeAttributeHash, createOperatorDetailHash, parseHashRoute, type AppRoute } from './lib/routes'
-import { APP_NAV_ITEMS, DC3_DETAIL_ITEM, DC3_PAGE_PARENTS, getStandardPageTitle, GOLDENGLOW_ANALYSIS_ITEMS, GOLDENGLOW_HOME_LINK, HOME_LINK, SURTR_ANALYSIS_ITEMS, SURTR_HOME_LINK, type NavigationPage } from './lib/navigation'
+import { APP_NAV_ITEMS, ARCHIVE_ITEM, DC3_DETAIL_ITEM, DC3_LEGACY_ITEM, DC3_PAGE_PARENTS, getStandardPageTitle, GOLDENGLOW_ANALYSIS_ITEMS, GOLDENGLOW_HOME_LINK, HOME_LINK, SURTR_ANALYSIS_ITEMS, SURTR_HOME_LINK, type NavigationPage } from './lib/navigation'
 import { GOLDENGLOW_OPERATOR_ID } from './lib/goldenglowExplosion'
 import { PanelStateScope } from './lib/PanelStateScope'
 import {
@@ -116,6 +116,12 @@ const SkillHdbscanPage = lazy(() => import('./components/SkillHdbscanPage').then
 const SkillHierarchicalPage = lazy(() => import('./components/SkillHierarchicalPage').then((module) => ({ default: module.SkillHierarchicalPage })))
 type BaseAppRoute = Exclude<AppRoute, { view: 'operator-detail' }>
 
+type Dc3Route = Extract<AppRoute, { view: 'damage-three' | 'dc3-legacy' | 'damage-three-comparison' | 'damage-three-coverage' }>
+function isDc3Route(route: AppRoute): route is Dc3Route {
+  return route.view === 'damage-three' || route.view === 'dc3-legacy'
+    || route.view === 'damage-three-comparison' || route.view === 'damage-three-coverage'
+}
+
 function isDirectoryOrLabInfoPage(view: AppRoute['view']) {
   return view === 'home' || view === 'archive' || view === 'dc3-home' || view === 'lab-notebook'
     || view === 'skill-stage-definitions'
@@ -135,9 +141,7 @@ export default function App() {
   })
   const [route, setRoute] = useState<AppRoute>(() => parseHashRoute(window.location.hash))
   const [operatorDirectoryVisited, setOperatorDirectoryVisited] = useState(route.view === 'operators')
-  const [damageThreeRoute, setDamageThreeRoute] = useState<Extract<AppRoute, { view: 'damage-three' }> | null>(
-    route.view === 'damage-three' ? route : null,
-  )
+  const [dc3Route, setDc3Route] = useState<Dc3Route | null>(isDc3Route(route) ? route : null)
   const currentRouteRef = useRef(route)
   const operatorDirectoryPositionRef = useRef<OperatorDirectoryPosition | null>(null)
   const [detailBackgroundRoute, setDetailBackgroundRoute] = useState<BaseAppRoute | null>(null)
@@ -180,11 +184,14 @@ export default function App() {
       const previousRoute = currentRouteRef.current
       currentRouteRef.current = nextRoute
       if (nextRoute.view === 'operators') setOperatorDirectoryVisited(true)
-      if (nextRoute.view === 'damage-three') {
-        setDamageThreeRoute(current => previousRoute.view === 'operator-detail'
-          && previousRoute.source === 'damage-three' && !nextRoute.selection ? current ?? nextRoute : nextRoute)
-      } else if (nextRoute.view !== 'operator-detail' || nextRoute.source !== 'damage-three') {
-        setDamageThreeRoute(null)
+      if (isDc3Route(nextRoute)) {
+        // Breadcrumbs can return to the bare URL after opening a skill-specific link.
+        const returning = previousRoute.view === 'operator-detail' || previousRoute.view === 'graph-export'
+        setDc3Route(current => returning && current?.view === nextRoute.view
+          && (nextRoute.view === 'damage-three' || nextRoute.view === 'dc3-legacy')
+          && !nextRoute.selection ? current : nextRoute)
+      } else if (nextRoute.view !== 'graph-export') {
+        setDc3Route(current => nextRoute.view === 'operator-detail' && nextRoute.source === current?.view ? current : null)
       }
       if (previousRoute.view === 'operators' && nextRoute.view === 'operator-detail') {
         const table = document.querySelector<HTMLElement>('.operator-database-table-wrap')
@@ -309,17 +316,19 @@ export default function App() {
   const isSurtrOperatorDetail = displayedRoute.view === 'operator-detail'
     && displayedRoute.operatorId === 'char_350_surtr'
     && displayedRoute.source === 'surtr-home'
-  const isDamageThreeOperatorDetail = displayedRoute.view === 'operator-detail'
-    && displayedRoute.source === 'damage-three'
+  const calculatorSource = displayedRoute.view === 'operator-detail'
+    && (displayedRoute.source === 'damage-three' || displayedRoute.source === 'dc3-legacy')
+    ? displayedRoute.source : undefined
   const operatorBreadcrumbs: PageBreadcrumbsProps | undefined = isGoldenglowOperatorDetail
     ? { parents: [GOLDENGLOW_HOME_LINK], current: 'オペレーター情報' }
     : isSurtrOperatorDetail
       ? { parents: [SURTR_HOME_LINK], current: 'オペレーター情報' }
-      : isDamageThreeOperatorDetail
-        ? { parents: [...DC3_PAGE_PARENTS, DC3_DETAIL_ITEM], current: 'オペレーター情報' }
+      : calculatorSource
+        ? { parents: calculatorSource === 'dc3-legacy' ? [HOME_LINK, ARCHIVE_ITEM, DC3_LEGACY_ITEM]
+          : [...DC3_PAGE_PARENTS, DC3_DETAIL_ITEM], current: 'オペレーター情報' }
         : undefined
   const activeNavigationPage: NavigationPage = displayedRoute.view === 'operator-detail'
-    ? isGoldenglowOperatorDetail ? 'goldenglow-home' : isSurtrOperatorDetail ? 'surtr-home' : isDamageThreeOperatorDetail ? 'damage-three' : 'operators'
+    ? isGoldenglowOperatorDetail ? 'goldenglow-home' : isSurtrOperatorDetail ? 'surtr-home' : calculatorSource ?? 'operators'
     : displayedRoute.view === 'skill-json-overview'
       ? 'skill-json'
       : isGoldenglowAnalysis
@@ -369,14 +378,18 @@ export default function App() {
           </div>
         )}
 
-        {/* Preserve calculator inputs only while visiting its operator detail page. */}
-        {damageThreeRoute && (displayedRoute.view === 'damage-three' || isDamageThreeOperatorDetail) && (
-          <div hidden={displayedRoute.view !== 'damage-three'}>
-            <PanelStateScope.Provider value="damage-three">
-              <DamageCalculatorThree key={createDamageCalculatorThreeHash(damageThreeRoute.selection)}
-                rows={classifiedRows} loading={loading} initialSelection={damageThreeRoute.selection} />
+        {/* Keep DC3 inputs across export and operator detail, but release dialog and scroll effects while away. */}
+        {dc3Route && (
+          <Activity mode={displayedRoute.view === dc3Route.view ? 'visible' : 'hidden'}>
+            <PanelStateScope.Provider value={dc3Route.view} key={dc3Route.view}>
+              {dc3Route.view === 'damage-three-coverage'
+                ? <DamageCalculatorThreeCoveragePage rows={classifiedRows} loading={loading} onOpenOperatorDetail={openOperatorDetail} />
+                : dc3Route.view === 'damage-three-comparison'
+                  ? <DamageCalculatorThreeComparisonPage rows={classifiedRows} loading={loading} />
+                  : <DamageCalculatorThree key={createDamageCalculatorThreeHash(dc3Route.selection)}
+                    rows={classifiedRows} loading={loading} initialSelection={dc3Route.selection} archived={dc3Route.view === 'dc3-legacy'} />}
             </PanelStateScope.Provider>
-          </div>
+          </Activity>
         )}
 
         {displayedRoute.view === 'home' ? (
@@ -504,11 +517,6 @@ export default function App() {
           />
         ) : displayedRoute.view === 'damage-two' ? (
           <DamageCalculatorTwo rows={classifiedRows} loading={loading} />
-        ) : displayedRoute.view === 'damage-three-coverage' ? (
-          <DamageCalculatorThreeCoveragePage rows={classifiedRows} loading={loading}
-            onOpenOperatorDetail={openOperatorDetail} />
-        ) : displayedRoute.view === 'damage-three-comparison' ? (
-          <DamageCalculatorThreeComparisonPage rows={classifiedRows} loading={loading} />
         ) : displayedRoute.view === 'damage-three-power-by-year' ? (
           <Suspense fallback={<p className="calculator-loading" role="status">火力水準の比較を読み込み中…</p>}>
             <DamageThreePowerByYearPage rows={classifiedRows} loading={loading} error={error} onRetry={() => void load()} />

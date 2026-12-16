@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
 import react from '@vitejs/plugin-react'
 
-let server, Page, Dialog, Summary, CoverageTable, HistoryDialog, changeLabel, toCoverageRecords, diffCoverageRecords,
+let server, Page, Layout, Dialog, Summary, Modules, CoverageTable, HistoryDialog, changeLabel, toCoverageRecords, diffCoverageRecords,
   coverageRecordKey, buildCoverage, filterCoverage, defaults, empty, records
 before(async () => {
   server = await createServer({ configFile: false, plugins: [react()], logLevel: 'error',
@@ -18,6 +18,9 @@ before(async () => {
     await server.ssrLoadModule('/src/components/DamageCalculatorThreeCoveragePage.tsx'))
   ;({ DamageCalculatorThreeCoverageSummary: Summary } =
     await server.ssrLoadModule('/src/components/DamageCalculatorThreeCoverageSummary.tsx'))
+  ;({ DamageCalculatorThreeModuleCoverage: Modules } =
+    await server.ssrLoadModule('/src/components/DamageCalculatorThreeModuleCoverage.tsx'))
+  ;({ Dc3PageLayout: Layout } = await server.ssrLoadModule('/src/components/Dc3PageLayout.tsx'))
   ;({ buildDamageCalculatorThreeCoverage: buildCoverage } = await server.ssrLoadModule('/src/lib/damageCalculatorThreeCoverage.ts'))
   ;({ toCoverageRecords, diffCoverageRecords, coverageRecordKey } = await server.ssrLoadModule('/src/lib/damageCalculatorThreeCoverageHistory.ts'))
   ;({ filterDamageCalculatorThreeCoverage: filterCoverage, DEFAULT_DAMAGE_THREE_COVERAGE_FILTERS: defaults,
@@ -38,7 +41,10 @@ before(async () => {
 })
 after(async () => { await server?.close() })
 
-const render = (Component, props) => renderToStaticMarkup(createElement(Component, props))
+const render = (Component, props) => {
+  const element = createElement(Component, props)
+  return renderToStaticMarkup(Component === Page ? element : createElement(Layout, { page: 'damage-three-coverage' }, element))
+}
 const text = value => value.replace(/<[^>]+>/g, '').trim()
 const table = markup => [...markup.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/g)]
   .map(row => [...row[1].matchAll(/<(?:td|th)\b[^>]*>([\s\S]*?)<\/(?:td|th)>/g)].map(cell => text(cell[1])))
@@ -60,13 +66,13 @@ function assertSummary(markup, total, expectedCounts) {
     const expectedDescription = `${label}：${total}スキル中、${counts.map((count, statusIndex) =>
       `${summaryLabels[statusIndex]} ${count}件（${(count / total * 100).toFixed(1)}%）`).join('、')}`
     assert.equal(content.match(/role="img" aria-label="([^"]+)"/)?.[1], expectedDescription, key)
-    const segments = [...content.matchAll(/class="coverage-stacked-segment" data-coverage-status="([^"]+)" style="[^"]*width:([^%]+)%" title="([^"]+)"/g)]
+    assert.doesNotMatch(content, /class="coverage-stacked-segment"[^>]* title="/)
+    const segments = [...content.matchAll(/class="coverage-stacked-segment" data-coverage-status="([^"]+)" style="[^"]*width:([^%]+)%"/g)]
     assert.deepEqual(segments.map(segment => segment[1]), summaryStatuses.filter((_, i) => counts[i] > 0), key)
-    for (const [, status, width, title] of segments) {
+    for (const [, status, width] of segments) {
       const statusIndex = summaryStatuses.indexOf(status)
       const proportion = counts[statusIndex] / total * 100
       assert.ok(Math.abs(Number(width) - proportion) < 1e-10, `${key}/${status} width`)
-      assert.equal(title, `${summaryLabels[statusIndex]} ${counts[statusIndex]}件（${proportion.toFixed(1)}%）`)
     }
     const values = content.match(/<ul class="coverage-stacked-counts"[^>]*>([\s\S]*?)<\/ul>/)?.[1]
     assert.ok(values)
@@ -80,6 +86,26 @@ test('実装範囲はDC3のパンくずとページのアドレスを表示し�
   assert.doesNotMatch(markup, /<h1\b/)
   assert.match(markup, /href="#\/">ホーム<\/a>.*href="#\/dc3">DC3<\/a>.*aria-current="page">実装範囲</)
   assert.match(markup, /aria-label="ホーム \/ DC3 \/ 実装範囲の場所をコピー"/)
+  assert.match(markup, /data-band="tabs".*class="detail-tabs analysis-tabs-underline"/)
+  assert.doesNotMatch(markup, /class="skill-directory-panel"|class="analysis-tab-panel"|aria-label="(?:表の画像出力へ|グラフ出力へ)"/)
+  for (const section of ['集計する版', '絞り込み', '絞り込み結果の対応状況', '対応スキル']) {
+    assert.ok(markup.includes(`aria-label="ホーム / DC3 / 実装範囲 / 対応一覧 / ${section}の場所をコピー"`))
+  }
+})
+
+test('MODのグラフと一覧はそれぞれのアドレスと画像出力を持ち、表は50件ずつ表示する', () => {
+  const modules = Array.from({ length: 51 }, (_, i) => ({
+    type: 'ADVANCED', uniEquipId: `module-${i}`, uniEquipName: `MOD${i}`, typeName2: 'X',
+  }))
+  const skill = { ...records[0], operatorProfile: { ...records[0].operatorProfile, modules } }
+  const markup = render(Modules, { rows: [{ skill, status: 'UNSUPPORTED' }] })
+  assert.ok(markup.includes('aria-label="ホーム / DC3 / 実装範囲 / MOD対応 / 全MODの対応状況の場所をコピー"'))
+  assert.ok(markup.includes('aria-label="ホーム / DC3 / 実装範囲 / MOD対応 / MOD対応一覧の場所をコピー"'))
+  assert.match(markup, /aria-label="グラフ出力へ"/)
+  assert.match(markup, /aria-label="表の画像出力へ"/)
+  assert.match(markup, /1–50 \/ 51 MOD/)
+  assert.deepEqual(table(markup)[0], ['オペレーター', 'MOD', 'Lv.1', 'Lv.2', 'Lv.3'])
+  assert.equal(table(markup).length, 51)
 })
 
 test('初期範囲は全職業・全レアリティ、1スキル1行の8列で区分別の状態と総合を分ける', () => {
@@ -98,6 +124,9 @@ test('初期範囲は全職業・全レアリティ、1スキル1行の8列で�
   assert.match(markup, /91 \/ 91 スキル表示/)
   assert.match(markup, /対応 77・条件付き 13・保留 0・未対応 1/)
   assert.match(markup, /role="region" aria-label="DC3の対応スキル" tabindex="0"/)
+  assert.match(markup, /aria-label="グラフ出力へ"/)
+  assert.match(markup, /aria-label="表の画像出力へ"/)
+  assert.match(markup, /<th scope="col" data-dc3-skip[^>]*>詳細/)
   assert.match(markup, /aria-label="総合の状況"/)
   assert.match(markup, /<a[^>]*href="#\/operators\/char_350_surtr"[^>]*aria-haspopup="dialog"/)
   assert.doesNotMatch(markup, /rowspan|colspan|<small|<br/)
@@ -193,6 +222,8 @@ test('未対応スキルの詳細には計算済みの範囲やDC3への選択�
 test('スルトS3は攻撃に使う素質と計算対象外の生存素質を別行で表示する', () => {
   const row = buildCoverage(records).find(row => row.skill.operatorId === 'char_350_surtr' && row.skill.skillIndex === 3)
   const markup = render(Dialog, { row, onClose() {} })
+  assert.ok(markup.includes('aria-label="ホーム / DC3 / 実装範囲 / 対応一覧 / 対応スキル / スルト S3 / 区分別の実装状況の場所をコピー"'))
+  assert.equal((markup.match(/aria-label="表の画像出力へ"/g) ?? []).length, (markup.match(/<table\b/g) ?? []).length)
   const sections = namedTable(markup, 'damage-three-coverage-sections-table')
   assert.equal(sections.find(cells => cells[0] === '素質1')[2], '対応')
   assert.equal(sections.find(cells => cells[0] === '素質2')[2], '対象外')
@@ -302,6 +333,8 @@ test('版の履歴は再集計と保存時の記録を区別し、コード・�
   const version = { schemaVersion: 1, id: 'v1', label: 'v1 拡張前（再集計）', capturedAt: '2026-11-04T00:00:00Z', source, skillCount: 915, file: 'v1.json', sha256: 'file-sha', counts: {} }
   const markup = render(HistoryDialog, { versions: [version, { ...version, id: 'v2', label: 'v2', source: { ...source, reconstructed: false } }], onClose() {} })
   const rows = namedTable(markup, 'damage-three-coverage-history-table')
+  assert.ok(markup.includes('aria-label="ホーム / DC3 / 実装範囲 / 対応一覧 / 集計する版 / 版の履歴の場所をコピー"'))
+  assert.match(markup, /aria-label="表の画像出力へ"/)
   assert.deepEqual(rows[0], ['バージョン', '記録日時', '記録方法', 'スキル数', 'コード', 'ゲームデータ'])
   assert.equal(rows[1][2], '過去コードを記録時のゲームデータで再集計')
   assert.equal(rows[2][2], '保存時の実装を記録')

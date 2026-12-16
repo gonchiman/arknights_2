@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
 import react from '@vitejs/plugin-react'
 
-let server, Comparison, SummaryTable, ChangesTable, canonical, diff, summarize
+let server, Layout, Comparison, SummaryTable, ChangesTable, canonical, diff, summarize
 const index = JSON.parse(readFileSync(new URL('../public/data/dc3-coverage/index.json', import.meta.url), 'utf8'))
 const saved = index.versions.map(version => JSON.parse(readFileSync(new URL(`../public/data/dc3-coverage/${version.file}`, import.meta.url), 'utf8')))
 before(async () => {
@@ -15,12 +15,14 @@ before(async () => {
     server: { middlewareMode: true, watch: null, preTransformRequests: false, hmr: false }, appType: 'custom' })
   ;({ DamageCalculatorThreeCoverageVersionComparison: Comparison, CoverageVersionSummaryTable: SummaryTable,
     CoverageVersionChangesTable: ChangesTable } = await server.ssrLoadModule('/src/components/DamageCalculatorThreeCoverageVersionComparison.tsx'))
+  ;({ Dc3PageLayout: Layout } = await server.ssrLoadModule('/src/components/Dc3PageLayout.tsx'))
   ;({ canonicalCoverageJson: canonical, diffCoverageRecords: diff } = await server.ssrLoadModule('/src/lib/damageCalculatorThreeCoverageHistory.ts'))
   ;({ summarizeCoverageVersions: summarize } = await server.ssrLoadModule('/src/lib/damageCalculatorThreeCoverageComparison.ts'))
 })
 after(async () => { await server?.close() })
 
-const render = (Component, props) => renderToStaticMarkup(createElement(Component, props))
+const render = (Component, props) => renderToStaticMarkup(
+  createElement(Layout, { page: 'damage-three-coverage' }, createElement(Component, props)))
 const text = value => value.replace(/<[^>]+>/g, '').trim()
 const tableRows = html => [...html.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/g)]
   .map(row => [...row[1].matchAll(/<(?:td|th)\b[^>]*>([\s\S]*?)<\/(?:td|th)>/g)].map(cell => text(cell[1])))
@@ -30,6 +32,11 @@ const props = (overrides = {}) => ({ versions: index.versions, snapshots: snapsh
 
 test('保存版の915スキルを同じ4区分で並べ、凡例1つと正しい総合差分を表示する', () => {
   const html = render(Comparison, props())
+  for (const section of ['比較する版', '絞り込み', '区分別の対応状況', '総合の件数', '版間の変更']) {
+    assert.ok(html.includes(`aria-label="ホーム / DC3 / 実装範囲 / 版の比較 / ${section}の場所をコピー"`))
+  }
+  assert.match(html, /aria-label="グラフ出力へ"/)
+  assert.match(html, /aria-label="表の画像出力へ"/)
   assert.equal((html.match(/class="coverage-stacked-track"/g) ?? []).length, 8)
   assert.equal((html.match(/aria-label="実装状況の凡例"/g) ?? []).length, 1)
   assert.equal((html.match(/class="coverage-stacked-counts"/g) ?? []).length, 0)

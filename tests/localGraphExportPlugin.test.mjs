@@ -71,6 +71,7 @@ test('saves PNG and ZIP into the two dedicated folders or the app root', async t
   const files = [
     { filename: '墨染めの書閣_経路＋数直線.png', subfolder: inkFolder, bytes: png, type: 'image/png' },
     { filename: '比較結果.zip', subfolder: labFolder, bytes: zip, type: 'application/zip' },
+    { filename: '計算結果.png', subfolder: 'DC3', bytes: png, type: 'image/png' },
     { filename: 'その他.png', bytes: png, type: 'image/png' },
   ]
   for (const { filename, subfolder, bytes, type } of files) {

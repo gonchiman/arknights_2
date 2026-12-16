@@ -6,7 +6,7 @@ import { GRAPH_EXPORT_DIRECTORY_NAME } from '../src/lib/graphExportDirectory.ts'
 import { createAppDirectoryResolver, localDocumentsPlugin, readUpload, reply, requestOrigin } from './localDocuments.mjs'
 
 const LOCAL_ROUTE = '/__local/graph-export'
-const SUBFOLDERS = new Set(['墨染めの書閣', '物理・術比較ラボ'])
+const SUBFOLDERS = new Set(['墨染めの書閣', '物理・術比較ラボ', 'DC3'])
 const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
 const ZIP_SIGNATURES = [Buffer.from([80, 75, 3, 4]), Buffer.from([80, 75, 5, 6])]
 
