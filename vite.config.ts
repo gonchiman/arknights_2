@@ -5,9 +5,11 @@ import { localMetadataPlugin } from './scripts/localMetadataPlugin.mjs'
 import { localGameDataPlugin } from './scripts/localGameDataPlugin.mjs'
 import { enemySpawnDefaultPlugin } from './scripts/enemySpawnDefaultPlugin.mjs'
 import { localGraphExportPlugin } from './scripts/localGraphExportPlugin.mjs'
+import { localLabNotebookPlugin } from './scripts/localLabNotebookPlugin.mjs'
 
 export default defineConfig({
-  plugins: [react(), icedBrowserPlugin(), localMetadataPlugin(), localGameDataPlugin(), enemySpawnDefaultPlugin(), localGraphExportPlugin(), {
+  plugins: [react(), icedBrowserPlugin(), localMetadataPlugin(), localGameDataPlugin(),
+    enemySpawnDefaultPlugin(), localGraphExportPlugin(), localLabNotebookPlugin(), {
     // Keep the full stage archives out of both the dev server response and the production bundle.
     name: 'skill-stage-summary',
     enforce: 'pre',

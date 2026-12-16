@@ -1,6 +1,6 @@
-import type { LabId } from './routes'
+import type { LabId } from './routes.ts'
 
-export type NotebookImage = { id: number; name: string; width: number; height: number }
+export type NotebookImage = { id: number; name: string; width: number; height: number; file?: string }
 export type NotebookUnit = { text: string; image?: NotebookImage; placeholder?: true }
 export type DeletedNotebookUnit = { unit: NotebookUnit; slot: number; deletedAt: number }
 export type LabNote = {
@@ -27,9 +27,9 @@ export function clampImagePercent(value: number) {
   return Number.isFinite(value) ? Math.max(30, Math.min(70, Math.round(value))) : 34
 }
 
-function isUnit(unit: NotebookUnit): boolean {
-  if (typeof unit?.text !== 'string') return false
-  const image = unit.image
+export function isNotebookUnit(unit: unknown): unit is NotebookUnit {
+  if (!unit || typeof unit !== 'object' || !('text' in unit) || typeof unit.text !== 'string') return false
+  const image = (unit as NotebookUnit).image
   return image === undefined || !!image && Number.isSafeInteger(image.id) && image.id > 0 &&
     typeof image.name === 'string' && Number.isInteger(image.width) && image.width > 0 &&
     Number.isInteger(image.height) && image.height > 0
@@ -39,7 +39,7 @@ function readTrash(entries: unknown, unitCount: number): DeletedNotebookUnit[] {
   if (!Array.isArray(entries)) return []
   const slots = new Set<number>()
   return entries.filter(entry => {
-    if (!isUnit(entry?.unit) || !Number.isSafeInteger(entry.deletedAt) ||
+    if (!isNotebookUnit(entry?.unit) || !Number.isSafeInteger(entry.deletedAt) ||
         !Number.isFinite(new Date(entry.deletedAt).getTime()) ||
         !Number.isInteger(entry.slot) || entry.slot < 0 || entry.slot >= unitCount + entries.length ||
         slots.has(entry.slot)) return false
@@ -53,7 +53,7 @@ function readNote(raw: string | null, previous: string | null): LabNote {
   const units: NotebookUnit[] = raw === null && typeof data?.text === 'string'
     ? [{ text: data.text }]
     : data?.units
-  if (!Array.isArray(units) || !units.length || !units.every(isUnit)) {
+  if (!Array.isArray(units) || !units.length || !units.every(isNotebookUnit)) {
     return { units: [{ text: '' }], active: 0, cursor: 0, imagePercent: 34 }
   }
   const active = Number.isInteger(data.active) && units[data.active] ? data.active : 0

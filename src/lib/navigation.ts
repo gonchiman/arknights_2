@@ -1,3 +1,4 @@
+import { LAB_NOTE_NAMES } from './labNotebookFile.ts'
 import {
   createLabNotebookHash, GG_S3_DISTRIBUTION_HASH, GRAPH_EXPORT_HASH, INK_PAVILION_HASH, LAB_HASHES, type LabId,
   NORMAL_ELITE_STANDARDIZED_HASH, NORMAL_ELITE_STATS_HASH,
@@ -73,11 +74,9 @@ export const DC3_COVERAGE_ITEM: NavigationItem = {
 
 export const STANDARD_PAGE_TITLES = {
   home: HOME_LINK.label,
-  'physical-arts-lab': '物理・術比較ラボ',
-  'normal-elite-lab': '通常敵・エリート耐久力比較ラボ',
+  ...LAB_NOTE_NAMES,
   'normal-elite-stats': 'ステータス比較',
   'normal-elite-standardized': '標準化ステータス比較',
-  'mech-accord-lab': '操機術師の倍率分布ラボ',
   'gg-s3-distribution': 'GG S3の攻撃倍率分布',
   'lab-notebook': 'ラボノート',
   'skill-stage-definitions': 'スキル段階定義',

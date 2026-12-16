@@ -1,12 +1,11 @@
 import { getChartDirectoryFilename } from './chartDirectoryDestination'
 import { GraphExportDirectoryError } from './graphExportDirectory'
+import { isLocalApp, localHeaders as headers, localRequest as requestOptions } from './localDocuments'
 
 const endpoint = `${import.meta.env.BASE_URL}__local/graph-export`
-const headers = { 'X-Arknights-Local-Write': '1' }
-const requestOptions = { mode: 'same-origin', credentials: 'omit', redirect: 'error', cache: 'no-store' } as const
 
 export async function readLocalGraphExportLabel(signal: AbortSignal): Promise<string | null> {
-  if (!['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)) return null
+  if (!isLocalApp()) return null
   const response = await fetch(endpoint, { ...requestOptions, headers, signal })
   if (!response.ok || response.headers.get('Content-Type')?.split(';')[0] !== 'application/json') {
     await response.body?.cancel()

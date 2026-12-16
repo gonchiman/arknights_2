@@ -16,6 +16,18 @@
   flex-direction: column;
 }
 
+.lab-notebook-opening {
+  display: flex;
+  align-self: start;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.lab-notebook-storage {
+  color: var(--text-muted);
+}
+
 .lab-unit {
   display: grid;
   grid-template-columns: var(--image-width) 0 minmax(0, 1fr);
