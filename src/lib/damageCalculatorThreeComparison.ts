@@ -1,4 +1,5 @@
 import type { SkillRecord } from '../types/skill.ts'
+import type { PhysicalArtsConditionState } from './physicalArtsCondition.ts'
 import type { HpDamageType } from './damageCalculator.ts'
 import type { ElementalBuildupResult } from './elementalBuildup.ts'
 import {
@@ -22,6 +23,8 @@ export interface DamageThreeComparisonEntry {
   droneState?: 'FIRST' | 'CAPPED'
   /** Charge selected by the physical/Arts analysis. Ordinary DC3 stays editable. */
   liberatorCharge?: { percent: number; label: string; overcharged?: boolean }
+  /** Reviewed conditions for this attack in the spawn analysis only. */
+  conditionState?: PhysicalArtsConditionState
   skill: SkillRecord
   structure: SkillStructure
   stageId: string
@@ -155,6 +158,8 @@ export function evaluateDamageThreeComparisonEntry(
     errors.push('敵数を1〜10000の整数で入力してください。')
   }
   const values = options.normalAttack ? { ...overrides } : { ...stageDefaults(entry), ...overrides }
+  const state = options.normalAttack ? undefined : entry.conditionState
+  if (state) Object.assign(values, state.values)
   const fixed = options.normalAttack ? null : fixedStageValue(entry)
   if (fixed) values[fixed.key] = fixed.value
   if (!options.normalAttack && entry.droneState) values['guard.droneState'] = entry.droneState
@@ -180,6 +185,7 @@ export function evaluateDamageThreeComparisonEntry(
     ? output.guard.inputs.map(input => ({ ...input, key: `guard.${input.key}`,
       value: output!.guard!.conditions[input.key] ?? input.defaultValue,
       locked: ['actualAttackTargetCount', 'enemyResistance'].includes(input.key) || fixed?.key === `guard.${input.key}`
+        || (!!state && Object.hasOwn(state.values, `guard.${input.key}`))
         || (!options.normalAttack && !!entry.droneState && input.key === 'droneState')
         || (!!charge && input.key === 'traitChargePercent')
         || (charge?.overcharged !== undefined && input.key === 'overcharged'),
@@ -187,7 +193,8 @@ export function evaluateDamageThreeComparisonEntry(
     : (output?.conditionInputs ?? []).map(input => ({ ...input, key: input.metric,
       value: input.metric === 'actualAttackTargetCount' ? output!.actualTargetCount
         : input.metric === 'enemyResistance' ? common.resistance : values[input.metric] ?? input.defaultValue,
-      locked: ['actualAttackTargetCount', 'enemyResistance'].includes(input.metric) || fixed?.key === input.metric,
+      locked: ['actualAttackTargetCount', 'enemyResistance'].includes(input.metric) || fixed?.key === input.metric
+        || (!!state && Object.hasOwn(state.values, input.metric)),
     }))
   const row = !errors.length && output?.rows.length === 1 ? output.rows[0] : null
   const finalAttack = getComparisonHitValues(row, row?.breakdown?.mitigation.attack ?? null, branch => branch.mitigation.attack)
