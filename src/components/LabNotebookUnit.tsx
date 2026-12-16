@@ -89,16 +89,24 @@ function Divider({ percent, onResize }: DividerProps) {
   </button>
 }
 
+const unitDragType = 'application/x-lab-notebook-unit'
+export type UnitSwap = { from: number; dragging: boolean; over?: number }
+
 type UnitProps = DividerProps & {
   unit: NotebookUnit
   index: number
+  swap: UnitSwap | null
+  onSwapChange: (swap: UnitSwap | null) => void
+  onSwap?: () => void
   onFiles?: NotebookDrop
   onRemove?: () => void
   onEdit: (field: HTMLTextAreaElement, composing: boolean) => void
   onLeave: (field: HTMLTextAreaElement) => void
 }
 
-export function LabNotebookUnit({ unit, index, percent, onResize, onEdit, onLeave, onFiles, onRemove }: UnitProps) {
+export function LabNotebookUnit({
+  unit, index, percent, onResize, onEdit, onLeave, onFiles, onRemove, swap, onSwapChange, onSwap,
+}: UnitProps) {
   const [expanded, setExpanded] = useState(false)
   const picker = useRef<HTMLInputElement>(null)
   const editor = useRef<HTMLTextAreaElement>(null)
@@ -136,8 +144,29 @@ export function LabNotebookUnit({ unit, index, percent, onResize, onEdit, onLeav
     }
   }, [])
 
+  const selected = swap?.from === index
+  const swapLabel = selected ? `ユニット${index + 1}の選択を解除`
+    : swap ? `ユニット${swap.from + 1}とユニット${index + 1}を入れ替える`
+      : `ユニット${index + 1}の位置を入れ替える`
+
   return <div role="group" aria-label={`ユニット${index + 1}`} className="lab-unit"
-    data-expanded={expanded} onKeyDown={event => { if (event.key === 'Escape') setExpanded(false) }}>
+    data-expanded={expanded} onKeyDown={event => { if (event.key === 'Escape') setExpanded(false) }}
+    data-swap={!swap ? undefined : selected ? 'source' : swap.over === index ? 'target' : 'available'}
+    onDragOver={event => {
+      if (!swap?.dragging || !event.dataTransfer.types.includes(unitDragType)) return
+      event.preventDefault()
+      event.dataTransfer.dropEffect = selected ? 'none' : 'move'
+      if (swap.over !== index) onSwapChange({ ...swap, over: index })
+    }}
+    onDragLeave={event => {
+      if (swap?.over !== index || event.currentTarget.contains(event.relatedTarget as Node | null)) return
+      onSwapChange({ ...swap, over: undefined })
+    }}
+    onDrop={event => {
+      if (!swap?.dragging || !event.dataTransfer.types.includes(unitDragType)) return
+      event.preventDefault()
+      onSwap?.()
+    }}>
     <LabNotebookDropZone target={index} occupied={!!unit.image} onFiles={onFiles}>
       {unit.image ? <UnitImage key={unit.image.id} image={unit.image} expanded={expanded} toggle={() => {
         if (!expanded) beforeZoom.current = window.scrollY
@@ -163,19 +192,41 @@ export function LabNotebookUnit({ unit, index, percent, onResize, onEdit, onLeav
     <Divider percent={percent} onResize={onResize} />
     <textarea ref={editor} rows={1} defaultValue={unit.text} spellCheck={false}
       aria-label={`ユニット${index + 1}のテキスト領域`}
+      onPointerDown={() => { if (swap) onSwapChange(null) }}
       onSelect={event => onEdit(event.currentTarget, composing.current)}
-      onChange={event => onEdit(event.currentTarget, composing.current)}
+      onChange={event => {
+        if (swap) onSwapChange(null)
+        onEdit(event.currentTarget, composing.current)
+      }}
       onCompositionStart={event => { composing.current = true; onEdit(event.currentTarget, true) }}
       onCompositionEnd={event => { composing.current = false; onEdit(event.currentTarget, false) }}
       onBlur={event => onLeave(event.currentTarget)} />
-    <button type="button" className="output-icon-button lab-unit-remove"
-      aria-label={`ユニット${index + 1}を削除`} disabled={!onRemove} onClick={onRemove}>
-      <span className="output-icon-face" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
-          strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7" />
-        </svg>
-      </span>
-    </button>
+    <div className="lab-unit-actions">
+      {onSwap && <button type="button" className="output-icon-button lab-unit-swap"
+        aria-label={swapLabel} aria-pressed={selected} disabled={!onFiles} draggable={!!onFiles}
+        onClick={() => swap ? onSwap() : onSwapChange({ from: index, dragging: false })}
+        onDragStart={event => {
+          event.dataTransfer.effectAllowed = 'move'
+          event.dataTransfer.setData(unitDragType, String(index))
+          onSwapChange({ from: index, dragging: true })
+        }}
+        onDragEnd={() => onSwapChange(null)}>
+        <span className="output-icon-face" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+            strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M7 20V4m-4 4 4-4 4 4m6-4v16m-4-4 4 4 4-4" />
+          </svg>
+        </span>
+      </button>}
+      <button type="button" className="output-icon-button lab-unit-remove"
+        aria-label={`ユニット${index + 1}を削除`} disabled={!onRemove} onClick={onRemove}>
+        <span className="output-icon-face" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+            strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7" />
+          </svg>
+        </span>
+      </button>
+    </div>
   </div>
 }

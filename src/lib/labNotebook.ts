@@ -81,6 +81,16 @@ export function addNotebookUnit(note: LabNote): LabNote {
   return { ...note, units, active: note.units.length, cursor: 0 }
 }
 
+export function swapNotebookUnits(note: LabNote, from: number, to: number): LabNote {
+  if (from === to || !note.units[from] || !note.units[to]) return note
+  // Only the two visible units trade places. Deleted units keep their reserved slots.
+  const units = note.units.slice()
+  units[from] = note.units[to]
+  units[to] = note.units[from]
+  const active = note.active === from ? to : note.active === to ? from : note.active
+  return { ...note, units, active }
+}
+
 export function removeNotebookUnit(note: LabNote, index: number, deletedAt = Date.now()): LabNote {
   const unit = note.units[index]
   if (!unit || (note.units.length === 1 && !unit.text && !unit.image)) return note

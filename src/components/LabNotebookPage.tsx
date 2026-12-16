@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import {
-  addNotebookImages, addNotebookUnit, openLabNotebook, removeNotebookUnit, restoreNotebookUnit,
+  addNotebookImages, addNotebookUnit, openLabNotebook, removeNotebookUnit, restoreNotebookUnit, swapNotebookUnits,
   type DeletedNotebookUnit, type LabNote, type NotebookImage, type NotebookImageTarget,
 } from '../lib/labNotebook'
 import { discardNotebookImages, storeNotebookImages } from '../lib/labNotebookImages'
 import { LabNotebookDropZone } from './LabNotebookDropZone'
 import { LabNotebookTrash } from './LabNotebookTrash'
-import { LabNotebookUnit } from './LabNotebookUnit'
+import { LabNotebookUnit, type UnitSwap } from './LabNotebookUnit'
 import { LAB_PATHS, STANDARD_PAGE_TITLES } from '../lib/navigation'
 import type { LabId } from '../lib/routes'
 import { PageBreadcrumbs } from './PageBreadcrumbs'
@@ -37,9 +37,11 @@ export function LabNotebookPage({ lab }: { lab: LabId }) {
   const parents = LAB_PATHS[lab]
   const [notebook] = useState(() => openLabNotebook(lab))
   const draft = useRef(notebook.initial)
-  // Keep uncontrolled editors and their undo histories attached to the same unit after a deletion.
+  // Keep uncontrolled editors and their undo histories with their units when the order changes.
   const [rows, setRows] = useState(() => notebook.initial.units.map((unit, key) => ({ unit, key })))
   const nextKey = useRef(rows.length)
+  const [swap, setSwap] = useState<UnitSwap | null>(null)
+  const [swapResult, setSwapResult] = useState('')
   const [trash, setTrash] = useState(notebook.initial.trash ?? [])
   const [trashOpen, setTrashOpen] = useState(false)
   const [lastDeleted, setLastDeleted] = useState<DeletedNotebookUnit>()
@@ -50,7 +52,7 @@ export function LabNotebookPage({ lab }: { lab: LabId }) {
   const fields = useRef<HTMLDivElement>(null)
   const timer = useRef<number>(undefined)
   const dirty = useRef(notebook.pending)
-  const pendingFocus = useRef(false)
+  const pendingFocus = useRef<'editor' | number | null>(null)
   const retiredImages = useRef<NotebookImage[]>([])
 
   const save = useCallback(() => {
@@ -96,11 +98,16 @@ export function LabNotebookPage({ lab }: { lab: LabId }) {
   }, [notebook, save])
 
   useLayoutEffect(() => {
-    if (!pendingFocus.current) return
-    const field = fields.current!.querySelectorAll('textarea')[draft.current.active]
-    field.focus()
-    field.setSelectionRange(draft.current.cursor, draft.current.cursor)
-    pendingFocus.current = false
+    const focus = pendingFocus.current
+    if (focus === null) return
+    if (focus === 'editor') {
+      const field = fields.current!.querySelectorAll('textarea')[draft.current.active]
+      field.focus()
+      field.setSelectionRange(draft.current.cursor, draft.current.cursor)
+    } else {
+      fields.current!.querySelectorAll<HTMLButtonElement>('.lab-unit-swap')[focus]?.focus({ preventScroll: true })
+    }
+    pendingFocus.current = null
   }, [rows])
 
   useEffect(() => {
@@ -132,16 +139,34 @@ export function LabNotebookPage({ lab }: { lab: LabId }) {
     }
   }
 
-  function commitUnits(next: LabNote, change?: { remove: number } | { insert: number }) {
+  function commitUnits(next: LabNote, change?: { remove: number } | { insert: number } | { from: number; to: number }) {
     const keys = rows.map(row => row.key)
     if (change && 'remove' in change) keys.splice(change.remove, 1)
     if (change && 'insert' in change) keys.splice(change.insert, 0, nextKey.current++)
-    pendingFocus.current = !!change || next.units.length > draft.current.units.length
+    if (change && 'from' in change) {
+      keys[change.to] = rows[change.from].key
+      keys[change.from] = rows[change.to].key
+      pendingFocus.current = change.to
+    } else if (change || next.units.length > draft.current.units.length) {
+      pendingFocus.current = 'editor'
+    }
+    setSwap(null)
     draft.current = next
     dirty.current = true
     save()
     setTrash(next.trash ?? [])
     setRows(next.units.map((unit, index) => ({ unit, key: keys[index] ?? nextKey.current++ })))
+  }
+
+  function swapUnits(to: number) {
+    if (!swap || loading) return
+    const next = swapNotebookUnits(draft.current, swap.from, to)
+    if (next === draft.current) {
+      setSwap(null)
+      return
+    }
+    setSwapResult(`ユニット${swap.from + 1}とユニット${to + 1}を入れ替えました`)
+    commitUnits(next, { from: swap.from, to })
   }
 
   function removeUnit(index: number) {
@@ -178,6 +203,7 @@ export function LabNotebookPage({ lab }: { lab: LabId }) {
 
   async function addImages(files: File[], target: NotebookImageTarget) {
     if (!files.length || loading) return
+    setSwap(null)
     setLoading(true)
     setError('')
     try {
@@ -204,9 +230,19 @@ export function LabNotebookPage({ lab }: { lab: LabId }) {
     <PageOutputHeader band="breadcrumb">
       <PageBreadcrumbs parents={parents} current={STANDARD_PAGE_TITLES['lab-notebook']} />
     </PageOutputHeader>
-    <div className="lab-notebook">
+    <div className="lab-notebook" onKeyDownCapture={event => {
+      if (swap && event.key === 'Escape' && !event.nativeEvent.isComposing) {
+        event.stopPropagation()
+        setSwap(null)
+      }
+    }}>
       <div ref={fields} className="lab-notebook-units" style={{ '--image-width': `${percent}%` } as CSSProperties}>
         {rows.map(({ unit, key }, index) => <LabNotebookUnit key={key} unit={unit} index={index}
+          swap={swap} onSwapChange={value => {
+            if (value) setSwapResult('')
+            setSwap(value)
+          }}
+          onSwap={rows.length > 1 ? () => swapUnits(index) : undefined}
           onRemove={loading ? undefined : () => removeUnit(index)}
           percent={percent} onResize={resize} onFiles={loading ? undefined : addImages}
           onEdit={(field, composing) => {
@@ -216,7 +252,7 @@ export function LabNotebookPage({ lab }: { lab: LabId }) {
           }}
           onLeave={field => {
             // Dropping files can move focus directly from the old editor to the new one.
-            if (pendingFocus.current) return
+            if (pendingFocus.current !== null) return
             updateField(index, field)
             save()
           }} />)}
@@ -232,14 +268,19 @@ export function LabNotebookPage({ lab }: { lab: LabId }) {
           ユニットを追加
         </button>
         <button type="button" aria-haspopup="dialog" disabled={loading}
-          onClick={() => { setLastDeleted(undefined); setTrashOpen(true) }}>
+          onClick={() => { setSwap(null); setLastDeleted(undefined); setTrashOpen(true) }}>
           ゴミ箱（{trash.length}）
         </button>
         {loading && <span role="status">画像を読み込み中…</span>}
         {error && <span role="alert">{error}</span>}
         {saveError && <span role="alert">{saveError}{!notebook.conflict && <button type="button" onClick={save}>再試行</button>}</span>}
       </LabNotebookDropZone>
-      {lastDeleted && <div className="lab-notebook-undo">
+      <span className="visually-hidden" role="status">{swapResult}</span>
+      {swap && !swap.dragging && <div className="lab-notebook-notice">
+        <span role="status">ユニット{swap.from + 1}の入れ替え先を選択中</span>
+        <button type="button" className="button secondary" onClick={() => setSwap(null)}>キャンセル</button>
+      </div>}
+      {lastDeleted && !swap && <div className="lab-notebook-notice">
         <span role="status">ユニットをゴミ箱に移動しました</span>
         <button type="button" className="button secondary" disabled={loading}
           onClick={() => restoreUnit(lastDeleted)}>元に戻す</button>
