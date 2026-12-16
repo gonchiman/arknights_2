@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { PRIMARY_NAV_GROUPS, type NavigationPage } from '../lib/navigation'
 import { AppHomeLink } from './AppHomeLink'
+import { PageLinks } from './NavigationDirectory'
 
 type AppSidebarProps = {
   activePage: NavigationPage
@@ -29,17 +30,16 @@ export function AppSidebar({ activePage, open, onClose }: AppSidebarProps) {
 
         <nav className="sidebar-nav" aria-label="メインページ">
           {PRIMARY_NAV_GROUPS.map((group) => (
-            <div className="sidebar-nav-group" key={group.label}>
+            <div className="sidebar-nav-group page-directory-group" key={group.label}>
               {group.label && <p className="sidebar-section-label">{group.label}</p>}
-              {group.items.map((item) => (
+              <PageLinks items={group.items} renderLink={item => (
                 <a
-                  key={item.id}
                   className={`sidebar-nav-link${item.id === activePage ? ' active' : ''}`}
                   href={item.href}
                   aria-current={item.id === activePage ? 'page' : undefined}
                   onClick={onClose}
                 >{item.label}</a>
-              ))}
+              )} />
             </div>
           ))}
         </nav>

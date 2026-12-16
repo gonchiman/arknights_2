@@ -39,10 +39,13 @@ function linkTargets(component, props) {
   return [...markup.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)].map(match => match[1])
 }
 
-test('ホームとサイドバーに敵・オペレーターデータとグラフ出力の入口がある', () => {
+test('ホームとサイドバーに親子ラボ、敵・オペレーターデータとグラフ出力の入口がある', () => {
   const mainStorySpawns = '#/analysis/enemies/main-spawns'
   const operatorWikiViews = '#/analysis/operators/wiki-views'
-  const entries = ['#/labs/physical-arts', mainStorySpawns, operatorWikiViews, '#/dc3', '#/charts/export', '#/archive']
+  const entries = [
+    '#/labs/physical-arts', NORMAL_ELITE_LAB_HASH, MECH_ACCORD_LAB_HASH,
+    mainStorySpawns, operatorWikiViews, '#/dc3', '#/charts/export', '#/archive',
+  ]
   assert.deepEqual(parseHashRoute(entries[0]), { view: 'physical-arts-lab' })
   assert.equal(getStandardPageTitle('physical-arts-lab'), '物理・術比較ラボ')
   assert.deepEqual(parseHashRoute(mainStorySpawns), { view: 'main-enemy-spawns' })
@@ -55,6 +58,19 @@ test('ホームとサイドバーに敵・オペレーターデータとグラ�
   assert.deepEqual(linkTargets(HomePage), [...entries, operatorWikiViews])
   const sidebar = linkTargets(AppSidebar, { activePage: 'archive', open: true, onClose() {} })
   assert.deepEqual(sidebar.filter(href => href !== '#/'), entries)
+})
+
+test('ホームとサイドバーは親ラボの直下に子ラボを常時表示し、開いたラボだけを現在地にする', () => {
+  const tree = /物理・術比較ラボ<\/a><ul><li><a[^>]*>通常敵・エリート耐久力比較ラボ<\/a><\/li><li><a[^>]*>操機術師の倍率分布ラボ<\/a><\/li><\/ul>/
+  assert.match(renderToStaticMarkup(createElement(HomePage)), tree)
+  for (const href of ['#/labs/physical-arts', NORMAL_ELITE_LAB_HASH, MECH_ACCORD_LAB_HASH]) {
+    const activePage = parseHashRoute(href).view
+    const markup = renderToStaticMarkup(createElement(AppSidebar, { activePage, open: true, onClose() {} }))
+    assert.match(markup, tree)
+    const current = [...markup.matchAll(/<a\b[^>]*aria-current="page"[^>]*>/g)]
+    assert.equal(current.length, 1)
+    assert.ok(current[0][0].includes('href="' + href + '"'))
+  }
 })
 
 test('親ラボと子ラボは研究の問いを独立した見出し帯に収め、ページのコピーを重複させない', () => {

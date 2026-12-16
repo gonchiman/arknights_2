@@ -58,7 +58,9 @@ for (const [id, href, label] of [
     assert.deepEqual(APP_NAV_ITEMS.find(item => item.id === id), lab)
 
     const linksToLab = (item: NavigationItem): boolean => item.href === href || !!item.children?.some(linksToLab)
-    assert.equal(PRIMARY_NAV_GROUPS.some(group => group.items.some(linksToLab)), false)
+    const primaryItems = PRIMARY_NAV_GROUPS.flatMap(group => group.items)
+    assert.deepEqual(primaryItems.filter(linksToLab).map(item => item.id), ['physical-arts-lab'])
+    assert.equal(primaryItems.find(item => item.id === 'physical-arts-lab')?.children, PHYSICAL_ARTS_CHILD_LABS)
     assert.equal(PHYSICAL_ARTS_LAB_ITEMS.some(linksToLab), false)
   })
 }

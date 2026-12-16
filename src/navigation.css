@@ -100,6 +100,12 @@
 
 .sidebar-nav-group + .sidebar-nav-group { margin-top: 18px; }
 
+.sidebar-nav-group li > ul > li {
+  display: flow-root;
+  /* リンク左端の罫線3pxを含めて、一覧と同じ20pxの字下げにする。 */
+  padding-inline-start: 17px;
+}
+
 .sidebar-nav-link {
   min-width: 0;
   display: flex;

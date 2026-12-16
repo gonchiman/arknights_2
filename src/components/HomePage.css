@@ -35,9 +35,10 @@
   }
 
   .home-feature-navigation .page-directory {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .home-feature-navigation .page-directory-group:has(li > ul),
   .home-feature-navigation .page-directory-secondary {
     grid-column: 1 / -1;
   }
