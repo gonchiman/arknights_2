@@ -19,7 +19,7 @@ const root = fileURLToPath(new URL('../', import.meta.url))
 const output = resolve(root, 'src/data/damageThreeEnemySpawnDefault.json')
 const calculationSha256 = getEnemySpawnCalculationHash()
 
-const game = await readActiveLocalDataSnapshot(root)
+const game = await readActiveLocalDataSnapshot(resolve(process.argv[2] ?? root))
 if (!game || !game.files.includes(LOCAL_GAME_DATA_RUNTIME_FILES.character)) {
   throw new Error('日本版のローカルデータを開発サーバーで更新してから再実行してください。')
 }
