@@ -127,6 +127,7 @@ export interface GraphExportNormalEliteBoxplotDocument extends ImageDocument {
   aggregationVersion: string
   footerConditions?: readonly string[]
   series: readonly NormalEliteBoxSeries[]
+  otherSeries?: Partial<Record<NormalEliteStatsSelection['metric'], readonly NormalEliteBoxSeries[]>>
   selection: Pick<NormalEliteStatsSelection, 'metric' | 'range' | 'scope' | 'unit'>
 }
 
@@ -604,9 +605,14 @@ function validDocument(value: unknown): value is GraphExportDocument {
       && validTableImageSource(value.table) && value.table.columns.length === 4
   }
   if (value.kind === 'normal-elite-boxplot') {
+    const { selection, otherSeries } = value
+    const validSeries = (rows: unknown) => isNormalEliteBoxSeries(rows) && rows.some(row => row.validCount > 0)
     return value.aggregationVersion === NORMAL_ELITE_AGGREGATION_VERSION
       && (value.footerConditions === undefined || strings(value.footerConditions))
-      && record(value.selection) && isNormalEliteBoxSeries(value.series) && value.series.some(row => row.validCount > 0)
+      && record(selection) && validSeries(value.series)
+      && (otherSeries === undefined || (record(otherSeries)
+        && Object.keys(otherSeries).length === NORMAL_ELITE_METRICS.length - 1
+        && NORMAL_ELITE_METRICS.every(({ key }) => key === selection.metric || validSeries(otherSeries[key]))))
   }
   if (value.kind === 'enemy-damage-totals-histogram') {
     return nonempty(value.aggregationVersion) && validSkillDamageRateHistogram(value.result)

@@ -1,7 +1,9 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { getEnemyMainStoryScope } from '../lib/enemyAggregationData'
 import { openGraphExport, readGraphExportDraft } from '../lib/graphExportDraft'
-import { normalEliteBoxCounts, normalEliteBoxSeries } from '../lib/normalEliteBoxplot'
+import {
+  normalEliteBoxCounts, normalEliteBoxplotTitle, normalEliteBoxSeries, normalEliteOtherBoxSeries,
+} from '../lib/normalEliteBoxplot'
 import { LAB_PATHS, NORMAL_ELITE_STATS_ITEM } from '../lib/navigation'
 import {
   buildNormalEliteStats, NORMAL_ELITE_AGGREGATION_VERSION, NORMAL_ELITE_METRICS, NORMAL_ELITE_STATS_VERSION,
@@ -96,7 +98,8 @@ export default function NormalEliteStatsPage({ exportReturn }: { exportReturn?: 
         openGraphExport({
           sourceLab: 'physical-arts', returnView,
           document: {
-            kind: 'normal-elite-boxplot', title: '通常敵・エリート　' + chartTitle, aggregationVersion, series,
+            kind: 'normal-elite-boxplot', title: normalEliteBoxplotTitle(selectedMetric.axisLabel), aggregationVersion, series,
+            otherSeries: normalEliteOtherBoxSeries(stats, metric),
             selection: { scope, unit, metric, range },
             conditions: [scopeLabel, unitLabel, viewLabel(NORMAL_ELITE_RANGES, range)],
             footerConditions: [AGGREGATION, ANALYSIS, COHORT],

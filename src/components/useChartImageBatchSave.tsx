@@ -5,7 +5,7 @@ import {
 } from '../lib/chartImageDestination'
 import {
   getChartDirectorySavePicker, selectChartDirectoryDestination,
-  type ChartDirectoryDestination, type ChartDirectorySavePicker,
+  type ChartDirectorySavePicker, type ChartDirectoryWriter,
 } from '../lib/chartDirectoryDestination'
 import { getChartImageLayout } from '../lib/chartImageLayout'
 import { createStoredZipArchive } from '../lib/pngZipArchive'
@@ -37,7 +37,7 @@ export interface BatchSaveOptions<Output extends { filename: string } = ChartIma
 }
 
 interface FolderExportSession {
-  destination: Extract<ChartDirectoryDestination, { type: 'directory' }>
+  destination: ChartDirectoryWriter
   files: { name: string; blob: Blob }[]
   nextIndex: number
 }
@@ -63,10 +63,11 @@ export function createChartImageBatchSaveController<Output extends { filename: s
   async function save(options: BatchSaveOptions<Output> & {
     picker?: ChartImageSavePicker
     directoryPicker?: ChartDirectorySavePicker
+    directoryWriter?: ChartDirectoryWriter
     generate?: (output: Output) => Promise<Blob>
   }, filename: string, saveLocation: boolean | ChartImageFileDestination, chooseNewFolder = false) {
     const { outputs, archive, folderExport, invalid, onClose, picker, directoryPicker, generate = defaultGenerate } = options
-    if (invalid || !outputs.length || (folderExport && !directoryPicker) || busy) return
+    if (invalid || !outputs.length || (folderExport && !options.directoryWriter && !directoryPicker) || busy) return
     async function generateFiles() {
       const files: { name: string; blob: Blob }[] = []
       for (const [index, output] of outputs.entries()) {
@@ -81,7 +82,7 @@ export function createChartImageBatchSaveController<Output extends { filename: s
       if (folderExport) {
         let current = chooseNewFolder ? null : session
         if (!current) {
-          const destination = await selectChartDirectoryDestination(directoryPicker)
+          const destination = options.directoryWriter ?? await selectChartDirectoryDestination(directoryPicker)
           if (destination.type === 'cancelled') return
           // A cancelled reselection must leave the previous unfinished session available.
           reset()
@@ -90,10 +91,12 @@ export function createChartImageBatchSaveController<Output extends { filename: s
           session = current
           update({ folderProgress: { completed: 0, total: files.length } })
         }
+        // The calling page may have renewed write permission before a retry.
+        const writer = options.directoryWriter ?? current.destination
         while (current.nextIndex < current.files.length) {
           update({ progress: `PNG ${current.nextIndex + 1}/${current.files.length}を保存中…` })
           const file = current.files[current.nextIndex]
-          await current.destination.write(file.name, file.blob)
+          await writer.write(file.name, file.blob)
           current.nextIndex += 1
           update({ folderProgress: { completed: current.nextIndex, total: current.files.length } })
         }
@@ -148,6 +151,8 @@ export function useImageBatchSave<Output extends { filename: string }>(options: 
   return {
     ...state, picker, directoryPicker,
     reset: controller.reset,
+    saveFolder: (directoryWriter: ChartDirectoryWriter) =>
+      controller.save({ ...options, folderExport: true, archive: false, directoryWriter, generate }, '', true),
     save: (filename: string, saveLocation: boolean | ChartImageFileDestination, chooseNewFolder = false) =>
       controller.save({ ...options, picker, directoryPicker, generate }, filename, saveLocation, chooseNewFolder),
   }

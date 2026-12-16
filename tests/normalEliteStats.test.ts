@@ -5,6 +5,9 @@ import { createEnemyAggregationClient, getEnemyMainStoryScope } from '../src/lib
 import type { EnemyHistogramCounts } from '../src/lib/enemyHistogramCounts.ts'
 import { ENEMY_STAT_METRICS } from '../src/lib/enemyStatMetrics.ts'
 import {
+  normalEliteBoxplotDocuments, normalEliteBoxplotTitle, normalEliteBoxSeries, normalEliteOtherBoxSeries,
+} from '../src/lib/normalEliteBoxplot.ts'
+import {
   buildNormalEliteStats, NORMAL_ELITE_AGGREGATION_VERSION, NORMAL_ELITE_METRICS, NORMAL_ELITE_STATS_VERSION,
 } from '../src/lib/normalEliteStats.ts'
 import type { EnemyRecord } from '../src/types/enemy.ts'
@@ -26,6 +29,7 @@ test('keeps each spawned ID once and weights valid observations by the selected 
       .map(({ id }) => [id, { mapCount: 1, spawnCount: id === 'a' ? 3 : id === 'zero' ? 0 : 1 }])),
   }
   const { normal, elite } = buildNormalEliteStats(rows, counts, 'SPAWNS')
+  assert.equal(normalEliteOtherBoxSeries({ normal, elite }, 'defense'), undefined)
   assert.equal(normal.total, 4)
   assert.deepEqual(normal.metrics.defense, {
     count: 4, mean: 5, standardDeviation: Math.sqrt(75),
@@ -74,6 +78,19 @@ test('v2 preserves v1 summaries and uses the same weighted data for box plots in
     [all, 'TYPES', [555, 523], [150, 550], [20, 30], 548, [460, 1600], [42, 20]],
   ] as const) {
     const { normal, elite } = buildNormalEliteStats(scope.rows, scope.counts, unit)
+    const stats = { normal, elite }
+    const document = {
+      kind: 'normal-elite-boxplot', aggregationVersion: 'v12',
+      title: normalEliteBoxplotTitle('防御力'), series: normalEliteBoxSeries(stats, 'defense'),
+      selection: { metric: 'defense', scope: scope === main ? 'main' : 'all', unit, range: 'ALL' },
+      conditions: [scope === main ? 'メインストーリー' : '全体', unit === 'SPAWNS' ? '出現回数' : '種類数', '全範囲'],
+      footerConditions: ['集計版 v12', '分析版 v2', '防御力・術耐性がともに有効な敵'],
+    } as const
+    const batch = normalEliteBoxplotDocuments({ ...document, otherSeries: normalEliteOtherBoxSeries(stats, 'defense') })
+    assert.deepEqual(batch, ENEMY_STAT_METRICS.map(({ key, axisLabel }) => ({
+      ...document, title: `通常敵・エリート　${axisLabel}の箱ひげ図`, series: normalEliteBoxSeries(stats, key),
+      selection: { ...document.selection, metric: key },
+    })))
     assert.deepEqual([normal.total, elite.total], totals)
     assert.deepEqual([normal.metrics.defense.median, elite.metrics.defense.median], defense)
     assert.deepEqual([normal.metrics.magicResistance.median, elite.metrics.magicResistance.median], resistance)
