@@ -3,10 +3,9 @@ import type { EnemyOperatorVoteSummary } from '../lib/damageThreeEnemySpawnAdvan
 import type { SkillVoteTableRow, VoteReturnView } from '../lib/graphExportDraft'
 import { getVoteListRows, nextVoteSort, VOTE_PAGE_SIZE, voteSortLabel, type VoteColumn, type VoteSort } from '../lib/damageThreeVoteList'
 import type { SkillRecord } from '../types/skill'
-import { VOTE_DISPLAY_UNITS, type VoteDisplayUnit } from './DamageThreeOperatorVoteTables'
+import type { VoteDisplayUnit } from './DamageThreeOperatorVoteTables'
 import { VoteTable } from './DamageThreeVoteTable'
-import { PageViewSwitch } from './PageViewSwitch'
-import { useVoteListFilters, VoteBrowserFilters, VoteListPagination } from './PhysicalArtsVoteTables'
+import { useVoteListFilters } from './PhysicalArtsVoteTables'
 
 export function useSkillVoteBrowser(operators: readonly EnemyOperatorVoteSummary[], skills: readonly SkillRecord[],
   initial?: Extract<VoteReturnView, { tab: 'skills' }>) {
@@ -50,14 +49,8 @@ export function SkillVoteBrowser({ browser, tabLabel, tableRef }: {
   tabLabel: string
   tableRef?: Ref<HTMLDivElement>
 }) {
-  const { unit, changeUnit, sort, onSort, rememberOperator } = browser
+  const { unit, sort, onSort, rememberOperator } = browser
   return <div className="dc3-operator-votes dc3-vote-list physical-arts-vote-browser">
-    <VoteBrowserFilters tabLabel={tabLabel} browser={browser}
-      searchLabel="スキル検索" searchPlaceholder="オペレーター名・スキル名・S番号" />
-    <div className="physical-arts-vote-toolbar">
-      <PageViewSwitch label="表示する値" views={VOTE_DISPLAY_UNITS} selected={unit} onChange={changeUnit} />
-      <VoteListPagination title={tabLabel} browser={browser} />
-    </div>
     <div ref={tableRef} className="damage-two-table-wrap" role="region" tabIndex={0} aria-label={tabLabel}>
       <VoteTable rows={browser.visible} group="skill" title={tabLabel} unit={unit} sorting={{ sort, onSort }}
         onOpenSkillDetail={row => {

@@ -1,7 +1,7 @@
 import { getProfessionColor, OPERATOR_INITIAL_LABELS } from '../lib/operatorFilters'
 import { hasActiveOperatorFilters, type FilterState } from '../lib/operatorSearchFilters'
 import { OPERATOR_INITIALS } from '../types/skill'
-import type { CSSProperties, ReactNode } from 'react'
+import type { CSSProperties, ReactNode, Ref } from 'react'
 
 export type { FilterState } from '../lib/operatorSearchFilters'
 
@@ -21,6 +21,7 @@ interface Props {
   searchPlaceholder?: string
   searchLabel?: string
   searchType?: 'text' | 'search'
+  searchRef?: Ref<HTMLInputElement>
   searchFirst?: boolean
   afterSearch?: ReactNode
   rarityFirst?: boolean
@@ -44,6 +45,7 @@ export function Filters({
   searchPlaceholder = 'オペレーター名・スキル名・説明文で検索',
   searchLabel = '文字検索',
   searchType = 'text',
+  searchRef,
   searchFirst = false,
   afterSearch,
   rarityFirst = false,
@@ -56,6 +58,7 @@ export function Filters({
     <label className="search-filter">
       <span className="initial-filter-label">{searchLabel}</span>
       <input
+        ref={searchRef}
         type={searchType}
         className="search"
         value={value.query}
