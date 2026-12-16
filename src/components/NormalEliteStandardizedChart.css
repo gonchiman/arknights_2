@@ -1,0 +1,24 @@
+.normal-elite-z-legend {
+  color: var(--text-soft);
+  font-size: 12px;
+  column-gap: 16px;
+}
+.chart-image-frame-legends .normal-elite-z-legend { font-size: inherit; column-gap: 10px; }
+
+.normal-elite-z-chart {
+  display: block;
+  fill: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.normal-elite-z-chart.is-image { font-size: 15px; }
+.normal-elite-z-chart.is-compact { font-size: 12px; }
+.normal-elite-z-chart line { stroke: var(--border); }
+.normal-elite-z-axis { fill: var(--text-soft); font-size: 12px; font-weight: 400; }
+.normal-elite-z-axis .is-zero { fill: var(--text); font-weight: 700; }
+.normal-elite-z-axis .is-zero line { stroke: #8391a0; stroke-width: 1.5; }
+.normal-elite-z-chart .normal-elite-z-link { stroke: #93a2b2; stroke-width: 3; }
+.normal-elite-z-difference { font-size: 17px; font-weight: 700; }
+.normal-elite-z-chart.is-compact .normal-elite-z-axis { font-size: 11px; }
+.normal-elite-z-chart.is-compact .normal-elite-z-difference { font-size: 14px; }

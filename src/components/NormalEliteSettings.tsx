@@ -1,0 +1,72 @@
+import { useId, useMemo, type ReactNode } from 'react'
+import { getEnemyMainStoryScope } from '../lib/enemyAggregationData'
+import { LAB_PATHS } from '../lib/navigation'
+import { buildNormalEliteStats, NORMAL_ELITE_AGGREGATION_VERSION } from '../lib/normalEliteStats'
+import { NORMAL_ELITE_UNITS, type NormalEliteStatsSelection } from '../lib/normalEliteStatsTable'
+import { useEnemyAggregation } from '../lib/useEnemyAggregation'
+import { EnemyAggregationFields } from './EnemyAggregationFields'
+import { EnemyAggregationScopeSelector, ENEMY_AGGREGATION_SCOPE_LABELS } from './EnemyAggregationScopeSelector'
+import { EnemyAggregationStatus } from './EnemyAggregationSelector'
+import { PageBreadcrumbs } from './PageBreadcrumbs'
+import { PageOutputHeader } from './PageLayout'
+import { viewLabel } from './PageViewSwitch'
+import './EnemyAnalysis.css'
+import './NormalEliteStatsPage.css'
+
+const PARENTS = LAB_PATHS['normal-elite-lab']
+export const NORMAL_ELITE_ADDRESS = PARENTS.map(parent => parent.label)
+const SETTINGS = '設定'
+type Conditions = Pick<NormalEliteStatsSelection, 'scope' | 'unit' | 'settingsOpen'>
+
+export function useNormalEliteComparison({ scope, unit }: Conditions) {
+  const aggregation = useEnemyAggregation({ versionId: NORMAL_ELITE_AGGREGATION_VERSION })
+  const { data } = aggregation
+  const stats = useMemo(() => {
+    if (!data) return null
+    if (scope === 'all') return buildNormalEliteStats(data.rows, data.counts, unit)
+    const main = getEnemyMainStoryScope(data)
+    return main.spawnCountsAvailable ? buildNormalEliteStats(main.rows, main.counts, unit) : null
+  }, [data, scope, unit])
+  const status = aggregation.loading || aggregation.error ? <EnemyAggregationStatus state={aggregation} />
+    : !stats ? <p role="status">メインストーリーの出現回数を取得できませんでした。</p>
+    : !stats.normal.total && !stats.elite.total ? <p role="status">比較に使える出現データがありません。</p> : null
+  return { stats, status, disabled: !data }
+}
+
+export function NormalEliteSettings({ title, version, selection, change, disabled, children }: {
+  title: string
+  version: string
+  selection: Conditions
+  change: (next: Partial<Conditions>) => void
+  disabled: boolean
+  children: ReactNode
+}) {
+  const unitName = useId()
+  const { scope, unit, settingsOpen } = selection
+  const scopeLabel = ENEMY_AGGREGATION_SCOPE_LABELS[scope]
+  const unitLabel = viewLabel(NORMAL_ELITE_UNITS, unit)
+  return <>
+    <PageOutputHeader band="breadcrumb">
+      <PageBreadcrumbs parents={PARENTS} current={title} />
+    </PageOutputHeader>
+    <section aria-label={SETTINGS}>
+      <PageOutputHeader band="section" segments={[SETTINGS]}><h2>{SETTINGS}</h2></PageOutputHeader>
+      <div className="normal-elite-conditions">
+        <EnemyAggregationFields open={settingsOpen} onOpenChange={settingsOpen => change({ settingsOpen })}
+          summary={[['集計範囲', scopeLabel], ['集計単位', unitLabel]]}>
+          <EnemyAggregationScopeSelector scope={scope} onChange={scope => change({ scope })} disabled={disabled} />
+          <fieldset className="enemy-chart-visibility enemy-analysis-scope" disabled={disabled}>
+            <legend>集計単位</legend>
+            <div>{NORMAL_ELITE_UNITS.map(([key, label]) =>
+              <label key={key} className={key === unit ? 'active' : ''}>
+                <input type="radio" name={unitName} value={key} checked={key === unit} onChange={() => change({ unit: key })} />
+                <span>{label}</span>
+              </label>)}</div>
+          </fieldset>
+        </EnemyAggregationFields>
+        <div className="normal-elite-versions"><span>集計版 {NORMAL_ELITE_AGGREGATION_VERSION}</span><span>分析版 {version}</span></div>
+      </div>
+      <div className="normal-elite-options">{children}</div>
+    </section>
+  </>
+}

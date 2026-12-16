@@ -1,5 +1,6 @@
 import {
-  createLabNotebookHash, GG_S3_DISTRIBUTION_HASH, GRAPH_EXPORT_HASH, INK_PAVILION_HASH, LAB_HASHES, type LabId, NORMAL_ELITE_STATS_HASH,
+  createLabNotebookHash, GG_S3_DISTRIBUTION_HASH, GRAPH_EXPORT_HASH, INK_PAVILION_HASH, LAB_HASHES, type LabId,
+  NORMAL_ELITE_STANDARDIZED_HASH, NORMAL_ELITE_STATS_HASH,
   PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_HASH, PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH,
   PHYSICAL_ARTS_OPERATOR_COVERAGE_HASH, PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_HASH, PHYSICAL_ARTS_VOTES_HASH,
   SKILL_STAGE_DEFINITIONS_HASH, type AppRoute,
@@ -25,6 +26,7 @@ export type NavigationPage = 'home' | 'operators' | 'operator-pca' | 'operator-w
   | LabId
   | 'lab-notebook'
   | 'normal-elite-stats'
+  | 'normal-elite-standardized'
   | 'skill-stage-definitions'
   | 'gg-s3-distribution'
   | 'physical-arts-votes'
@@ -74,6 +76,7 @@ export const STANDARD_PAGE_TITLES = {
   'physical-arts-lab': '物理・術比較ラボ',
   'normal-elite-lab': '通常敵・エリート比較ラボ',
   'normal-elite-stats': 'ステータス比較',
+  'normal-elite-standardized': '標準化ステータス比較',
   'mech-accord-lab': '操機術師の倍率分布ラボ',
   'gg-s3-distribution': 'GG S3の攻撃倍率分布',
   'lab-notebook': 'ラボノート',
@@ -356,12 +359,21 @@ const NORMAL_ELITE_LAB_ITEM: NavigationItem = {
   section: 'analysis',
 }
 
+export const NORMAL_ELITE_STANDARDIZED_ITEM: NavigationItem = {
+  id: 'normal-elite-standardized',
+  href: NORMAL_ELITE_STANDARDIZED_HASH,
+  label: STANDARD_PAGE_TITLES['normal-elite-standardized'],
+  description: '',
+  section: 'analysis',
+}
+
 export const NORMAL_ELITE_STATS_ITEM: NavigationItem = {
   id: 'normal-elite-stats',
   href: NORMAL_ELITE_STATS_HASH,
   label: STANDARD_PAGE_TITLES['normal-elite-stats'],
   description: '',
   section: 'analysis',
+  children: [NORMAL_ELITE_STANDARDIZED_ITEM],
 }
 
 export const NORMAL_ELITE_LAB_ITEMS: readonly NavigationItem[] = [NORMAL_ELITE_STATS_ITEM]

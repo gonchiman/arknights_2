@@ -1,0 +1,14 @@
+.normal-elite-stats .normal-elite-standardized-heading > span { color: var(--text-soft); font-size: 12px; }
+.normal-elite-stats .damage-two-table.normal-elite-standardized-table { min-width: 292px; }
+.normal-elite-stats .normal-elite-standardized-table colgroup:first-child col { width: 14%; }
+.normal-elite-stats .normal-elite-standardized-table colgroup:nth-child(2) col { width: 18.5%; }
+.normal-elite-stats .damage-two-table.normal-elite-standardized-table th:is(:first-child, :last-child) { width: auto; }
+.normal-elite-stats .normal-elite-standardized-table thead th,
+.comparison-table-image-frame .normal-elite-standardized-table thead th { text-align: center; }
+.normal-elite-standardized-table tbody td:last-child { font-weight: 700; }
+@media (max-width: 600px) {
+  .normal-elite-stats .normal-elite-standardized-table :is(th, td) { padding-inline: 2px; }
+}
+@media (max-width: 400px) {
+  .normal-elite-stats .damage-two-table.normal-elite-standardized-table :is(th, td) { font-size: 11px; padding-inline: 1px; }
+}

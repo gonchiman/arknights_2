@@ -31,6 +31,7 @@ import {
 import { EnemyStatLevelLegend, EnemyStatLevelResult, enemyStatLevelCountLabel } from './EnemyStatLevelResult'
 import { GG_S3_SCALE_AXIS, GgS3DistributionChart } from './GgS3DistributionChart'
 import { BoxplotOutputTarget, BoxplotPreviewPicker, useBoxplotExport } from './GraphExportBoxplots'
+import { prepareStandardizedTableImage, standardizedChartImage, standardizedComposition } from './GraphExportStandardized'
 import { GraphExportEnemyDamage } from './GraphExportEnemyDamage'
 import { isDataTableDocument, prepareDataTableImage, type DataTableDocument } from './GraphExportDataTable'
 import {
@@ -138,6 +139,9 @@ function createGraphExportImage(
   }
   if (document.kind === 'main-story-chapter-spawns') {
     return document.format === 'chart' ? createMainStoryChapterSpawnChartImage(document.selection) : null
+  }
+  if (document.kind === 'normal-elite-standardized') {
+    return document.selection.mode === 'chart' ? standardizedChartImage(document) : null
   }
   if (document.kind === 'gg-s3-distribution-chart') {
     const { title, conditions, footerConditions, bins, aggregationVersion, analysisVersion } = document
@@ -363,6 +367,9 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
   const preparedTable = useMemo(() => {
     if (table) return showVoteTableChart ? null : prepareVoteTableImage(table, previewRange, enemyLevels)
     if (isDataTableDocument(document)) return prepareDataTableImage(document)
+    if (document.kind === 'normal-elite-standardized') {
+      return document.selection.mode === 'table' ? prepareStandardizedTableImage(document) : null
+    }
     if (document.kind === 'skill-stage-history') {
       return prepareComparisonTableImage({
         title: document.title, conditions: document.conditions, filenameConditions: [document.rows[0].version],
@@ -678,6 +685,8 @@ export default function GraphExportPage({ draftId }: { draftId: string | null })
     : output.kind === 'enemy-stat-level' ? PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM.label
     : output.kind === 'gg-s3-distribution' || output.kind === 'gg-s3-distribution-chart'
       ? `${STANDARD_PAGE_TITLES['mech-accord-lab']} / ${STANDARD_PAGE_TITLES['gg-s3-distribution']}`
+    : output.kind === 'normal-elite-standardized'
+      ? `${STANDARD_PAGE_TITLES['normal-elite-lab']} / ${STANDARD_PAGE_TITLES[output.kind]}`
     : output.kind === 'normal-elite-stats' || output.kind === 'normal-elite-boxplot'
       ? `${STANDARD_PAGE_TITLES['normal-elite-lab']} / ${STANDARD_PAGE_TITLES['normal-elite-stats']}`
     : output.kind === 'relative-damage-margin' ? STANDARD_PAGE_TITLES['physical-arts-relative-damage-margin']
@@ -692,6 +701,7 @@ export default function GraphExportPage({ draftId }: { draftId: string | null })
     ? (output.mode === 'enemies' || output.mode === 'waves' ? 'テーブル' : INK_PAVILION_MODE_LABELS[output.mode])
     : output.kind === 'operator-coverage' ? 'オペレーター一覧'
     : output.kind === 'normal-elite-boxplot' ? '箱ひげ図'
+    : output.kind === 'normal-elite-standardized' ? standardizedComposition(output)
     : output.kind === 'enemy-damage-totals-histogram' ? 'ヒストグラム'
     : output.kind === 'relative-damage-margin' ? 'ヒストグラム＋テーブル'
     : output.kind === 'gg-s3-distribution-chart' || (output.kind === 'main-story-chapter-spawns' && output.format === 'chart') ? '棒グラフ'
