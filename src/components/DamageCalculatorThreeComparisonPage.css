@@ -1,6 +1,6 @@
 .dc3-comparison-page .standard-page-settings { row-gap: 16px; }
 .dc3-comparison-settings-group { width: 100%; min-width: 0; }
-.dc3-comparison-page .page-output-header { align-items: center; column-gap: 12px; border-bottom: 0; }
+.dc3-comparison-page .page-output-header:not([data-band]) { align-items: center; column-gap: 12px; border-bottom: 0; }
 .dc3-comparison-settings-group h2, .dc3-comparison-results h2 {
   margin: 0;
   color: var(--text);

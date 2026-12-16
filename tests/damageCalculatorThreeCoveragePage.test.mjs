@@ -75,6 +75,13 @@ function assertSummary(markup, total, expectedCounts) {
   })
 }
 
+test('実装範囲はDC3のパンくずとページのアドレスを表示し、本文のタイトルを重複させない', () => {
+  const markup = render(Page, { rows: [], loading: false, onOpenOperatorDetail() {} })
+  assert.doesNotMatch(markup, /<h1\b/)
+  assert.match(markup, /href="#\/">ホーム<\/a>.*href="#\/dc3">DC3<\/a>.*aria-current="page">実装範囲</)
+  assert.match(markup, /aria-label="ホーム \/ DC3 \/ 実装範囲の場所をコピー"/)
+})
+
 test('初期範囲は全職業・全レアリティ、1スキル1行の8列で区分別の状態と総合を分ける', () => {
   const extra = { ...records[0], id: 'other', operatorId: 'other', profession: 'CASTER', professionLabel: '術師', rarity: 5 }
   const markup = render(Page, { rows: [...records, extra], loading: false, onOpenOperatorDetail() {} })
@@ -113,7 +120,7 @@ test('単一スキルでは対象外を対応に含めず独立した100%の棒�
   assertSummary(markup, 1, [[0, 1, 0, 0, 0], [1, 0, 0, 0, 0], [0, 1, 0, 0, 0], [0, 0, 0, 0, 1]])
 })
 
-test('純治療スキルの対象外を総合選択肢・表・凡例に表示し、計算機へのリンクを作らない', () => {
+test('純治療スキルの対象外を総合選択肢・表・凡例に表示し、計算詳細へのリンクを作らない', () => {
   const source = JSON.parse(readFileSync(new URL('../src/data/dc3NonDamageSources.json', import.meta.url), 'utf8'))
     .find(source => source.operatorId === 'char_147_shining')
   const entry = source.skills[0]
@@ -129,7 +136,7 @@ test('純治療スキルの対象外を総合選択肢・表・凡例に表示�
   assertSummary(html, 1, Array.from({ length: 4 }, () => [0, 0, 0, 0, 1]))
   const row = toCoverageRecords(buildCoverage([skill]))[0]
   const detail = render(Dialog, { row, onClose() {} })
-  assert.doesNotMatch(detail, /計算機3で開く/)
+  assert.doesNotMatch(detail, /計算詳細を開く|href="#\/damage-3\?/)
   assert.match(detail, /回復・味方支援の効果量はダメージ計算の対象外/)
 })
 
@@ -166,6 +173,7 @@ test('詳細は区分・条件・関連する保留事項を分け、選択し�
     assert.deepEqual(issues.slice(1).map(cells => cells[1]), row.issues.map(issue => issue.reason))
     assert.deepEqual(issues.slice(1).map(cells => cells[0]), row.issues.map(issue => issue.relatedSections.join('・')))
     assert.ok(issues.every(cells => cells.length === 3))
+    assert.match(markup, />計算詳細を開く<\/a>/)
     assert.match(markup, new RegExp(`href="#/damage-3\\?operatorId=${row.skill.operatorId}&amp;skillIndex=${row.skill.skillIndex}&amp;skillId=${row.skill.skillId}&amp;levelIndex=9"`))
     assert.doesNotMatch(markup, /rowspan|colspan|<small|<br/)
   }
@@ -179,7 +187,7 @@ test('未対応スキルの詳細には計算済みの範囲やDC3への選択�
   const sections = namedTable(markup, 'damage-three-coverage-sections-table')
   assert.ok(sections.length > 1)
   assert.ok(sections.slice(1).every(cells => cells[2] === '未対応'))
-  assert.doesNotMatch(markup, /計算機3で開く|昇進2|特化3/)
+  assert.doesNotMatch(markup, /計算詳細を開く|href="#\/damage-3\?|昇進2|特化3/)
 })
 
 test('スルトS3は攻撃に使う素質と計算対象外の生存素質を別行で表示する', () => {
@@ -230,8 +238,8 @@ test('保存版の最小スキル情報だけで絞り込み・集計・詳細�
   assert.match(markup, /保存時のラグナロク/)
   assert.match(markup, /昇進1・Lv80・信頼0・スキルLv7・潜在2・MODなし/)
   assert.doesNotMatch(markup, /昇進2・特化3/)
-  assert.match(markup, />現在の計算機3で開く<\/a>/)
-  assert.doesNotMatch(markup, />計算機3で開く<\/a>/)
+  assert.match(markup, />現在の計算詳細を開く<\/a>/)
+  assert.doesNotMatch(markup, />計算詳細を開く<\/a>/)
   const missingConditions = render(Dialog, { row: { ...archived, conditionsLabel: undefined }, historical: true, onClose() {} })
   assert.match(missingConditions, /育成条件の記録なし/)
   assert.doesNotMatch(missingConditions, /昇進2・特化3/)

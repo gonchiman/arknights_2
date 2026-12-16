@@ -17,14 +17,14 @@ import {
 import {
   DAMAGE_TYPE_LABELS, filterDamageThreeSkillEntries, getDamageThreeProfessionOptions, type DamageThreeSkillFilterValues,
 } from '../lib/damageThreeSkillFilters'
-import { DC3_HOME_ITEM, DC3_SKILL_COMPARISON_ITEM, HOME_LINK } from '../lib/navigation'
+import { DC3_DETAIL_ITEM, DC3_RESULTS_ITEM } from '../lib/navigation'
 import { lockPageScroll } from '../lib/pageScrollLock'
 import { createDamageCalculatorThreeHash } from '../lib/routes'
 import type { SkillRecord } from '../types/skill'
 import { DamageThreeSkillFilters } from './DamageThreeSkillFilters'
 import { OperatorDetailLink } from './OperatorDetailLink'
-import { PageBreadcrumbs } from './PageBreadcrumbs'
-import { PageLayout, PageOutputHeader } from './PageLayout'
+import { Dc3PageLayout } from './Dc3PageLayout'
+import { PageOutputHeader } from './PageLayout'
 import { SkillEffectModal } from './SkillEffectModal'
 import { SkillInformationTable } from './SkillInformationTable'
 import { TableSortHeader, type TableSort } from './TableSortHeader'
@@ -278,9 +278,8 @@ export default function DamageCalculatorThreeComparisonPage({ rows, loading }: P
     </td>
   }
 
-  return <PageLayout page="damage-three-comparison" className="dc3-comparison-page"
+  return <Dc3PageLayout page={DC3_RESULTS_ITEM.id} className="dc3-comparison-page"
     settings={<>
-      <PageBreadcrumbs parents={[HOME_LINK, DC3_HOME_ITEM]} current={DC3_SKILL_COMPARISON_ITEM.label} />
       <DamageThreeSkillFilters filters={filters} onChange={updateFilters} onReset={resetFilters}
         canReset={hasFilters} professionOptions={professionOptions} />
       <section className="dc3-comparison-settings-group">
@@ -328,9 +327,9 @@ export default function DamageCalculatorThreeComparisonPage({ rows, loading }: P
         {!loading && <span>計算可 {results.filter((result) => !result.errors.length).length}／計算不可 {results.filter((result) => result.errors.length).length}</span>}
       </div>
       {!loading && results.length === 0 ? <div className="operator-empty-state" role="status">条件に一致するスキルがありません</div>
-        : <div ref={tableRegionRef} className="table-wrap skill-coarse-table-wrap dc3-comparison-table-wrap" role="region" aria-label="スキル比較の計算結果" tabIndex={0}>
+        : <div ref={tableRegionRef} className="table-wrap skill-coarse-table-wrap dc3-comparison-table-wrap" role="region" aria-label={DC3_RESULTS_ITEM.label} tabIndex={0}>
           <table ref={tableRef} className={`skill-coarse-table dc3-comparison-table${kind === 'NORMAL' ? ' dc3-comparison-table-normal' : ''}${compact ? ' dc3-comparison-table-compact' : ''}${showSkillInformation ? ' dc3-comparison-table-skill-info' : ''}`}>
-            <caption className="visually-hidden">{DAMAGE_THREE_OUTPUT_KIND_LABELS[kind]}のスキル比較</caption>
+            <caption className="visually-hidden">{DAMAGE_THREE_OUTPUT_KIND_LABELS[kind]}の{DC3_RESULTS_ITEM.label}</caption>
             <thead><tr>
               <th scope="col">{compact ? 'OP' : 'オペレーター'}</th><th scope="col">{compact ? 'S' : 'S番号'}</th>
               {!compact && <th scope="col">スキル名</th>}<th scope="col">段階</th>
@@ -392,12 +391,12 @@ export default function DamageCalculatorThreeComparisonPage({ rows, loading }: P
         description.entry.structure, description.entry.skill, descriptionOutput,
       )} />}
       action={<a className="button" href={createDamageCalculatorThreeHash(description.entry.structure.basicInfo)}>
-        計算機3で開く
+        {DC3_DETAIL_ITEM.label}を開く
       </a>} />}
     {detailResult && <ComparisonConditionsDialog result={detailResult} customized={Object.keys(overrides[detailResult.entry.key] ?? {}).length > 0}
       target={target} common={common} formatNumber={formatNumber} focusMetric={detail?.focusMetric}
       onChange={updateCondition} onReset={resetConditions} onClose={closeDetail} />}
-  </PageLayout>
+  </Dc3PageLayout>
 }
 
 function ComparisonConditionsDialog({ result, customized, target, common, formatNumber, focusMetric, onChange, onReset, onClose }: {

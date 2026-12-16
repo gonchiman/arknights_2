@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { DAMAGE_TYPE_LABELS } from '../lib/damageCalculator'
 import { applyOperatorModule, getOperatorModules, getOperatorModuleUnlockLabel } from '../lib/operatorModules'
 import { getOperatorPassives } from '../lib/operatorProfile'
@@ -21,12 +21,15 @@ import {
   getDamageCalculatorThreeSurtrModuleLevels,
 } from '../lib/damageCalculatorThreeSurtrModule'
 import { EFFECT_APPLICATION_STATUS_LABELS, type EffectApplicationRow } from '../lib/effectApplication'
+import { DC3_COVERAGE_ITEM, DC3_DETAIL_ITEM, DC3_PAGE_PARENTS, DC3_RESULTS_ITEM } from '../lib/navigation'
 import type { SkillStructureSelection } from '../lib/skillStructure'
 import type { SkillRecord } from '../types/skill'
 import type { GuardConditions, GuardInput } from '../lib/guardCombatTypes'
 import { AnalysisTabs } from './AnalysisTabs'
 import { ElementalBuildupTable } from './ElementalBuildupTable'
 import { CollapsibleCalculatorPanel } from './CollapsibleCalculatorPanel'
+import { Dc3PageLayout } from './Dc3PageLayout'
+import { ElementLocationCopyButton } from './ElementLocationCopyButton'
 import { EMPTY_OPERATOR_FILTERS, OperatorSearch } from './OperatorSearch'
 import { OperatorDetailLink } from './OperatorDetailLink'
 import { SkillInformationTable } from './SkillInformationTable'
@@ -56,7 +59,23 @@ const surtrModuleLabel = (type: 'X' | 'Y', level: ModuleSelection['level']) => `
 const moduleOptionValue = ({ id, level }: ModuleSelection) =>
   id === DAMAGE_CALCULATOR_THREE_SURTR_X_ID ? String(level) : `Y:${level}`
 
-export function DamageCalculatorThree({ rows, loading, initialSelection }: Props) {
+export function DamageCalculatorThree(props: Props) {
+  return <Dc3PageLayout page={DC3_DETAIL_ITEM.id} className="dc3-detail-page">
+    <CalculationDetails {...props} />
+  </Dc3PageLayout>
+}
+
+const DETAIL_ADDRESS = [...DC3_PAGE_PARENTS, DC3_DETAIL_ITEM].map(item => item.label)
+
+function DetailPanel({ headerActions, ...props }: ComponentProps<typeof CollapsibleCalculatorPanel>) {
+  return <CollapsibleCalculatorPanel {...props} headerActionsWhenCollapsed
+    headerActions={<>
+      {headerActions}
+      <ElementLocationCopyButton segments={[...DETAIL_ADDRESS, props.title]} />
+    </>} />
+}
+
+function CalculationDetails({ rows, loading, initialSelection }: Props) {
   const [selection, setSelection] = useState<SkillStructureSelection | null>(initialSelection ?? null)
   const [operatorLevel, setOperatorLevel] = useState(90)
   const [trust, setTrust] = useState(100)
@@ -166,13 +185,12 @@ export function DamageCalculatorThree({ rows, loading, initialSelection }: Props
   </p>
 
   return <section className="calculator-page damage-two-page damage-three-page">
-    <h1 className="visually-hidden">Damage Calculator 3</h1>
-    <nav className="damage-three-page-actions" aria-label="計算機3の関連ページ">
-      <a className="button secondary" href="#/damage-3/coverage">実装範囲</a>
-      <a className="button secondary" href="#/damage-3/comparison">スキル比較</a>
+    <nav className="damage-three-page-actions" aria-label="DC3の関連ページ">
+      <a className="button secondary" href={DC3_RESULTS_ITEM.href}>{DC3_RESULTS_ITEM.label}</a>
+      <a className="button secondary" href={DC3_COVERAGE_ITEM.href}>{DC3_COVERAGE_ITEM.label}</a>
       <a className="button secondary" href={createDamageCalculatorThreeAttributeHash(structure?.basicInfo)}>属性比較</a>
     </nav>
-    <CollapsibleCalculatorPanel id="damage-three-operator" number="01" title="オペレーター・スキル"
+    <DetailPanel id="damage-three-operator" number="01" title="オペレーター・スキル"
       summary={operator?.operatorName ?? '未選択'} collapsedLabel="選択を表示">
       <div className="damage-three-selection-grid">
         <div className="calculator-field">
@@ -200,7 +218,7 @@ export function DamageCalculatorThree({ rows, loading, initialSelection }: Props
           className="damage-operator-search-results" selectedOperatorId={operator?.operatorId} />
       </div>}
       {!selected ? <div className="damage-two-unavailable damage-three-selection-notice" role="status">
-        <strong>{available.length ? '指定されたスキル・レベルは計算機３の対象外です。' : '計算対象のスキルデータを取得できません。'}</strong>
+        <strong>{available.length ? '指定されたスキル・レベルはDC3の対象外です。' : '計算対象のスキルデータを取得できません。'}</strong>
         {available.length > 0 && <button type="button" className="button secondary"
           onClick={() => chooseSkill(available[0].structure.basicInfo)}>対応スキルを表示</button>}
       </div> : <>
@@ -259,10 +277,10 @@ export function DamageCalculatorThree({ rows, loading, initialSelection }: Props
           </section>)}
         </div>
       </>}
-    </CollapsibleCalculatorPanel>
+    </DetailPanel>
 
     {selected && output && <>
-      <CollapsibleCalculatorPanel id="damage-three-conditions" number="02" title="戦闘条件"
+      <DetailPanel id="damage-three-conditions" number="02" title="戦闘条件"
         summary={[output.activeStageLabel !== '通常' ? output.activeStageLabel : null, `攻撃対象${output.actualTargetCount}体`].filter(Boolean).join(' · ')}
         collapsedLabel="条件を表示">
         <div className="calculator-form-grid damage-three-condition-grid">
@@ -300,15 +318,15 @@ export function DamageCalculatorThree({ rows, loading, initialSelection }: Props
           <p>全対象には同じ防御力・術耐性を使います。DPSはスキル発動中に攻撃し続けた場合の値で、SP回復中の時間を含めません。</p>
           {output.scopeNotes.map(note => <p key={note}>{note}</p>)}
         </details>
-      </CollapsibleCalculatorPanel>
+      </DetailPanel>
 
-      <CollapsibleCalculatorPanel id="damage-three-talents" number="03" title="効果の適用"
+      <DetailPanel id="damage-three-talents" number="03" title="効果の適用"
         summary={`${applicationRows.filter(entry => entry.status === 'APPLIED').length}件適用`}
         collapsedLabel="効果を表示" bodyClassName="damage-three-passives-body">
         <DamageCalculatorThreeApplicationTable rows={applicationRows} />
-      </CollapsibleCalculatorPanel>
+      </DetailPanel>
 
-      <CollapsibleCalculatorPanel id="damage-three-results" number="04" title="計算結果"
+      <DetailPanel id="damage-three-results" number="04" title="計算結果"
         className="damage-three-results-panel"
         titleBadge={output.activeStageLabel ? RESULT_KIND_LABELS[output.attackKind] : undefined}
         summary={output.axisLabel} collapsedLabel="結果を表示"
@@ -361,7 +379,7 @@ export function DamageCalculatorThree({ rows, loading, initialSelection }: Props
           </details>
         </>}
         <div className="damage-three-scope">{calculationScope(output, equippedModuleLabel)}</div>
-      </CollapsibleCalculatorPanel>
+      </DetailPanel>
     </>}
   </section>
 }
@@ -377,7 +395,7 @@ export function DamageCalculatorThreeResultTable({ output, precision }: { output
   const unblockedTargetLabel = '自身でブロックしていない1体への'
   const firstTargetLabel = output.module?.type === 'Y' ? hasBlockedTargets ? '自身でブロック中の1体への' : unblockedTargetLabel
     : output.hasRandomTargets ? '1体平均の' : '1体への'
-  return <div className="damage-two-table-wrap" tabIndex={0} role="region" aria-label="計算機３のダメージ計算結果">
+  return <div className="damage-two-table-wrap" tabIndex={0} role="region" aria-label="DC3のダメージ計算結果">
     <table className={`damage-two-table damage-three-result-table${output.canShowDps ? '' : ' damage-three-single-attack-table'}${hasMixedTargets ? ' damage-three-mixed-target-table' : ''}`}>
       <caption className="visually-hidden">{output.hasUnsupportedTalentDamage && '直接攻撃分（継続ダメージを除く）：'}敵の防御性能別の1体・全対象の{output.canShowDps ? 'ダメージとDPS' : damageLabel}</caption>
       <thead><tr><th scope="col">{output.axisLabel}</th><th scope="col">{firstTargetLabel}<br />{damageLabel}</th>
