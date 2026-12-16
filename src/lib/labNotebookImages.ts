@@ -44,6 +44,6 @@ export async function loadNotebookImage(id: number): Promise<Blob> {
   return request.result
 }
 
-export async function discardNotebookImages(images: NotebookImage[]) {
+export async function discardNotebookImages(images: Pick<NotebookImage, 'id'>[]) {
   await withImages('readwrite', store => images.forEach(image => store.delete(image.id)))
 }

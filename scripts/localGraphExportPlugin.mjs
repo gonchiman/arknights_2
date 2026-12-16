@@ -1,68 +1,14 @@
-import { execFile } from 'node:child_process'
-import { lstat, mkdir, open, realpath, unlink } from 'node:fs/promises'
-import { homedir } from 'node:os'
-import { isAbsolute, join, relative } from 'node:path'
-import { promisify } from 'node:util'
+import { lstat, open, unlink } from 'node:fs/promises'
+import { join } from 'node:path'
 import { getChartDirectoryFilename } from '../src/lib/chartDirectoryDestination.ts'
 import { CHART_IMAGE_FILENAME_BYTE_LIMIT } from '../src/lib/chartImageFilename.ts'
 import { GRAPH_EXPORT_DIRECTORY_NAME } from '../src/lib/graphExportDirectory.ts'
+import { createAppDirectoryResolver, localDocumentsPlugin, readUpload, reply, requestOrigin } from './localDocuments.mjs'
 
 const LOCAL_ROUTE = '/__local/graph-export'
-const LOOPBACK_PEERS = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1'])
 const SUBFOLDERS = new Set(['墨染めの書閣', '物理・術比較ラボ'])
-const MAX_UPLOAD_BYTES = 256 * 1024 * 1024
 const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
 const ZIP_SIGNATURES = [Buffer.from([80, 75, 3, 4]), Buffer.from([80, 75, 5, 6])]
-const run = promisify(execFile)
-
-function requestOrigin(req) {
-  const host = req.headers.host
-  if (!LOOPBACK_PEERS.has(req.socket.remoteAddress) || req.headers['x-arknights-local-write'] !== '1'
-    || typeof host !== 'string' || !/^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?$/i.test(host)) return null
-  const site = req.headers['sec-fetch-site']
-  if (site !== undefined && site !== 'same-origin') return null
-  try {
-    const expected = new URL(`${req.socket.encrypted ? 'https' : 'http'}://${host}`)
-    const defaultPort = req.socket.encrypted ? '443' : '80'
-    if (Number(expected.port || defaultPort) !== req.socket.localPort) return null
-    if ((req.method === 'POST' || req.headers.origin !== undefined) && req.headers.origin !== expected.origin) return null
-    return expected.origin
-  } catch { return null }
-}
-
-function reply(res, statusCode, result) {
-  for (const name of res.getHeaderNames()) {
-    if (name.toLowerCase().startsWith('access-control-')) res.removeHeader(name)
-  }
-  res.statusCode = statusCode
-  res.setHeader('Cache-Control', 'no-store')
-  res.setHeader('X-Content-Type-Options', 'nosniff')
-  res.setHeader('Content-Type', 'application/json; charset=utf-8')
-  res.end(JSON.stringify(result))
-}
-
-async function getDocumentsDirectory() {
-  if (process.platform !== 'win32') return join(homedir(), 'Documents')
-  // Use the Windows known folder, which can be redirected to OneDrive or a custom path.
-  const { stdout } = await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
-    '[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes([Environment]::GetFolderPath('
-    + '[Environment+SpecialFolder]::MyDocuments, [Environment+SpecialFolderOption]::DoNotVerify)))',
-  ], { windowsHide: true, encoding: 'utf8', timeout: 10000 })
-  const directory = Buffer.from(stdout.trim(), 'base64').toString('utf8')
-  if (!isAbsolute(directory)) throw new Error('Documents directory is unavailable')
-  return directory
-}
-
-async function ensureChildDirectory(parent, name) {
-  const path = join(parent, name)
-  await mkdir(path, { recursive: true })
-  if (!(await lstat(path)).isDirectory()) throw new Error('Invalid graph export directory')
-  const directory = await realpath(path)
-  const nameInParent = relative(parent, directory)
-  const sameName = process.platform === 'win32' ? nameInParent.toLowerCase() === name.toLowerCase() : nameInParent === name
-  if (!sameName) throw new Error('Invalid graph export directory')
-  return directory
-}
 
 function getUpload(req, requestUrl) {
   const query = requestUrl.searchParams
@@ -82,18 +28,6 @@ function getUpload(req, requestUrl) {
   const expectedType = format === 'png' ? 'image/png' : 'application/zip'
   if (contentType !== expectedType || req.headers['content-encoding'] !== undefined) return null
   return { filename, subfolder, format }
-}
-
-async function readUpload(req) {
-  if (Number(req.headers['content-length']) > MAX_UPLOAD_BYTES) return null
-  const chunks = []
-  let size = 0
-  for await (const chunk of req.iterator({ destroyOnReturn: false })) {
-    size += chunk.length
-    if (size > MAX_UPLOAD_BYTES) return null
-    chunks.push(chunk)
-  }
-  return Buffer.concat(chunks, size)
 }
 
 async function writeUpload(directory, { filename, format }, bytes) {
@@ -126,7 +60,7 @@ async function writeUpload(directory, { filename, format }, bytes) {
 export function createLocalGraphExportMiddleware({ base = '/', documentsDirectory } = {}) {
   const prefix = base.replace(/^\/+|\/+$/g, '')
   const route = (prefix ? '/' + prefix : '') + LOCAL_ROUTE
-  let resolvedDocumentsDirectory = documentsDirectory
+  const resolveAppDirectory = createAppDirectoryResolver(documentsDirectory)
   return async function localGraphExportMiddleware(req, res, next) {
     const url = req.url ?? ''
     if (url.split(/[?#]/, 1)[0] !== route) return next()
@@ -153,12 +87,7 @@ export function createLocalGraphExportMiddleware({ base = '/', documentsDirector
         return reply(res, 400, { error: 'PNGまたはZIPの内容を確認してください。' })
       }
       if (res.destroyed) return
-      resolvedDocumentsDirectory ??= await getDocumentsDirectory()
-      if (!isAbsolute(resolvedDocumentsDirectory)) throw new Error('Documents directory is unavailable')
-      await mkdir(resolvedDocumentsDirectory, { recursive: true })
-      const documents = await realpath(resolvedDocumentsDirectory)
-      const root = await ensureChildDirectory(documents, GRAPH_EXPORT_DIRECTORY_NAME)
-      const destination = upload.subfolder ? await ensureChildDirectory(root, upload.subfolder) : root
+      const destination = await resolveAppDirectory(upload.subfolder ? [upload.subfolder] : [])
       const filename = await writeUpload(destination, upload, bytes)
       if (!res.destroyed) reply(res, 200, { filename })
     } catch {
@@ -168,18 +97,5 @@ export function createLocalGraphExportMiddleware({ base = '/', documentsDirector
 }
 
 export function localGraphExportPlugin(options = {}) {
-  function install(server) {
-    const middleware = createLocalGraphExportMiddleware({ ...options, base: server.config.base })
-    server.middlewares.use(middleware)
-    // Answer this exact route before Vite's CORS and SPA fallback middleware.
-    const stack = server.middlewares.stack
-    const index = stack.findIndex(layer => layer.handle === middleware)
-    if (index > 0) stack.unshift(...stack.splice(index, 1))
-  }
-  return {
-    name: 'local-graph-export',
-    apply: 'serve',
-    configureServer: install,
-    configurePreviewServer: install,
-  }
+  return localDocumentsPlugin('local-graph-export', createLocalGraphExportMiddleware, options)
 }

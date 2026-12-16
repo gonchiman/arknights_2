@@ -1,7 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { clampImagePercent, type NotebookImage, type NotebookUnit } from '../lib/labNotebook'
 import { loadNotebookImage } from '../lib/labNotebookImages'
 import { LabNotebookDropZone, type NotebookDrop } from './LabNotebookDropZone'
+
+export const NotebookImageReader = createContext((image: NotebookImage) => loadNotebookImage(image.id))
 
 export function UnitImage({ image, expanded, toggle }: {
   image: NotebookImage
@@ -10,10 +12,11 @@ export function UnitImage({ image, expanded, toggle }: {
 }) {
   const [src, setSrc] = useState<string>()
   const [failed, setFailed] = useState(false)
+  const readImage = useContext(NotebookImageReader)
   useEffect(() => {
     let disposed = false
     let url: string | undefined
-    loadNotebookImage(image.id).then(blob => {
+    readImage(image).then(blob => {
       if (disposed) return
       url = URL.createObjectURL(blob)
       setSrc(url)
@@ -22,7 +25,7 @@ export function UnitImage({ image, expanded, toggle }: {
       disposed = true
       if (url) URL.revokeObjectURL(url)
     }
-  }, [image.id])
+  }, [readImage, image])
 
   if (failed) return <p role="alert">「{image.name}」を読み込めませんでした。</p>
   if (!toggle) return <img src={src} alt={image.name} onError={() => setFailed(true)} />
@@ -168,7 +171,7 @@ export function LabNotebookUnit({
       onSwap?.()
     }}>
     <LabNotebookDropZone target={index} occupied={!!unit.image} onFiles={onFiles}>
-      {unit.image ? <UnitImage key={unit.image.id} image={unit.image} expanded={expanded} toggle={() => {
+      {unit.image ? <UnitImage key={unit.image.file ?? unit.image.id} image={unit.image} expanded={expanded} toggle={() => {
         if (!expanded) beforeZoom.current = window.scrollY
         setExpanded(!expanded)
       }} /> : <>
