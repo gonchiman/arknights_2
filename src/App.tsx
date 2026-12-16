@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AppHomeLink } from './components/AppHomeLink'
 import { AppSidebar } from './components/AppSidebar'
+import { PageToolsTarget } from './components/PageToolSidebar'
 import { HomePage } from './components/HomePage'
 import { ArchivePage } from './components/ArchivePage'
 import { MechAccordLabPage, NormalEliteLabPage, PhysicalArtsLabPage } from './components/PhysicalArtsLabPage'
@@ -143,6 +144,7 @@ export default function App() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [toolsContainer, setToolsContainer] = useState<HTMLDivElement | null>(null)
   const [footerContainer, setFooterContainer] = useState<HTMLElement | null>(null)
   const sidebarToggleRef = useRef<HTMLButtonElement>(null)
   const detailBackgroundRouteRef = useRef<BaseAppRoute | null>(null)
@@ -334,22 +336,26 @@ export default function App() {
 
       <div className="app-main" inert={sidebarOpen ? true : undefined}>
         <header className="app-topbar">
-          <button
-            ref={sidebarToggleRef}
-            className="sidebar-toggle"
-            type="button"
-            aria-controls="app-sidebar"
-            aria-expanded={sidebarOpen}
-            onClick={() => setSidebarOpen(true)}
-          >
-            <span className="sidebar-toggle-icon" aria-hidden="true"><i /><i /><i /></span>
-            <span>Menu</span>
-          </button>
+          <div className="app-topbar-navigation">
+            <button
+              ref={sidebarToggleRef}
+              className="sidebar-toggle"
+              type="button"
+              aria-controls="app-sidebar"
+              aria-expanded={sidebarOpen}
+              onClick={() => setSidebarOpen(true)}
+            >
+              <span className="sidebar-toggle-icon" aria-hidden="true"><i /><i /><i /></span>
+              <span>Menu</span>
+            </button>
+            <AppHomeLink className="app-topbar-brand" activePage={activeNavigationPage} />
+          </div>
           <TopbarTitle className="app-topbar-title">{pageTitle ?? activeNavigationItem?.label}</TopbarTitle>
-          <AppHomeLink className="app-topbar-brand" activePage={activeNavigationPage} />
+          <div className="app-topbar-tools" ref={setToolsContainer} />
         </header>
 
         <main className="app-content">
+        <PageToolsTarget.Provider value={toolsContainer}>
         <PanelStateScope.Provider value={displayedRoute.view}>
         {error && displayedRoute.view !== 'graph-export' && displayedRoute.view !== 'physical-arts-votes' && displayedRoute.view !== 'physical-arts-operator-coverage' && displayedRoute.view !== 'physical-arts-enemy-damage' && displayedRoute.view !== 'normal-elite-stats' && displayedRoute.view !== 'gg-s3-distribution' && displayedRoute.view !== 'physical-arts-enemy-stat-level' && displayedRoute.view !== 'physical-arts-relative-damage-margin' && displayedRoute.view !== 'physical-arts-enemy-damage-totals' && displayedRoute.view !== 'attribute-effects' && displayedRoute.view !== 'skill-numeric-statistics' && displayedRoute.view !== 'skill-dps-analysis' && displayedRoute.view !== 'damage-three-power-by-year' && !isDirectoryOrLabInfoPage(displayedRoute.view) && displayedRoute.view !== 'bar-chart-workbench' && displayedRoute.view !== 'enemies' && displayedRoute.view !== 'enemies-2' && displayedRoute.view !== 'enemy-analysis' && displayedRoute.view !== 'enemy-regression' && displayedRoute.view !== 'enemy-immunities' && displayedRoute.view !== 'enemy-rating-pairs' && displayedRoute.view !== 'enemy-defense-resistance' && displayedRoute.view !== 'enemy-defense-resistance-formula' && displayedRoute.view !== 'enemy-map-coverage' && displayedRoute.view !== 'enemy-wiki-stats' && displayedRoute.view !== 'main-enemy-trends' && displayedRoute.view !== 'main-enemy-spawns' && displayedRoute.view !== 'maps' && displayedRoute.view !== 'td-maps' && displayedRoute.view !== 'ink-pavilion' && displayedRoute.view !== 'roguelike' && displayedRoute.view !== 'sources' && displayedRoute.view !== 'code-analysis' && displayedRoute.view !== 'slide-maker' && displayedRoute.view !== 'damage-verification' && displayedRoute.view !== 'physical-arts-comparison' && displayedRoute.view !== 'goldenglow-home' && displayedRoute.view !== 'surtr-home' && displayedRoute.view !== 'surtr-s3' && displayedRoute.view !== 'surtr-s3-comparison' && displayedRoute.view !== 'surtr-skill-comparison' && displayedRoute.view !== 'surtr-total-damage' && displayedRoute.view !== 'surtr-duration' && displayedRoute.view !== 'surtr-remnant-attacks' && displayedRoute.view !== 'goldenglow-guide' && displayedRoute.view !== 'goldenglow-performance' && displayedRoute.view !== 'goldenglow-target-switch' && displayedRoute.view !== 'goldenglow-target-switch-two' && displayedRoute.view !== 'goldenglow-target-switch-three' && displayedRoute.view !== 'goldenglow-single-trial' && displayedRoute.view !== 'goldenglow-trial-benchmark' && <section className="error-box" role="alert">{error}</section>}
 
@@ -682,6 +688,7 @@ export default function App() {
           )
         ) : null}
         </PanelStateScope.Provider>
+        </PageToolsTarget.Provider>
         </main>
         <footer className="site-footer" ref={setFooterContainer}>
           <a

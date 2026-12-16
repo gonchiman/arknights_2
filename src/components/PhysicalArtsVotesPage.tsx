@@ -14,7 +14,7 @@ import { PageViewSwitch, viewLabel } from './PageViewSwitch'
 import { SkillVoteBrowser, useSkillVoteBrowser } from './PhysicalArtsSkillVoteBrowser'
 import { PhysicalArtsVoteDetailDialog } from './PhysicalArtsVoteDetailDialog'
 import { PhysicalArtsVoteSettings, usePhysicalArtsVotes } from './PhysicalArtsVoteSettings'
-import { OperatorVoteBrowser, OverallVoteTable, useOperatorVoteBrowser } from './PhysicalArtsVoteTables'
+import { OperatorVoteBrowser, OverallVoteTable, useOperatorVoteBrowser, VoteBrowserFilters, VoteListPagination } from './PhysicalArtsVoteTables'
 
 const TABS = [['overall', '全体の優勢率'], ['operators', 'オペレーター別の得票'], ['skills', 'スキル別の得票']] as const
 const BREADCRUMB_PARENTS = [HOME_LINK, PHYSICAL_ARTS_LAB_ITEM]
@@ -48,7 +48,7 @@ export default function PhysicalArtsVotesPage({ rows, operatorAppellations, load
   const operator = activeTab === 'operators' ? operators.selectedOperator : undefined
   const skill = skillTab ? skills.selected : undefined
   const tabLabel = viewLabel(TABS, activeTab)
-  const detailParentLocation = [...ADDRESS_PARENTS, PHYSICAL_ARTS_VOTES_ITEM.label, tabLabel]
+  const tabLocation = [...ADDRESS_PARENTS, PHYSICAL_ARTS_VOTES_ITEM.label, tabLabel]
   const operatorTitle = operator ? operator.operatorName + 'のスキル別の得票' : ''
   const skillTitle = skill?.skill ? `${skill.operator.operatorName} S${skill.skill.skillIndex} ${skill.skill.skillName}` : ''
   const skillOutputTitle = skillTitle + 'の得票内訳'
@@ -142,20 +142,34 @@ export default function PhysicalArtsVotesPage({ rows, operatorAppellations, load
       footerConditions: [...result.imageConditions.settings, `敵の${spawnCountLabel}`] })
   }
 
-  return <PageLayout page="physical-arts-votes" addressParents={ADDRESS_PARENTS} settings={<>
+  const pagination = !overall && !status && <VoteListPagination title={tabLabel} browser={browser} compact />
+
+  return <PageLayout page="physical-arts-votes" className="physical-arts-votes" addressParents={ADDRESS_PARENTS} settings={<>
     <PageOutputHeader band="breadcrumb">
       <PageBreadcrumbs parents={BREADCRUMB_PARENTS} current={PHYSICAL_ARTS_VOTES_ITEM.label} />
     </PageOutputHeader>
     <PhysicalArtsVoteSettings state={result} />
   </>}>
-    <PageOutputTabs {...tabs} withBand tabs={TABS} label="得票の内訳" onChange={tab => { setTab(tab); setFailedTable(false) }}
-      actions={!status && (overall || browser.totalMatches > 0) &&
-        <OpenImageOutputButton label="グラフ出力へ" ref={exportButton} onClick={exportTable} />}
+    {!overall && !status && <VoteBrowserFilters key={activeTab} browser={browser} skillTab={skillTab}
+      parentLocation={tabLocation} />}
+    <PageOutputTabs {...tabs} withBand tabs={TABS} label="得票の内訳" onChange={tab => {
+      setTab(tab)
+      setFailedTable(false)
+    }}
+      actions={<>
+        {overall && result.conditions.enemyLevels?.length !== 0 &&
+          <a className="button secondary physical-arts-vote-coverage" href={coverageHash}>{PHYSICAL_ARTS_OPERATOR_COVERAGE_ITEM.label}</a>}
+        {!overall && !status && <div className="vote-list-controls">
+          <PageViewSwitch label="表示する値" views={VOTE_DISPLAY_UNITS} selected={browser.unit}
+            onChange={skillTab ? skills.changeUnit : operators.setUnit} />
+          {pagination}
+        </div>}
+        {!status && (overall || browser.totalMatches > 0) &&
+          <OpenImageOutputButton label="グラフ出力へ" ref={exportButton} onClick={exportTable} />}
+      </>}
     />
     {failedTable && <p role="alert">得票表を出力に引き継げませんでした。ブラウザーの保存設定と空き容量を確認してください。</p>}
     <AnalysisTabPanel {...tabs} tab="overall">
-      {result.conditions.enemyLevels?.length !== 0 &&
-        <a className="button secondary physical-arts-vote-coverage" href={coverageHash}>{PHYSICAL_ARTS_OPERATOR_COVERAGE_ITEM.label}</a>}
       {feedback ?? <>
         <OverallVoteChart votes={result.totals} />
         <div className="damage-two-table-wrap" ref={overall ? tableRef : undefined} role="region" aria-label="全体の優勢率" tabIndex={0}>
@@ -166,19 +180,21 @@ export default function PhysicalArtsVotesPage({ rows, operatorAppellations, load
     <AnalysisTabPanel {...tabs} tab="operators">
       {feedback ?? <OperatorVoteBrowser browser={operators} tabLabel={viewLabel(TABS, 'operators')}
         tableRef={activeTab === 'operators' ? tableRef : undefined} />}
+      {activeTab === 'operators' && pagination && <div className="vote-list-footer">{pagination}</div>}
     </AnalysisTabPanel>
     <AnalysisTabPanel {...tabs} tab="skills">
       {feedback ?? <SkillVoteBrowser browser={skills} tabLabel={viewLabel(TABS, 'skills')}
         tableRef={skillTab ? tableRef : undefined} />}
+      {skillTab && pagination && <div className="vote-list-footer">{pagination}</div>}
     </AnalysisTabPanel>
-    {!status && operator && <PhysicalArtsVoteDetailDialog title={operatorTitle} parentLocation={detailParentLocation}
+    {!status && operator && <PhysicalArtsVoteDetailDialog title={operatorTitle} parentLocation={tabLocation}
       onClose={closeDetail} exportLabel="グラフ出力へ" onExport={exportOperatorDetail} restoreExportFocus={!!position.current}>
       <PageViewSwitch label="表示する値" views={VOTE_DISPLAY_UNITS} selected={operators.unit} onChange={operators.setUnit} />
       <div className="damage-two-table-wrap" role="region" aria-label="スキル別の得票" tabIndex={0}>
         <OperatorVotesTable operator={operator} unit={operators.unit} />
       </div>
     </PhysicalArtsVoteDetailDialog>}
-    {!status && skill && skillTitle && <PhysicalArtsVoteDetailDialog title={skillTitle} parentLocation={detailParentLocation}
+    {!status && skill && skillTitle && <PhysicalArtsVoteDetailDialog title={skillTitle} parentLocation={tabLocation}
       onClose={closeDetail} exportLabel="グラフ出力へ" restoreExportFocus={!!position.current}
       onExport={() => exportDocument({ kind: 'vote-breakdown', title: skillOutputTitle, votes: skill.votes,
         conditions: [...imageConditions, spawnCountLabel] })}>

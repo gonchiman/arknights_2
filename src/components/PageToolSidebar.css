@@ -1,0 +1,87 @@
+.button.secondary.page-tool-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 4px 10px;
+  color: var(--link);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.page-tool-toggle:is([aria-expanded='true'], :has(.page-tool-badge)) {
+  border-color: var(--link);
+  background: var(--surface-hover);
+}
+.page-tool-badge {
+  min-width: 16px;
+  border-radius: 8px;
+  background: var(--link);
+  color: var(--surface);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+/* Keep the sticky header attached to the viewport while the dialog locks the root. */
+body:has(.page-tool-sidebar[open]) { overflow-x: clip; }
+
+.gg-detail-dialog.page-tool-sidebar {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  width: var(--app-sidebar-width);
+  height: 100dvh;
+  max-height: none;
+  border-width: 0 0 0 1px;
+  box-shadow: -10px 0 28px rgb(0 0 0 / 16%);
+}
+.page-tool-sidebar::backdrop { background: rgb(0 0 0 / 34%); backdrop-filter: none; }
+.page-tool-sidebar .gg-detail-header {
+  padding: 4px 6px 4px 12px;
+  background: #e8edf3;
+}
+.page-tool-sidebar .gg-detail-header h2 { font-size: 14px; }
+.page-tool-sidebar .gg-detail-close {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+.page-tool-sidebar .gg-detail-close:hover { background: var(--surface-hover); }
+.page-tool-sidebar .gg-detail-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+}
+.page-tool-content {
+  flex: 1;
+  min-height: 0;
+  padding: 16px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.page-tool-footer {
+  flex: none;
+  border-top: 1px solid var(--border);
+  padding: 14px 16px max(14px, env(safe-area-inset-bottom));
+}
+.page-tool-footer .button { width: 100%; min-height: 44px; }
+
+@media (max-width: 760px), (pointer: coarse) {
+  .button.secondary.page-tool-toggle,
+  .page-tool-sidebar .gg-detail-header button { min-height: 44px; }
+}
+@media (max-width: 560px) {
+  .button.secondary.page-tool-toggle { padding-inline: 6px; font-size: 12px; }
+  .page-tool-toggle svg { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .page-tool-sidebar[open] { animation: page-tool-enter 180ms ease; }
+}
+@keyframes page-tool-enter {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}

@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode, type Ref } from 'react'
+import { useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
 import { ADVANTAGE_OUTCOMES, DAMAGE_THREE_STATISTIC_COLORS } from '../lib/damageThreeAdvantageChart'
 import type { EnemyOperatorVoteSummary, WeightedVotes } from '../lib/damageThreeEnemySpawnAdvantage'
 import { VOTE_PAGE_SIZE } from '../lib/damageThreeVoteList'
@@ -6,10 +6,10 @@ import type { OperatorVoteTableRow, VoteReturnView } from '../lib/graphExportDra
 import { getProfessionLabel, PROFESSION_ORDER } from '../lib/operatorFilters'
 import { createOperatorNameMatcher, EMPTY_OPERATOR_FILTERS, getRecentOperatorRows, matchesOperatorAttributes, type FilterState } from '../lib/operatorSearchFilters'
 import type { SkillRecord } from '../types/skill'
-import { VoteCells, VOTE_DISPLAY_UNITS, VOTE_NUMBER, votePercentage, type VoteDisplayUnit } from './DamageThreeOperatorVoteTables'
+import { VoteCells, VOTE_NUMBER, votePercentage, type VoteDisplayUnit } from './DamageThreeOperatorVoteTables'
 import { FilterResetButton, Filters } from './Filters'
 import { PageOutputHeader } from './PageLayout'
-import { PageViewSwitch } from './PageViewSwitch'
+import { PageToolSidebar } from './PageToolSidebar'
 import { useRecentOperators } from './useRecentOperators'
 import './DamageCalculatorTwo.css'
 import './DamageThreeSkillAttributeMatrixPage.css'
@@ -129,8 +129,9 @@ export function useOperatorVoteBrowser(operators: readonly EnemyOperatorVoteSumm
     totalMatches: matches.length, visible, visibleCount: visible.length, rangeLabel, matches }
 }
 
-export function VoteListPagination({ title, browser }: {
+export function VoteListPagination({ title, browser, compact = false }: {
   title: string
+  compact?: boolean
   browser: Pick<ReturnType<typeof useOperatorVoteBrowser>, 'page' | 'pageCount' | 'rangeLabel'> & { setPage: (page: number) => void }
 }) {
   const { page, setPage, pageCount, rangeLabel } = browser
@@ -138,22 +139,20 @@ export function VoteListPagination({ title, browser }: {
     <nav aria-label={title + 'のページ切り替え'}>
       <span aria-live="polite">{rangeLabel}</span>
       {pageCount > 1 && <>
-        <button type="button" className="button secondary" disabled={page === 0} onClick={() => setPage(page - 1)}>前へ</button>
-        <button type="button" className="button secondary" disabled={page + 1 >= pageCount} onClick={() => setPage(page + 1)}>次へ</button>
+        <button type="button" className="button secondary" aria-label="前へ" disabled={page === 0} onClick={() => setPage(page - 1)}>{compact ? '‹' : '前へ'}</button>
+        <button type="button" className="button secondary" aria-label="次へ" disabled={page + 1 >= pageCount} onClick={() => setPage(page + 1)}>{compact ? '›' : '次へ'}</button>
       </>}
     </nav>
   </div>
 }
 
-export function VoteListFilters({ tabLabel, filters, changeFilters, searchLabel, searchPlaceholder, beforeFilters, afterSearch, rarityFirst }: {
+export function VoteListFilters({ tabLabel, filters, changeFilters, searchLabel, searchPlaceholder, beforeFilters }: {
   tabLabel: string
   filters: FilterState
   changeFilters: (value: FilterState) => void
   searchLabel: string
   searchPlaceholder: string
   beforeFilters?: ReactNode
-  afterSearch?: ReactNode
-  rarityFirst?: boolean
 }) {
   return <section className="physical-arts-vote-filters" aria-label={FILTER_TITLE}>
     <PageOutputHeader band="section" segments={[tabLabel, FILTER_TITLE]}
@@ -162,35 +161,48 @@ export function VoteListFilters({ tabLabel, filters, changeFilters, searchLabel,
     </PageOutputHeader>
     {beforeFilters}
     <Filters value={filters} professionOptions={professionOptions} onChange={changeFilters}
-      afterSearch={afterSearch} rarityFirst={rarityFirst}
       showNameInitial={false} searchFirst searchType="search" searchLabel={searchLabel} searchPlaceholder={searchPlaceholder} />
   </section>
 }
 
-export function VoteBrowserFilters({ browser, tabLabel, searchLabel, searchPlaceholder }: {
-  browser: ReturnType<typeof useVoteListFilters>
-  tabLabel: string
-  searchLabel: string
-  searchPlaceholder: string
+export function VoteBrowserFilters({ browser, parentLocation, skillTab }: {
+  browser: ReturnType<typeof useVoteListFilters> & { totalMatches: number }
+  parentLocation: readonly string[]
+  skillTab: boolean
 }) {
-  const { filters, changeFilters, recent, rememberOperator } = browser
-  return <VoteListFilters tabLabel={tabLabel} filters={filters} changeFilters={changeFilters}
-    searchLabel={searchLabel} searchPlaceholder={searchPlaceholder} rarityFirst
-    afterSearch={recent.length > 0 && <div className="initial-filter" role="group" aria-label="最近選んだオペレーター">
-      <span className="initial-filter-label">最近の選択</span>
-      {recent.map(({ operatorId, operatorName }) => {
-        const active = browser.operatorId === operatorId
-        return <button key={operatorId} type="button" className={active ? 'initial-button active' : 'initial-button'}
-          aria-pressed={active} onClick={() => {
-            if (active) {
-              changeFilters({ ...filters, query: '' })
-            } else {
-              rememberOperator(operatorId)
-              changeFilters({ ...filters, query: operatorName }, operatorId)
-            }
-          }}>{operatorName}</button>
-      })}
-    </div>} />
+  const searchRef = useRef<HTMLInputElement>(null)
+  const { filters, changeFilters, recent, rememberOperator, totalMatches } = browser
+  const count = [filters.query.trim(), filters.profession !== 'ALL', filters.rarity !== 'ALL'].filter(Boolean).length
+  const recentButtons = recent.length > 0 && <div className="initial-filter" role="group" aria-label="最近選んだオペレーター">
+    <span className="initial-filter-label">最近の選択</span>
+    {recent.map(({ operatorId, operatorName }) => {
+      const active = browser.operatorId === operatorId
+      return <button key={operatorId} type="button" className={active ? 'initial-button active' : 'initial-button'}
+        aria-pressed={active} onClick={() => {
+          if (active) {
+            changeFilters({ ...filters, query: '' })
+          } else {
+            rememberOperator(operatorId)
+            changeFilters({ ...filters, query: operatorName }, operatorId)
+          }
+        }}>{operatorName}</button>
+    })}
+  </div>
+
+  return <PageToolSidebar title={FILTER_TITLE} parentLocation={parentLocation} initialFocusRef={searchRef}
+    icon={<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
+      <path d="M2 3h16l-6.3 7v5.8L8.3 18v-8Z" />
+    </svg>}
+    badge={count > 0 && <>{count}<span className="visually-hidden">条件</span></>}
+    actions={<FilterResetButton value={filters} onReset={() => changeFilters(EMPTY_OPERATOR_FILTERS)} />}
+    returnLabel={totalMatches ? `${totalMatches}${skillTab ? '件' : '人'}の結果を見る` : '結果に戻る'}>
+    <div className="physical-arts-vote-filters vote-filter-sidebar">
+      <Filters value={filters} professionOptions={professionOptions} onChange={changeFilters}
+        afterSearch={recentButtons} rarityFirst showNameInitial={false} searchFirst searchType="search" searchRef={searchRef}
+        searchLabel={skillTab ? 'スキル検索' : '名前検索'}
+        searchPlaceholder={skillTab ? 'オペレーター名・スキル名・S番号' : 'オペレーター名で検索'} />
+    </div>
+  </PageToolSidebar>
 }
 
 export function OperatorVoteBrowser({ browser, tabLabel, tableRef }: {
@@ -198,15 +210,9 @@ export function OperatorVoteBrowser({ browser, tabLabel, tableRef }: {
   tabLabel: string
   tableRef?: Ref<HTMLDivElement>
 }) {
-  const { unit, setUnit, select, rememberOperator } = browser
+  const { unit, select, rememberOperator } = browser
   return <div className="dc3-operator-votes physical-arts-vote-browser">
-    <VoteBrowserFilters tabLabel={tabLabel} browser={browser}
-      searchLabel="名前検索" searchPlaceholder="オペレーター名で検索" />
-    <div className="physical-arts-vote-toolbar">
-      <PageViewSwitch label="表示する値" views={VOTE_DISPLAY_UNITS} selected={unit} onChange={setUnit} />
-      <VoteListPagination title={tabLabel} browser={browser} />
-    </div>
-    <div className="damage-two-table-wrap" ref={tableRef} role="region" tabIndex={0} aria-label="オペレーター別の得票">
+    <div className="damage-two-table-wrap" ref={tableRef} role="region" tabIndex={0} aria-label={tabLabel}>
       <OperatorListTable rows={browser.visible} unit={unit} onSelect={id => {
         rememberOperator(id)
         select(id)

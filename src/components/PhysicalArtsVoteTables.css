@@ -13,76 +13,103 @@
 .physical-arts-vote-filters .initial-filter-label { width: 7em; font-size: 12px; }
 .physical-arts-vote-filters .search-filter { max-width: 26rem; }
 
-.physical-arts-vote-browser { container-type: inline-size; }
-.physical-arts-vote-browser .filters {
-  --label-space: 66px;
-  --search-width: 264px;
-  --left-column: calc(var(--label-space) + var(--search-width));
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
+/* Use the same tab and action rows for the chart, both lists and empty results. */
+.physical-arts-votes { container-type: inline-size; }
+.physical-arts-votes > [data-band='tabs'] .page-output-actions { min-height: 38px; }
+.physical-arts-votes .physical-arts-vote-coverage {
+  display: inline-flex;
   align-items: center;
-  gap: 7px 12px;
-  padding-block: 7px;
+  justify-content: center;
+  gap: 4px;
+  padding: 3px 7px;
+  font-size: 12px;
+  text-decoration: none;
+  white-space: nowrap;
 }
-.physical-arts-vote-browser .filters-search-first { padding: 0; }
-.physical-arts-vote-browser .search-filter {
-  display: grid;
-  grid-template-columns: var(--label-space) minmax(0, 1fr);
-  gap: 0;
-  max-width: var(--left-column);
+.vote-list-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
 }
-.physical-arts-vote-browser .filters .search { height: 28px; }
-.physical-arts-vote-browser .initial-filter {
-  position: relative;
-  min-height: 0;
-  padding-block: 0;
-  padding-inline-start: var(--label-space);
-  gap: 3px;
+.physical-arts-vote-pages { justify-content: flex-end; }
+.vote-list-controls .physical-arts-vote-pages nav { flex-wrap: nowrap; gap: 4px; }
+:is(.vote-list-controls, .vote-list-footer) .physical-arts-vote-pages button {
+  width: 28px;
+  padding: 0;
+  font: 20px/1 system-ui;
 }
-.physical-arts-vote-browser .initial-filter-label { width: auto; margin: 0; }
-.physical-arts-vote-browser .initial-filter .initial-filter-label {
-  position: absolute;
-  inset-inline-start: 0;
-}
-.physical-arts-vote-browser .initial-button {
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  padding-inline: 3px;
-}
-/* Start the second row here even when the history is empty. */
-.physical-arts-vote-browser .rarity-filter { grid-column: 1; }
-@media (pointer: fine) {
-  .physical-arts-vote-browser .rarity-filter {
-    display: grid;
-    grid-template-columns: 1.45fr repeat(6, 1fr);
-    max-width: var(--left-column);
+.vote-list-footer { display: none; }
+
+@container (max-width: 825px) {
+  .physical-arts-votes > .page-output-header[data-band='tabs'] {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
   }
-  .physical-arts-vote-browser .rarity-filter .initial-button { padding-inline: 1px; }
-}
-@container (max-width: 420px) {
-  .physical-arts-vote-browser .search { padding-inline: 5px; }
-  .physical-arts-vote-browser .search::placeholder { font-size: clamp(11px, 3.5cqi, 1em); }
-}
-@container (min-width: 675px) {
-  .physical-arts-vote-browser .filters { grid-template-columns: minmax(0, var(--left-column)) minmax(373px, 1fr); }
-}
-@container (675px <= width < 715px) {
-  .physical-arts-vote-browser .search::placeholder { font-size: 12px; }
-}
-@container (min-width: 735px) {
-  .physical-arts-vote-browser .initial-button { padding-inline: 4px; }
-}
-@container (min-width: 850px) {
-  .physical-arts-vote-browser .filters {
-    --label-space: 72px;
-    column-gap: 18px;
+  .physical-arts-votes > [data-band='tabs'] .page-output-actions {
+    width: 100%;
+    border-top: 1px solid var(--border);
+    justify-content: flex-end;
+    /* Include the separator and the 44px unit switch with its two borders. */
+    min-height: 47px;
   }
-  .physical-arts-vote-browser .initial-filter { gap: 4px; }
-  .physical-arts-vote-browser .initial-button { padding-inline: 8px; }
+  .vote-list-controls { flex: 1; }
+  .vote-list-controls .physical-arts-vote-pages { margin-inline-start: auto; }
+  .physical-arts-votes .physical-arts-vote-coverage { margin-inline-end: auto; }
+}
+@container (max-width: 460px) {
+  .vote-list-controls .physical-arts-vote-pages { display: none; }
+  .vote-list-footer { display: block; }
+  .physical-arts-votes > .page-output-header[data-band='tabs'] .detail-tab {
+    flex: auto;
+    padding-inline: 3px;
+    font-size: clamp(10px, 3.1cqi, 13px);
+  }
+  .vote-list-controls { gap: 5px; }
 }
 
-.physical-arts-vote-pages { justify-content: flex-end; }
-.physical-arts-vote-coverage { justify-self: end; }
+.vote-filter-sidebar .filters { display: grid; gap: 18px; }
+.vote-filter-sidebar .filters-search-first { padding: 0; }
+.vote-filter-sidebar .search-filter,
+.vote-filter-sidebar .initial-filter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding: 0;
+  min-height: 0;
+}
+.vote-filter-sidebar .initial-filter-label {
+  grid-column: 1 / -1;
+  margin: 0;
+  width: auto;
+  font-size: 13px;
+}
+.vote-filter-sidebar .filters .search { height: 42px; padding-inline: 9px; font-size: 16px; }
+.vote-filter-sidebar .search::placeholder { font-size: 13px; }
+.vote-filter-sidebar .initial-filter:not(.rarity-filter, .profession-filter) { display: flex; }
+.vote-filter-sidebar .initial-filter .initial-filter-label { flex-basis: 100%; }
+.vote-filter-sidebar .rarity-filter { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.vote-filter-sidebar .profession-filter { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.vote-filter-sidebar .initial-button {
+  min-height: 38px;
+  max-width: 100%;
+  padding-inline: 5px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+
+@media (max-width: 760px), (pointer: coarse) {
+  .physical-arts-votes > [data-band='tabs'] .page-output-actions { min-height: 47px; }
+  .physical-arts-votes .vote-list-controls { gap: 6px; }
+  .physical-arts-votes .vote-list-controls button,
+  .physical-arts-votes .vote-list-footer button,
+  .physical-arts-votes .physical-arts-vote-coverage {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .vote-filter-sidebar .search,
+  .vote-filter-sidebar .initial-button { min-width: 44px; min-height: 44px; }
+}
 .physical-arts-overall-chart svg { display: block; max-width: 100%; }
 .damage-two-table.physical-arts-overall-table { min-width: 0; }
 .physical-arts-overall-table th:first-child { width: auto; }
@@ -98,9 +125,5 @@
 .comparison-table-image-frame :is(.physical-arts-overall-table, .physical-arts-operator-list) { border-inline: 1px solid var(--border); }
 .comparison-table-image-frame .physical-arts-operator-list th { white-space: normal; overflow-wrap: anywhere; }
 @media (pointer: coarse) {
-  .physical-arts-vote-browser input,
   .physical-arts-vote-browser button { min-height: 44px; }
-  .physical-arts-vote-browser .initial-button { min-width: 44px; }
-  .physical-arts-vote-browser .search { font-size: 16px; }
-  .physical-arts-vote-browser .search::placeholder { font-size: min(13px, 3.6cqi); }
 }
