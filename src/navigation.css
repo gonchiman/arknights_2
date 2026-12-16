@@ -295,6 +295,10 @@
   .site-footer > * { display: block; margin-bottom: 5px; }
 }
 
+@media (max-width: 360px) {
+  .sidebar-nav-group li > ul .sidebar-nav-link { font-size: 13px; }
+}
+
 @media (pointer: coarse) {
   .sidebar-nav-link,
   .sidebar-close,
