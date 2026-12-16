@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   addNotebookImages, addNotebookUnit, clampImagePercent, openLabNotebook, removeNotebookUnit, restoreNotebookUnit,
+  swapNotebookUnits,
 } from '../src/lib/labNotebook.ts'
 
 const parent = 'physical-arts-lab'
@@ -41,6 +42,38 @@ test('空のユニットを続けて追加でき、末尾の入力位置と比�
   assert.deepEqual(restored, next)
   const filled = addNotebookImages(restored, [elite], 1)
   assert.deepEqual(filled.units, [draft.units[0], { text: '', image: elite }, { text: '' }])
+})
+
+test('離れた2つのユニットを画像と本文ごと入れ替え、編集位置と幅も保存する', () => {
+  const storage = memoryStorage()
+  const units = [{ text: '先頭', image: all }, { text: '中央' }, { text: '末尾', image: elite }]
+  const draft = { units, active: 2, cursor: 2, imagePercent: 62 }
+  const swapped = swapNotebookUnits(draft, 0, 2)
+  assert.deepEqual(swapped, { ...draft, units: [units[2], units[1], units[0]], active: 0 })
+  assert.equal(units[0].image, all)
+  assert.equal(openLabNotebook(parent, storage).save(swapped), true)
+  const loaded = openLabNotebook(parent, storage).initial
+  assert.deepEqual(loaded, swapped)
+  assert.deepEqual(swapNotebookUnits(loaded, 0, 2), draft)
+  assert.equal(swapNotebookUnits({ ...draft, active: 1 }, 0, 2).active, 1)
+})
+
+test('同じ位置や範囲外を選んでも変更せず、空のユニットも入れ替えられる', () => {
+  const note = addNotebookUnit({ ...empty, units: [{ text: '原稿' }] })
+  assert.equal(swapNotebookUnits(note, 0, 0), note)
+  assert.equal(swapNotebookUnits(note, -1, 1), note)
+  assert.equal(swapNotebookUnits(note, 0, 2), note)
+  assert.deepEqual(swapNotebookUnits(note, 1, 0).units, [{ text: '' }, { text: '原稿' }])
+})
+
+test('ゴミ箱にあるユニットの元の位置を維持し、入れ替えた順で前後に復元する', () => {
+  const units = [{ text: 'A' }, { text: 'B', image: all }, { text: 'C' }, { text: 'D', image: elite }]
+  const deleted = removeNotebookUnit(removeNotebookUnit({ ...empty, units }, 1), 1)
+  const swapped = swapNotebookUnits(deleted, 0, 1)
+  assert.equal(swapped.trash, deleted.trash)
+  const [c, b] = swapped.trash!
+  const restored = restoreNotebookUnit(restoreNotebookUnit(swapped, b), c)
+  assert.deepEqual(restored.units, [units[3], units[1], units[2], units[0]])
 })
 
 test('途中のユニットの削除後も前後の画像と本文、編集中の位置を復元する', () => {
