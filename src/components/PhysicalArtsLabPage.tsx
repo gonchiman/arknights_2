@@ -4,6 +4,7 @@ import {
   STANDARD_PAGE_TITLES, type NavigationGroup, type NavigationItem,
 } from '../lib/navigation'
 import type { LabId } from '../lib/routes'
+import { LabNotebookIcon } from './LabNotebookLink'
 import { NavigationDirectory } from './NavigationDirectory'
 import { PageBreadcrumbs } from './PageBreadcrumbs'
 import { PageLayout, PageOutputHeader } from './PageLayout'
@@ -45,13 +46,8 @@ function LabPage({ page, theme, pages = [], pageGroups = [{ label: '', items: pa
         <path d="M9 3h6M10 3v7L4 19a1.3 1.3 0 0 0 1.1 2h13.8a1.3 1.3 0 0 0 1.1-2l-6-9V3M7 15h10" />
       </svg>
     } />
-    <LabSection label="ツール" groups={[{ label: '', items: [getLabNotebookItem(page)] }]} icon={
-      <svg className="lab-icon" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"
-        fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M18 14v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7M2 7h4M2 12h4M2 17h4" />
-        <path d="m11 11 8-8 3 3-8 8-4 1zM17 5l3 3" />
-      </svg>
-    } />
+    <LabSection label="ツール" groups={[{ label: '', items: [getLabNotebookItem(page)] }]}
+      icon={<LabNotebookIcon className="lab-icon" />} />
   </PageLayout>
 }
 

@@ -104,6 +104,47 @@ test('通常敵・エリート耐久力比較ラボは研究テーマと親へ�
   assert.doesNotMatch(markup, /<h2>子ラボ<\/h2>/)
 })
 
+test('ラボ内のパンくずだけに所属ラボのノートを開くリンクを置き、ラボごとにタブを使い分ける', async () => {
+  const { PageLayout, PageOutputHeader } = await server.ssrLoadModule('/src/components/PageLayout.tsx')
+  function header(page, band, showAddressCopy = true) {
+    return renderToStaticMarkup(createElement(PageLayout, { page },
+      createElement(PageOutputHeader, { band, showAddressCopy }, '現在地')))
+  }
+  const labs = [
+    ['#/labs/physical-arts/notebook', [
+      'attribute-effects', 'skill-stage-definitions', 'physical-arts-operator-coverage', 'physical-arts-votes',
+      'physical-arts-relative-damage-margin', 'physical-arts-enemy-damage-totals', 'physical-arts-enemy-damage',
+      'physical-arts-enemy-stat-level',
+    ]],
+    [NORMAL_ELITE_LAB_HASH + '/notebook', ['normal-elite-stats', 'normal-elite-standardized']],
+    [MECH_ACCORD_LAB_HASH + '/notebook', ['gg-s3-distribution']],
+  ]
+  const targets = new Set()
+  for (const [href, pages] of labs) {
+    const labTargets = new Set()
+    for (const page of pages) {
+      const showCopy = page !== 'attribute-effects'
+      const markup = header(page, 'breadcrumb', showCopy)
+      assert.equal(markup.match(/class="lab-notebook-link"/g)?.length, 1, page)
+      assert.ok(markup.includes(`href="${href}"`), page)
+      assert.match(markup, /aria-label="[^"]+のラボノートを別タブで開く"/)
+      const target = markup.match(/target="([^"]+)"/)?.[1]
+      assert.ok(target && !target.startsWith('_'))
+      labTargets.add(target)
+      targets.add(target)
+      if (showCopy) assert.match(markup, /lab-notebook-link.*<\/a>.*element-location-copy-button/)
+      else assert.doesNotMatch(markup, /element-location-copy-button/)
+      assert.doesNotMatch(header(page, 'section'), /lab-notebook-link/)
+      assert.doesNotMatch(header(page, 'tabs'), /lab-notebook-link/)
+    }
+    assert.equal(labTargets.size, 1)
+  }
+  assert.equal(targets.size, labs.length)
+  for (const page of ['home', 'graph-export', 'enemies-2', 'archive', 'lab-notebook', 'physical-arts-lab', 'normal-elite-lab', 'mech-accord-lab']) {
+    assert.doesNotMatch(header(page, 'breadcrumb'), /lab-notebook-link/)
+  }
+})
+
 test('ラボノートはラボごとのパンくずとページのコピーを保ち、空のユニット1つで始まる', () => {
   for (const [lab, parentPath, targets] of [
     ['physical-arts-lab', 'ホーム / 物理・術比較ラボ', ['#/', '#/labs/physical-arts']],
@@ -145,7 +186,7 @@ test('操機術師の倍率分布ラボからGG S3の分布とラボノートを
 
 test('GG S3は固定の試算条件と通常弾の棒グラフ・テーブルを分けて表示する', async () => {
   const { default: Page } = await server.ssrLoadModule('/src/components/GgS3DistributionPage.tsx')
-  assert.deepEqual(linkTargets(Page), ['#/', '#/labs/physical-arts', MECH_ACCORD_LAB_HASH])
+  assert.deepEqual(linkTargets(Page), ['#/', '#/labs/physical-arts', MECH_ACCORD_LAB_HASH, MECH_ACCORD_LAB_HASH + '/notebook'])
   const markup = renderToStaticMarkup(createElement(Page))
   assert.doesNotMatch(markup, /敵を選択|敵を変更|<select|<input/)
   assert.match(markup, /集計範囲.*メインストーリー.*重み付け.*出現回数/)

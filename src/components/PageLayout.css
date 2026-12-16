@@ -44,6 +44,39 @@
   background: var(--surface-soft);
 }
 
+.lab-notebook-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding-inline: 7px;
+  min-height: 32px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+  color: var(--link);
+}
+
+.lab-notebook-link:hover { background: #e8edf3; }
+.lab-notebook-link:focus-visible { outline-offset: -2px; }
+.lab-notebook-arrow { margin-inline-start: -3px; }
+
+@media (max-width: 760px), (pointer: coarse) {
+  .lab-notebook-link { min-width: 44px; min-height: 44px; }
+}
+
+@media (max-width: 490px) {
+  .lab-notebook-link { padding-inline: 2px; font-size: 12px; }
+  .lab-notebook-arrow { display: none; }
+}
+
+@media (max-width: 400px) {
+  .lab-notebook-link span { display: none; }
+  .page-output-header:has(.lab-notebook-link) .page-breadcrumbs { font-size: 12px; }
+  .page-output-header:has(.lab-notebook-link) .page-breadcrumbs li { gap: 6px; text-wrap: balance; }
+}
+
 .page-output-header[data-band='section'],
 .page-output-header[data-band='tabs'] { background: #e8edf3; }
 

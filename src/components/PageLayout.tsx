@@ -1,11 +1,15 @@
 import { createContext, useContext, type ReactNode } from 'react'
-import { STANDARD_PAGE_TITLES } from '../lib/navigation'
+import { getLabForPage, STANDARD_PAGE_TITLES } from '../lib/navigation'
 import { AnalysisTabs, type AnalysisTabsProps } from './AnalysisTabs'
 import { ElementLocationCopyButton } from './ElementLocationCopyButton'
+import { LabNotebookLink } from './LabNotebookLink'
 import { viewLabel } from './PageViewSwitch'
 import './PageLayout.css'
 
-const PageAddressContext = createContext<readonly string[] | null>(null)
+const PageContext = createContext<{
+  page: keyof typeof STANDARD_PAGE_TITLES
+  address: readonly string[]
+} | null>(null)
 
 export function PageLayout({ page, addressParents = [], settings, children, className }: {
   page: keyof typeof STANDARD_PAGE_TITLES
@@ -14,12 +18,12 @@ export function PageLayout({ page, addressParents = [], settings, children, clas
   children: ReactNode
   className?: string
 }) {
-  return <PageAddressContext.Provider value={[...addressParents, STANDARD_PAGE_TITLES[page]]}>
+  return <PageContext.Provider value={{ page, address: [...addressParents, STANDARD_PAGE_TITLES[page]] }}>
     <section className={className ? `standard-page ${className}` : 'standard-page'}>
       {settings && <div className="standard-page-settings">{settings}</div>}
       {children}
     </section>
-  </PageAddressContext.Provider>
+  </PageContext.Provider>
 }
 
 export function PageOutputHeader({ band, segments = [], actions, children, showAddressCopy = true }: {
@@ -29,12 +33,17 @@ export function PageOutputHeader({ band, segments = [], actions, children, showA
   children?: ReactNode
   showAddressCopy?: boolean
 }) {
-  const pageAddress = useContext(PageAddressContext)
-  if (pageAddress === null) throw new Error('PageOutputHeader requires PageLayout')
-  const copyButton = showAddressCopy ? <ElementLocationCopyButton segments={[...pageAddress, ...segments]} /> : null
+  const context = useContext(PageContext)
+  if (context === null) throw new Error('PageOutputHeader requires PageLayout')
+  const lab = band === 'breadcrumb' ? getLabForPage(context.page) : undefined
+  const copyButton = showAddressCopy ? <ElementLocationCopyButton segments={[...context.address, ...segments]} /> : null
   return <div className={actions ? 'page-output-header page-output-header-with-actions' : 'page-output-header'} data-band={band}>
     {children && <div className="page-output-heading">{children}</div>}
-    {actions ? <div className="page-output-actions">{actions}{copyButton}</div> : copyButton}
+    {actions || lab ? <div className="page-output-actions">
+      {actions}
+      {lab && <LabNotebookLink lab={lab} />}
+      {copyButton}
+    </div> : copyButton}
   </div>
 }
 
