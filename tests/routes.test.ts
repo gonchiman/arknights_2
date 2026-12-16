@@ -45,7 +45,7 @@ test('グラフ出力の見本・受け渡し・分析結果への復帰をル�
 })
 
 for (const [id, href, label] of [
-  ['normal-elite-lab', '#/labs/physical-arts/normal-elite', '通常敵・エリート比較ラボ'],
+  ['normal-elite-lab', '#/labs/physical-arts/normal-elite', '通常敵・エリート耐久力比較ラボ'],
   ['mech-accord-lab', '#/labs/physical-arts/mech-accord', '操機術師の倍率分布ラボ'],
 ] as const) {
   test(`${label}は物理・術比較ラボの子ラボ一覧から開く`, () => {
@@ -85,7 +85,7 @@ test('スキル段階定義は物理・術比較ラボ配下の専用URLで開�
 test('ラボノートは親ラボと子ラボでURLとパンくずを区別する', () => {
   for (const [lab, href, parents] of [
     ['physical-arts-lab', '#/labs/physical-arts/notebook', ['ホーム', '物理・術比較ラボ']],
-    ['normal-elite-lab', '#/labs/physical-arts/normal-elite/notebook', ['ホーム', '物理・術比較ラボ', '通常敵・エリート比較ラボ']],
+    ['normal-elite-lab', '#/labs/physical-arts/normal-elite/notebook', ['ホーム', '物理・術比較ラボ', '通常敵・エリート耐久力比較ラボ']],
     ['mech-accord-lab', '#/labs/physical-arts/mech-accord/notebook', ['ホーム', '物理・術比較ラボ', '操機術師の倍率分布ラボ']],
   ] as const) {
     const item = getLabNotebookItem(lab)
@@ -99,7 +99,7 @@ test('ラボノートは親ラボと子ラボでURLとパンくずを区別す�
   assert.deepEqual(parseHashRoute('#/labs/unknown/notebook'), { view: 'operators' })
 })
 
-test('ステータス比較は通常敵・エリート比較ラボから開き、グラフ出力の復帰IDを引き継ぐ', () => {
+test('ステータス比較は通常敵・エリート耐久力比較ラボから開き、グラフ出力の復帰IDを引き継ぐ', () => {
   const { href, label } = NORMAL_ELITE_STATS_ITEM
   assert.ok(NORMAL_ELITE_LAB_ITEMS.includes(NORMAL_ELITE_STATS_ITEM))
   assert.equal(href, '#/labs/physical-arts/normal-elite/stats')
