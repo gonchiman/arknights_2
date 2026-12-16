@@ -233,6 +233,8 @@ await saveComparisonChartImage({
 
 [通常敵・エリート比較ラボのステータス比較](../normal-elite-stats/README.md#分析版-v2)では、表示中のタブに応じて[箱ひげ図](../normal-elite-stats/examples/main-defense-boxplot-v2.png)または[テーブル](../normal-elite-stats/examples/main-defense-table-v2.png)を出力する。箱ひげ図は通常敵とエリートで目盛りをそろえ、画面で選択した外れ値の表示範囲を維持する。[箱ひげ図の一括保存](../normal-elite-stats/README.md#箱ひげ図の一括保存)では、同じ集計結果から7項目分のPNGを専用フォルダーに個別に書き込む。
 
+[標準化ステータス比較](../normal-elite-standardized/README.md)は、通常敵とエリートの HP・防御力・術耐性を選択中の集計条件と代表値で出力する。[ダンベルチャート](../normal-elite-standardized/examples/main-mean-chart-v1.png)は画面と同じ系列、共通の Z スコア軸、差の列を持つ。[テーブル](../normal-elite-standardized/examples/main-mean-table-v1.png)は元の値と Z スコアの見出しを分け、両群の値と差を表示する。どちらもグラフ出力から戻ると元のタブ、代表値、集計範囲、単位、設定の開閉を復元する。
+
 [メインストーリーの出現敵一覧](../main-story-spawn-table-image/README.md)からは、出現一覧と章別の表・棒グラフを出力できる。出現一覧では開始行・終了行と行・列の強調を「出力設定」で指定する。専用フォルダーを使う場合は `Arknights Analyze Tool` の直下に保存する。
 
 [出現敵に対する物理・術のダメージ差](../physical-arts-relative-damage/README.md)は、選択中の出力型の相対差を「ヒストグラム＋テーブル」として保存する。画面・プレビュー・PNGで、階級、有効票に対する割合と、優勢側ごとの中央値・90パーセンタイルを共有する。オペレーターを選ぶと、画像の集計条件と既定のファイル名にオペレーター名が入る。スキルを選ぶと番号と名前も加わる。「分析結果に戻る」で選択を復元する。

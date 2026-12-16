@@ -36,14 +36,14 @@
 .normal-elite-stats .damage-two-table td { white-space: nowrap; }
 
 @media (max-width: 720px) {
-  .normal-elite-options .page-view-switch {
+  .normal-elite-options .page-view-switch:has(button:nth-child(4)) {
     display: grid;
     width: 100%;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 4px;
     border: 0;
   }
-  .normal-elite-options .page-view-switch button { border: 1px solid var(--border-strong); padding-inline: 1px; }
+  .normal-elite-options .page-view-switch:has(button:nth-child(4)) button { border: 1px solid var(--border-strong); padding-inline: 1px; }
   .normal-elite-stats .damage-two-table thead th:last-child span {
     position: absolute;
     width: 1px;

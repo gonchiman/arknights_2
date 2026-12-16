@@ -316,6 +316,52 @@ test('ステータス比較の箱ひげ図とテーブルは表示範囲と設�
   }
 })
 
+test('標準化ステータス比較のグラフと表は代表値・集計条件・設定の開閉を保って元のページへ戻る', t => {
+  const browser = mockBrowser(t)
+  const counts = { normalCount: 4, eliteCount: 1 }
+  const rows = [
+    { ...counts, key: 'maxHp', label: 'HP', normalRaw: 100, eliteRaw: 300, normalZ: -0.5, eliteZ: 2, difference: 2.5 },
+    { ...counts, key: 'defense', label: '防御力', normalRaw: 50, eliteRaw: 30, normalZ: 0.5, eliteZ: -2, difference: -2.5 },
+    { ...counts, key: 'magicResistance', label: '術耐性', normalRaw: 20, eliteRaw: 20, normalZ: null, eliteZ: null, difference: null },
+  ] as const
+  const kind = 'normal-elite-standardized'
+  const aggregationVersion = 'v12'
+  for (const selection of [
+    { mode: 'chart', statistic: 'mean', scope: 'main', unit: 'SPAWNS' },
+    { mode: 'table', statistic: 'median', scope: 'all', unit: 'TYPES' },
+  ] as const) {
+    const document = {
+      kind, aggregationVersion, analysisVersion: 'v1', selection, rows,
+      title: '標準化ステータス比較', conditions: ['集計版 v12', '分析版 v1'],
+    } as const
+    const returnView = { tab: kind, aggregationVersion, settingsOpen: selection.mode === 'table' } as const
+    const draft = { sourceLab, document, returnView } satisfies GraphExportDraft
+    openGraphExport(draft)
+    const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
+    assert.deepEqual(readGraphExportDraft(id), draft)
+    assert.deepEqual(parseHashRoute(browser.history.replacedUrl), { view: kind, exportReturn: id })
+
+    const [hp, defense, resistance] = rows
+    for (const invalid of [
+      { returnView: { ...returnView, tab: 'normal-elite-stats' } },
+      { returnView: { ...returnView, aggregationVersion: 'v11' } },
+      { returnView: { ...returnView, settingsOpen: 'false' } },
+      { document: { ...document, analysisVersion: 'v2' } },
+      ...[{ scope: 'event' }, { unit: 'MAPS' }, { mode: 'boxplot' }, { statistic: 'variance' }]
+        .map(change => ({ document: { ...document, selection: { ...selection, ...change } } })),
+      ...[
+        [hp, defense], [hp, resistance, defense], [{ ...hp, label: '攻撃力' }, defense, resistance],
+        [{ ...hp, normalCount: -1 }, defense, resistance], [hp, { ...defense, eliteCount: 0 }, resistance],
+        [{ ...hp, normalRaw: '100' }, defense, resistance], [hp, { ...defense, normalZ: null }, resistance],
+        [hp, { ...defense, difference: 2.5 }, resistance], [hp, defense, { ...resistance, difference: 0 }],
+      ].map(rows => ({ document: { ...document, rows } })),
+    ]) {
+      browser.sessionStorage.setItem('arknights-graph-export:v1:' + id, JSON.stringify({ ...draft, ...invalid }))
+      assert.equal(readGraphExportDraft(id), null)
+    }
+  }
+})
+
 test('合計ダメージの出力は選択したスキル段階を保持し、不整合な選択を復元しない', t => {
   const browser = mockBrowser(t)
   const aggregationVersion = 'v12'

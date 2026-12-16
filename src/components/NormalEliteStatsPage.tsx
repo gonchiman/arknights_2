@@ -1,35 +1,26 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { getEnemyMainStoryScope } from '../lib/enemyAggregationData'
 import { openGraphExport, readGraphExportDraft } from '../lib/graphExportDraft'
 import {
   normalEliteBoxCounts, normalEliteBoxplotTitle, normalEliteBoxSeries, normalEliteOtherBoxSeries,
 } from '../lib/normalEliteBoxplot'
-import { LAB_PATHS, NORMAL_ELITE_STATS_ITEM } from '../lib/navigation'
+import { NORMAL_ELITE_STATS_ITEM } from '../lib/navigation'
 import {
-  buildNormalEliteStats, NORMAL_ELITE_AGGREGATION_VERSION, NORMAL_ELITE_METRICS, NORMAL_ELITE_STATS_VERSION,
+  NORMAL_ELITE_AGGREGATION_VERSION, NORMAL_ELITE_METRICS, NORMAL_ELITE_STATS_VERSION,
 } from '../lib/normalEliteStats'
 import {
   buildNormalEliteStatsTable, DEFAULT_NORMAL_ELITE_SELECTION, normalEliteCountLabel,
   NORMAL_ELITE_RANGES, NORMAL_ELITE_UNITS, NORMAL_ELITE_VIEWS, type NormalEliteStatsSelection,
 } from '../lib/normalEliteStatsTable'
-import { useEnemyAggregation } from '../lib/useEnemyAggregation'
 import { AnalysisTabPanel } from './AnalysisTabs'
 import { NormalEliteBoxplot, NormalEliteBoxplotLegend } from './NormalEliteBoxplot'
 import { usePlotWidth } from './usePlotWidth'
-import { EnemyAggregationFields } from './EnemyAggregationFields'
-import { EnemyAggregationScopeSelector, ENEMY_AGGREGATION_SCOPE_LABELS } from './EnemyAggregationScopeSelector'
-import { EnemyAggregationStatus } from './EnemyAggregationSelector'
+import { ENEMY_AGGREGATION_SCOPE_LABELS } from './EnemyAggregationScopeSelector'
+import { NORMAL_ELITE_ADDRESS, NormalEliteSettings, useNormalEliteComparison } from './NormalEliteSettings'
 import { OpenImageOutputButton } from './OutputImageSaveButton'
-import { PageBreadcrumbs } from './PageBreadcrumbs'
-import { PageLayout, PageOutputHeader, PageOutputTabs } from './PageLayout'
+import { PageLayout, PageOutputTabs } from './PageLayout'
 import { PageViewSwitch, viewLabel } from './PageViewSwitch'
 import './DamageCalculatorTwo.css'
-import './EnemyAnalysis.css'
-import './NormalEliteStatsPage.css'
 
-const PARENTS = LAB_PATHS['normal-elite-lab']
-const ADDRESS_PARENTS = PARENTS.map(parent => parent.label)
-const SETTINGS = '設定'
 const COHORT = '防御力・術耐性がともに有効な敵'
 const AGGREGATION = `集計版 ${NORMAL_ELITE_AGGREGATION_VERSION}`
 const ANALYSIS = `分析版 ${NORMAL_ELITE_STATS_VERSION}`
@@ -48,7 +39,7 @@ function restoredSelection(id?: string): NormalEliteStatsSelection | undefined {
 export default function NormalEliteStatsPage({ exportReturn }: { exportReturn?: string }) {
   const [initial] = useState(() => restoredSelection(exportReturn))
   const [selection, setSelection] = useState(initial ?? DEFAULT_NORMAL_ELITE_SELECTION)
-  const { scope, unit, mode, metric, range, settingsOpen } = selection
+  const { scope, unit, mode, metric, range } = selection
   const tabs = { idPrefix: useId(), activeTab: mode }
   const chart = mode === 'chart'
   const scopeLabel = ENEMY_AGGREGATION_SCOPE_LABELS[scope]
@@ -58,22 +49,11 @@ export default function NormalEliteStatsPage({ exportReturn }: { exportReturn?: 
   const [exportFailed, setExportFailed] = useState(false)
   const exportButton = useRef<HTMLButtonElement>(null)
   const restoreFocus = useRef(!!initial)
-  const unitName = useId()
-  const aggregation = useEnemyAggregation({ versionId: NORMAL_ELITE_AGGREGATION_VERSION })
-  const { data } = aggregation
-  const stats = useMemo(() => {
-    if (!data) return null
-    if (scope === 'all') return buildNormalEliteStats(data.rows, data.counts, unit)
-    const main = getEnemyMainStoryScope(data)
-    return main.spawnCountsAvailable ? buildNormalEliteStats(main.rows, main.counts, unit) : null
-  }, [data, scope, unit])
-  const hasData = stats && (stats.normal.total > 0 || stats.elite.total > 0)
+  const { stats, status: dataStatus, disabled } = useNormalEliteComparison(selection)
   const series = useMemo(() => stats ? normalEliteBoxSeries(stats, metric) : [], [stats, metric])
-  const result = hasData && !chart ? buildNormalEliteStatsTable(stats, selection) : null
+  const result = stats && !dataStatus && !chart ? buildNormalEliteStatsTable(stats, selection) : null
   const hasValues = series.some(row => row.validCount > 0)
-  const status = aggregation.loading || aggregation.error ? <EnemyAggregationStatus state={aggregation} />
-    : !hasData ? <p role="status">{!stats ? 'メインストーリーの出現回数を取得できませんでした。' : '比較に使える出現データがありません。'}</p>
-    : chart && !hasValues ? <p role="status">このステータスには有効な値がありません。</p> : null
+  const status = dataStatus ?? (chart && !hasValues ? <p role="status">このステータスには有効な値がありません。</p> : null)
   const [plotRef, plotWidth] = usePlotWidth()
 
   useEffect(() => {
@@ -81,7 +61,7 @@ export default function NormalEliteStatsPage({ exportReturn }: { exportReturn?: 
       restoreFocus.current = false
       exportButton.current.focus({ preventScroll: true })
     }
-  }, [hasData, aggregation.loading])
+  }, [stats, status])
 
   function change(next: Partial<NormalEliteStatsSelection>) {
     setSelection(current => ({ ...current, ...next }))
@@ -120,34 +100,12 @@ export default function NormalEliteStatsPage({ exportReturn }: { exportReturn?: 
     }
   }
 
-  return <PageLayout page="normal-elite-stats" addressParents={ADDRESS_PARENTS} className="normal-elite-stats"
-    settings={<>
-      <PageOutputHeader band="breadcrumb">
-        <PageBreadcrumbs parents={PARENTS} current={NORMAL_ELITE_STATS_ITEM.label} />
-      </PageOutputHeader>
-      <section aria-label={SETTINGS}>
-        <PageOutputHeader band="section" segments={[SETTINGS]}><h2>{SETTINGS}</h2></PageOutputHeader>
-        <div className="normal-elite-conditions">
-          <EnemyAggregationFields open={settingsOpen} onOpenChange={settingsOpen => change({ settingsOpen })}
-            summary={[['集計範囲', scopeLabel], ['集計単位', unitLabel]]}>
-            <EnemyAggregationScopeSelector scope={scope} onChange={scope => change({ scope })} disabled={!data} />
-            <fieldset className="enemy-chart-visibility enemy-analysis-scope" disabled={!data}>
-              <legend>集計単位</legend>
-              <div>{NORMAL_ELITE_UNITS.map(([key, label]) =>
-                <label key={key} className={key === unit ? 'active' : ''}>
-                  <input type="radio" name={unitName} value={key} checked={key === unit} onChange={() => change({ unit: key })} />
-                  <span>{label}</span>
-                </label>)}</div>
-            </fieldset>
-          </EnemyAggregationFields>
-          <div className="normal-elite-versions"><span>{AGGREGATION}</span><span>{ANALYSIS}</span></div>
-        </div>
-        <div className="normal-elite-options">
-          <span>ステータス</span>
-          <PageViewSwitch label="ステータス" views={METRIC_VIEWS} selected={metric} onChange={metric => change({ metric })} />
-        </div>
-      </section>
-    </>}>
+  return <PageLayout page="normal-elite-stats" addressParents={NORMAL_ELITE_ADDRESS} className="normal-elite-stats"
+    settings={<NormalEliteSettings title={NORMAL_ELITE_STATS_ITEM.label} version={NORMAL_ELITE_STATS_VERSION}
+      selection={selection} change={change} disabled={disabled}>
+      <span>ステータス</span>
+      <PageViewSwitch label="ステータス" views={METRIC_VIEWS} selected={metric} onChange={metric => change({ metric })} />
+    </NormalEliteSettings>}>
     <PageOutputTabs {...tabs} withBand tabs={NORMAL_ELITE_VIEWS} label="比較結果の表示形式" onChange={mode => change({ mode })}
       actions={!status && <OpenImageOutputButton label={chart ? 'グラフ出力へ' : '表の画像出力へ'} onClick={openOutput} ref={exportButton} />} />
     {exportFailed && <p role="alert">比較結果をグラフ出力に引き継げませんでした。</p>}
