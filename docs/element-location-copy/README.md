@@ -55,7 +55,7 @@
 
 [防御力と術耐性の対応](../../src/components/EnemyDefenseResistancePage.tsx)では、タブ列の1つのボタンで4タブ・8通りの表示に対応する。[コピー内容の見本](examples/paths.txt)に各表示のアドレスを1行ずつ示す。表示名や構成を変えたときは、各タブで実際にコピーした文字列と見本を照合して更新する。
 
-DC3ではパンくず行からページのアドレスをコピーできる。[計算結果一覧](../../src/components/DamageCalculatorThreeComparisonPage.tsx)では設定と結果の見出し、[計算詳細](../../src/components/DamageCalculatorThree.tsx)では各パネルの見出しから、同じ階層に項目名を加えたアドレスをコピーできる。
+DC3ではパンくず行からページのアドレスをコピーできる。[計算結果一覧](../../src/components/DamageCalculatorThreeComparisonPage.tsx)と[計算詳細](../../src/components/DamageCalculatorThree.tsx)では、条件や結果の見出しにあるコピーで項目名まで取得する。[実装範囲](../../src/components/DamageCalculatorThreeCoveragePage.tsx)では選択タブ名、詳細ダイアログでは対象名と項目名が加わる。保管庫の旧画面では「ホーム / 保管庫 / Damage Calculator 3」から始まる。
 
 ```text
 〈ホーム / DC3 / 計算結果一覧 / 絞り込み〉
@@ -65,4 +65,9 @@ DC3ではパンくず行からページのアドレスをコピーできる。[�
 〈ホーム / DC3 / 計算詳細 / 戦闘条件〉
 〈ホーム / DC3 / 計算詳細 / 効果の適用〉
 〈ホーム / DC3 / 計算詳細 / 計算結果〉
+〈ホーム / DC3 / 計算詳細 / 計算結果 / 計算に使った値〉
+〈ホーム / DC3 / 実装範囲 / 対応一覧 / 対応スキル〉
+〈ホーム / DC3 / 実装範囲 / 版の比較〉
+〈ホーム / DC3 / 実装範囲 / MOD対応 / 絞り込み〉
+〈ホーム / 保管庫 / Damage Calculator 3 / 戦闘条件〉
 ```

@@ -42,7 +42,7 @@ import {
   GG_S3_DISTRIBUTION_HASH, GRAPH_EXPORT_HASH, INK_PAVILION_HASH, MAIN_STORY_SPAWNS_HASH, NORMAL_ELITE_STATS_HASH, NORMAL_ELITE_STANDARDIZED_HASH,
   PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_HASH,
   PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH, PHYSICAL_ARTS_OPERATOR_COVERAGE_HASH, PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_HASH, PHYSICAL_ARTS_VOTES_HASH,
-  SKILL_STAGE_DEFINITIONS_HASH, isVoteEnemyLevels, type PhysicalArtsVoteConditions,
+  SKILL_STAGE_DEFINITIONS_HASH, isVoteEnemyLevels, parseHashRoute, type PhysicalArtsVoteConditions,
 } from './routes.ts'
 
 interface ImageDocument {
@@ -109,6 +109,19 @@ export interface GraphExportTableImageSource {
 }
 
 export type EnemyDamageTotalsTableImageSource = GraphExportTableImageSource
+
+export interface Dc3CoverageRow {
+  label: string
+  unit: string
+  countUnit?: string
+  total: number
+  buckets: { key: string; label: string; color: string; count: number }[]
+}
+
+export type Dc3ImageDocument = ImageDocument & (
+  | { kind: 'dc3-table'; table: GraphExportTableImageSource }
+  | { kind: 'dc3-coverage'; rows: Dc3CoverageRow[]; groupSize?: number }
+)
 
 export type GraphExportGgS3DistributionDocument = ImageDocument & {
   aggregationVersion: string
@@ -213,6 +226,7 @@ export type GraphExportInkPavilionDocument = ImageDocument & {
 
 export type GraphExportVoteDocument = GraphExportBreakdownDocument | GraphExportOperatorVoteDocument | GraphExportTableDocument
 export type GraphExportDocument = GraphExportVoteDocument | GraphExportEnemyDamageDocument | GraphExportEnemyStatLevelDocument
+  | Dc3ImageDocument
   | GraphExportRelativeDamageMarginDocument | GraphExportOperatorCoverageDocument | GraphExportMainStorySpawnListDocument
   | GraphExportMainStoryChapterDocument | GraphExportInkPavilionDocument | GraphExportNormalEliteStatsDocument
   | GraphExportStandardizedDocument
@@ -374,6 +388,7 @@ export type GraphExportDraft = (GraphExportDraftSource & (
   | { document: GraphExportOperatorCoverageDocument; returnView: OperatorCoverageReturnView }
 )) | { sourceLab?: never; document: GraphExportMainStorySpawnListDocument | GraphExportMainStoryChapterDocument; returnView: MainStorySpawnReturnView }
   | { sourceLab?: never; document: GraphExportInkPavilionDocument; returnView: InkPavilionReturnView }
+  | { sourceLab?: never; document: Dc3ImageDocument; returnView: { tab: 'dc3'; hash: string; aggregationVersion?: never } }
 
 const STORAGE_PREFIX = 'arknights-graph-export:v1:'
 const skillSortKeys = ['operator', 'skillIndex', 'skillName', 'physicalWins', 'ties', 'artsWins', 'count']
@@ -570,8 +585,26 @@ function validStandardizedRows(rows: unknown): rows is StandardizedRow[] {
   })
 }
 
+function validDc3Bars(value: unknown): value is Dc3CoverageRow[] {
+  return Array.isArray(value) && value.length > 0 && value.every(row => {
+    if (!record(row) || !nonempty(row.label) || !nonempty(row.unit) || !isIndex(row.total)
+      || (row.countUnit !== undefined && !nonempty(row.countUnit))
+      || !Array.isArray(row.buckets) || !row.buckets.length) return false
+    let total = 0
+    for (const bucket of row.buckets) {
+      if (!record(bucket) || !nonempty(bucket.key) || !nonempty(bucket.label) || !isIndex(bucket.count)
+        || !nonempty(bucket.color) || !/^var\(--(?:coverage-bar-(?:blue|gold|rose|gray|light-gray)|damage-three-module-partial)\)$/.test(bucket.color)) return false
+      total += bucket.count
+    }
+    return total === row.total
+  })
+}
+
 function validDocument(value: unknown): value is GraphExportDocument {
   if (!record(value) || !nonempty(value.title) || !strings(value.conditions)) return false
+  if (value.kind === 'dc3-table') return validTableImageSource(value.table)
+  if (value.kind === 'dc3-coverage') return validDc3Bars(value.rows)
+    && (value.groupSize === undefined || (isIndex(value.groupSize) && value.groupSize > 0 && value.rows.length % value.groupSize === 0))
   if (value.kind === 'skill-stage-history') {
     const { rows } = value
     return Array.isArray(rows) && rows.length > 0 && rows.every((row, index) =>
@@ -825,6 +858,13 @@ export function readGraphExportDraft(id: string): GraphExportDraft | null {
     const draft: unknown = saved && JSON.parse(saved)
     if (!record(draft) || !validDocument(draft.document) || !record(draft.returnView)) return null
     const view = draft.returnView
+    if (draft.document.kind === 'dc3-table' || draft.document.kind === 'dc3-coverage') {
+      if (draft.sourceLab !== undefined || view.tab !== 'dc3' || !nonempty(view.hash)) return null
+      const { view: page } = parseHashRoute(view.hash)
+      if (page !== 'damage-three' && page !== 'damage-three-comparison' && page !== 'damage-three-coverage') return null
+      if (draft.document.kind === 'dc3-coverage' && page !== 'damage-three-coverage') return null
+      return { document: draft.document, returnView: { tab: 'dc3', hash: view.hash } }
+    }
     if (draft.document.kind === 'ink-pavilion') {
       if (draft.sourceLab !== undefined || !validInkPavilionView(view, draft.document)) return null
       const { tab, aggregationVersion, mode, includeConditional, routeSelection, routeView, routeSection,
@@ -909,6 +949,10 @@ export function readGraphExportDraft(id: string): GraphExportDraft | null {
 }
 
 export function graphExportReturnHash(id: string, aggregationVersion = '', tab?: GraphExportDraft['returnView']['tab']) {
+  if (tab === 'dc3') {
+    const view = readGraphExportDraft(id)?.returnView
+    return view?.tab === 'dc3' ? view.hash : '#/dc3'
+  }
   if (tab === 'skill-stage-definitions') return SKILL_STAGE_DEFINITIONS_HASH
   if (tab === 'main-story-spawns') return MAIN_STORY_SPAWNS_HASH + '?' + new URLSearchParams({ exportReturn: id })
   if (tab === 'gg-s3-distribution') return GG_S3_DISTRIBUTION_HASH + '?' + new URLSearchParams({ exportReturn: id })

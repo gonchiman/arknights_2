@@ -18,14 +18,17 @@ export const VOTE_EXPORT_WIDTH = 1920
 export const VOTE_EXPORT_HEIGHT = 1080
 export const VOTE_EXPORT_ASPECT = { preset: '16:9', width: '16', height: '9' } as const satisfies ChartImageAspectSettings
 
-function pageLabel(page: number, count: number) {
+export function pageLabel(page: number, count: number) {
   const start = page * VOTE_PAGE_SIZE
   return `${start + 1}–${Math.min(start + VOTE_PAGE_SIZE, count)}行目 / 全${count}行`
 }
 
 export function getTableExportRanges({ table }: GraphExportTableDocument): readonly TableExportRange[] {
   if (table.view !== 'operator-list' && table.view !== 'skill-list') return []
-  const count = table.rows.length
+  return getTableRowRanges(table.rows.length)
+}
+
+export function getTableRowRanges(count: number): readonly TableExportRange[] {
   if (count <= VOTE_PAGE_SIZE) return []
   return Array.from({ length: Math.ceil(count / VOTE_PAGE_SIZE) }, (_, page) => ({
     id: String(page), label: pageLabel(page, count),

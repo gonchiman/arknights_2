@@ -9,7 +9,7 @@ import { GRAPH_EXPORT_DIRECTORY_NAME } from '../src/lib/graphExportDirectory.ts'
 
 const LOCAL_ROUTE = '/__local/graph-export'
 const LOOPBACK_PEERS = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1'])
-const SUBFOLDERS = new Set(['墨染めの書閣', '物理・術比較ラボ'])
+const SUBFOLDERS = new Set(['墨染めの書閣', '物理・術比較ラボ', 'DC3'])
 const MAX_UPLOAD_BYTES = 256 * 1024 * 1024
 const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
 const ZIP_SIGNATURES = [Buffer.from([80, 75, 3, 4]), Buffer.from([80, 75, 5, 6])]

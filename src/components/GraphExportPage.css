@@ -129,6 +129,10 @@
 .graph-export-data-table th:first-child { width: auto; }
 .graph-export-data-table [data-numeric] { text-align: end; }
 .graph-export-data-table td[data-numeric] { white-space: nowrap; }
+.dc3-coverage-image .chart-image-frame-plot { display: grid; align-content: center; }
+.dc3-coverage-image .coverage-stacked-axis { margin-inline-start: 136px; }
+.dc3-coverage-image .coverage-stacked-row { grid-template-columns: 125px minmax(0, 1fr); }
+.dc3-coverage-image .coverage-stacked-label { height: auto; align-self: start; padding-top: 4px; overflow-wrap: anywhere; }
 .graph-export-enemy-damage-totals-range {
   color: var(--text-muted);
   font-size: 11px;

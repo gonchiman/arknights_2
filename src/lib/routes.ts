@@ -4,7 +4,7 @@ import type { ADVANTAGE_POLICIES } from './damageThreeAdvantageChart'
 import type { DamageThreeSkillFilterValues } from './damageThreeSkillFilters'
 import { isEnemyLevelSelection } from './enemyLevelSelection.ts'
 
-export type OperatorDetailSource = 'goldenglow-home' | 'surtr-home' | 'damage-three'
+export type OperatorDetailSource = 'goldenglow-home' | 'surtr-home' | 'damage-three' | 'dc3-legacy'
 
 export const GRAPH_EXPORT_HASH = '#/charts/export'
 export const INK_PAVILION_HASH = '#/maps/crisis-5/ink-pavilion'
@@ -84,6 +84,7 @@ export type AppRoute =
   | { view: 'damage' }
   | { view: 'damage-two' }
   | { view: 'damage-three'; selection?: SkillRouteSelection }
+  | { view: 'dc3-legacy'; selection?: SkillRouteSelection }
   | { view: 'damage-three-coverage' }
   | { view: 'damage-three-comparison' }
   | { view: 'damage-three-power-by-year' }
@@ -137,6 +138,7 @@ const SKILL_STRUCTURE_ROUTE = '#/skill-structure'
 const TALENT_STRUCTURE_ROUTE = '#/talent-structure'
 const TRAIT_STRUCTURE_ROUTE = '#/trait-structure'
 const DAMAGE_THREE_ROUTE = '#/damage-3'
+export const DC3_LEGACY_HASH = '#/archive/damage-3'
 const DAMAGE_THREE_ATTRIBUTE_ROUTE = '#/damage-3/attribute-comparison'
 
 export interface TraitRouteSelection {
@@ -166,7 +168,8 @@ export function createOperatorDetailHash(
 ): string {
   const sourceQuery = options?.source === 'goldenglow-home' ? '?from=goldenglow'
     : options?.source === 'surtr-home' ? '?from=surtr'
-      : options?.source === 'damage-three' ? '?from=damage-3' : ''
+      : options?.source === 'damage-three' ? '?from=damage-3'
+        : options?.source === 'dc3-legacy' ? '?from=dc3-legacy' : ''
   return `${OPERATOR_DETAIL_ROUTE_PREFIX}${encodeURIComponent(operatorId)}${sourceQuery}`
 }
 
@@ -359,6 +362,7 @@ export function parseHashRoute(hash: string): AppRoute {
         if (sources[0] === 'goldenglow') return { view: 'operator-detail', operatorId, source: 'goldenglow-home' }
         if (sources[0] === 'surtr') return { view: 'operator-detail', operatorId, source: 'surtr-home' }
         if (sources[0] === 'damage-3') return { view: 'operator-detail', operatorId, source: 'damage-three' }
+        if (sources[0] === 'dc3-legacy') return { view: 'operator-detail', operatorId, source: 'dc3-legacy' }
       }
       return { view: 'operator-detail', operatorId }
     } catch {
@@ -392,6 +396,10 @@ export function parseHashRoute(hash: string): AppRoute {
   if (hash === DAMAGE_THREE_ATTRIBUTE_ROUTE) return { view: 'damage-three-attribute-comparison' }
   if (hash.startsWith(`${DAMAGE_THREE_ATTRIBUTE_ROUTE}?`)) {
     return parseSkillSelectionRoute('damage-three-attribute-comparison', hash.slice(DAMAGE_THREE_ATTRIBUTE_ROUTE.length + 1))
+  }
+  if (hash === DC3_LEGACY_HASH) return { view: 'dc3-legacy' }
+  if (hash.startsWith(`${DC3_LEGACY_HASH}?`)) {
+    return parseSkillSelectionRoute('dc3-legacy', hash.slice(DC3_LEGACY_HASH.length + 1))
   }
   if (hash === DAMAGE_THREE_ROUTE) return { view: 'damage-three' }
   if (hash.startsWith(`${DAMAGE_THREE_ROUTE}?`)) {
@@ -480,7 +488,7 @@ function parsePhysicalArtsAnalysisRoute(hash: string, path: string, view: Physic
   return params.has('aggregationVersion') ? { view } : null
 }
 
-function parseSkillSelectionRoute(view: 'skill-json' | 'skill-effects' | 'skill-summary' | 'skill-structure' | 'damage-three' | 'damage-three-attribute-comparison', query: string): AppRoute {
+function parseSkillSelectionRoute(view: 'skill-json' | 'skill-effects' | 'skill-summary' | 'skill-structure' | 'damage-three' | 'dc3-legacy' | 'damage-three-attribute-comparison', query: string): AppRoute {
   const params = new URLSearchParams(query)
   const operatorId = readRouteId(params, 'operatorId')
   if (view === 'damage-three-attribute-comparison' && params.has('attack')) {

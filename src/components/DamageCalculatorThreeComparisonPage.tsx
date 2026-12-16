@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
 import {
   getDamageThreeComparisonEntries,
   evaluateDamageThreeComparisonEntry,
@@ -17,13 +17,16 @@ import {
 import {
   DAMAGE_TYPE_LABELS, filterDamageThreeSkillEntries, getDamageThreeProfessionOptions, type DamageThreeSkillFilterValues,
 } from '../lib/damageThreeSkillFilters'
-import { DC3_DETAIL_ITEM, DC3_RESULTS_ITEM } from '../lib/navigation'
-import { lockPageScroll } from '../lib/pageScrollLock'
+import { ENEMY_STAT_METRICS } from '../lib/enemyStatMetrics'
+import { DC3_DETAIL_ITEM, DC3_PAGE_PARENTS, DC3_RESULTS_ITEM } from '../lib/navigation'
+import { getProfessionLabel } from '../lib/operatorFilters'
 import { createDamageCalculatorThreeHash } from '../lib/routes'
 import type { SkillRecord } from '../types/skill'
 import { DamageThreeSkillFilters } from './DamageThreeSkillFilters'
 import { OperatorDetailLink } from './OperatorDetailLink'
 import { Dc3PageLayout } from './Dc3PageLayout'
+import { Dc3OutputButton } from './Dc3OutputButton'
+import { GoldenglowDetailModal } from './GoldenglowDetailModal'
 import { PageOutputHeader } from './PageLayout'
 import { SkillEffectModal } from './SkillEffectModal'
 import { SkillInformationTable } from './SkillInformationTable'
@@ -53,6 +56,12 @@ const DEFAULT_FILTERS: ComparisonFilters = { kind: 'NORMAL', query: '', professi
 const DEFAULT_SORT: TableSort<SortKey> = { key: 'combinedDps', direction: 'desc' }
 const COMMON_CONDITIONS_TITLE = '共通条件'
 const RESULT_TITLE = '計算結果'
+const RESULT_LOCATION = [...DC3_PAGE_PARENTS, DC3_RESULTS_ITEM].map(item => item.label).concat(RESULT_TITLE)
+const BUILD_LABEL = '対応昇進・最大Lv／信頼100／潜在1／MODなし／対応スキルLv'
+const ENEMY_FIELDS = ENEMY_STAT_METRICS.flatMap(({ key, label }) => {
+  if (key !== 'defense' && key !== 'magicResistance') return []
+  return [{ key: key === 'defense' ? 'defense' as const : 'resistance' as const, label, max: key === 'defense' ? undefined : 100 }]
+})
 const ATTACK_LABELS: Record<OutputKind, string> = {
   NORMAL: '1攻撃ダメージ', NEXT_ATTACK: '強化攻撃ダメージ', COUNTER: '反撃ダメージ', SKILL_ACTION: '1動作ダメージ',
 }
@@ -121,6 +130,24 @@ function resultStatus(result: DamageThreeComparisonResult, customized: boolean, 
   return customized ? '条件変更あり' : '既定条件'
 }
 
+function stageTitle({ skill, stageLabel }: DamageThreeComparisonEntry) {
+  return `${skill.operatorName} S${skill.skillIndex}／${stageLabel}`
+}
+
+function buildLabel(entry: DamageThreeComparisonEntry) {
+  const level = entry.levelIndex < 7 ? `Lv${entry.levelIndex + 1}` : `特化${entry.levelIndex - 6}`
+  return `昇進${entry.phaseIndex} Lv${entry.operatorLevel}／信頼100／潜在1／MODなし／${level}`
+}
+
+function changedConditions(result: DamageThreeComparisonResult, overrides?: DamageThreeComparisonOverrides) {
+  if (!overrides) return []
+  return result.fields.filter(field => Object.hasOwn(overrides, field.key)).map(field => {
+    const value = field.options?.find(option => option.value === field.value)?.label
+      ?? (typeof field.value === 'boolean' ? (field.value ? 'あり' : 'なし') : field.value)
+    return `${field.label} ${value == null || Number.isNaN(value) ? '—' : value}`
+  })
+}
+
 export default function DamageCalculatorThreeComparisonPage({ rows, loading }: Props) {
   const [filters, setFilters] = useState(DEFAULT_FILTERS)
   const { kind, query, profession, rarity, damageType } = filters
@@ -176,7 +203,7 @@ export default function DamageCalculatorThreeComparisonPage({ rows, loading }: P
     getDamageCalculatorThreeSkillInformationValues(result.entry.structure, result.entry.skill, result.output)])), [results])
   const detailResult = useMemo(() => detail ? evaluateDamageThreeComparisonEntry(detail.entry, common, overrides[detail.entry.key]) : null,
     [detail, common, overrides])
-  const descriptionOutput = description ? evaluatedResults.find(result => result.entry.key === description.entry.key)?.output : null
+  const descriptionResult = description ? evaluatedResults.find(result => result.entry.key === description.entry.key) : null
   const formatter = useMemo(() => new Intl.NumberFormat('ja-JP', { minimumFractionDigits: precision, maximumFractionDigits: precision }), [precision])
   const formatNumber = (value: number | null) => value === null || !Number.isFinite(value) ? '—' : formatter.format(value)
   const widthMatchesContent = measuredFullWidth.results === results && measuredFullWidth.precision === precision
@@ -184,6 +211,9 @@ export default function DamageCalculatorThreeComparisonPage({ rows, loading }: P
   const fullWidth = Math.max((kind === 'NORMAL' ? 1400 : 1100) + (showSkillInformation ? 480 : 0), widthMatchesContent ? measuredFullWidth.width : 0)
   const compact = tableDisplay === 'compact' || (tableDisplay === 'auto' && resultsWidth < fullWidth)
   const tableSort = !compact && sort.key === 'cycleAverageDps' ? DEFAULT_SORT : sort
+  const sortLabel = isSkillInformationKey(tableSort.key)
+    ? SKILL_INFORMATION_COLUMNS.find(column => column.key === tableSort.key)!.label
+    : metricLabel(tableSort.key, kind)
   const sortedResults = useMemo(() => [...results].sort((left, right) => {
     if (isSkillInformationKey(tableSort.key)) return compareDamageCalculatorThreeSkillInformation(
       skillInformation.get(left.entry.key)!, skillInformation.get(right.entry.key)!, tableSort.key, tableSort.direction,
@@ -196,6 +226,25 @@ export default function DamageCalculatorThreeComparisonPage({ rows, loading }: P
     if (!bValid) return -1
     return (a - b) * (tableSort.direction === 'asc' ? 1 : -1)
   }), [results, skillInformation, tableSort, target])
+  const enemyConditions = [
+    ...ENEMY_FIELDS.map(({ key, label }) => `${label} ${Number.isFinite(common[key]) ? common[key] : '—'}`),
+    `敵 ${Number.isFinite(common.enemyCount) ? common.enemyCount : '—'}体`, target === 'single' ? '1体あたり' : '全対象',
+    `小数点以下${precision}桁`,
+  ]
+  const tableConditions = [
+    DAMAGE_THREE_OUTPUT_KIND_LABELS[kind],
+    ...(query.trim() ? [`検索「${query.trim()}」`] : []),
+    ...(profession !== 'ALL' ? [getProfessionLabel(profession)] : []),
+    ...(rarity !== 'ALL' ? [`★${rarity}`] : []),
+    ...(damageType !== 'ALL' ? [`攻撃属性 ${DAMAGE_TYPE_LABELS[damageType]}`] : []),
+    ...enemyConditions, BUILD_LABEL, compact ? `簡易（${metricLabel(displayMetric, kind)}）` : '全列',
+    ...(showSkillInformation ? ['スキル情報あり'] : []),
+    `${sortLabel} ${tableSort.direction === 'desc' ? '降順' : '昇順'}`,
+    ...sortedResults.flatMap(result => {
+      const changed = changedConditions(result, overrides[result.entry.key])
+      return changed.length ? [`${stageTitle(result.entry)} ${changed.join('・')}`] : []
+    }),
+  ]
   useLayoutEffect(() => {
     // Long names and formatted numbers can require more than the stylesheet's minimum width.
     // Remember that width while compact, so resizing does not alternate between both layouts.
@@ -278,21 +327,22 @@ export default function DamageCalculatorThreeComparisonPage({ rows, loading }: P
     </td>
   }
 
+  const descriptionTitle = description
+    ? `${description.entry.skill.operatorName} · S${description.entry.skill.skillIndex} ${description.entry.skill.skillName}／${description.entry.stageLabel}`
+    : ''
   return <Dc3PageLayout page={DC3_RESULTS_ITEM.id} className="dc3-comparison-page"
     settings={<>
-      <DamageThreeSkillFilters filters={filters} onChange={updateFilters} onReset={resetFilters}
+      <DamageThreeSkillFilters withBand filters={filters} onChange={updateFilters} onReset={resetFilters}
         canReset={hasFilters} professionOptions={professionOptions} />
-      <section className="dc3-comparison-settings-group">
-        <PageOutputHeader segments={[COMMON_CONDITIONS_TITLE]}>
+      <section className="dc3-comparison-settings-group" aria-label={COMMON_CONDITIONS_TITLE}>
+        <PageOutputHeader band="section" segments={[COMMON_CONDITIONS_TITLE]}>
           <h2>{COMMON_CONDITIONS_TITLE}</h2>
         </PageOutputHeader>
         <div className="skill-directory-filter-grid dc3-comparison-conditions">
-          <label><span>敵の防御力</span><input type="number" aria-label="敵の防御力" min="0" step="any" value={enemy.defense}
-            aria-invalid={!Number.isFinite(common.defense) || common.defense < 0}
-            onChange={(event) => setEnemy({ ...enemy, defense: event.target.value })} /></label>
-          <label><span>敵の術耐性</span><input type="number" aria-label="敵の術耐性" min="0" max="100" step="any" value={enemy.resistance}
-            aria-invalid={!Number.isFinite(common.resistance) || common.resistance < 0 || common.resistance > 100}
-            onChange={(event) => setEnemy({ ...enemy, resistance: event.target.value })} /></label>
+          {ENEMY_FIELDS.map(({ key, label, max }) => <label key={key}><span>敵の{label}</span>
+            <input type="number" aria-label={`敵の${label}`} min="0" max={max} step="any" value={enemy[key]}
+              aria-invalid={!Number.isFinite(common[key]) || common[key] < 0 || (max !== undefined && common[key] > max)}
+              onChange={event => setEnemy({ ...enemy, [key]: event.target.value })} /></label>)}
           <label><span>敵の数</span><input type="number" aria-label="敵の数" min="1" max="10000" step="1" value={enemy.enemyCount}
             aria-invalid={!Number.isSafeInteger(common.enemyCount) || common.enemyCount < 1 || common.enemyCount > 10000}
             onChange={(event) => setEnemy({ ...enemy, enemyCount: event.target.value })} /></label>
@@ -303,12 +353,14 @@ export default function DamageCalculatorThreeComparisonPage({ rows, loading }: P
             {[0, 1, 2, 3].map((value) => <option key={value} value={value}>{value}桁</option>)}
           </select></label>
         </div>
-        <div className="dc3-comparison-build">対応昇進・最大Lv／信頼100／潜在1／MODなし／対応スキルLv</div>
+        <div className="dc3-comparison-build">{BUILD_LABEL}</div>
         {commonErrors.length > 0 && <div className="dc3-comparison-errors" role="alert">{commonErrors.map((error) => <p key={error}>{error}</p>)}</div>}
       </section>
     </>}>
     <section ref={resultsRef} className="dc3-comparison-results" aria-labelledby={resultsHeadingId}>
-      <PageOutputHeader segments={[RESULT_TITLE]}>
+      <PageOutputHeader band="section" segments={[RESULT_TITLE]}
+        actions={!loading && !commonErrors.length && results.length > 0 &&
+          <Dc3OutputButton title={DC3_RESULTS_ITEM.label} target={tableRef} conditions={tableConditions} />}>
         <h2 id={resultsHeadingId}>{RESULT_TITLE}</h2>
       </PageOutputHeader>
       <div className="skill-directory-filter-grid dc3-comparison-display">
@@ -340,7 +392,7 @@ export default function DamageCalculatorThreeComparisonPage({ rows, loading }: P
                 {sortableHeading('perAttack', ATTACK_LABELS[kind])}
                 {kind === 'NORMAL' && NORMAL_RESULT_METRICS.map((metric) => sortableHeading(metric, metricLabel(metric, kind)))}
               </>}
-              <th scope="col">状態</th>{!compact && <th scope="col">個別条件</th>}
+              <th scope="col">状態</th>{!compact && <th scope="col" data-dc3-skip>個別条件</th>}
             </tr></thead>
             <tbody>{!loading && sortedResults.map((result) => {
               const { entry } = result
@@ -354,9 +406,9 @@ export default function DamageCalculatorThreeComparisonPage({ rows, loading }: P
                 trigger.focus({ preventScroll: true })
                 setDescription({ entry, trigger })
               }}>
-                <td><OperatorDetailLink operatorId={entry.skill.operatorId} className="skill-coarse-link">
+                <th scope="row"><OperatorDetailLink operatorId={entry.skill.operatorId} className="skill-coarse-link">
                   {entry.skill.operatorName}
-                </OperatorDetailLink></td>
+                </OperatorDetailLink></th>
                 <td><button type="button" className="skill-coarse-description-trigger" aria-haspopup="dialog"
                   data-skill-description-trigger
                   aria-label={`${entry.skill.operatorName} S${entry.skill.skillIndex} ${entry.stageLabel}のスキル説明を表示`}
@@ -377,7 +429,7 @@ export default function DamageCalculatorThreeComparisonPage({ rows, loading }: P
                   data-condition-key={entry.key} aria-label={`${entry.skill.operatorName} S${entry.skill.skillIndex} ${entry.stageLabel}：${resultStatus(result, customized, target)}の詳細と個別条件`}
                   onClick={(event) => setDetail({ entry, trigger: event.currentTarget })}>{resultStatus(result, customized, target)}</button>
                   : resultStatus(result, customized, target)}</td>
-                {!compact && <td><button type="button" className="skill-coarse-description-trigger" aria-haspopup="dialog" data-condition-key={entry.key}
+                {!compact && <td data-dc3-skip><button type="button" className="skill-coarse-description-trigger" aria-haspopup="dialog" data-condition-key={entry.key}
                   aria-label={`${entry.skill.operatorName} S${entry.skill.skillIndex} ${entry.stageLabel}の個別条件`}
                   onClick={(event) => setDetail({ entry, trigger: event.currentTarget })}>{customized ? '変更済み' : '設定'}</button></td>}
               </tr>
@@ -386,22 +438,46 @@ export default function DamageCalculatorThreeComparisonPage({ rows, loading }: P
         </div>}
     </section>
     {description && <SkillEffectModal skill={description.entry.skill} skillLevelIndex={description.entry.levelIndex}
-      descriptionOnly onClose={closeDescription}
-      skillInformation={<SkillInformationTable information={buildDamageCalculatorThreeSkillInformation(
-        description.entry.structure, description.entry.skill, descriptionOutput,
-      )} />}
+      descriptionOnly onClose={closeDescription} title={descriptionTitle} parentLocation={RESULT_LOCATION}
+      skillInformation={<ComparisonDetailTable dialogTitle={descriptionTitle} title="スキル情報"
+        conditions={[buildLabel(description.entry), DAMAGE_THREE_OUTPUT_KIND_LABELS[description.entry.kind],
+          ...(descriptionResult ? changedConditions(descriptionResult, overrides[description.entry.key]) : [])]}>
+        <SkillInformationTable information={buildDamageCalculatorThreeSkillInformation(
+          description.entry.structure, description.entry.skill, descriptionResult?.output,
+        )} />
+      </ComparisonDetailTable>}
       action={<a className="button" href={createDamageCalculatorThreeHash(description.entry.structure.basicInfo)}>
         {DC3_DETAIL_ITEM.label}を開く
       </a>} />}
-    {detailResult && <ComparisonConditionsDialog result={detailResult} customized={Object.keys(overrides[detailResult.entry.key] ?? {}).length > 0}
+    {detailResult && <ComparisonConditionsDialog result={detailResult} overrides={overrides[detailResult.entry.key]}
+      enemyConditions={enemyConditions} precision={precision}
       target={target} common={common} formatNumber={formatNumber} focusMetric={detail?.focusMetric}
       onChange={updateCondition} onReset={resetConditions} onClose={closeDetail} />}
   </Dc3PageLayout>
 }
 
-function ComparisonConditionsDialog({ result, customized, target, common, formatNumber, focusMetric, onChange, onReset, onClose }: {
+function ComparisonDetailTable({ dialogTitle, title, conditions, focusRef, children }: {
+  dialogTitle: string
+  title: string
+  conditions: readonly string[]
+  focusRef?: Ref<HTMLHeadingElement>
+  children: ReactNode
+}) {
+  const table = useRef<HTMLDivElement>(null)
+  return <section className="dc3-comparison-detail-section" aria-label={title}>
+    <PageOutputHeader band="section" segments={[RESULT_TITLE, dialogTitle, title]}
+      actions={<Dc3OutputButton title={`${dialogTitle}の${title}`} target={table} conditions={conditions} />}>
+      <h3 ref={focusRef} tabIndex={focusRef ? -1 : undefined}>{title}</h3>
+    </PageOutputHeader>
+    <div ref={table}>{children}</div>
+  </section>
+}
+
+function ComparisonConditionsDialog({ result, overrides, enemyConditions, target, common, precision, formatNumber, focusMetric, onChange, onReset, onClose }: {
   result: DamageThreeComparisonResult
-  customized: boolean
+  overrides?: DamageThreeComparisonOverrides
+  enemyConditions: readonly string[]
+  precision: number
   target: TargetDisplay
   common: DamageThreeComparisonCommon
   formatNumber: (value: number | null) => string
@@ -410,28 +486,11 @@ function ComparisonConditionsDialog({ result, customized, target, common, format
   onReset: () => void
   onClose: () => void
 }) {
-  const dialogRef = useRef<HTMLDialogElement>(null)
-  const closeRef = useRef<HTMLButtonElement>(null)
-  const attackDetailsRef = useRef<HTMLDivElement>(null)
-  const backdropPointerDownRef = useRef(false)
-  const titleId = useId()
+  const attackDetailsRef = useRef<HTMLHeadingElement>(null)
   const { entry } = result
-  useEffect(() => {
-    const dialog = dialogRef.current
-    if (!dialog) return
-    if (!dialog.open) dialog.showModal()
-    const focusFrame = window.requestAnimationFrame(() => {
-      const focusTarget = attackDetailsRef.current ?? closeRef.current
-      focusTarget?.focus()
-    })
-    const unlockScroll = lockPageScroll(document.documentElement)
-    return () => {
-      window.cancelAnimationFrame(focusFrame)
-      unlockScroll()
-      if (dialog.open) dialog.close()
-    }
-  }, [focusMetric])
-  const levelLabel = entry.levelIndex < 7 ? `Lv${entry.levelIndex + 1}` : `特化${entry.levelIndex - 6}`
+  const title = stageTitle(entry)
+  const customized = Object.keys(overrides ?? {}).length > 0
+  const conditions = [buildLabel(entry), DAMAGE_THREE_OUTPUT_KIND_LABELS[entry.kind], ...enemyConditions, ...changedConditions(result, overrides)]
   const formatCondition = (value: number) => Number.isFinite(value) ? String(value) : '—'
   const attackDetails = [
     {
@@ -446,7 +505,7 @@ function ComparisonConditionsDialog({ result, customized, target, common, format
   const detailRows = [
     ['スキル名', entry.skill.skillName], ['段階', entry.stageLabel], ['出力型', DAMAGE_THREE_OUTPUT_KIND_LABELS[entry.kind]],
     ['属性', result.damageType ? DAMAGE_TYPE_LABELS[result.damageType] ?? result.damageType : '—'],
-    ['敵の防御力', formatCondition(common.defense)], ['敵の術耐性', formatCondition(common.resistance)],
+    ...ENEMY_FIELDS.map(({ key, label }) => [`敵の${label}`, formatCondition(common[key])]),
     ['敵の数', Number.isFinite(common.enemyCount) ? String(common.enemyCount) : '—'],
     ['攻撃対象数', result.actualTargetCount ?? '—'], ['ダメージの表示対象', target === 'single' ? '1体' : '全対象'],
     ...(entry.kind === 'NORMAL' ? [['集計範囲', '選択段階']] : []),
@@ -456,27 +515,20 @@ function ComparisonConditionsDialog({ result, customized, target, common, format
       ? [['総ダメージの未算出理由', result.totalDamageReason]] : []),
     ['状態', resultStatus(result, customized, target)], ['個別条件', customized ? '変更済み' : '既定値'],
   ]
-  return <dialog ref={dialogRef} className="skill-effect-dialog dc3-comparison-dialog" aria-labelledby={titleId} aria-modal="true"
-    onCancel={(event) => { event.preventDefault(); onClose() }}
-    onPointerDown={(event) => { backdropPointerDownRef.current = event.target === event.currentTarget }}
-    onPointerCancel={() => { backdropPointerDownRef.current = false }}
-    onClick={(event) => {
-      if (backdropPointerDownRef.current && event.target === event.currentTarget) onClose()
-      backdropPointerDownRef.current = false
-    }}>
-    <div className="skill-effect-modal">
-      <header className="skill-effect-modal-header"><h2 id={titleId}>{entry.skill.operatorName} S{entry.skill.skillIndex}／{entry.stageLabel}</h2>
-        <button ref={closeRef} type="button" aria-label="詳細を閉じる" onClick={onClose}>×</button></header>
-      <div className="skill-effect-modal-body dc3-comparison-dialog-body" role="region" aria-label="スキルの詳細と個別条件" tabIndex={0}>
-        <div className="dc3-comparison-build">昇進{entry.phaseIndex} Lv{entry.operatorLevel}／信頼100／潜在1／MODなし／{levelLabel}</div>
-        <div className="filters-heading"><span>詳細</span></div>
-        <table className="dc3-comparison-detail-table"><caption className="visually-hidden">スキルの詳細と計算結果</caption>
-          <tbody>{detailRows.map(([label, value]) => <tr key={label}><th scope="row">{label}</th><td>{value}</td></tr>)}</tbody>
-        </table>
+  return <GoldenglowDetailModal className="dc3-comparison-dialog" title={title} parentLocation={RESULT_LOCATION}
+    initialFocusRef={attackDetailsRef} closeLabel="詳細を閉じる" onClose={onClose}>
+      <div className="dc3-comparison-dialog-body" role="region" aria-label="スキルの詳細と個別条件" tabIndex={0}>
+        <div className="dc3-comparison-build">{buildLabel(entry)}</div>
+        <ComparisonDetailTable dialogTitle={title} title="詳細" conditions={conditions}>
+          <StructureTable caption="スキルの詳細と計算結果" headers={['項目', '内容']} className="dc3-comparison-detail-table">
+            {detailRows.map(([label, value]) => <tr key={label}><th scope="row">{label}</th>
+              <td className={/^[0-9,.]+$/.test(String(value)) ? 'dc3-comparison-number' : undefined}>{value}</td></tr>)}
+          </StructureTable>
+        </ComparisonDetailTable>
         {attackDetails.filter(({ rows }) => rows.length > 0).map(({ metric, heading, valueLabel, rows }) => {
           const showBranchConditions = rows.some(({ condition }) => condition !== null)
-          return <div key={metric}>
-            <div ref={focusMetric === metric ? attackDetailsRef : undefined} className="filters-heading" tabIndex={-1}><span>{heading}</span></div>
+          return <ComparisonDetailTable key={metric} dialogTitle={title} title={heading} conditions={conditions}
+            focusRef={focusMetric === metric ? attackDetailsRef : undefined}>
             <StructureTable caption={heading}
               headers={['攻撃', '属性', ...(showBranchConditions ? ['条件'] : []), valueLabel]}
               className="dc3-comparison-attack-detail-table">
@@ -486,11 +538,16 @@ function ComparisonConditionsDialog({ result, customized, target, common, format
                 <td className="dc3-comparison-number">{formatNumber(value)}</td>
               </tr>)}
             </StructureTable>
-          </div>
+          </ComparisonDetailTable>
         })}
-        <ElementalBuildupTable groups={[{ label: entry.stageLabel, values: result.elementalBuildups }]} />
-        <div className="filters-heading"><span>個別条件</span>
-          <button type="button" className="filter-reset-button" disabled={!customized} onClick={onReset}>既定値に戻す</button></div>
+        {result.elementalBuildups.length > 0 && <ComparisonDetailTable dialogTitle={title} title="元素損傷（HPダメージとは別）"
+          conditions={conditions}>
+          <ElementalBuildupTable precision={precision} groups={[{ label: entry.stageLabel, values: result.elementalBuildups }]} />
+        </ComparisonDetailTable>}
+        <PageOutputHeader band="section" segments={[RESULT_TITLE, title, '個別条件']}
+          actions={<button type="button" className="filter-reset-button" disabled={!customized} onClick={onReset}>既定値に戻す</button>}>
+          <h3>個別条件</h3>
+        </PageOutputHeader>
         {result.fields.length ? <div className="skill-directory-filter-grid dc3-comparison-individual-fields">
           {result.fields.map((field) => <label key={field.key}><span>{field.label}</span>
             {field.kind === 'number' && !field.options?.length ? <input type="number" aria-label={field.label} min={field.min} max={field.max} step={field.step ?? 'any'}
@@ -508,10 +565,9 @@ function ComparisonConditionsDialog({ result, customized, target, common, format
         </div> : <div className="dc3-comparison-build">個別条件なし</div>}
         {result.errors.length > 0 && <div className="dc3-comparison-errors" role="alert">{result.errors.map((reason, index) => <p key={index}>{reason}</p>)}</div>}
         {result.notes.length > 0 && <>
-          <div className="filters-heading"><span>計算範囲</span></div>
+          <PageOutputHeader band="section" segments={[RESULT_TITLE, title, '計算範囲']}><h3>計算範囲</h3></PageOutputHeader>
           <ul className="dc3-comparison-notes">{result.notes.map((note, index) => <li key={index}>{note}</li>)}</ul>
         </>}
       </div>
-    </div>
-  </dialog>
+  </GoldenglowDetailModal>
 }

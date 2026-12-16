@@ -34,13 +34,15 @@ import { BoxplotOutputTarget, BoxplotPreviewPicker, useBoxplotExport } from './G
 import { prepareStandardizedTableImage, standardizedChartImage, standardizedComposition } from './GraphExportStandardized'
 import { GraphExportEnemyDamage } from './GraphExportEnemyDamage'
 import { isDataTableDocument, prepareDataTableImage, type DataTableDocument } from './GraphExportDataTable'
+import { dc3CoverageImage } from './GraphExportDc3Chart'
+import { dc3CoverageRanges } from '../lib/dc3CoverageImageRanges'
 import {
   GraphExportOperatorVoteChart, GraphExportOperatorVotes,
   getGraphExportOperatorVoteChartHeight, getGraphExportOperatorVotesHeight,
 } from './GraphExportOperatorVotes'
 import { createGraphExportVoteBreakdownImage } from './GraphExportVoteBreakdown'
 import {
-  getTableExportRanges, initialTableExportRange, prepareOperatorVoteBreakdownTableImage, prepareVoteTableImage,
+  getTableExportRanges, getTableRowRanges, initialTableExportRange, prepareOperatorVoteBreakdownTableImage, prepareVoteTableImage,
   VOTE_EXPORT_ASPECT, VOTE_EXPORT_HEIGHT, VOTE_EXPORT_WIDTH,
 } from './GraphExportVoteTable'
 import { createGraphExportVoteListChartImage } from './GraphExportVoteListChart'
@@ -130,7 +132,7 @@ function prepareBatchChart(key: string, image: DamageCalculatorThreeAttributeCha
 
 function createGraphExportImage(
   document: Exclude<GraphExportDocument, GraphExportTableDocument | GraphExportMainStorySpawnListDocument
-    | DataTableDocument | { kind: 'skill-stage-history' | 'normal-elite-boxplot' }>,
+    | DataTableDocument | { kind: 'skill-stage-history' | 'normal-elite-boxplot' | 'dc3-coverage' }>,
   composition: VoteComposition,
   coveragePage: number | null,
 ): DamageCalculatorThreeAttributeChartImageSnapshot | null {
@@ -298,6 +300,9 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
   spawnSelection?: MainStorySpawnImageSelection | null
 }) {
   const table = document.kind === 'vote-table' ? document : null
+  const dc3Table = document.kind === 'dc3-table' ? document : null
+  const dc3Chart = document.kind === 'dc3-coverage' ? document : null
+  const dc3Ranges = useMemo(() => dc3Chart ? dc3CoverageRanges(dc3Chart.rows, dc3Chart.groupSize) : [], [dc3Chart])
   const enemyLevels = returnView?.enemyLevels
   const list = table?.table.view === 'operator-list' || table?.table.view === 'skill-list' ? table.table : null
   const chooseVoteComposition = canChooseVoteComposition(document)
@@ -311,14 +316,15 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
   const coveragePageCount = Math.ceil(coverageCount / MAX_OPERATOR_COVERAGE_IMAGE_TILES)
   const [coveragePage, setCoveragePage] = useState<number | null>(null)
 
-  const tableRanges = useMemo(() => table ? getTableExportRanges(table) : [], [table])
+  const tableRanges = useMemo(() => table ? getTableExportRanges(table)
+    : dc3Table ? getTableRowRanges(dc3Table.table.rows.length) : [], [table, dc3Table])
   const chartRanges = useMemo(() => list ? getVoteListChartRanges(list.rows.length) : [], [list])
   const [tableRange, setTableRange] = useState(() => table ? initialTableExportRange(table, returnView) : '0')
   const [tablePreviewRange, setTablePreviewRange] = useState(tableRange)
   const [chartRange, setChartRange] = useState(() => list ? initialVoteListChartRange(list, returnView) : '0')
   const [chartPreviewRange, setChartPreviewRange] = useState(chartRange)
   const [selectedRows, setSelectedRows] = useState<readonly number[]>([])
-  const ranges = showVoteTableChart ? chartRanges : tableRanges
+  const ranges = dc3Chart ? dc3Ranges : showVoteTableChart ? chartRanges : tableRanges
   const range = showVoteTableChart ? chartRange : tableRange
   const previewRange = showVoteTableChart ? chartPreviewRange : tablePreviewRange
   const setRange = showVoteTableChart ? setChartRange : setTableRange
@@ -361,12 +367,13 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
     if (isInkPavilionRouteExport(document) && routeComposition === 'timeline') {
       return createInkPavilionRouteTimelineChartImage(document)
     }
+    if (document.kind === 'dc3-coverage') return dc3CoverageImage(document, dc3Ranges[Number(previewRange)])
     return createGraphExportImage(document, composition, coveragePage)
-  }, [chartPage, composition, coveragePage, document, enemyLevels, list, routeComposition, plots.preview])
+  }, [chartPage, composition, coveragePage, document, enemyLevels, list, routeComposition, plots.preview, dc3Ranges, previewRange])
   const preparedChart = useMemo(() => chart && prepareChartImage(chart, VOTE_EXPORT_ASPECT), [chart])
   const preparedTable = useMemo(() => {
     if (table) return showVoteTableChart ? null : prepareVoteTableImage(table, previewRange, enemyLevels)
-    if (isDataTableDocument(document)) return prepareDataTableImage(document)
+    if (isDataTableDocument(document)) return prepareDataTableImage(document, previewRange)
     if (document.kind === 'normal-elite-standardized') {
       return document.selection.mode === 'table' ? prepareStandardizedTableImage(document) : null
     }
@@ -398,10 +405,10 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
   }, [preparedTable])
   const onTableError = useCallback(() => setReadyTable(null), [])
   const outputError = spawnOutput.selectionError ?? preparedTable?.aspectError ?? preparedChart?.aspectError
-  const totalRows = table && 'rows' in table.table ? table.table.rows.length : 0
-  const defaultFilename = archive && table ? createChartImageFilename(table.title, [
-    `全${totalRows}行`, ...(showVoteTableChart ? voteListFilenameParts(table, composition)
-      : table.filenameConditions ?? table.conditions), `幅${VOTE_EXPORT_WIDTH}px`,
+  const totalRows = table && 'rows' in table.table ? table.table.rows.length : dc3Table?.table.rows.length ?? dc3Chart?.rows.length ?? 0
+  const defaultFilename = archive ? createChartImageFilename(document.title, [
+    `全${totalRows}行`, ...(table && showVoteTableChart ? voteListFilenameParts(table, composition)
+      : table?.filenameConditions ?? document.conditions), `幅${VOTE_EXPORT_WIDTH}px`,
   ]) : preparedTable?.filename ?? createChartImageFilename(document.title, chart?.filenameParts ?? document.conditions)
   const autoFilename = withChartImageAspect(defaultFilename, ASPECT_RATIO)
   const customFilename = customFilenames[filenameKey] ?? null
@@ -410,6 +417,11 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
   const invalid = Boolean(outputError || filenameError) || (preparedTable ? readyTable !== preparedTable : !preparedChart)
   const batchOutputs = useMemo<BatchOutput[]>(() => {
     if (allPlots) return plots.images.map(({ key, image }) => prepareBatchChart(key, image))
+    if (archive && dc3Chart) return dc3Ranges.map(page => prepareBatchChart(page.id, dc3CoverageImage(dc3Chart, page)))
+    if (archive && dc3Table) return tableRanges.map(({ id }) => {
+      const prepared = prepareDataTableImage(dc3Table, id)
+      return { prepared, filename: withChartImageAspect(prepared.filename, ASPECT_RATIO) }
+    })
     if (!archive || !table) return []
     if (composition !== 'table') {
       return chartRanges.flatMap(page => {
@@ -422,7 +434,7 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
       const prepared = prepareVoteTableImage(table, id)
       return { prepared, filename: withChartImageAspect(prepared.filename, ASPECT_RATIO) }
     })
-  }, [allPlots, plots.images, archive, chartRanges, composition, table, tableRanges])
+  }, [allPlots, plots.images, archive, chartRanges, composition, table, dc3Table, tableRanges, dc3Chart, dc3Ranges])
   const batch = useImageBatchSave({
     outputs: batchOutputs, archive, folderExport: allPlots, invalid,
     onClose: () => setSaveStatus(allPlots ? `PNGを${batchOutputs.length}枚保存しました。` : 'ZIPを出力しました。'),
@@ -432,7 +444,7 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
   const pageOptions = ranges.map(option => <option key={option.id} value={option.id}>{option.label}</option>)
   const location = compositionLabel ? [PREVIEW, document.title, compositionLabel] : [PREVIEW, plots.preview?.image.title ?? document.title]
   const chartKey = compositionLabel ? [selectedComposition, chartPage?.rowIndices.join(',')].join(':')
-    : plots.preview?.key ?? coveragePage ?? undefined
+    : dc3Chart ? previewRange : plots.preview?.key ?? coveragePage ?? undefined
 
   useEffect(() => {
     const controller = new AbortController()
@@ -665,7 +677,8 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
 export default function GraphExportPage({ draftId }: { draftId: string | null }) {
   const draft = useMemo(() => draftId !== null ? readGraphExportDraft(draftId) : null, [draftId])
   const output = draft?.document ?? SAMPLE
-  const subfolderName = output.kind === 'ink-pavilion' ? STANDARD_PAGE_TITLES['ink-pavilion']
+  const subfolderName = draft?.returnView.tab === 'dc3' ? STANDARD_PAGE_TITLES['dc3-home']
+    : output.kind === 'ink-pavilion' ? STANDARD_PAGE_TITLES['ink-pavilion']
     : draft?.sourceLab ? LAB_DIRECTORIES[draft.sourceLab] : undefined
   const tableView = draft?.document.kind === 'vote-table' ? draft.document.table.view : undefined
   const source = tableView === 'overall' ? '全体の優勢率'
@@ -675,7 +688,8 @@ export default function GraphExportPage({ draftId }: { draftId: string | null })
     ? ' / ' + INK_PAVILION_ROUTE_VIEW_LABELS[output.routeView] : ''
   const inkPavilionTabLabel = output.kind === 'ink-pavilion'
     ? (output.mode === 'routes' ? '地形 / 移動経路' + inkPavilionRouteLabel : INK_PAVILION_MODE_LABELS[output.mode]) : null
-  const sourceLabel = inkPavilionTabLabel ? `${STANDARD_PAGE_TITLES['ink-pavilion']} / ${inkPavilionTabLabel}`
+  const sourceLabel = draft?.returnView.tab === 'dc3' ? `DC3 / ${output.title}`
+    : inkPavilionTabLabel ? `${STANDARD_PAGE_TITLES['ink-pavilion']} / ${inkPavilionTabLabel}`
     : output.kind === 'skill-stage-history' ? `${STANDARD_PAGE_TITLES['skill-stage-definitions']} / ${STAGE_HISTORY_TITLE}`
     : output.kind === 'enemy-damage-comparison' ? PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM.label
     : output.kind === 'enemy-damage-totals-histogram'
@@ -704,7 +718,7 @@ export default function GraphExportPage({ draftId }: { draftId: string | null })
     : output.kind === 'normal-elite-standardized' ? standardizedComposition(output)
     : output.kind === 'enemy-damage-totals-histogram' ? 'ヒストグラム'
     : output.kind === 'relative-damage-margin' ? 'ヒストグラム＋テーブル'
-    : output.kind === 'gg-s3-distribution-chart' || (output.kind === 'main-story-chapter-spawns' && output.format === 'chart') ? '棒グラフ'
+    : output.kind === 'dc3-coverage' || output.kind === 'gg-s3-distribution-chart' || (output.kind === 'main-story-chapter-spawns' && output.format === 'chart') ? '棒グラフ'
       : output.kind === 'vote-table' || output.kind === 'main-story-spawn-list' || output.kind === 'main-story-chapter-spawns'
         || isDataTableDocument(output) || output.kind === 'skill-stage-history'
       ? 'テーブル' : '棒グラフ＋テーブル'

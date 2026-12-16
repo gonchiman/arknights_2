@@ -2,21 +2,13 @@
   --damage-three-module-partial: #729ac8;
 }
 
-.damage-three-module-filters {
-  border-top: 1px solid var(--border);
-}
-
 .skill-directory-filter-grid.damage-three-module-filter-grid {
   grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
 }
 
 .damage-three-module-filter-grid .skill-directory-search { grid-column: auto; }
 
-.damage-three-module-meta {
-  flex-wrap: wrap;
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
+.damage-three-module-meta { font-variant-numeric: tabular-nums; }
 
 .damage-three-module-pagination {
   display: flex;

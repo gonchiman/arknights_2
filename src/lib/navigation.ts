@@ -1,4 +1,5 @@
 import {
+  DC3_LEGACY_HASH,
   createDamageCalculatorThreeHash, createLabNotebookHash, GG_S3_DISTRIBUTION_HASH, GRAPH_EXPORT_HASH, INK_PAVILION_HASH, LAB_HASHES, type LabId,
   NORMAL_ELITE_STANDARDIZED_HASH, NORMAL_ELITE_STATS_HASH,
   PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_HASH, PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH,
@@ -36,6 +37,7 @@ export type NavigationPage = 'home' | 'operators' | 'operator-pca' | 'operator-w
   | 'physical-arts-enemy-damage'
   | 'physical-arts-enemy-stat-level'
   | 'dc3-home'
+  | 'dc3-legacy'
   | 'archive'
 
 export type NavigationSection = 'analysis' | 'operator-analysis' | 'information'
@@ -73,6 +75,7 @@ export const STANDARD_PAGE_TITLES = {
   'physical-arts-enemy-damage': '敵別の物理・術ダメージ',
   'physical-arts-enemy-stat-level': '敵の防御力・術耐性の水準',
   'dc3-home': 'DC3',
+  'dc3-legacy': 'Damage Calculator 3',
   'damage-three-comparison': '計算結果一覧',
   'damage-three': '計算詳細',
   'damage-three-coverage': '実装範囲',
@@ -425,6 +428,10 @@ export const DC3_COVERAGE_ITEM = {
   label: STANDARD_PAGE_TITLES['damage-three-coverage'], description: '', section: 'analysis',
 } satisfies NavigationItem
 export const DC3_NAV_ITEMS = [DC3_RESULTS_ITEM, DC3_DETAIL_ITEM, DC3_COVERAGE_ITEM] as const
+export const DC3_LEGACY_ITEM = {
+  id: 'dc3-legacy', href: DC3_LEGACY_HASH,
+  label: STANDARD_PAGE_TITLES['dc3-legacy'], description: '', section: 'analysis',
+} satisfies NavigationItem
 
 export const ARCHIVE_ITEM: NavigationItem = {
   id: 'archive',
@@ -635,6 +642,7 @@ const DAMAGE_ITEMS: readonly NavigationItem[] = [
     description: 'ダメージ・DPSテーブル',
     section: 'analysis',
   },
+  DC3_LEGACY_ITEM,
   {
     id: 'damage-three-attribute-comparison',
     href: '#/damage-3/attribute-comparison',

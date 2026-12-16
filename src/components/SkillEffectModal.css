@@ -36,8 +36,10 @@
 }
 
 .skill-effect-modal-header > div { min-width: 0; }
+.skill-effect-modal-header:has(> .element-location-copy-button) { align-items: center; gap: 4px; }
+.skill-effect-modal-header > .element-location-copy-button { margin-inline-start: auto; }
 
-.skill-effect-modal-header span {
+.skill-effect-modal-header > div > span {
   display: block;
   color: var(--text-muted);
   font-size: 10px;
@@ -58,7 +60,7 @@
   font-size: 11px;
 }
 
-.skill-effect-modal-header button {
+.skill-effect-modal-header button:not(.output-icon-button) {
   width: 44px;
   height: 44px;
   flex: 0 0 44px;
@@ -71,7 +73,7 @@
   cursor: pointer;
 }
 
-.skill-effect-modal-header button:hover { background: var(--surface-hover); }
+.skill-effect-modal-header button:not(.output-icon-button):hover { background: var(--surface-hover); }
 
 .skill-effect-modal-body {
   min-height: 0;

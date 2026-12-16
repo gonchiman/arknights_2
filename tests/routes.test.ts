@@ -355,6 +355,7 @@ test('主要ページと保管庫の全リンクが該当するページへ解�
       ['damage', 'damage'],
       ['damage-two', 'damage-two'],
       ['damage-three', 'damage-three'],
+      ['dc3-legacy', 'dc3-legacy'],
       ['damage-three-coverage', 'damage-three-coverage'],
       ['damage-three-comparison', 'damage-three-comparison'],
       ['damage-three-attribute-comparison', 'damage-three-attribute-comparison'],
@@ -655,6 +656,18 @@ test('Damage Calculator 2は既存の計算機と別のURLで開く', () => {
   for (const suffix of ['/', '/extra', '?operatorId=char_350_surtr', '-extra']) {
     assert.deepEqual(parseHashRoute(`#/damage-2${suffix}`), { view: 'operators' })
   }
+})
+
+test('保管庫のDamage Calculator 3は計算詳細と別のURLでスキルと参照元を保つ', () => {
+  const legacy = APP_NAV_ITEMS.find(item => item.id === 'dc3-legacy')!
+  assert.equal(legacy.label, 'Damage Calculator 3')
+  assert.equal(legacy.href, '#/archive/damage-3')
+  assert.deepEqual(parseHashRoute(legacy.href), { view: 'dc3-legacy' })
+  const selection = { operatorId: 'char_350_surtr', skillIndex: 3, skillId: 'skchr_surtr_3', levelIndex: 9 }
+  const query = createDamageCalculatorThreeHash(selection).split('?')[1]
+  assert.deepEqual(parseHashRoute(legacy.href + '?' + query), { view: 'dc3-legacy', selection })
+  const hash = createOperatorDetailHash(selection.operatorId, { source: 'dc3-legacy' })
+  assert.deepEqual(parseHashRoute(hash), { view: 'operator-detail', operatorId: selection.operatorId, source: 'dc3-legacy' })
 })
 
 test('DC3 計算詳細は従来のURLで独立したページとして開く', () => {
