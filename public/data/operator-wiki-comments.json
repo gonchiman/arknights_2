@@ -1,5 +1,5 @@
 {
-  "observedAt": "2026-12-16T17:39:09.415Z",
+  "observedAt": "2026-12-17T06:01:27.777Z",
   "throughDate": "2026-12-16",
   "entries": [
     {
@@ -726,7 +726,7 @@
       "wikiUrl": "https://arknights.wikiru.jp/?%E3%82%B3%E3%83%A1%E3%83%B3%E3%83%88%2F%E3%83%86%E3%82%AD%E3%82%B5%E3%82%B9",
       "coveredFrom": "2026-11-17",
       "counts": {},
-      "total": 1063
+      "total": 1064
     },
     {
       "operatorId": "char_349_chiave",
@@ -2241,7 +2241,7 @@
         "2026-12-08": 1,
         "2026-12-12": 1
       },
-      "total": 3572
+      "total": 3573
     },
     {
       "operatorId": "char_1013_chen2",
@@ -2327,7 +2327,7 @@
       "counts": {
         "2026-12-11": 1
       },
-      "total": 1403
+      "total": 1404
     },
     {
       "operatorId": "char_420_flamtl",
@@ -2971,7 +2971,7 @@
         "2026-11-21": 1,
         "2026-11-22": 2
       },
-      "total": 941
+      "total": 942
     },
     {
       "operatorId": "char_1052_kalts2",
@@ -3556,7 +3556,7 @@
         "2026-12-15": 27,
         "2026-12-16": 46
       },
-      "total": 203
+      "total": 212
     },
     {
       "operatorId": "wiki:%E3%83%9A%E3%83%89%E3%83%AD",
