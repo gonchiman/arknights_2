@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import archivedTotals from '../data/physicalArtsEnemyDamageTotalsV9.json'
+import archivedTotals from '../data/physicalArtsEnemyDamageTotalsV10.json'
 import { openGraphExport, readGraphExportDraft, type EnemyDamageTotalsTableImageSource } from '../lib/graphExportDraft'
 import { HOME_LINK, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_ITEM, PHYSICAL_ARTS_LAB_ITEM } from '../lib/navigation'
 import { getProfessionLabel } from '../lib/operatorFilters'
@@ -88,6 +88,7 @@ export default function PhysicalArtsEnemyDamageTotalsPage({ exportReturn }: { ex
       if (selectionsByEntry.has(mergedKey)) return { ...view, entryId: mergedKey }
       // v6 Liberators used full charge. For v4 condition groups the first
       // entry is the original DC3 default, verified when building the archive.
+      // Haruka S2's old manual placeholder now opens the first ordinary heal.
       const previous = selectionsByEntry.get(view.entryId + ':charge-100')
         ?? selections.find(item => item.stage.stageGroupKey === view.entryId)
       if (previous) return { ...view, entryId: previous.stage.key }

@@ -18,7 +18,7 @@ import type { OperatorCombatProfile, RawSkillLevel, SkillRecord } from '../src/t
 const read = <T>(path: string): T => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'))
 const arts = read<ExpandedOperatorSource[]>('../src/data/expandedArtsSources.json')
 const melee = read<ExpandedOperatorSource[]>('../src/data/expandedMeleeSources.json')
-const sources = [arts, melee, ...['Caster', 'Ranged', 'Special', 'Summon'].map(name =>
+const sources = [arts, melee, ...['Caster', 'Ranged', 'Special', 'Summon', 'Support'].map(name =>
   read<ExpandedOperatorSource[]>('../src/data/expanded' + name + 'Sources.json'))].flat()
 const { guards } = read<{ guards: { id: string; name: string; subProfessionId: string;
   skills: { skillId: string; skillIndex: number; raw: RawSkillLevel }[] }[] }>('./fixtures/sixStarGuardSources.json')
@@ -196,6 +196,41 @@ test('強化・戦闘条件は指定した主攻撃だけを分割し、手動DC
     { kind: 'ALL', query: 'エイヤフィヤトラ S1 2回目以降', profession: 'ALL', rarity: 'ALL' })
   assert.equal(found.length, 1)
   assert.equal(found[0].conditionState?.values['guard.skillActivationCount'], 2)
+})
+
+test('ハルカS2は発動回数と治療方法を4等分し、DC3の手入力・S3と自動算出の扱いを変えない', () => {
+  const skill = record('char_4202_haruka', 2)
+  const skills = [skill, record('char_4202_haruka', 3)]
+  const native = getOrderedDamageThreeAttributeEntries(skills)
+  const measured = native.find(e => e.stageId === 'measured')!
+  const entries = getPhysicalArtsStageEntries(skills)
+  const variants = entries.filter(e => e.stageGroupKey === measured.key)
+  assert.deepEqual(entries.filter(e => !e.stageGroupKey), native.filter(e => e !== measured))
+  assert.deepEqual(getStageWeightDenominators(variants), [4, 4, 4, 4])
+  assert.deepEqual(variants.map(e => e.conditionState!.label), [
+    '初回発動・通常治療', '初回発動・シャボン玉破裂', '2回目以降・通常治療', '2回目以降・シャボン玉破裂',
+  ])
+  const key = 'guard.harukaActualHealing'
+  const common = { defense: 0, resistance: 0, enemyCount: 1 }
+  const baseline = evaluateDamageThreeComparisonEntry(measured, common)
+  assert.equal(baseline.perAttack, 200)
+  assert.equal(baseline.fields.find(field => field.key === key)?.locked, false)
+  for (const [i, entry] of variants.entries()) {
+    const amount = [401.25, 133.75, 561.75, 187.25][i]
+    const hit = amount * 2
+    const result = evaluateDamageThreePairedAttacks({
+      entry, enemyCount: 1, overrides: { [key]: 100 },
+    }, [common, { defense: 100, resistance: 50 }])
+    assert.deepEqual(result.errors, [])
+    const field = result.reference.fields.find(f => f.key === key)!
+    assert.deepEqual([field.locked, field.value], [true, amount])
+    assert.deepEqual(result.cells, [{ physical: hit, arts: hit }, { physical: hit - 100, arts: hit / 2 }])
+    assert.equal(evaluateDamageThreeComparisonEntry(measured, common, { [key]: amount }).perAttack, hit)
+  }
+  // Do not silently substitute the manual default if a healing source is missing.
+  const missing = structuredClone(skill)
+  missing.operatorProfile.talents = []
+  assert.ok(!getPhysicalArtsStageEntries([missing]).find(e => e.stageId === 'measured')!.capability.supported)
 })
 
 test('サガS2とジューS1・S2の属性比較だけでHP1残しを外し、通常のDC3は残りHPで制限する', () => {

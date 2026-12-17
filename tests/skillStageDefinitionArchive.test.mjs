@@ -20,16 +20,18 @@ test('変更履歴は新版順に概要と同じ定義の得票を表示し、�
   const { entries } = await readData('skillStageVotes.json')
   const notes = [baseline.summary, second.summary]
   const history = getSkillStageHistory([baseline, { version: 'v10', summary: '新しい定義', definitionSha256: 'new' }, second,
-    readDefinition(folder, 'v3'), readDefinition(folder, 'v4'), readDefinition(folder, 'v5')], entries.slice(0, 5))
+    readDefinition(folder, 'v3'), readDefinition(folder, 'v4'), readDefinition(folder, 'v5'),
+    readDefinition(folder, 'v6')], entries.slice(0, 6))
   assert.deepEqual(history.map(({ version, summary }) => ({ version, summary })), [
     { version: 'v10', summary: '新しい定義' },
+    { version: 'v6', summary: 'ハルカS2を発動回数と治療方法で4段階に分割' },
     { version: 'v5', summary: 'サガS2・ジューS1/S2の残りHP別の段階と非致死上限を除外' },
     { version: 'v4', summary: '45スキルを強化・発動状態と戦闘条件で分割' },
     { version: 'v3', summary: '解放者の発動条件を蓄積率別に整理' },
     { version: 'v2', summary: '操機術師の初撃と上限到達を分割' },
     { version: 'v1', summary: '段階定義の初版' },
   ])
-  assert.deepEqual(history.map(row => row.votes), [null, ...entries.slice(0, 5).reverse().map(row => row.votes)])
+  assert.deepEqual(history.map(row => row.votes), [null, ...entries.slice(0, 6).reverse().map(row => row.votes)])
   assert.equal(getSkillStageHistory([{ ...baseline, definitionSha256: second.definitionSha256 }], entries)[0].votes, null)
   assert.deepEqual([baseline.summary, second.summary], notes)
 })
@@ -155,10 +157,30 @@ test('段階定義v5では3主攻撃の残りHP条件だけを統合し、重傷
   }
 })
 
-test('段階定義v5の合計ダメージから各スキルの標準条件の得票を再現できる', async () => {
+test('段階定義v6はハルカS2の実回復量だけを発動回数と治療方法で分ける', () => {
   const definition = readDefinition(folder, 'v5')
+  const current = readDefinition(folder, 'v6')
+  assert.equal(current.previousVersion, definition.version)
+  assert.deepEqual(current.counts, { candidates: 1164, operators: 345, skills: 752, stages: 925 })
+  const { conditions, changed, removed, added } = compareDefinitions(definition, current)
+  assert.deepEqual([conditions, changed.length, removed.length, added.length], [null, 0, 1, 4])
+  const key = 'char_4202_haruka:skchr_haruka_2:9:measured'
+  assert.equal(removed[0].key, key)
+  const healing = row => row.fields.find(field => field.key === 'guard.harukaActualHealing')
+  assert.equal(healing(removed[0]).value, 100)
+  for (const row of added) {
+    assert.ok(row.comparable && row.stageGroupKey === key)
+    assert.deepEqual([healing(row).defaultValue, healing(row).locked], [100, true])
+  }
+  assert.deepEqual(Object.fromEntries(added.map(row => [row.key.slice(key.length + 1), healing(row).value])), {
+    'first-heal': 401.25, 'first-bubble': 133.75, 'repeat-heal': 561.75, 'repeat-bubble': 187.25,
+  })
+})
+
+test('段階定義v6の合計ダメージから各スキルの標準条件の得票を再現できる', async () => {
+  const definition = readDefinition(folder, 'v6')
   const [totals, votes] = await Promise.all([
-    readData('physicalArtsEnemyDamageTotalsV9.json'), readData('damageThreeEnemySpawnDefault.json'),
+    readData('physicalArtsEnemyDamageTotalsV10.json'), readData('damageThreeEnemySpawnDefault.json'),
   ])
   assert.equal(totals.stageDefinitionVersion, definition.version)
   assert.equal(totals.stageDefinitionSha256, definition.definitionSha256)

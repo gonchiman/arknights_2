@@ -60,6 +60,17 @@
         "artsWins": 3238738.8333333326,
         "count": 8579568
       }
+    },
+    {
+      "version": "v6",
+      "definitionSha256": "df7dcf42e1c7352b386c7aea2d2f91c135f26af186b7eb9b598e192d2422260e",
+      "calculationSha256": "e9eeb638730db89289d14e79347f6edc89c45770d3b851af0971823fa3ce1b35",
+      "votes": {
+        "physicalWins": 4633344.166666665,
+        "ties": 710076.5,
+        "artsWins": 3236147.3333333326,
+        "count": 8579568
+      }
     }
   ]
 }

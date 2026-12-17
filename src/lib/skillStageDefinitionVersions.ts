@@ -28,6 +28,7 @@ const shortSummaries: Record<string, string> = {
   v3: '解放者の発動条件を蓄積率別に整理',
   v4: '45スキルを強化・発動状態と戦闘条件で分割',
   v5: 'サガS2・ジューS1/S2の残りHP別の段階と非致死上限を除外',
+  v6: 'ハルカS2を発動回数と治療方法で4段階に分割',
 }
 
 export function getSkillStageHistory(

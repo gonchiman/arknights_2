@@ -4,6 +4,23 @@
 
 分析版v1〜v5は[スキル段階定義v1](../skill-stage-definitions/README.md)の比較可能な847段階を参照する。
 
+## v10
+
+[合計ダメージv10](../../src/data/physicalArtsEnemyDamageTotalsV10.json)は[段階定義v6](../skill-stage-definitions/README.md#v6)を使う。ハルカS2の治療1回分を、初回と2回目以降の通常治療・シャボン玉破裂に分けた。v9のほかの921段階を維持し、345人・752スキル・925段階を収録した。
+
+敵集計v12のメインストーリー、出現11,409回、属性限定効果を除外、全出力型。各段階で敵の出現回数を掛けて合計し、属性ごとに4段階の平均を求める。差率は「物理合計 − 術合計」を両者の小さい方で割った値。
+
+| ハルカS2 | 物理合計 | 術合計 | 差率 |
+| --- | ---: | ---: | ---: |
+| v9（実回復量100） | 912,565 | 1,788,450 | −95.98% |
+| v10（4段階を等分） | 5,386,765.7 | 5,740,924.5 | −6.57% |
+
+[再集計スクリプト](../../scripts/generatePhysicalArtsEnemyDamageTotalsV10.mjs)は防御力・術耐性136組に対して各段階と通常のDC3の手入力を照合する。保存済みのv10があれば全内容を照合する。
+
+```sh
+node --experimental-strip-types scripts/generatePhysicalArtsEnemyDamageTotalsV10.mjs <ゲームデータの作業フォルダ>
+```
+
 ## v9
 
 [合計ダメージv9](../../src/data/physicalArtsEnemyDamageTotalsV9.json)は[段階定義v5](../skill-stage-definitions/README.md#v5)を使う。サガS2とジューS1・S2をそれぞれ1段階で比較し、残りHPに応じてHPを1残す上限を外した。345人・752スキル・922段階の内訳は通常攻撃型612、次の通常攻撃型108、反撃型1、スキル動作型201。

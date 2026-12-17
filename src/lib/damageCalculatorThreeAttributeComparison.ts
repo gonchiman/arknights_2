@@ -5,7 +5,8 @@ import {
   type DamageThreeComparisonEvaluationOptions,
 } from './damageCalculatorThreeComparison.ts'
 import { getDamageCalculatorThreeVirtualAttackCapability } from './damageCalculatorThree.ts'
-import { getPhysicalArtsConditionStates } from './physicalArtsCondition.ts'
+import { getOperatorStats } from './damageCalculator.ts'
+import { getPhysicalArtsConditionStates, type PhysicalArtsConditionState } from './physicalArtsCondition.ts'
 import type { SkillRecord } from '../types/skill.ts'
 
 export type DamageThreeAttributeAxis = 'defense' | 'resistance'
@@ -84,11 +85,40 @@ function liberatorStages(entry: DamageThreeAttributeEntry): DamageThreeAttribute
   }))
 }
 
+// One full heal, with no overheal or healing modifiers. A bubble uses the ATK
+// at application, so both application and rupture belong to the same phase.
+function harukaHealingStates(entry: DamageThreeAttributeEntry): PhysicalArtsConditionState[] | undefined {
+  const { skill, phaseIndex, operatorLevel, levelIndex } = entry
+  const profile = skill.operatorProfile
+  const attack = getOperatorStats(profile, phaseIndex, operatorLevel, 100).attack
+  const boost = skill.skillLevels[levelIndex]?.blackboard?.find(item => item.key === 'atk')?.value
+  const healing = profile.trait?.candidates?.[0]?.blackboard?.find(item => item.key === 'heal_scale')?.value
+  const talent = profile.talents?.[1]?.candidates?.find(item => item.requiredPotentialRank === 0)
+  const bubble = talent?.blackboard?.find(item => item.key === 'heal_scale')?.value
+  if (boost == null || healing == null || bubble == null || attack <= 0) return undefined
+  const phases = [
+    { id: 'first', label: '初回発動', attack },
+    { id: 'repeat', label: '2回目以降', attack: Math.round(attack * (1 + boost)) },
+  ]
+  return phases.flatMap(phase => [
+    { id: phase.id + '-heal', label: phase.label + '・通常治療',
+      values: { 'guard.harukaActualHealing': phase.attack * healing } },
+    { id: phase.id + '-bubble', label: phase.label + '・シャボン玉破裂',
+      values: { 'guard.harukaActualHealing': phase.attack * bubble } },
+  ])
+}
+
 /** Keep DC3's editable inputs and older analyses intact. */
 export function getPhysicalArtsStageEntries(rows: readonly SkillRecord[]): DamageThreeAttributeEntry[] {
   return getOrderedDamageThreeAttributeEntries(rows).flatMap(entry => {
     if (!entry.capability.supported) return [entry]
-    const states = getPhysicalArtsConditionStates(entry.skill.operatorId, entry.skill.skillId, entry.stageId)
+    const haruka = entry.skill.skillId === 'skchr_haruka_2' && entry.stageId === 'measured'
+    const states = haruka
+      ? harukaHealingStates(entry)
+      : getPhysicalArtsConditionStates(entry.skill.operatorId, entry.skill.skillId, entry.stageId)
+    if (haruka && !states) return [{ ...entry, capability: {
+      supported: false, reason: 'ハルカS2の治療量を算出するための攻撃力または倍率を取得できません。',
+    } }]
     if (states) return states.map(conditionState => ({
       ...entry, key: entry.key + ':' + conditionState.id, stageGroupKey: entry.key, conditionState,
     }))
