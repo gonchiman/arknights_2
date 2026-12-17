@@ -25,17 +25,21 @@ export interface NormalEliteStats {
   elite: GroupStats
 }
 
+export function eligibleDefenseResistanceRows(rows: readonly EnemyRecord[], counts: EnemyHistogramCounts) {
+  // Even in TYPES mode, select only enemies that spawned in this scope.
+  return rows.filter(({ id, stats }) => {
+    const spawns = getEnemyCountWeight(id, 'SPAWNS', counts)
+    return Number.isFinite(spawns) && spawns > 0
+      && Number.isFinite(stats.defense) && Number.isFinite(stats.magicResistance)
+  })
+}
+
 export function buildNormalEliteStats(
   rows: readonly EnemyRecord[],
   counts: EnemyHistogramCounts,
   unit: NormalEliteUnit,
 ): NormalEliteStats {
-  // Even in TYPES mode, select only enemies that spawned in this scope.
-  const eligible = rows.filter(({ id, stats }) => {
-    const spawns = getEnemyCountWeight(id, 'SPAWNS', counts)
-    return Number.isFinite(spawns) && spawns > 0
-      && Number.isFinite(stats.defense) && Number.isFinite(stats.magicResistance)
-  })
+  const eligible = eligibleDefenseResistanceRows(rows, counts)
 
   function summarize(level: 'NORMAL' | 'ELITE'): GroupStats {
     const group = eligible.filter(enemy => enemy.levelType === level)

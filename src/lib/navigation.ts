@@ -2,7 +2,7 @@ import { LAB_NOTE_NAMES } from './labNotebookFile.ts'
 import {
   DC3_LEGACY_HASH,
   createDamageCalculatorThreeHash, createLabNotebookHash, GG_S3_DISTRIBUTION_HASH, GRAPH_EXPORT_HASH, INK_PAVILION_HASH, LAB_HASHES, type LabId,
-  NORMAL_ELITE_STANDARDIZED_HASH, NORMAL_ELITE_STATS_HASH,
+  NORMAL_ELITE_CONVERSION_HASH, NORMAL_ELITE_STANDARDIZED_HASH, NORMAL_ELITE_STATS_HASH,
   PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_HASH, PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH,
   PHYSICAL_ARTS_OPERATOR_COVERAGE_HASH, PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_HASH, PHYSICAL_ARTS_VOTES_HASH,
   SKILL_STAGE_DEFINITIONS_HASH, type AppRoute,
@@ -29,6 +29,7 @@ export type NavigationPage = 'home' | 'operators' | 'operator-pca' | 'operator-w
   | 'lab-notebook'
   | 'normal-elite-stats'
   | 'normal-elite-standardized'
+  | 'normal-elite-conversion'
   | 'skill-stage-definitions'
   | 'gg-s3-distribution'
   | 'physical-arts-votes'
@@ -64,6 +65,7 @@ export const STANDARD_PAGE_TITLES = {
   ...LAB_NOTE_NAMES,
   'normal-elite-stats': 'ステータス比較',
   'normal-elite-standardized': '標準化ステータス比較',
+  'normal-elite-conversion': '防御力・術耐性のZスコア換算',
   'gg-s3-distribution': 'GG S3の攻撃倍率分布',
   'lab-notebook': 'ラボノート',
   'skill-stage-definitions': 'スキル段階定義',
@@ -356,13 +358,21 @@ export const NORMAL_ELITE_STANDARDIZED_ITEM: NavigationItem = {
   section: 'analysis',
 }
 
+export const NORMAL_ELITE_CONVERSION_ITEM: NavigationItem = {
+  id: 'normal-elite-conversion',
+  href: NORMAL_ELITE_CONVERSION_HASH,
+  label: STANDARD_PAGE_TITLES['normal-elite-conversion'],
+  description: '',
+  section: 'analysis',
+}
+
 export const NORMAL_ELITE_STATS_ITEM: NavigationItem = {
   id: 'normal-elite-stats',
   href: NORMAL_ELITE_STATS_HASH,
   label: STANDARD_PAGE_TITLES['normal-elite-stats'],
   description: '',
   section: 'analysis',
-  children: [NORMAL_ELITE_STANDARDIZED_ITEM],
+  children: [NORMAL_ELITE_STANDARDIZED_ITEM, NORMAL_ELITE_CONVERSION_ITEM],
 }
 
 export const NORMAL_ELITE_LAB_ITEMS: readonly NavigationItem[] = [NORMAL_ELITE_STATS_ITEM]

@@ -235,6 +235,8 @@ await saveComparisonChartImage({
 
 [標準化ステータス比較](../normal-elite-standardized/README.md)は、通常敵とエリートの HP・防御力・術耐性を選択中の集計条件と代表値で出力する。[ダンベルチャート](../normal-elite-standardized/examples/main-mean-chart-v1.png)は画面と同じ系列、共通の Z スコア軸、差の列を持つ。[テーブル](../normal-elite-standardized/examples/main-mean-table-v1.png)は元の値と Z スコアの見出しを分け、両群の値と差を表示する。どちらもグラフ出力から戻ると元のタブ、代表値、集計範囲、単位、設定の開閉を復元する。
 
+[防御力・術耐性のZスコア換算](../normal-elite-conversion/README.md#画像出力)では、グラフ出力を開いた時点の件数・平均・母標準偏差を保持する。[画像出力](../../src/components/GraphExportConversion.tsx)では画面と同じ換算式、入力した術耐性、換算防御力、共通のZスコアを表示する。[グラフ](../normal-elite-conversion/examples/main-chart-v1.png)では入力値を丸、平均値をひし形で示し、[テーブル](../normal-elite-conversion/examples/main-table-v1.png)では入力値の行を強調する。既定のファイル名には表示形式・集計条件・術耐性・集計版・分析版が入る。「分析結果に戻る」で表示形式、集計条件、入力値、設定と計算の内訳の開閉を復元する。
+
 [メインストーリーの出現敵一覧](../main-story-spawn-table-image/README.md)からは、出現一覧と章別の表・棒グラフを出力できる。出現一覧では開始行・終了行と行・列の強調を「出力設定」で指定する。専用フォルダーを使う場合は `Arknights Analyze Tool` の直下に保存する。
 
 [出現敵に対する物理・術のダメージ差](../physical-arts-relative-damage/README.md)は、選択中の出力型の相対差を「ヒストグラム＋テーブル」として保存する。画面・プレビュー・PNGで、階級、有効票に対する割合と、優勢側ごとの中央値・90パーセンタイルを共有する。オペレーターを選ぶと、画像の集計条件と既定のファイル名にオペレーター名が入る。スキルを選ぶと番号と名前も加わる。「分析結果に戻る」で選択を復元する。

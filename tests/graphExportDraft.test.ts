@@ -427,6 +427,45 @@ test('標準化ステータス比較のグラフと表は代表値・集計条�
   }
 })
 
+test('防御力・術耐性のZスコア換算は入力値・基準値と設定・計算内訳の開閉を保ってグラフと表から戻る', t => {
+  const browser = mockBrowser(t)
+  const kind = 'normal-elite-conversion'
+  const aggregationVersion = 'v12'
+  const reference = { count: 4, defenseMean: 120, defenseSd: 80, resistanceMean: 20, resistanceSd: 10 }
+  for (const [selection, conditions] of [
+    [{ mode: 'chart', scope: 'main', unit: 'SPAWNS', enemy: 'all', resistance: 0 }, ['メインストーリー', '出現回数', '全敵']],
+    [{ mode: 'table', scope: 'all', unit: 'TYPES', enemy: 'elite', resistance: 43 }, ['全体', '種類数', 'エリート']],
+  ] as const) {
+    const document = {
+      kind, aggregationVersion, analysisVersion: 'v1', selection, reference, conditions, title: '防御力・術耐性のZスコア換算',
+    } as const
+    const returnView = { tab: kind, aggregationVersion, settingsOpen: selection.mode === 'table', detailOpen: selection.mode === 'chart' } as const
+    const draft = { sourceLab, document, returnView } satisfies GraphExportDraft
+    openGraphExport(draft)
+    const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
+    assert.deepEqual(readGraphExportDraft(id), draft)
+    assert.deepEqual(parseHashRoute(browser.history.replacedUrl), { view: kind, exportReturn: id })
+    assert.equal(graphExportReturnHash(id, aggregationVersion, kind), browser.history.replacedUrl)
+
+    for (const invalid of [
+      { sourceLab: 'other' },
+      { returnView: { ...returnView, tab: 'normal-elite-standardized' } },
+      { returnView: { ...returnView, aggregationVersion: 'v11' } },
+      { returnView: { ...returnView, settingsOpen: 1 } },
+      { returnView: { ...returnView, detailOpen: 'false' } },
+      { document: { ...document, analysisVersion: 'v2' } },
+      { document: { ...document, conditions: [] } },
+      ...[{ enemy: 'boss' }, { mode: 'boxplot' }, { resistance: 101 }, { resistance: 5.5 }]
+        .map(change => ({ document: { ...document, selection: { ...selection, ...change } } })),
+      ...[{ count: 0 }, { defenseMean: null }, { defenseSd: -1 }, { resistanceSd: 0 }]
+        .map(change => ({ document: { ...document, reference: { ...reference, ...change } } })),
+    ]) {
+      browser.sessionStorage.setItem('arknights-graph-export:v1:' + id, JSON.stringify({ ...draft, ...invalid }))
+      assert.equal(readGraphExportDraft(id), null)
+    }
+  }
+})
+
 test('合計ダメージの出力は選択したスキル段階を保持し、不整合な選択を復元しない', t => {
   const browser = mockBrowser(t)
   const aggregationVersion = 'v12'

@@ -31,6 +31,7 @@ import {
 import { EnemyStatLevelLegend, EnemyStatLevelResult, enemyStatLevelCountLabel } from './EnemyStatLevelResult'
 import { GG_S3_SCALE_AXIS, GgS3DistributionChart } from './GgS3DistributionChart'
 import { BoxplotOutputTarget, BoxplotPreviewPicker, useBoxplotExport } from './GraphExportBoxplots'
+import { conversionChartImage, conversionComposition, prepareConversionTableImage } from './GraphExportConversion'
 import { prepareStandardizedTableImage, standardizedChartImage, standardizedComposition } from './GraphExportStandardized'
 import { GraphExportEnemyDamage } from './GraphExportEnemyDamage'
 import { isDataTableDocument, prepareDataTableImage, type DataTableDocument } from './GraphExportDataTable'
@@ -144,6 +145,9 @@ function createGraphExportImage(
   }
   if (document.kind === 'normal-elite-standardized') {
     return document.selection.mode === 'chart' ? standardizedChartImage(document) : null
+  }
+  if (document.kind === 'normal-elite-conversion') {
+    return document.selection.mode === 'chart' ? conversionChartImage(document) : null
   }
   if (document.kind === 'gg-s3-distribution-chart') {
     const { title, conditions, footerConditions, bins, aggregationVersion, analysisVersion } = document
@@ -377,6 +381,9 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
     if (document.kind === 'normal-elite-standardized') {
       return document.selection.mode === 'table' ? prepareStandardizedTableImage(document) : null
     }
+    if (document.kind === 'normal-elite-conversion') {
+      return document.selection.mode === 'table' ? prepareConversionTableImage(document) : null
+    }
     if (document.kind === 'skill-stage-history') {
       return prepareComparisonTableImage({
         title: document.title, conditions: document.conditions,
@@ -443,7 +450,8 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
   const loadingFolder = localDirectory === undefined || (!localDirectory && directoryPicker !== undefined && folder === undefined)
   const saveDisabled = saving || invalid
   const pageOptions = ranges.map(option => <option key={option.id} value={option.id}>{option.label}</option>)
-  const location = compositionLabel ? [PREVIEW, document.title, compositionLabel] : [PREVIEW, plots.preview?.image.title ?? document.title]
+  const location = document.kind === 'normal-elite-conversion' ? [PREVIEW, document.title, conversionComposition(document)]
+    : compositionLabel ? [PREVIEW, document.title, compositionLabel] : [PREVIEW, plots.preview?.image.title ?? document.title]
   const chartKey = compositionLabel ? [selectedComposition, chartPage?.rowIndices.join(',')].join(':')
     : dc3Chart ? previewRange : plots.preview?.key ?? coveragePage ?? undefined
 
@@ -700,7 +708,7 @@ export default function GraphExportPage({ draftId }: { draftId: string | null })
     : output.kind === 'enemy-stat-level' ? PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM.label
     : output.kind === 'gg-s3-distribution' || output.kind === 'gg-s3-distribution-chart'
       ? `${STANDARD_PAGE_TITLES['mech-accord-lab']} / ${STANDARD_PAGE_TITLES['gg-s3-distribution']}`
-    : output.kind === 'normal-elite-standardized'
+    : output.kind === 'normal-elite-standardized' || output.kind === 'normal-elite-conversion'
       ? `${STANDARD_PAGE_TITLES['normal-elite-lab']} / ${STANDARD_PAGE_TITLES[output.kind]}`
     : output.kind === 'normal-elite-stats' || output.kind === 'normal-elite-boxplot'
       ? `${STANDARD_PAGE_TITLES['normal-elite-lab']} / ${STANDARD_PAGE_TITLES['normal-elite-stats']}`
@@ -717,6 +725,7 @@ export default function GraphExportPage({ draftId }: { draftId: string | null })
     : output.kind === 'operator-coverage' ? 'オペレーター一覧'
     : output.kind === 'normal-elite-boxplot' ? '箱ひげ図'
     : output.kind === 'normal-elite-standardized' ? standardizedComposition(output)
+    : output.kind === 'normal-elite-conversion' ? conversionComposition(output)
     : output.kind === 'enemy-damage-totals-histogram' ? 'ヒストグラム'
     : output.kind === 'relative-damage-margin' ? 'ヒストグラム＋テーブル'
     : output.kind === 'dc3-coverage' || output.kind === 'gg-s3-distribution-chart' || (output.kind === 'main-story-chapter-spawns' && output.format === 'chart') ? '棒グラフ'

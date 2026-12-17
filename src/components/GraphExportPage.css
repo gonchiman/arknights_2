@@ -93,6 +93,7 @@
   line-height: 8px;
   text-wrap: balance;
 }
+.graph-export-conversion-image,
 .graph-export-relative-damage-image,
 .graph-export-skill-damage-rate-histogram-image,
 .graph-export-enemy-damage-totals-image {

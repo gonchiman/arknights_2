@@ -24,6 +24,9 @@ import { NORMAL_ELITE_AGGREGATION_VERSION, NORMAL_ELITE_METRICS } from './normal
 import { STANDARDIZED_METRICS, STANDARDIZED_STATS_VERSION, type StandardizedRow, type StandardizedStatistic } from './normalEliteStandardized.ts'
 import { isNormalEliteBoxSeries, type NormalEliteBoxSeries } from './normalEliteBoxplot.ts'
 import {
+  CONVERSION_VERSION, isConversionReference, isConversionSelection, type ConversionReference, type ConversionSelection,
+} from './normalEliteConversion.ts'
+import {
   isNormalEliteStatsSelection, NORMAL_ELITE_STATISTICS, type NormalEliteStatsSelection, type NormalEliteV1Selection,
 } from './normalEliteStatsTable.ts'
 import { isOperatorCoverageDensity, MAX_OPERATOR_COVERAGE_COLUMNS, MAX_OPERATOR_COVERAGE_ROWS } from './operatorCoverageLayout.ts'
@@ -39,7 +42,8 @@ import {
   SKILL_DAMAGE_RATE_BIN_WIDTH, SKILL_DAMAGE_RATE_MAX, SKILL_DAMAGE_RATE_MIN, type SkillDamageRateHistogram,
 } from './skillDamageRateHistogram.ts'
 import {
-  GG_S3_DISTRIBUTION_HASH, GRAPH_EXPORT_HASH, INK_PAVILION_HASH, MAIN_STORY_SPAWNS_HASH, NORMAL_ELITE_STATS_HASH, NORMAL_ELITE_STANDARDIZED_HASH,
+  GG_S3_DISTRIBUTION_HASH, GRAPH_EXPORT_HASH, INK_PAVILION_HASH, MAIN_STORY_SPAWNS_HASH,
+  NORMAL_ELITE_CONVERSION_HASH, NORMAL_ELITE_STATS_HASH, NORMAL_ELITE_STANDARDIZED_HASH,
   PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_HASH,
   PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH, PHYSICAL_ARTS_OPERATOR_COVERAGE_HASH, PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_HASH, PHYSICAL_ARTS_VOTES_HASH,
   SKILL_STAGE_DEFINITIONS_HASH, isVoteEnemyLevels, parseHashRoute, type PhysicalArtsVoteConditions,
@@ -145,6 +149,14 @@ export interface GraphExportStandardizedDocument extends ImageDocument {
   rows: readonly StandardizedRow[]
 }
 
+export interface GraphExportConversionDocument extends ImageDocument {
+  kind: 'normal-elite-conversion'
+  aggregationVersion: typeof NORMAL_ELITE_AGGREGATION_VERSION
+  analysisVersion: typeof CONVERSION_VERSION
+  selection: ConversionSelection
+  reference: ConversionReference
+}
+
 export interface GraphExportNormalEliteBoxplotDocument extends ImageDocument {
   kind: 'normal-elite-boxplot'
   aggregationVersion: string
@@ -229,7 +241,7 @@ export type GraphExportDocument = GraphExportVoteDocument | GraphExportEnemyDama
   | Dc3ImageDocument
   | GraphExportRelativeDamageMarginDocument | GraphExportOperatorCoverageDocument | GraphExportMainStorySpawnListDocument
   | GraphExportMainStoryChapterDocument | GraphExportInkPavilionDocument | GraphExportNormalEliteStatsDocument
-  | GraphExportStandardizedDocument
+  | GraphExportStandardizedDocument | GraphExportConversionDocument
   | SkillStageHistoryDocument | GraphExportNormalEliteBoxplotDocument | GraphExportGgS3DistributionDocument
   | GraphExportEnemyDamageTotalsDocument | GraphExportEnemyDamageTotalsTableDocument | GraphExportSkillDamageRateHistogramDocument
 export type GraphExportLabId = 'physical-arts'
@@ -383,6 +395,9 @@ export type GraphExportDraft = (GraphExportDraftSource & (
   | { document: GraphExportGgS3DistributionDocument; returnView: { tab: 'gg-s3-distribution'; aggregationVersion: string } }
   | { document: GraphExportNormalEliteStatsDocument | GraphExportNormalEliteBoxplotDocument; returnView: NormalEliteStatsReturnView }
   | { document: GraphExportStandardizedDocument; returnView: { tab: 'normal-elite-standardized'; aggregationVersion: string; settingsOpen: boolean } }
+  | { document: GraphExportConversionDocument; returnView: {
+      tab: 'normal-elite-conversion'; aggregationVersion: string; settingsOpen: boolean; detailOpen: boolean
+    } }
   | { document: GraphExportEnemyStatLevelDocument; returnView: EnemyStatLevelReturnView }
   | { document: GraphExportRelativeDamageMarginDocument; returnView: RelativeDamageMarginReturnView }
   | { document: GraphExportOperatorCoverageDocument; returnView: OperatorCoverageReturnView }
@@ -670,6 +685,11 @@ function validDocument(value: unknown): value is GraphExportDocument {
       && (selection.mode === 'chart' || selection.mode === 'table')
       && (selection.statistic === 'mean' || selection.statistic === 'median') && validStandardizedRows(value.rows)
   }
+  if (value.kind === 'normal-elite-conversion') {
+    return value.aggregationVersion === NORMAL_ELITE_AGGREGATION_VERSION && value.analysisVersion === CONVERSION_VERSION
+      && isConversionSelection(value.selection) && isConversionReference(value.reference)
+      && value.conditions.length === 3 && value.conditions.every(nonempty)
+  }
   if (value.kind === 'normal-elite-stats') {
     return value.aggregationVersion === NORMAL_ELITE_AGGREGATION_VERSION
       && validTableImageSource(value.table) && value.table.columns.length === 4
@@ -924,6 +944,12 @@ export function readGraphExportDraft(id: string): GraphExportDraft | null {
       return view.tab === draft.document.kind && view.aggregationVersion === draft.document.aggregationVersion && typeof view.settingsOpen === 'boolean'
         ? { sourceLab, document: draft.document, returnView: { tab: view.tab, aggregationVersion: view.aggregationVersion, settingsOpen: view.settingsOpen } } : null
     }
+    if (draft.document.kind === 'normal-elite-conversion') {
+      const { tab, aggregationVersion, settingsOpen, detailOpen } = view
+      return tab === draft.document.kind && aggregationVersion === draft.document.aggregationVersion
+        && typeof settingsOpen === 'boolean' && typeof detailOpen === 'boolean'
+        ? { sourceLab, document: draft.document, returnView: { tab, aggregationVersion, settingsOpen, detailOpen } } : null
+    }
     if (draft.document.kind === 'normal-elite-stats' || draft.document.kind === 'normal-elite-boxplot') {
       return validNormalEliteStatsView(view, draft.document)
         ? { sourceLab, document: draft.document, returnView: view } : null
@@ -961,6 +987,7 @@ export function graphExportReturnHash(id: string, aggregationVersion = '', tab?:
   if (tab === 'gg-s3-distribution') return GG_S3_DISTRIBUTION_HASH + '?' + new URLSearchParams({ exportReturn: id })
   if (tab === 'normal-elite-stats') return NORMAL_ELITE_STATS_HASH + '?' + new URLSearchParams({ exportReturn: id })
   if (tab === 'normal-elite-standardized') return NORMAL_ELITE_STANDARDIZED_HASH + '?' + new URLSearchParams({ exportReturn: id })
+  if (tab === 'normal-elite-conversion') return NORMAL_ELITE_CONVERSION_HASH + '?' + new URLSearchParams({ exportReturn: id })
   if (tab === 'ink-pavilion') return INK_PAVILION_HASH + '?' + new URLSearchParams({ exportReturn: id })
   if (tab === 'relative-damage-margin') return PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_HASH + '?' + new URLSearchParams({ exportReturn: id })
   if (tab === 'enemy-damage-totals') return PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_HASH + '?' + new URLSearchParams({ exportReturn: id })

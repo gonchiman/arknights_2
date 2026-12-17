@@ -18,19 +18,25 @@ export const NORMAL_ELITE_ADDRESS = PARENTS.map(parent => parent.label)
 const SETTINGS = '設定'
 type Conditions = Pick<NormalEliteStatsSelection, 'scope' | 'unit' | 'settingsOpen'>
 
-export function useNormalEliteComparison({ scope, unit }: Conditions) {
+export function useNormalEliteScope(scope: Conditions['scope']) {
   const aggregation = useEnemyAggregation({ versionId: NORMAL_ELITE_AGGREGATION_VERSION })
   const { data } = aggregation
-  const stats = useMemo(() => {
-    if (!data) return null
-    if (scope === 'all') return buildNormalEliteStats(data.rows, data.counts, unit)
+  const population = useMemo(() => {
+    if (!data || scope === 'all') return data
     const main = getEnemyMainStoryScope(data)
-    return main.spawnCountsAvailable ? buildNormalEliteStats(main.rows, main.counts, unit) : null
-  }, [data, scope, unit])
+    return main.spawnCountsAvailable ? main : null
+  }, [data, scope])
   const status = aggregation.loading || aggregation.error ? <EnemyAggregationStatus state={aggregation} />
-    : !stats ? <p role="status">メインストーリーの出現回数を取得できませんでした。</p>
-    : !stats.normal.total && !stats.elite.total ? <p role="status">比較に使える出現データがありません。</p> : null
-  return { stats, status, disabled: !data }
+    : !population ? <p role="status">メインストーリーの出現回数を取得できませんでした。</p> : null
+  return { population, status, disabled: !data }
+}
+
+export function useNormalEliteComparison({ scope, unit }: Conditions) {
+  const { population, status, disabled } = useNormalEliteScope(scope)
+  const stats = useMemo(() => population
+    ? buildNormalEliteStats(population.rows, population.counts, unit) : null, [population, unit])
+  const empty = stats && !stats.normal.total && !stats.elite.total
+  return { stats, disabled, status: status ?? (empty ? <p role="status">比較に使える出現データがありません。</p> : null) }
 }
 
 export function NormalEliteSettings({ title, version, selection, change, disabled, children }: {

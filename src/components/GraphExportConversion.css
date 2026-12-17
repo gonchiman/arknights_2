@@ -1,0 +1,20 @@
+.graph-export-conversion-heading {
+  display: grid;
+  gap: 6px;
+  padding-block: 3px 8px;
+  color: var(--text);
+  font-size: 17px;
+  line-height: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.graph-export-conversion-formula { margin-top: 6px; font-size: 16px; font-weight: 600; }
+.graph-export-conversion-probe {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  color: #17678b;
+  font-size: 14px;
+}
+.graph-export-conversion-target { width: 100%; color: var(--text-muted); font-size: 12px; }
+.graph-export-conversion-image .conversion-legend { width: 100%; }
