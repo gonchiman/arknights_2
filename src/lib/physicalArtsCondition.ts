@@ -20,6 +20,13 @@ export interface PhysicalArtsConditionRule {
 // or assign the same conditions to unrelated attacks of the same skill.
 export const physicalArtsConditionRules = [...enhancementConditions, ...battleConditions]
 
+/** Compare the main hit before the talent leaves 1 HP. Other HP conditions still apply. */
+export function ignoresNonlethalCap(skillId: string, stageId: string): boolean {
+  return (skillId === 'skchr_saga_2' && stageId === 'impact')
+    || (skillId === 'skchr_ju_1' && stageId === 'active')
+    || (skillId === 'skchr_ju_2' && stageId === 'normal')
+}
+
 export function getPhysicalArtsConditionStates(operatorId: string, skillId: string, stageId: string) {
   return physicalArtsConditionRules.find(rule => rule.skillId === skillId &&
     (!rule.operatorId || rule.operatorId === operatorId) && rule.stageIds.includes(stageId))?.states

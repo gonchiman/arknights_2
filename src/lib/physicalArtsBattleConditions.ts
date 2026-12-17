@@ -23,14 +23,6 @@ const distance: States = [
   { id: 'ranged', label: '遠距離攻撃', values: { 'guard.attackDistanceType': 'RANGED' } },
 ]
 
-// HP1を残す上限だけを変える。重傷前の対象に固定し、ジューはHP割合も既定の25%に保つ。
-function remainingHp(fixed: Record<string, number | boolean>): States {
-  return [10000, 1000].map(hp => ({
-    id: 'target-hp-' + hp, label: '敵の残りHP' + hp,
-    values: { 'guard.targetCurrentHp': hp, 'guard.targetCriticallyWounded': false, ...fixed },
-  }))
-}
-
 // 両方ともDC3の段階名が「発動1回」。自身のHPが30%以下で攻撃力上昇が上限に達する。
 function hoshiHp(attack: string): States {
   return [
@@ -80,12 +72,6 @@ export const battleConditions: readonly PhysicalArtsConditionRule[] = [
   { skillId: 'skchr_ela_2', stageIds: ['active'], states: elaGround },
   { skillId: 'skchr_spikes_1', stageIds: ['active'], states: drone },
   { skillId: 'skchr_glacus_1', stageIds: ['active'], states: drone },
-  { skillId: 'skchr_saga_2', stageIds: ['impact'], states: remainingHp({}) },
-  { skillId: 'skchr_ju_1', stageIds: ['active'], states: remainingHp({ 'guard.targetHpPercent': 25 }) },
-  {
-    skillId: 'skchr_ju_2', stageIds: ['normal'],
-    states: remainingHp({ 'guard.targetHpPercent': 25, 'guard.extraDamageMarkApplied': false }),
-  },
   {
     skillId: 'skchr_prove_1', stageIds: ['active'],
     states: [

@@ -129,6 +129,7 @@ export function getDamageThreeAttributeChangeRate(original: number | null, chang
 export function evaluateDamageThreeAttributeComparison(input: DamageThreeAttributeComparisonInput): DamageThreeAttributeComparison {
   const { entry, common, overrides = {}, targetType, axis } = input
   const settings: DamageThreeComparisonEvaluationOptions = {
+    attributeComparison: true,
     ...(input.operatorLevel === undefined ? {} : { operatorLevel: input.operatorLevel }),
     ...(input.trust === undefined ? {} : { trust: input.trust }),
   }

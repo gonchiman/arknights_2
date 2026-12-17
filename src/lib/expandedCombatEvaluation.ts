@@ -8,7 +8,7 @@ import { resolveGuardConditions } from './guardCombatValues.ts'
 
 export function evaluateExpandedPassives(operator: SkillRecord, conditions: GuardConditions,
   context: { kind: string; skillIndex: number; stage?: Pick<GuardStage, 'actions' | 'includesSkillActivation'>; phaseIndex?: number; operatorLevel?: number;
-    skillActive?: boolean; virtualMainAttackType?: 'PHYSICAL' | 'ARTS'; excludeAttributeEffects?: boolean },
+    skillActive?: boolean; virtualMainAttackType?: 'PHYSICAL' | 'ARTS'; excludeAttributeEffects?: boolean; ignoreNonlethalCap?: boolean },
   registrationOnly = false): GuardPassiveModifiers {
   const output: GuardPassiveModifiers = { attackRatio: 0, attackFlat: 0, attackScale: 1, attackSpeed: 0,
     damageScale: 1, defenseIgnoreRatio: 0, defenseIgnoreFixed: 0, resistanceIgnoreFixed: 0,
@@ -44,7 +44,10 @@ export function evaluateExpandedPassives(operator: SkillRecord, conditions: Guar
   const affiliations = affiliation ? [affiliation.nationId, affiliation.groupId, affiliation.teamId] : []
   for (const structure of buildExpandedTalentStructures([operator], { phaseIndex, operatorLevel }, registrationOnly)) {
     for (const faction of structure.effects.flatMap(effect => effect.target.factionIds)) metrics[`source.faction.${faction}`] = affiliations.includes(faction)
-    applyGuardTalentStructure(output, structure, metrics, registrationOnly, context.excludeAttributeEffects)
+    // Remove only the leave-1-HP effect, keeping other caps, source checks and talent effects intact.
+    const selected = context.ignoreNonlethalCap ? { ...structure, effects: structure.effects.filter(effect =>
+      effect.item !== 'DAMAGE_CAP_PER_TARGET' || (effect.id !== 'leave-one-hp' && effect.id !== 'nonlethal-damage-cap')) } : structure
+    applyGuardTalentStructure(output, selected, metrics, registrationOnly, context.excludeAttributeEffects)
   }
   return output
 }

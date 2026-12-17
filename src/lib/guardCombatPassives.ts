@@ -8,7 +8,7 @@ import type { GuardCalculationIssue, GuardConditions, GuardInput, GuardPassiveMo
 
 type Context = { kind: 'NORMAL' | 'NEXT_ATTACK' | 'SKILL_ACTION'; skillIndex: number; stageId: string;
   stage?: Pick<GuardStage, 'actions' | 'includesSkillActivation'>; phaseIndex?: number; operatorLevel?: number;
-  skillActive?: boolean; virtualMainAttackType?: 'PHYSICAL' | 'ARTS'; excludeAttributeEffects?: boolean }
+  skillActive?: boolean; virtualMainAttackType?: 'PHYSICAL' | 'ARTS'; excludeAttributeEffects?: boolean; ignoreNonlethalCap?: boolean }
 
 export interface GuardPassiveCalculationConstraint extends GuardCalculationIssue {
   readonly talentIndex: number
