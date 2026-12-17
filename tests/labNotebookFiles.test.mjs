@@ -45,6 +45,18 @@ test('reads without creating a folder and writes JSON, readable Markdown and num
   assert.deepEqual(await image('images/001.png'), { bytes: Buffer.from(png, 'base64'), type: 'image/png' })
 })
 
+test('preserves text markers in notebook.json, including deleted units and edits to markers alone', async t => {
+  const { read, write } = await setup(t)
+  const draft = note({ text: '物理と術', marks: [{ start: 0, end: 2, color: 'yellow' }] })
+  draft.trash = [{ slot: 1, deletedAt: 1, unit: { text: '術優勢', marks: [{ start: 0, end: 1, color: 'pink' }] } }]
+  const saved = await write(draft)
+  assert.deepEqual((await read()).note, draft)
+  draft.units[0].marks[0].color = 'mint'
+  const updated = await write(draft, [], saved.revision)
+  assert.notEqual(updated.revision, saved.revision)
+  assert.deepEqual((await read()).note, draft)
+})
+
 test('identifies JPEG, WebP and GIF by signature and shares duplicate references', async t => {
   const { write, image } = await setup(t)
   const signatures = [

@@ -1,4 +1,4 @@
-import type { LabNote, NotebookImage } from './labNotebook'
+import { normalizeNotebookMarks, type LabNote, type NotebookImage } from './labNotebook.ts'
 import { isDiskNote, noteImages } from './labNotebookFile.ts'
 import type { LabId } from './routes'
 
@@ -138,7 +138,7 @@ export function openNotebookFiles(
       await writing
     }
     return {
-      initial, pending, save,
+      initial: normalizeNotebookMarks(initial), pending, save,
       get saved() { return !!base },
       fileFor: (image: NotebookImage) => image.file ?? uploaded.get(image.id)?.file,
     }

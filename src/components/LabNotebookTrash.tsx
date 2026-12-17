@@ -1,5 +1,6 @@
 import type { DeletedNotebookUnit } from '../lib/labNotebook'
 import { UnitImage } from './LabNotebookUnit'
+import { NotebookMarkedText } from './LabNotebookMarkers'
 import { SkillDpsCombinationDialog } from './SkillDpsCombinationDialog'
 
 const deletedTime = new Intl.DateTimeFormat('ja-JP', { dateStyle: 'short', timeStyle: 'medium' })
@@ -21,7 +22,7 @@ export function LabNotebookTrash({ entries, onRestore, onEmpty, onClose }: {
             <div className="lab-trash-content" id={`lab-trash-content-${slot}`}>
               <time dateTime={new Date(deletedAt).toISOString()}>{deletedTime.format(deletedAt)} 削除</time>
               {unit.image && <div>{unit.image.name}</div>}
-              {unit.text ? <p>{unit.text}</p> : !unit.image && <p>空のユニット</p>}
+              {unit.text ? <p><NotebookMarkedText unit={unit} /></p> : !unit.image && <p>空のユニット</p>}
             </div>
             <button type="button" className="button secondary" aria-describedby={`lab-trash-content-${slot}`}
               onClick={() => onRestore(entry)}>復元</button>

@@ -10,6 +10,54 @@
   grid-template-rows: auto 1fr;
 }
 
+.lab-marker-palette {
+  position: absolute;
+  z-index: 5;
+  inset: 0 auto auto 0;
+  padding: 2px;
+  box-shadow: 0 3px 12px rgb(21 44 81 / 16%);
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+}
+
+.lab-marker-palette button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0 6px;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.lab-marker-palette button:hover { background: var(--surface-hover); }
+.lab-marker-palette button[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--link); }
+.lab-marker-palette button:focus-visible { outline-offset: -1px; }
+.lab-marker-palette span {
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  line-height: 1;
+  border: 1px solid rgb(0 0 0 / 15%);
+  border-radius: 50%;
+}
+
+:is(.lab-marker-palette, .lab-unit-marks, .lab-trash-content) [data-color="yellow"] { background: #ffec87; }
+:is(.lab-marker-palette, .lab-unit-marks, .lab-trash-content) [data-color="mint"] { background: #aee8d9; }
+:is(.lab-marker-palette, .lab-unit-marks, .lab-trash-content) [data-color="pink"] { background: #ffc6d6; }
+
 .lab-notebook {
   container: notebook / inline-size;
   display: flex;
@@ -29,13 +77,14 @@
 }
 
 .lab-unit {
+  position: relative;
   display: grid;
   grid-template-columns: var(--image-width) 0 minmax(0, 1fr);
   align-items: stretch;
 }
 
 .lab-unit-image,
-.lab-unit textarea {
+.lab-unit :is(textarea, .lab-unit-marks) {
   min-width: 0;
   border: 1px solid var(--border);
   border-bottom: 0;
@@ -74,7 +123,7 @@
 .lab-unit-pick:disabled { cursor: wait; }
 
 .lab-unit:last-child .lab-unit-image,
-.lab-unit:last-child textarea {
+.lab-unit:last-child :is(textarea, .lab-unit-marks) {
   border-bottom: 1px solid var(--border);
 }
 
@@ -112,8 +161,7 @@
 
 .lab-unit-picture:hover span { color: var(--link); }
 
-.lab-unit textarea,
-.lab-unit-actions {
+.lab-unit :is(textarea, .lab-unit-marks, .lab-unit-actions) {
   grid-area: 1 / 3;
 }
 
@@ -132,7 +180,6 @@
 .lab-unit[data-swap="source"] .lab-unit-swap svg { color: white; }
 
 /* Paint the selection above the sticky picture without resizing either region. */
-.lab-unit[data-swap] { position: relative; }
 .lab-unit[data-swap="source"]::after,
 .lab-unit[data-swap="target"]::after,
 .lab-unit[data-swap="available"]:has(.lab-unit-swap:is(:hover, :focus-visible))::after {
@@ -154,7 +201,7 @@
   .lab-unit[data-swap]:not(:hover, :focus-within) .lab-unit-remove { opacity: 0; }
 }
 
-.lab-unit textarea {
+.lab-unit :is(textarea, .lab-unit-marks) {
   display: block;
   width: 100%;
   min-height: 108px;
@@ -169,7 +216,21 @@
   font-size: 16px;
   line-height: 1.8;
   overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font-variant-ligatures: none;
 }
+
+/* The editor alone determines the row height, including trailing blank lines. */
+.lab-unit .lab-unit-marks {
+  contain: size;
+  color: transparent;
+  pointer-events: none;
+  user-select: none;
+}
+
+.lab-unit-marks mark, .lab-trash-content mark { color: inherit; }
+.lab-unit .lab-unit-marks + textarea { background: transparent; }
+.lab-unit-marks mark[data-active] { box-shadow: inset 0 -2px var(--link); }
 
 .lab-unit textarea:focus-visible,
 .lab-unit-pick:focus-visible,
@@ -233,7 +294,7 @@
 .lab-unit-divider:is(:hover, :active, :focus-visible) span { display: block; }
 
 .lab-unit[data-expanded="true"] { grid-template-columns: minmax(0, 1fr); }
-.lab-unit[data-expanded="true"] :is(textarea, .lab-unit-actions) { grid-area: 2 / 1; }
+.lab-unit[data-expanded="true"] :is(textarea, .lab-unit-marks, .lab-unit-actions) { grid-area: 2 / 1; }
 .lab-unit[data-expanded="true"] .lab-unit-divider { display: none; }
 .lab-unit[data-expanded="true"] .lab-unit-image {
   border-right: 1px solid var(--border);
@@ -383,7 +444,7 @@
 
 @container notebook (max-width: 670px) {
   .lab-unit { grid-template-columns: minmax(0, 1fr); }
-  .lab-unit :is(textarea, .lab-unit-actions) { grid-area: 2 / 1; }
+  .lab-unit :is(textarea, .lab-unit-marks, .lab-unit-actions) { grid-area: 2 / 1; }
   .lab-unit-divider { display: none; }
   .lab-unit-image:has(.lab-unit-pick)::before { aspect-ratio: auto; height: 72px; }
   .lab-unit .lab-unit-image {
@@ -392,11 +453,12 @@
   }
   .lab-unit-picture { position: relative; top: 0; }
   .lab-unit-picture img { max-height: 250px; }
-  .lab-unit textarea { padding: 10px 38px 10px 12px; }
+  .lab-unit :is(textarea, .lab-unit-marks) { padding: 10px 38px 10px 12px; }
 }
 
 @media (max-width: 760px), (pointer: coarse) {
-  .lab-unit textarea { padding-right: 48px; }
+  .lab-marker-palette button { min-width: 44px; min-height: 44px; }
+  .lab-unit :is(textarea, .lab-unit-marks) { padding-right: 48px; }
   .lab-unit-actions { margin: 1px; }
   .lab-trash-empty { min-height: 44px; }
   .lab-notebook-trash li { gap: 8px; }
@@ -404,7 +466,7 @@
 
 @media (pointer: coarse) {
   .lab-unit-divider { width: 44px; }
-  .lab-unit textarea { padding-left: 24px; }
+  .lab-unit :is(textarea, .lab-unit-marks) { padding-left: 24px; }
   .lab-unit-picture span { right: 23px; }
   .lab-notebook-actions button { min-height: 44px; }
 }

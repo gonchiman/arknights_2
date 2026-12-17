@@ -40,6 +40,20 @@ function fixture() {
   return { open, access, writes, released, values }
 }
 
+test('ファイルと未保存の下書きは本文・画像・ゴミ箱を保ち、不正なマーカーだけを除く', () => {
+  const { open, values } = fixture()
+  const mark = { start: 0, end: 2, color: 'mint' as const }
+  const unit = { ...disk.note.units[0], marks: [mark, { ...mark, start: 2, end: 99 }] }
+  const note = { ...blank, units: [unit], trash: [{ unit, slot: 1, deletedAt: 1 }] }
+  const file = { ...disk, note }
+  const expected = { ...unit, marks: [mark] }
+  const fromFile = open(blank, file).start().initial
+  assert.deepEqual(fromFile.units[0], expected)
+  assert.deepEqual(fromFile.trash?.[0].unit, expected)
+  values.set('arknights-lab-notebook-file-v1:' + lab, JSON.stringify(file))
+  assert.deepEqual(open(blank, disk).start().initial, fromFile)
+})
+
 test('初回の空ノートは操作位置が変わってもファイルを作らない', async () => {
   const { open, writes, values } = fixture()
   const session = open().start()

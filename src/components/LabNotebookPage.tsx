@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import {
-  addNotebookImages, addNotebookUnit, openLabNotebook, removeNotebookUnit, restoreNotebookUnit, swapNotebookUnits,
-  type DeletedNotebookUnit, type LabNote, type NotebookImage, type NotebookImageTarget,
+  addNotebookImages, addNotebookUnit, editNotebookText, markNotebookText, openLabNotebook,
+  removeNotebookUnit, restoreNotebookUnit, swapNotebookUnits,
+  type DeletedNotebookUnit, type LabNote, type NotebookImage, type NotebookImageTarget, type MarkerColor,
 } from '../lib/labNotebook'
 import { discardNotebookImages, storeNotebookImages } from '../lib/labNotebookImages'
 import { NotebookConflict, type NotebookOpening, type NotebookSession } from '../lib/labNotebookSync'
@@ -204,14 +205,29 @@ function LabNotebookEditor({ lab, browser, session }: {
     const cursor = field.selectionStart
     let next = current.units
     if (next[index].text !== field.value) {
+      const previous = next[index]
+      const unit = editNotebookText(previous, field.value, cursor)
       next = next.slice()
-      next[index] = { image: next[index].image, text: field.value }
+      next[index] = unit
+      if (previous.marks?.length) {
+        setRows(items => items.map((row, i) => i === index ? { ...row, unit } : row))
+      }
     } else if (current.active === index && current.cursor === cursor) {
       return
     }
     draft.current = { ...current, units: next, active: index, cursor }
     dirty.current = true
     if (session) setSaving(true)
+  }
+
+  function markText(index: number, start: number, end: number, color: MarkerColor | null) {
+    const current = draft.current
+    const previous = current.units[index]
+    const unit = markNotebookText(previous, start, end, color)
+    if (unit === previous) return
+    const units = current.units.slice()
+    units[index] = unit
+    commitUnits({ ...current, units, active: index, cursor: end })
   }
 
   function resize(value: number, commit: boolean) {
@@ -319,6 +335,7 @@ function LabNotebookEditor({ lab, browser, session }: {
     }}>
       <div ref={fields} className="lab-notebook-units" style={{ '--image-width': `${percent}%` } as CSSProperties}>
         {rows.map(({ unit, key }, index) => <LabNotebookUnit key={key} unit={unit} index={index}
+          onMark={(start, end, color) => markText(index, start, end, color)}
           swap={swap} onSwapChange={value => {
             if (value) setSwapResult('')
             setSwap(value)

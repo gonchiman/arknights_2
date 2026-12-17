@@ -170,6 +170,7 @@ test('ラボノートはラボごとのパンくずとページのコピーを�
     const markup = renderToStaticMarkup(createElement(LabNotebookPage, { lab }))
     assert.deepEqual(linkTargets(LabNotebookPage, { lab }), targets)
     assert.match(markup, /aria-current="page">ラボノート</)
+    assert.doesNotMatch(markup, /lab-marker-tools|lab-marker-palette|lab-unit-marks|マーカー|inputMode="none"/)
     assert.deepEqual([...markup.matchAll(/aria-label="([^"]+の場所をコピー)"/g)].map(match => match[1]),
       [parentPath + ' / ラボノートの場所をコピー'])
     assert.match(markup, /aria-label="画像領域"/)
@@ -184,6 +185,21 @@ test('ラボノートはラボごとのパンくずとページのコピーを�
     assert.doesNotMatch(markup, /画像を追加<\/button>/)
     assert.doesNotMatch(markup, /\d+\s*文字/)
   }
+})
+
+test('ラボノートは選択したマーカーを示し、本文を変更せず指定範囲を強調する', async () => {
+  const { LabNotebookMarkers, NotebookMarkedText } = await server.ssrLoadModule('/src/components/LabNotebookMarkers.tsx')
+  const palette = renderToStaticMarkup(createElement(LabNotebookMarkers, { selection: { start: 0, end: 1, color: 'mint' } }))
+  assert.deepEqual([...palette.matchAll(/aria-label="([^"]+)" aria-pressed="(true|false)"/g)].map(m => m.slice(1)), [
+    ['黄色のマーカー', 'false'], ['ミントのマーカー', 'true'], ['ピンクのマーカー', 'false'],
+  ])
+  assert.match(palette, /aria-label="マーカーを消す"/)
+  assert.doesNotMatch(palette, /完了/)
+  const unit = { text: '物理<術\n続き', marks: [
+    { start: 0, end: 2, color: 'yellow' }, { start: 3, end: 4, color: 'pink' },
+  ] }
+  assert.equal(renderToStaticMarkup(createElement(NotebookMarkedText, { unit })),
+    '<mark data-color="yellow">物理</mark>&lt;<mark data-color="pink">術</mark>\n続き')
 })
 
 test('操機術師の倍率分布ラボからGG S3の分布とラボノートを開ける', () => {

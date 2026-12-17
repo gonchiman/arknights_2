@@ -1,7 +1,10 @@
 import type { LabId } from './routes.ts'
 
 export type NotebookImage = { id: number; name: string; width: number; height: number; file?: string }
-export type NotebookUnit = { text: string; image?: NotebookImage; placeholder?: true }
+export type MarkerColor = 'yellow' | 'mint' | 'pink'
+// Offsets match the textarea's selectionStart and selectionEnd (UTF-16, end exclusive).
+export type NotebookMark = { start: number; end: number; color: MarkerColor }
+export type NotebookUnit = { text: string; image?: NotebookImage; marks?: NotebookMark[]; placeholder?: true }
 export type DeletedNotebookUnit = { unit: NotebookUnit; slot: number; deletedAt: number }
 export type LabNote = {
   units: NotebookUnit[]
@@ -35,6 +38,88 @@ export function isNotebookUnit(unit: unknown): unit is NotebookUnit {
     Number.isInteger(image.height) && image.height > 0
 }
 
+function isTextBoundary(text: string, offset: number) {
+  // A supplementary code point beginning one code unit earlier would be split here.
+  return Number.isInteger(offset) && offset >= 0 && offset <= text.length &&
+    (text.codePointAt(offset - 1) ?? 0) <= 0xffff
+}
+
+function appendMark(marks: NotebookMark[], start: number, end: number, color: MarkerColor) {
+  if (start >= end) return
+  const last = marks.at(-1)
+  if (last?.end === start && last.color === color) last.end = end
+  else marks.push({ start, end, color })
+}
+
+function withMarks(unit: NotebookUnit, marks: NotebookMark[]): NotebookUnit {
+  const next = { ...unit }
+  if (marks.length) next.marks = marks
+  else delete next.marks
+  return next
+}
+
+// Discard only damaged highlights, never the accompanying text, image or trash entry.
+function readMarks(unit: NotebookUnit) {
+  if (unit.marks === undefined) return unit
+  const marks: NotebookMark[] = []
+  if (Array.isArray(unit.marks)) {
+    const valid = unit.marks.filter(mark => mark &&
+      (mark.color === 'yellow' || mark.color === 'mint' || mark.color === 'pink') &&
+      isTextBoundary(unit.text, mark.start) && isTextBoundary(unit.text, mark.end) && mark.start < mark.end)
+    for (const { start, end, color } of valid.sort((a, b) => a.start - b.start)) {
+      if (start >= (marks.at(-1)?.end ?? 0)) appendMark(marks, start, end, color)
+    }
+  }
+  return withMarks(unit, marks)
+}
+
+export function normalizeNotebookMarks(note: LabNote): LabNote {
+  const result = { ...note, units: note.units.map(readMarks) }
+  if (note.trash) result.trash = note.trash.map(entry => ({ ...entry, unit: readMarks(entry.unit) }))
+  return result
+}
+
+// Keep the portions on either side of the changed run, translating the suffix for text edits.
+function replaceMarks(previous: NotebookMark[], start: number, end: number, delta: number, color: MarkerColor | null) {
+  const marks: NotebookMark[] = []
+  for (const mark of previous) appendMark(marks, mark.start, Math.min(mark.end, start), mark.color)
+  if (color) appendMark(marks, start, end + delta, color)
+  for (const mark of previous) appendMark(marks, Math.max(mark.start, end) + delta, mark.end + delta, mark.color)
+  return marks
+}
+
+export function markNotebookText(unit: NotebookUnit, start: number, end: number, color: MarkerColor | null): NotebookUnit {
+  if (start >= end || !isTextBoundary(unit.text, start) || !isTextBoundary(unit.text, end)) return unit
+  const marks = unit.marks ?? []
+  if (color === null && !marks.some(mark => mark.start < end && start < mark.end)) return unit
+  if (marks.some(mark => mark.start <= start && end <= mark.end && color === mark.color)) return unit
+  return withMarks(unit, replaceMarks(marks, start, end, 0, color))
+}
+
+export function editNotebookText(unit: NotebookUnit, text: string, cursor: number): NotebookUnit {
+  const previous = unit.text
+  if (previous === text) return unit
+  const next = { ...unit, text }
+  delete next.placeholder
+  if (!unit.marks?.length) return next
+
+  // The caret after the edit disambiguates insertions and deletions in repeated text.
+  const delta = text.length - previous.length
+  const limit = Math.min(cursor, text.length) - Math.max(delta, 0)
+  let start = 0
+  while (start < limit && previous[start] === text[start]) start++
+  if (!isTextBoundary(previous, start)) start--
+  let end = previous.length
+  while (end > start && end + delta > start && previous[end - 1] === text[end + delta - 1]) end--
+  if (!isTextBoundary(previous, end)) end++
+
+  // Typing inside a mark inherits its color. Typing beside it or replacing it entirely does not.
+  const inside = unit.marks.find(mark => start === end
+    ? mark.start < start && start < mark.end
+    : mark.start <= start && end <= mark.end && (mark.start < start || end < mark.end))
+  return withMarks(next, replaceMarks(unit.marks, start, end, delta, inside?.color ?? null))
+}
+
 function readTrash(entries: unknown, unitCount: number): DeletedNotebookUnit[] {
   if (!Array.isArray(entries)) return []
   const slots = new Set<number>()
@@ -60,7 +145,7 @@ function readNote(raw: string | null, previous: string | null): LabNote {
   const cursor = Number.isInteger(data.cursor) ? Math.max(0, Math.min(data.cursor, units[active].text.length)) : 0
   const trash = readTrash(data.trash, units.length)
   const note = { units, active, cursor, imagePercent: clampImagePercent(data.imagePercent) }
-  return trash.length ? { ...note, trash } : note
+  return normalizeNotebookMarks(trash.length ? { ...note, trash } : note)
 }
 
 export type NotebookImageTarget = number | 'append'
@@ -130,7 +215,7 @@ export function addNotebookImages(note: LabNote, images: NotebookImage[], target
   const index = target ?? units.length - 1
   let firstNew = 0
   if (index !== 'append' && units[index] && (!units[index].image || (target !== undefined && images.length === 1))) {
-    units[index] = { text: units[index].text, image: images[0] }
+    units[index] = { ...units[index], image: images[0] }
     firstNew = 1
   }
   for (const image of images.slice(firstNew)) units.push({ image, text: '' })

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
-  addNotebookImages, addNotebookUnit, clampImagePercent, openLabNotebook, removeNotebookUnit, restoreNotebookUnit,
-  swapNotebookUnits,
+  addNotebookImages, addNotebookUnit, clampImagePercent, editNotebookText, markNotebookText, openLabNotebook,
+  removeNotebookUnit, restoreNotebookUnit, swapNotebookUnits,
 } from '../src/lib/labNotebook.ts'
 
 const parent = 'physical-arts-lab'
@@ -26,6 +26,98 @@ test('未記入のラボは空のユニット1つで始まり、開いただけ�
   const storage = memoryStorage()
   assert.deepEqual(openLabNotebook(parent, storage).initial, empty)
   assert.equal(storage.records.size, 0)
+})
+
+test('マーカーを重ねると選択範囲だけが塗り替わり、同色の隣接部分がつながる', () => {
+  const base = { text: '物理と術の比較', image: all }
+  const first = markNotebookText(base, 0, 6, 'yellow')
+  const second = markNotebookText(first, 2, 4, 'pink')
+  assert.deepEqual(second.marks, [
+    { start: 0, end: 2, color: 'yellow' }, { start: 2, end: 4, color: 'pink' }, { start: 4, end: 6, color: 'yellow' },
+  ])
+  assert.deepEqual(markNotebookText(second, 1, 5, 'yellow'), first)
+  assert.deepEqual(first.marks, [{ start: 0, end: 6, color: 'yellow' }])
+  assert.equal(markNotebookText(first, 2, 4, 'yellow'), first)
+  const erased = markNotebookText(second, 1, 5, null)
+  assert.deepEqual(erased.marks, [{ start: 0, end: 1, color: 'yellow' }, { start: 5, end: 6, color: 'yellow' }])
+  assert.equal(markNotebookText(erased, 1, 5, null), erased)
+  assert.deepEqual(markNotebookText(erased, 0, 7, null), base)
+})
+
+test('同じ文字が続くときは編集後の入力位置からマーカー前後の増減を区別する', () => {
+  const unit = markNotebookText({ text: 'ああああ' }, 1, 3, 'mint')
+  for (const [cursor, start, end] of [[1, 2, 4], [2, 2, 4], [3, 1, 4], [4, 1, 3], [5, 1, 3]]) {
+    assert.deepEqual(editNotebookText(unit, 'あああああ', cursor).marks, [{ start, end, color: 'mint' }])
+  }
+  assert.deepEqual(editNotebookText(unit, 'あああ', 0).marks, [{ start: 0, end: 2, color: 'mint' }])
+  assert.deepEqual(editNotebookText(unit, 'あああ', 3).marks, unit.marks)
+})
+
+test('本文と画像を保ち、マーカー内部の編集・色をまたぐ置換・全消去に追従する', () => {
+  const base = { text: '物理優勢と術優勢', image: all }
+  const unit = markNotebookText(markNotebookText(base, 0, 4, 'pink'), 5, 8, 'yellow')
+  assert.equal(editNotebookText(unit, base.text, 0), unit)
+  assert.deepEqual(editNotebookText(unit, '物理が優勢と術優勢', 3).marks,
+    [{ start: 0, end: 5, color: 'pink' }, { start: 6, end: 9, color: 'yellow' }])
+  assert.deepEqual(editNotebookText(unit, '物理\n術優勢', 3).marks,
+    [{ start: 0, end: 2, color: 'pink' }, { start: 3, end: 6, color: 'yellow' }])
+  assert.deepEqual(editNotebookText(unit, '物理で優勢', 3).marks,
+    [{ start: 0, end: 2, color: 'pink' }, { start: 3, end: 5, color: 'yellow' }])
+  assert.deepEqual(editNotebookText(unit, '物理優勢と同じ', 7).marks, [{ start: 0, end: 4, color: 'pink' }])
+  assert.deepEqual(editNotebookText(unit, '', 0), { text: '', image: all })
+  assert.deepEqual(editNotebookText({ text: '', placeholder: true }, '新規', 2), { text: '新規' })
+})
+
+test('旧ノートにもマーカーを付けられ、画像の差し替え・入れ替え・ゴミ箱・再読込でも残る', () => {
+  const storage = memoryStorage()
+  storage.setItem(previousKey, JSON.stringify({ text: 'メモ📖' }))
+  const note = openLabNotebook(parent, storage)
+  const unit = markNotebookText(note.initial.units[0], 2, 4, 'mint')
+  const filled = addNotebookImages({ ...note.initial, units: [unit] }, [all])
+  const replaced = addNotebookImages(filled, [elite], 0)
+  const swapped = swapNotebookUnits(addNotebookUnit(replaced), 0, 1)
+  assert.deepEqual(swapped.units[1], { ...unit, image: elite })
+  assert.equal(note.save(removeNotebookUnit(swapped, 1)), true)
+  const loaded = openLabNotebook(parent, storage).initial
+  const restored = restoreNotebookUnit(loaded, loaded.trash![0])
+  assert.deepEqual(restored.units, swapped.units)
+  assert.equal(note.save(restored), true)
+  assert.deepEqual(openLabNotebook(parent, storage).initial, restored)
+})
+
+test('不正な範囲・色や絵文字を分断するマーカーだけを除き、本文とゴミ箱を保持する', () => {
+  const storage = memoryStorage()
+  const marks = [{ start: 1, end: 3, color: 'yellow' }]
+  const unit = { text: '前📖後', image: all, marks: [
+    null, ...marks, { start: 0, end: 1, color: 'blue' }, { start: 2, end: 4, color: 'pink' },
+    { start: -1, end: 1, color: 'pink' }, { start: 3, end: 5, color: 'yellow' }, { start: 1, end: 4, color: 'mint' },
+  ] }
+  const raw = JSON.stringify({ ...empty, units: [unit, { text: 'あ', marks: {} }], trash: [{ unit, slot: 0, deletedAt: 42 }] })
+  storage.setItem(key, raw)
+  const loaded = openLabNotebook(parent, storage).initial
+  assert.deepEqual(loaded.units, [{ ...unit, marks }, { text: 'あ' }])
+  assert.deepEqual(loaded.trash![0].unit, loaded.units[0])
+  assert.equal(storage.getItem(key), raw)
+  for (const [start, end] of [[1, 1], [2, 3], [0, 2], [-1, 1], [0, 5], [0.5, 1]]) {
+    assert.equal(markNotebookText(loaded.units[0], start, end, 'pink'), loaded.units[0])
+  }
+  assert.deepEqual(editNotebookText(loaded.units[0], '前📘後', 3), { text: '前📘後', image: all })
+})
+
+test('別タブでマーカーだけが変更された場合も競合を検知する', () => {
+  const storage = memoryStorage()
+  const unit = { text: '台本' }
+  const base = { ...empty, units: [unit] }
+  openLabNotebook(parent, storage).save(base)
+  const previous = openLabNotebook(parent, storage)
+  const newer = { ...base, units: [markNotebookText(unit, 0, 2, 'pink')] }
+  openLabNotebook(parent, storage).save(newer)
+  const draft = { ...base, units: [markNotebookText(unit, 0, 2, 'mint')] }
+  assert.equal(previous.save(draft), false)
+  assert.equal(previous.conflict, true)
+  assert.deepEqual(JSON.parse(storage.getItem(key)!), newer)
+  storage.setItem(key, JSON.stringify(base))
+  assert.equal(previous.save(draft), true)
 })
 
 test('空のユニットを続けて追加でき、末尾の入力位置と比率を含めて復元する', () => {
