@@ -19,9 +19,10 @@ test('段階定義の変更履歴は新版順に短い概要だけを表示し�
   const second = readDefinition(folder, 'v2')
   const notes = [baseline.summary, second.summary]
   const history = getSkillStageHistory([baseline, { version: 'v10', summary: '新しい定義' }, second,
-    readDefinition(folder, 'v3'), readDefinition(folder, 'v4')])
+    readDefinition(folder, 'v3'), readDefinition(folder, 'v4'), readDefinition(folder, 'v5')])
   assert.deepEqual(history, [
     { version: 'v10', summary: '新しい定義' },
+    { version: 'v5', summary: 'サガS2・ジューS1/S2の残りHP別の段階と非致死上限を除外' },
     { version: 'v4', summary: '45スキルを強化・発動状態と戦闘条件で分割' },
     { version: 'v3', summary: '解放者の発動条件を蓄積率別に整理' },
     { version: 'v2', summary: '操機術師の初撃と上限到達を分割' },
@@ -128,10 +129,33 @@ test('段階定義v4は各主攻撃の既定条件を残し、強化や戦闘条
   }
 })
 
-test('段階定義v4の合計ダメージから各スキルの標準条件の得票を再現できる', async () => {
-  const definition = readDefinition(folder, 'v4')
+test('段階定義v5では3主攻撃の残りHP条件だけを統合し、重傷前とジューのHP割合を維持する', () => {
+  const previous = readDefinition(folder, 'v4')
+  const current = readDefinition(folder, 'v5')
+  assert.equal(current.previousVersion, previous.version)
+  assert.deepEqual(current.counts, { candidates: 1161, operators: 345, skills: 752, stages: 922 })
+  const { conditions, changed, removed, added } = compareDefinitions(previous, current)
+  assert.deepEqual([conditions, changed.length, removed.length, added.length], [null, 0, 6, 3])
+  assert.deepEqual(current.rows.filter(row => row.ignoreNonlethalCap), added)
+  assert.deepEqual(added.map(row => [row.skillId, row.stageId]), [
+    ['skchr_saga_2', 'impact'], ['skchr_ju_1', 'active'], ['skchr_ju_2', 'normal'],
+  ])
+  for (const row of added) {
+    const group = removed.filter(old => old.stageGroupKey === row.key)
+    assert.deepEqual(group.map(r => r.fields.find(f => f.key === 'guard.targetCurrentHp').value), [1000, 10000])
+    assert.equal(row.stageGroupKey, undefined)
+    assert.ok(row.comparable && !row.fields.some(f => f.key === 'guard.targetCurrentHp'))
+    assert.ok(!row.requirements?.some(r => r.condition.key === 'guard.targetCurrentHp'))
+    const wound = row.fields.find(f => f.key === 'guard.targetCriticallyWounded')
+    assert.deepEqual([wound.value, wound.locked], [false, true])
+    if (row.operatorId === 'char_4221_ju') assert.equal(row.fields.find(f => f.key === 'guard.targetHpPercent').value, 25)
+  }
+})
+
+test('段階定義v5の合計ダメージから各スキルの標準条件の得票を再現できる', async () => {
+  const definition = readDefinition(folder, 'v5')
   const [totals, votes] = await Promise.all([
-    readData('physicalArtsEnemyDamageTotalsV8.json'), readData('damageThreeEnemySpawnDefault.json'),
+    readData('physicalArtsEnemyDamageTotalsV9.json'), readData('damageThreeEnemySpawnDefault.json'),
   ])
   assert.equal(totals.stageDefinitionVersion, definition.version)
   assert.equal(totals.stageDefinitionSha256, definition.definitionSha256)

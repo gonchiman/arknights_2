@@ -130,10 +130,10 @@ test('標準条件の四分位群と段階別の保存値から同じ集計を�
   assert.equal(new Set(attackQuartileStages.map(stage => stage.key)).size, stageCount)
   assert.deepEqual(projectEnemyAttackQuartiles(attackQuartileStages, attackQuartileStages), attackQuartiles)
   if (saved.aggregationVersion === 'v12' && saved.gameDataRevision.startsWith('270115d3')) {
-    assert.deepEqual([attackQuartiles.includedStageCount, attackQuartiles.excludedStageCount], [852, 73])
+    assert.deepEqual([attackQuartiles.includedStageCount, attackQuartiles.excludedStageCount], [849, 73])
     assert.deepEqual(attackQuartiles.rows.map(row =>
       [row.stageCount, Number(row.minAttack.toFixed(1)), row.maxAttack, Number((row.meanPhysicalRate * 100).toFixed(2))]), [
-      [215, 90.9, 839, 35.94], [211, 841.5, 1331, 54.70], [213, 1335, 2093, 60.41], [213, 2097.6, 9497.6, 63.43],
+      [215, 90.9, 839, 35.94], [210, 841.5, 1318.4, 54.69], [213, 1331, 2088, 60.38], [211, 2093, 9497.6, 64.32],
     ])
   }
 })
