@@ -96,12 +96,13 @@ test('DC3の版別グラフは項目ごとに最大6行ずつ、重複や抜け�
   }
 })
 
-test('段階定義の変更履歴は表示中の2列を保持し、敵集計版を付けずに元のページへ戻る', t => {
+test('段階定義の変更履歴は得票と集計条件を保持し、旧2列の出力も元のページへ戻せる', t => {
   const browser = mockBrowser(t)
-  const rows = [{ version: 'v2', summary: '更新' }, { version: 'v1', summary: '初版' }]
+  const legacyRows = [{ version: 'v2', summary: '更新' }, { version: 'v1', summary: '初版' }]
+  const rows = [{ ...legacyRows[0], votes: null }, { ...legacyRows[1], votes }]
   const draft = {
     sourceLab,
-    document: { kind: 'skill-stage-history', title: 'スキル段階定義の変更履歴', conditions: [], rows },
+    document: { kind: 'skill-stage-history', title: 'スキル段階定義の変更履歴', conditions: ['メインストーリー', '敵集計 v12', 'スキル単位'], rows },
     returnView: { tab: 'skill-stage-definitions' },
   } satisfies GraphExportDraft
   const roundTrip = (data: GraphExportDraft) => {
@@ -109,9 +110,12 @@ test('段階定義の変更履歴は表示中の2列を保持し、敵集計版�
     return readGraphExportDraft(new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!)
   }
   assert.deepEqual(roundTrip(draft), draft)
+  const legacy = { ...draft, document: { ...draft.document, rows: legacyRows, conditions: [] } }
+  assert.deepEqual(roundTrip(legacy), legacy)
   assert.equal(browser.history.replacedUrl, '#/labs/physical-arts/skill-stage-definitions')
   assert.deepEqual(parseHashRoute(browser.history.replacedUrl), { view: 'skill-stage-definitions' })
-  for (const invalid of [[], [...rows].reverse(), [{ version: 'v1', summary: '' }]]) {
+  for (const invalid of [[], [...rows].reverse(), [{ version: 'v1', summary: '' }], [rows[0], legacyRows[1]],
+    [{ ...legacyRows[1], votes: { ...votes, count: 12 } }], [{ ...legacyRows[1], votes: { ...votes, ties: -1 } }]]) {
     assert.equal(roundTrip({ ...draft, document: { ...draft.document, rows: invalid } }), null)
   }
 })

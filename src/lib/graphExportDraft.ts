@@ -607,8 +607,11 @@ function validDocument(value: unknown): value is GraphExportDocument {
     && (value.groupSize === undefined || (isIndex(value.groupSize) && value.groupSize > 0 && value.rows.length % value.groupSize === 0))
   if (value.kind === 'skill-stage-history') {
     const { rows } = value
-    return Array.isArray(rows) && rows.length > 0 && rows.every((row, index) =>
-      record(row) && row.version === 'v' + (rows.length - index) && nonempty(row.summary))
+    if (!Array.isArray(rows) || !rows.length) return false
+    const legacy = rows[0]?.votes === undefined
+    return rows.every((row, index) =>
+      record(row) && row.version === 'v' + (rows.length - index) && nonempty(row.summary)
+      && (legacy ? row.votes === undefined : row.votes === null || (validVotes(row.votes) && row.votes.count > 0)))
   }
   if (value.kind === 'ink-pavilion') {
     if (value.dataVersion !== 1 || typeof value.includeConditional !== 'boolean') return false

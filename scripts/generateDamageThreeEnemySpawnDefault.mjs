@@ -14,6 +14,7 @@ import { readActiveLocalDataSnapshot } from './refreshLocalGameData.mjs'
 import { getEnemySpawnCalculationHash } from './lib/enemySpawnCalculationHash.mjs'
 import { currentDefinition } from './archiveSkillStageDefinitions.mjs'
 import { definitionDirectory, latestDefinitionVersion, readDefinition, verifyDefinition } from './lib/skillStageArchive.mjs'
+import { appendStageVotes } from './lib/skillStageVotes.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const output = resolve(root, 'src/data/damageThreeEnemySpawnDefault.json')
@@ -28,9 +29,8 @@ const skills = await loadSkillRecords({
 })
 
 const definitions = definitionDirectory(root)
-const stageReference = verifyDefinition(
-  readDefinition(definitions, latestDefinitionVersion(definitions)), currentDefinition(skills),
-)
+const definition = readDefinition(definitions, latestDefinitionVersion(definitions))
+const stageReference = verifyDefinition(definition, currentDefinition(skills))
 // Read the checked-in archive through the same integrity checks and parser as the page.
 const client = createEnemyAggregationClient({
   fetch: async path => new Response(await readFile(resolve(root, 'public', path.slice(1)))),
@@ -73,11 +73,26 @@ const snapshot = {
   ...stageReference,
   statistics: { ...statistics, operatorVotes: operators.map(summarizeOperatorVotes), skillVotesByEnemyLevel },
 }
-const temporary = output + '.' + randomUUID() + '.tmp'
-try {
-  await writeFile(temporary, JSON.stringify(snapshot, null, 2) + '\n', { flag: 'wx' })
-  await rename(temporary, output)
-} finally {
-  await rm(temporary, { force: true })
+async function saveJson(path, data) {
+  const temporary = path + '.' + randomUUID() + '.tmp'
+  try {
+    await writeFile(temporary, JSON.stringify(data, null, 2) + '\n', { flag: 'wx' })
+    await rename(temporary, path)
+  } finally {
+    await rm(temporary, { force: true })
+  }
 }
+
+await saveJson(output, snapshot)
 console.log(`${version.id}・${population.spawnCount.toLocaleString('ja-JP')}回・${skillCount}スキルの事前集計を保存しました。`)
+
+// The default dataset may advance independently of the historical comparison.
+const historyPath = resolve(root, 'src/data/skillStageVotes.json')
+const history = JSON.parse(await readFile(historyPath, 'utf8'))
+let updated
+try {
+  updated = appendStageVotes(history, snapshot, definition)
+} catch (error) {
+  console.warn(`段階定義 ${definition.version} の得票履歴には追記しません。${error.message}`)
+}
+if (updated && updated !== history) await saveJson(historyPath, updated)

@@ -15,12 +15,13 @@ const folder = definitionDirectory(fileURLToPath(new URL('../', import.meta.url)
 const baseline = readDefinition(folder, 'v1')
 const readData = async name => JSON.parse(await readFile(new URL('../src/data/' + name, import.meta.url), 'utf8'))
 
-test('段階定義の変更履歴は新版順に短い概要だけを表示し、未指定の版は保存済みの更新概要を使う', () => {
+test('変更履歴は新版順に概要と同じ定義の得票を表示し、未集計の版に別の得票を流用しない', async () => {
   const second = readDefinition(folder, 'v2')
+  const { entries } = await readData('skillStageVotes.json')
   const notes = [baseline.summary, second.summary]
-  const history = getSkillStageHistory([baseline, { version: 'v10', summary: '新しい定義' }, second,
-    readDefinition(folder, 'v3'), readDefinition(folder, 'v4'), readDefinition(folder, 'v5')])
-  assert.deepEqual(history, [
+  const history = getSkillStageHistory([baseline, { version: 'v10', summary: '新しい定義', definitionSha256: 'new' }, second,
+    readDefinition(folder, 'v3'), readDefinition(folder, 'v4'), readDefinition(folder, 'v5')], entries.slice(0, 5))
+  assert.deepEqual(history.map(({ version, summary }) => ({ version, summary })), [
     { version: 'v10', summary: '新しい定義' },
     { version: 'v5', summary: 'サガS2・ジューS1/S2の残りHP別の段階と非致死上限を除外' },
     { version: 'v4', summary: '45スキルを強化・発動状態と戦闘条件で分割' },
@@ -28,6 +29,8 @@ test('段階定義の変更履歴は新版順に短い概要だけを表示し�
     { version: 'v2', summary: '操機術師の初撃と上限到達を分割' },
     { version: 'v1', summary: '段階定義の初版' },
   ])
+  assert.deepEqual(history.map(row => row.votes), [null, ...entries.slice(0, 5).reverse().map(row => row.votes)])
+  assert.equal(getSkillStageHistory([{ ...baseline, definitionSha256: second.definitionSha256 }], entries)[0].votes, null)
   assert.deepEqual([baseline.summary, second.summary], notes)
 })
 

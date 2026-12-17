@@ -20,8 +20,8 @@ function Quartiles({ values }: { values: SkillRankStatistics['physical'] }) {
   </>
 }
 
-export function formatAdvantagePercentage(wins: number, count: number) {
-  return count > 0 ? (wins / count * 100).toFixed(1) : '—'
+export function formatAdvantagePercentage(wins: number, count: number, digits = 1) {
+  return count > 0 ? (wins / count * 100).toFixed(digits) : '—'
 }
 
 export default function DamageThreeSkillRankStatisticsTable({ rows, view, advantageUnit }: SkillRankStatisticsProps) {
