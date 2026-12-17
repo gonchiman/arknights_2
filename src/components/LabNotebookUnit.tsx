@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { clampImagePercent, type NotebookImage, type NotebookUnit } from '../lib/labNotebook'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
+import { clampImagePercent, type MarkerColor, type NotebookImage, type NotebookUnit } from '../lib/labNotebook'
 import { loadNotebookImage } from '../lib/labNotebookImages'
 import { LabNotebookDropZone, type NotebookDrop } from './LabNotebookDropZone'
+import { LabNotebookMarkers, NotebookMarkedText, type MarkerSelection } from './LabNotebookMarkers'
 
 export function UnitImage({ image, expanded, toggle }: {
   image: NotebookImage
@@ -100,16 +101,20 @@ type UnitProps = DividerProps & {
   onSwap?: () => void
   onFiles?: NotebookDrop
   onRemove?: () => void
+  onMark: (start: number, end: number, color: MarkerColor | null) => void
   onEdit: (field: HTMLTextAreaElement, composing: boolean) => void
   onLeave: (field: HTMLTextAreaElement) => void
 }
 
 export function LabNotebookUnit({
-  unit, index, percent, onResize, onEdit, onLeave, onFiles, onRemove, swap, onSwapChange, onSwap,
+  unit, index, percent, onResize, onEdit, onLeave, onFiles, onRemove, swap, onSwapChange, onSwap, onMark,
 }: UnitProps) {
   const [expanded, setExpanded] = useState(false)
   const picker = useRef<HTMLInputElement>(null)
   const editor = useRef<HTMLTextAreaElement>(null)
+  const backdrop = useRef<HTMLDivElement>(null)
+  const [selection, setSelection] = useState<MarkerSelection>()
+  const closePalette = useCallback(() => setSelection(undefined), [])
   const composing = useRef(false)
   const beforeZoom = useRef<number | null>(null)
 
@@ -144,13 +149,43 @@ export function LabNotebookUnit({
     }
   }, [])
 
+  useEffect(() => {
+    const field = editor.current!
+    // Native select also covers selection handles and ranges set without a key or mouse event.
+    function showPalette() {
+      const { selectionStart: start, selectionEnd: end } = field
+      if (composing.current || start === end || document.activeElement !== field) return
+      const color = unit.marks?.find(mark => mark.start <= start && end <= mark.end)?.color
+      setSelection({ start, end, color, text: field.value })
+    }
+    field.addEventListener('select', showPalette)
+    return () => field.removeEventListener('select', showPalette)
+  }, [unit.marks])
+
+  function selectMark(event: MouseEvent<HTMLTextAreaElement>) {
+    const field = event.currentTarget
+    if (composing.current || !backdrop.current || field.selectionStart !== field.selectionEnd) return
+    // Blank space can place the caret in the nearest word. Only a direct hit opens that mark.
+    const hit = Array.from(backdrop.current.querySelectorAll('mark')).findIndex(mark =>
+      Array.from(mark.getClientRects()).some(rect => event.clientX >= rect.left && event.clientX <= rect.right &&
+        event.clientY >= rect.top && event.clientY <= rect.bottom))
+    const range = unit.marks?.[hit]
+    if (range) setSelection({ ...range, text: field.value })
+  }
+
   const selected = swap?.from === index
   const swapLabel = selected ? `ユニット${index + 1}の選択を解除`
     : swap ? `ユニット${swap.from + 1}とユニット${index + 1}を入れ替える`
       : `ユニット${index + 1}の位置を入れ替える`
 
   return <div role="group" aria-label={`ユニット${index + 1}`} className="lab-unit"
-    data-expanded={expanded} onKeyDown={event => { if (event.key === 'Escape') setExpanded(false) }}
+    data-expanded={expanded} onKeyDown={event => {
+      if (event.key !== 'Escape' || event.nativeEvent.isComposing) return
+      if (selection) {
+        editor.current?.focus({ preventScroll: true })
+        closePalette()
+      } else setExpanded(false)
+    }}
     data-swap={!swap ? undefined : selected ? 'source' : swap.over === index ? 'target' : 'available'}
     onDragOver={event => {
       if (!swap?.dragging || !event.dataTransfer.types.includes(unitDragType)) return
@@ -190,17 +225,38 @@ export function LabNotebookUnit({
       </>}
     </LabNotebookDropZone>
     <Divider percent={percent} onResize={onResize} />
+    {(selection || !!unit.marks?.length) && <div className="lab-unit-marks" aria-hidden="true" ref={backdrop}>
+      {unit.marks?.length ? <NotebookMarkedText unit={unit} selected={selection} /> : selection?.text}
+    </div>}
     <textarea ref={editor} rows={1} defaultValue={unit.text} spellCheck={false}
       aria-label={`ユニット${index + 1}のテキスト領域`}
-      onPointerDown={() => { if (swap) onSwapChange(null) }}
-      onSelect={event => onEdit(event.currentTarget, composing.current)}
+      onPointerDown={() => {
+        if (swap) onSwapChange(null)
+        closePalette()
+      }}
+      onClick={selectMark}
+      onSelect={event => {
+        onEdit(event.currentTarget, composing.current)
+        if (event.currentTarget.selectionStart === event.currentTarget.selectionEnd) closePalette()
+      }}
       onChange={event => {
+        closePalette()
         if (swap) onSwapChange(null)
         onEdit(event.currentTarget, composing.current)
       }}
-      onCompositionStart={event => { composing.current = true; onEdit(event.currentTarget, true) }}
+      onCompositionStart={event => { composing.current = true; closePalette(); onEdit(event.currentTarget, true) }}
       onCompositionEnd={event => { composing.current = false; onEdit(event.currentTarget, false) }}
       onBlur={event => onLeave(event.currentTarget)} />
+    {selection && <LabNotebookMarkers selection={selection} editor={editor} backdrop={backdrop}
+      onClose={closePalette} onChange={color => {
+        const field = editor.current!
+        if (field.value === selection.text) {
+          field.focus({ preventScroll: true })
+          field.setSelectionRange(selection.end, selection.end)
+          onMark(selection.start, selection.end, color)
+        }
+        closePalette()
+      }} />}
     <div className="lab-unit-actions">
       {onSwap && <button type="button" className="output-icon-button lab-unit-swap"
         aria-label={swapLabel} aria-pressed={selected} disabled={!onFiles} draggable={!!onFiles}
