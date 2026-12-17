@@ -193,6 +193,8 @@ export interface DamageCalculatorThreeInput {
   disablePenetration?: boolean
   /** Counterfactual only: remove modifiers benefiting just one of physical or Arts damage. */
   excludeAttributeEffects?: boolean
+  /** Only for reviewed attribute comparisons of a nonlethal main hit. */
+  ignoreNonlethalCap?: boolean
 }
 
 export interface DamageCalculatorThreeEffectEvaluation {

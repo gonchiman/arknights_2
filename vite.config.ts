@@ -15,8 +15,8 @@ export default defineConfig({
     enforce: 'pre',
     transform(source, id) {
       if (!id.endsWith('.json?skill-stage-summary')) return
-      const { version, summary } = JSON.parse(source)
-      return { code: `export default ${JSON.stringify({ version, summary })}`, map: null }
+      const { version, summary, definitionSha256 } = JSON.parse(source)
+      return { code: `export default ${JSON.stringify({ version, summary, definitionSha256 })}`, map: null }
     },
   }],
   worker: { format: 'es', plugins: () => [icedBrowserPlugin()] },

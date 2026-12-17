@@ -1,0 +1,65 @@
+{
+  "aggregationVersion": "v12",
+  "aggregationPayloadSha256": "f5e3c2ded9c19144541fae7093e0df2f11eba7a399bfcf7d73b277e5db012a77",
+  "gameDataRevision": "270115d3ef5dc0e97530bedc168eb3ddb3d14bc6",
+  "skillDataSha256": "cd70c1e641874c657bbe46ca80b35e8228640f30a58f93841d7a86e29ac000f4",
+  "skillCount": 752,
+  "spawnCount": 11409,
+  "entries": [
+    {
+      "version": "v1",
+      "definitionSha256": "ea2a592f0a4e58afd99ea831d49e22e5ee6aca09583417e00b924463145dd1df",
+      "calculationSha256": "baaf8e5d7482d7bdbfd4b2bde42abc7f015996fc4d43c9d68c3b8d7cd0d0ef95",
+      "votes": {
+        "physicalWins": 4618303.5,
+        "ties": 710455.5,
+        "artsWins": 3250808.9999999995,
+        "count": 8579568
+      }
+    },
+    {
+      "version": "v2",
+      "definitionSha256": "2ef82290a6bc487facfb50da0840f296ac2cd94d69c9db630de181107ea57759",
+      "calculationSha256": "de8e739bcc2d7fe2e0727a3014ea2728eb3b905738cd41c355c52930b0db8c11",
+      "votes": {
+        "physicalWins": 4627926.25,
+        "ties": 710455.5,
+        "artsWins": 3241186.2499999995,
+        "count": 8579568
+      }
+    },
+    {
+      "version": "v3",
+      "definitionSha256": "81e72c8f0e79e01878eb350e4f6677bb78e635e04e61f2836b39ce89d739d071",
+      "calculationSha256": "826e6b309f4b1b3b0c0ec0c05987432c9de73224e76af4f0b6bedf4b01f0e2b4",
+      "votes": {
+        "physicalWins": 4623426.583333332,
+        "ties": 710455.5,
+        "artsWins": 3245685.916666666,
+        "count": 8579568
+      }
+    },
+    {
+      "version": "v4",
+      "definitionSha256": "c63a090079a441378a622835c0d4cab6612c1daa5e61fcc812f2ec1777c0a404",
+      "calculationSha256": "cf9881f2235a3589529f31a0f0cecf9084a1f79db68e8a4492616417b42076e4",
+      "votes": {
+        "physicalWins": 4619540.666666665,
+        "ties": 725690,
+        "artsWins": 3234337.3333333326,
+        "count": 8579568
+      }
+    },
+    {
+      "version": "v5",
+      "definitionSha256": "15d577c6dd8e02d45454dda3f686505fbb08b5ac1c3431fc268b0957b8b2a4db",
+      "calculationSha256": "769caafa0f763f954fd1ba6d27f6f8487640a02993d89970d6093e2440163800",
+      "votes": {
+        "physicalWins": 4630261.666666665,
+        "ties": 710567.5,
+        "artsWins": 3238738.8333333326,
+        "count": 8579568
+      }
+    }
+  ]
+}

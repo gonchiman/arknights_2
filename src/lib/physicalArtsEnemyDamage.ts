@@ -3,7 +3,7 @@ import { getAttributeStageLabel, type DamageThreeAttributeEntry } from './damage
 import { evaluateDamageThreeSkillRankRow } from './damageThreeSkillRankMatrix.ts'
 import { isComparableDamage } from './damageThreeSkillRankStatistics.ts'
 
-export const PHYSICAL_ARTS_ENEMY_DAMAGE_VERSION = 'v1'
+export const PHYSICAL_ARTS_ENEMY_DAMAGE_VERSION = 'v2'
 export const PHYSICAL_ARTS_ENEMY_DAMAGE_AGGREGATION_VERSION = 'v12'
 export const PHYSICAL_ARTS_ENEMY_DAMAGE_EFFECT_POLICY = 'excludeAttributeEffects'
 

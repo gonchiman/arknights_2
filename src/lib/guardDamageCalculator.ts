@@ -35,6 +35,7 @@ export interface GuardActorContext {
 export function buildGuardDamageOutput(input: DamageCalculatorThreeInput, structure: SkillStructure,
   initialErrors: string[] = [], actor?: GuardActorContext, skillActive = true): DamageCalculatorThreeOutput {
   const recipe = structure.guardRecipe!
+  const ignoreNonlethalCap = skillActive && input.ignoreNonlethalCap === true
   const disablePenetration = input.disablePenetration === true || input.excludeAttributeEffects === true
   const criticalChance = (modifiers: GuardPassiveModifiers) =>
     disablePenetration && modifiers.criticalDefenseIgnoreRatio !== undefined
@@ -56,10 +57,16 @@ export function buildGuardDamageOutput(input: DamageCalculatorThreeInput, struct
   try { inputs = mergeGuardInputs([TARGET_INPUT], getGuardPassiveInputs(input.operator.operatorId), recipe.inputs,
     recipe.stages.some(stage => stage.elementalBuildups?.length) ? ELEMENTAL_BUILDUP_INPUTS : []) }
   catch (error) { reasons.push(message(error)) }
+  if (ignoreNonlethalCap) inputs = inputs.filter(input => input.key !== 'targetCurrentHp')
   const resolved = resolveGuardConditions(inputs, suppliedConditions)
   const conditions = resolved.values
   reasons.push(...resolved.errors)
   for (const requirement of recipe.conditionRequirements ?? []) try {
+    // Saga's native HP=1 prerequisite only applies to a target already critically wounded.
+    if (ignoreNonlethalCap && requirement.condition.input === 'targetCurrentHp') {
+      if (conditions.targetCriticallyWounded) reasons.push('重傷状態の対象は属性比較の対象外です。')
+      continue
+    }
     if ((!requirement.when || guardConditionMatches(requirement.when, conditions))
       && !guardConditionMatches(requirement.condition, conditions)) reasons.push(requirement.reason)
   } catch (error) { reasons.push(message(error)) }
@@ -96,7 +103,8 @@ export function buildGuardDamageOutput(input: DamageCalculatorThreeInput, struct
   const kind = stage?.kind ?? 'NORMAL'
   const evaluatePassives = actor?.evaluatePassives ?? evaluateGuardPassives
   const passiveContext = { kind, skillIndex: skillActive ? recipe.skillIndex : 0, skillActive, stageId: stage?.id ?? '', stage,
-    phaseIndex: input.phaseIndex, operatorLevel: input.operatorLevel, excludeAttributeEffects: input.excludeAttributeEffects }
+    phaseIndex: input.phaseIndex, operatorLevel: input.operatorLevel, excludeAttributeEffects: input.excludeAttributeEffects,
+    ignoreNonlethalCap }
   const nativePassive = evaluatePassives(input.operator, conditions, passiveContext)
   let passive = nativePassive
   reasons.push(...passive.blockers, ...(stage?.unresolved ?? []))
@@ -261,7 +269,8 @@ export function buildGuardDamageOutput(input: DamageCalculatorThreeInput, struct
       throw new RangeError('召喚者の攻撃力を参照する攻撃の計算条件を確認できません。')
     return calculateAttackPipeline(actor.ownerAttackStat, { attackScale: value(action.scale, 1) })
   }
-  const scopeNotes = [...(recipe.notes ?? []), ...(stage?.notes ?? []), ...passive.notes,
+  const scopeNotes = ignoreNonlethalCap ? ['重傷前の主攻撃を、HPを1残す上限の適用前に比較します。']
+    : [...(recipe.notes ?? []), ...(stage?.notes ?? []), ...passive.notes,
     '選択したHP・状態・累積数が一定の条件で評価します。回復・移動・途中撃破による時間変化は含めません。']
   const directActions = actions.filter(action => action.timing !== 'PER_SECOND')
   const periodicActions = actions.filter(action => action.timing === 'PER_SECOND')
@@ -270,7 +279,8 @@ export function buildGuardDamageOutput(input: DamageCalculatorThreeInput, struct
   const elementalBuildupDefinitions = [...(stage?.elementalBuildups ?? []), ...(nativePassive.elementalBuildups ?? [])]
   const hasElementalBuildup = elementalBuildupDefinitions.length > 0
   const canShowDps = kind === 'NORMAL' && interval !== null && !stage?.dpsUnsupportedReason && damageCapPerTarget === null && !hasElementalBuildup
-  const dpsReason = canShowDps ? null : stage?.dpsUnsupportedReason ?? (hasElementalBuildup
+  const dpsReason = canShowDps ? null : ignoreNonlethalCap ? '属性比較では主攻撃1回のダメージを計算します。'
+    : stage?.dpsUnsupportedReason ?? (hasElementalBuildup
     ? '元素損傷を含む1回分の値です。爆発開始・終了をまたぐDPSは未対応です。' : damageCapPerTarget !== null
     ? 'ダメージ上限を適用した1回の値です。命中後のHP変化・対象変更を含むDPSは計算しません。'
     : kind === 'NEXT_ATTACK' ? '強化攻撃1回の値です。SP回復を含む周期DPSは計算しません。'

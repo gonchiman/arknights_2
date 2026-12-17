@@ -824,7 +824,12 @@ test('全8グループの仮想対応段階は直接攻撃を欠落なく表示�
     if (entry.kind !== 'NORMAL' && [...output.physical, ...output.arts].some(row => row.dps !== null)) {
       failures.push(`${entry.key}: 非通常型にDPSが生成された`)
     }
-    assert.deepEqual(output.reference, reference)
+    if (['skchr_saga_2', 'skchr_ju_1', 'skchr_ju_2'].includes(entry.skill.skillId)) {
+      // Native DC3 keeps its HP input. At the default 10,000 HP these hits do not reach the cap.
+      assert.equal(output.reference.perAttack, reference.perAttack)
+      assert.ok(reference.fields.some(field => field.key === 'guard.targetCurrentHp'))
+      assert.ok(!output.reference.fields.some(field => field.key === 'guard.targetCurrentHp'))
+    } else assert.deepEqual(output.reference, reference)
     kinds.add(entry.kind)
     checked++
   }

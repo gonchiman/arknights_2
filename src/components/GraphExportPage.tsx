@@ -379,7 +379,8 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
     }
     if (document.kind === 'skill-stage-history') {
       return prepareComparisonTableImage({
-        title: document.title, conditions: document.conditions, filenameConditions: [document.rows[0].version],
+        title: document.title, conditions: document.conditions,
+        filenameConditions: [document.rows[0].version, ...document.conditions],
         table: <SkillStageHistoryTable rows={document.rows} />,
       }, VOTE_EXPORT_ASPECT, VOTE_EXPORT_WIDTH)
     }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import archivedTotals from '../data/physicalArtsEnemyDamageTotalsV8.json'
+import archivedTotals from '../data/physicalArtsEnemyDamageTotalsV9.json'
 import { openGraphExport, readGraphExportDraft, type EnemyDamageTotalsTableImageSource } from '../lib/graphExportDraft'
 import { HOME_LINK, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_ITEM, PHYSICAL_ARTS_LAB_ITEM } from '../lib/navigation'
 import { getProfessionLabel } from '../lib/operatorFilters'
@@ -83,6 +83,9 @@ export default function PhysicalArtsEnemyDamageTotalsPage({ exportReturn }: { ex
     const view = draft?.returnView
     if (view?.tab === 'enemy-damage-totals' && view.aggregationVersion === archive.aggregationVersion) {
       if (selectionsByEntry.has(view.entryId)) return view
+      // Both v8 remaining-HP choices now lead to the same main hit.
+      const mergedKey = view.entryId.replace(/:target-hp-(?:1000|10000)$/, '')
+      if (selectionsByEntry.has(mergedKey)) return { ...view, entryId: mergedKey }
       // v6 Liberators used full charge. For v4 condition groups the first
       // entry is the original DC3 default, verified when building the archive.
       const previous = selectionsByEntry.get(view.entryId + ':charge-100')

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { classifySkill } from '../src/lib/classifier.ts'
 import type { ExpandedOperatorSource } from '../src/lib/expandedCombatTypes.ts'
-import { getOrderedDamageThreeAttributeEntries, getPhysicalArtsStageEntries } from '../src/lib/damageCalculatorThreeAttributeComparison.ts'
+import { evaluateDamageThreeAttributeComparison, getOrderedDamageThreeAttributeEntries, getPhysicalArtsStageEntries } from '../src/lib/damageCalculatorThreeAttributeComparison.ts'
 import { evaluateDamageThreeComparisonEntry } from '../src/lib/damageCalculatorThreeComparison.ts'
 import { evaluateDamageThreePairedAttacks } from '../src/lib/damageCalculatorThreeAttributeTables.ts'
 import { filterDamageThreeSkillEntries } from '../src/lib/damageThreeSkillFilters.ts'
@@ -196,6 +196,60 @@ test('強化・戦闘条件は指定した主攻撃だけを分割し、手動DC
     { kind: 'ALL', query: 'エイヤフィヤトラ S1 2回目以降', profession: 'ALL', rarity: 'ALL' })
   assert.equal(found.length, 1)
   assert.equal(found[0].conditionState?.values['guard.skillActivationCount'], 2)
+})
+
+test('サガS2とジューS1・S2の属性比較だけでHP1残しを外し、通常のDC3は残りHPで制限する', () => {
+  const common = { defense: 0, resistance: 20, enemyCount: 1 }
+  for (const [id, index, attack] of [
+    ['char_362_saga', 2, 2460], ['char_4221_ju', 1, 2650], ['char_4221_ju', 2, 2120],
+  ] as const) {
+    const skill = record(id, index)
+    const comparable = getPhysicalArtsStageEntries([skill]).filter(entry => entry.capability.supported)
+    assert.equal(comparable.length, 1)
+    const [entry] = comparable
+    assert.equal(entry.stageGroupKey, undefined)
+    assert.ok(!entry.key.includes('target-hp-'))
+    const overrides = { 'guard.targetCurrentHp': 1000 }
+    for (const excludeAttributeEffects of [true, false]) {
+      const paired = evaluateDamageThreePairedAttacks({ entry, enemyCount: 1, overrides, excludeAttributeEffects }, [common])
+      assert.deepEqual(paired.errors, [], entry.key)
+      assert.deepEqual(paired.cells, [{ physical: attack, arts: attack * 0.8 }])
+      assert.equal(paired.reference.fields.some(f => f.key === 'guard.targetCurrentHp'), false)
+      assert.equal(paired.reference.output?.guard?.evaluations.some(e => e.item === '対象ごとのダメージ上限' && e.status === 'APPLIED'), false)
+      assert.equal(paired.reference.fields.find(f => f.key === 'guard.targetCriticallyWounded')?.locked, true)
+    }
+    const comparison = evaluateDamageThreeAttributeComparison({ entry, common, overrides, targetType: 'ARTS', axis: 'resistance' })
+    assert.deepEqual(comparison.errors, [])
+    assert.deepEqual([comparison.original.perAttack, comparison.changed?.perAttack], [attack, attack * 0.8])
+    const native = evaluateDamageThreeComparisonEntry(entry, common, overrides)
+    assert.equal(native.perAttack, 999)
+    assert.equal(native.fields.find(f => f.key === 'guard.targetCurrentHp')?.value, 1000)
+    const atOne = { 'guard.targetCurrentHp': 1 }
+    assert.equal(evaluateDamageThreeComparisonEntry(entry, common, atOne).perAttack, 0)
+    const paired = evaluateDamageThreePairedAttacks({ entry, enemyCount: 1, overrides: atOne }, [common])
+    assert.deepEqual(paired.cells, [{ physical: attack, arts: attack * 0.8 }])
+    const wounded = evaluateDamageThreePairedAttacks({
+      entry, enemyCount: 1, overrides: { 'guard.targetCriticallyWounded': true },
+    }, [common])
+    assert.ok(wounded.errors.some(error => error.includes('重傷')))
+  }
+})
+
+test('残りHPの上限を外しても発動条件・倍率に使うHP割合と対象外の非致死攻撃は維持する', () => {
+  const [ju] = getPhysicalArtsStageEntries([record('char_4221_ju', 1)])
+  const pair = { defense: 0, resistance: 0 }
+  const compare = (percent: number) => evaluateDamageThreePairedAttacks({
+    entry: ju, enemyCount: 1, overrides: { 'guard.targetHpPercent': percent },
+  }, [pair])
+  assert.deepEqual(compare(50).errors, [])
+  assert.ok(compare(51).errors.some(error => error.includes('50%')))
+  const [first, low] = getPhysicalArtsStageEntries([record('char_145_prove', 1)]).filter(entry => entry.conditionState)
+  assert.deepEqual([first, low].map(entry => entry.conditionState!.values['guard.targetHpPercent']), [100, 1])
+  const [saga] = getPhysicalArtsStageEntries([record('char_362_saga', 3)]).filter(entry => entry.stageId === 'first')
+  const kept = evaluateDamageThreePairedAttacks({
+    entry: saga, enemyCount: 1, overrides: { 'guard.targetCurrentHp': 100 },
+  }, [pair])
+  assert.deepEqual(kept.cells, [{ physical: 99, arts: 99 }])
 })
 
 test('発動回数の既定値と各段階で使う値、敵から取得する術耐性を区別する', () => {

@@ -7,7 +7,19 @@
 ホーム / 物理・術比較ラボ / 分析ページ の「参照」から [スキル段階定義](../../src/components/SkillStageDefinitionsPage.tsx)（`#/labs/physical-arts/skill-stage-definitions`）を開く。
 
 - [保存した各版](../../src/data/skill-stage-definitions/)の版番号と更新概要を読み、番号の大きい順に表示する。先頭の版に「最新版」を付ける。新しい版を追加すると、その版の更新概要が履歴に入る。表示だけ短くする場合は [shortSummaries](../../src/lib/skillStageDefinitionVersions.ts) に短文を登録する。保存済みの定義や各分析の使用版は変更しない。
-- 「変更履歴」の右矢印から「グラフ出力」を開き、「ダウンロード」で全行のPNGを取得する。表示と出力に同じ[履歴表](../../src/components/SkillStageHistoryTable.tsx)を使い、[表画像の共通処理](../../src/components/prepareComparisonTableImage.tsx)で縦横比16:9、1,920×1,080pxにする。[v2・v1の出力見本](examples/history.png)はこの手順で保存したもの。
+- 「全体の得票率」はメインストーリーの全敵（敵集計v12、有効出現11,409回）と全出力型の752スキルを対象に、属性限定効果を除外してスキル単位で集計した。各判定の票数を同じ8,579,568票で割り、百分率を小数第2位まで表示する。「同じ」も分母に含む。段階数が増えても1スキルの持ち票は変わらない。
+- [得票履歴](../../src/data/skillStageVotes.json)には各版の丸める前の票数と、段階定義・計算コード・共通の入力データを識別するハッシュを保存する。v1〜v5は順に `427b5a1e`、`60af52af`、`e90239bb`、`be72ede9`、`a7d11ca5` の `src/data/damageThreeEnemySpawnDefault.json` から「全体」の `statistics.rows[0].skill` を取得した。対応する版番号と定義ハッシュの得票がなければ「—」を表示する。
+- 「変更履歴」の右矢印から「グラフ出力」を開き、「ダウンロード」で全行のPNGを取得する。表示と出力に同じ[履歴表](../../src/components/SkillStageHistoryTable.tsx)を使い、[表画像の共通処理](../../src/components/prepareComparisonTableImage.tsx)で縦横比16:9、1,920×1,080pxにする。[v5〜v1の出力見本](examples/history.png)は上記の条件で、数値の文字サイズを共通の自動調整にして保存したもの。
+
+## v5
+
+[段階定義v5](../../src/data/skill-stage-definitions/v5.json)では、サガS2の初撃とジューS1・S2の主攻撃について、残りHP10,000と1,000の2条件を各1段階に統合した。全1,161段階のうち345人・752スキル・922段階が比較可能。v4の6行を3行に置き換え、ほかの1,155行は維持した。
+
+- [属性比較](../dc3-skill-attribute-matrix/comparison-rules.md#v16)では、防御力・術耐性で軽減した後、HPを1残す上限を適用する前の主攻撃を比較する。3段階には `ignoreNonlethalCap: true` を記録し、残りHPの数値入力とv4の分割用キーを外した。敵ごとの残りHPは推定しない。
+- 重傷前の対象に限定する。サガS2の強制撃破とジューS2の追加ダメージは比較に含めない。ジューS1のHP50%以下という発動条件を維持し、自動集計ではHP割合に従来の25%を使う。
+- 通常のDC3や実際のダメージ内訳は従来どおり。サガS3、羅小黒S1・S2、プロヴァンスS1などの条件は変更していない。
+
+v4の得票はコミット `f4af5e8b` の `src/data/damageThreeEnemySpawnDefault.json`（Git blob `c4558f74206523680a63c501ce9a061ed38d5381`）で確認できる。[合計ダメージv8](../physical-arts-enemy-damage-totals/README.md#v8)の再計算にも同コミットを使う。
 
 ## v4
 
@@ -148,4 +160,5 @@ v3の得票はコミット `d597e347` の `src/data/damageThreeEnemySpawnDefault
 2. 適用条件、採用値、出力型、比較の可否などを変更したときは、変更した計算コードを先にコミットする。例えば `npm run archive:skill-stages -- v2 "変更した条件と対象スキルを一文で記載"` で次の版を保存する。末尾にデータの作業フォルダも指定できる。既存版の上書き、欠番、同内容の再発行は拒否する。
 3. `npm run diff:skill-stages -- v1 v2` で追加、削除、変更前後の値と共通条件を確認し、更新概要と照合する。引数を省くと最新版とその前版を比較する。初版だけのときは全行を追加として扱う。
 4. `npm run generate:dc3-enemy-default` で得票の事前集計を更新する。別の作業フォルダの確認済みデータを使う場合は末尾に `-- <作業フォルダ>` を付ける。実際の定義が最新版と一致したときだけ版とハッシュを記録する。得票ページでは読み込んだスキルと計算コードの一致を確認できた場合に版を表示する。
-5. 合計ダメージの分析版v1〜v5は同じ保存データに基づき、[段階定義v1に固定](../../src/lib/skillStageDefinitionVersions.ts)している。定義が変わった結果を公開する場合、過去の集計を残して新しい集計と対応版を保存する。分析版v8の保存・照合には `node --experimental-strip-types scripts/generatePhysicalArtsEnemyDamageTotalsV8.mjs` を使う。`npm test` と `npm run build` で確認する。
+   同時に[得票履歴の追記処理](../../scripts/lib/skillStageVotes.mjs)が、過去と同じ集計条件で次の段階定義の結果を追加する。再実行しても既存の票数は上書きしない。条件やハッシュの不一致、欠番がある場合は警告を出して履歴を維持する。公開前に履歴の版、得票率と元の事前集計を照合する。
+5. 合計ダメージの分析版v1〜v5は同じ保存データに基づき、[段階定義v1に固定](../../src/lib/skillStageDefinitionVersions.ts)している。定義が変わった結果を公開する場合、過去の集計を残して新しい集計と対応版を保存する。分析版v9の保存・照合には `node --experimental-strip-types scripts/generatePhysicalArtsEnemyDamageTotalsV9.mjs` を使う。`npm test` と `npm run build` で確認する。

@@ -1,6 +1,7 @@
 import type { SkillRecord } from '../types/skill.ts'
 import type { ComparisonConditionField } from './damageCalculatorThreeComparison.ts'
 import { getPhysicalArtsStageEntries, type DamageThreeAttributeEntry } from './damageCalculatorThreeAttributeComparison.ts'
+import { ignoresNonlethalCap } from './physicalArtsCondition.ts'
 import { evaluateVirtualSkillRankRow } from './damageThreeSkillRankMatrix.ts'
 import { isComparableDamage } from './damageThreeSkillRankStatistics.ts'
 import { getPhysicalArtsEnemyDamageStageLabel, PHYSICAL_ARTS_ENEMY_DAMAGE_EFFECT_POLICY } from './physicalArtsEnemyDamage.ts'
@@ -27,6 +28,7 @@ export interface SkillStageDefinition {
   skillIndex: number
   skillName: string
   stageGroupKey?: string
+  ignoreNonlethalCap?: true
   stageId: string
   label: string
   kind: DamageThreeAttributeEntry['kind']
@@ -82,13 +84,17 @@ export function collectSkillStageDefinitions(rows: readonly SkillRecord[]): Skil
         ...(options ? { options: options.map(({ value, label }) => ({ value, label })) } : {}),
       }
     }).sort(byKey)
-    const requirements = structure.guardRecipe?.conditionRequirements?.map(rule => ({
-      when: rule.when ? guardCondition(rule.when) : null,
-      condition: guardCondition(rule.condition), reason: rule.reason,
-      ...(rule.supportedCondition ? { supportedCondition: rule.supportedCondition } : {}),
-    }))
+    const ignoreNonlethalCap = ignoresNonlethalCap(skillId, stageId)
+    const requirements = structure.guardRecipe?.conditionRequirements
+      ?.filter(rule => !ignoreNonlethalCap || rule.condition.input !== 'targetCurrentHp')
+      .map(rule => ({
+        when: rule.when ? guardCondition(rule.when) : null,
+        condition: guardCondition(rule.condition), reason: rule.reason,
+        ...(rule.supportedCondition ? { supportedCondition: rule.supportedCondition } : {}),
+      }))
     return {
       key, operatorId, operatorName, skillId, skillIndex, skillName,
+      ...(ignoreNonlethalCap ? { ignoreNonlethalCap: true } : {}),
       ...(entry.stageGroupKey ? { stageGroupKey: entry.stageGroupKey } : {}),
       stageId, label: getPhysicalArtsEnemyDamageStageLabel(entry), kind, phaseIndex, operatorLevel, levelIndex,
       when: stageCondition(entry), ...(requirements?.length ? { requirements } : {}), fields,

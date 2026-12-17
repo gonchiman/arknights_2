@@ -1,5 +1,5 @@
 import type { SkillRecord } from '../types/skill.ts'
-import type { PhysicalArtsConditionState } from './physicalArtsCondition.ts'
+import { ignoresNonlethalCap, type PhysicalArtsConditionState } from './physicalArtsCondition.ts'
 import type { HpDamageType } from './damageCalculator.ts'
 import type { ElementalBuildupResult } from './elementalBuildup.ts'
 import {
@@ -38,6 +38,8 @@ export interface DamageThreeComparisonCommon { defense: number; resistance: numb
 export type DamageThreeComparisonOverrides = Record<string, number | string | boolean | undefined>
 /** Optional per-evaluation settings; normal comparison callers keep their existing defaults. */
 export interface DamageThreeComparisonEvaluationOptions {
+  /** Includes the reference hit and both attributes, independent of penetration settings. */
+  attributeComparison?: boolean
   normalAttack?: boolean
   includeCycleAverageDps?: boolean
   operatorLevel?: number
@@ -185,6 +187,8 @@ export function evaluateDamageThreeComparisonEntry(
     ? output.guard.inputs.map(input => ({ ...input, key: `guard.${input.key}`,
       value: output!.guard!.conditions[input.key] ?? input.defaultValue,
       locked: ['actualAttackTargetCount', 'enemyResistance'].includes(input.key) || fixed?.key === `guard.${input.key}`
+        || (input.key === 'targetCriticallyWounded' && !!options.attributeComparison && !options.normalAttack
+          && ignoresNonlethalCap(entry.skill.skillId, entry.stageId))
         || (!!state && Object.hasOwn(state.values, `guard.${input.key}`))
         || (!options.normalAttack && !!entry.droneState && input.key === 'droneState')
         || (!!charge && input.key === 'traitChargePercent')
@@ -282,6 +286,7 @@ function calculate(entry: DamageThreeComparisonEntry, common: DamageThreeCompari
     phaseIndex: entry.phaseIndex, operatorLevel: options.operatorLevel ?? entry.operatorLevel, trust: options.trust ?? 100,
     skillLevelIndex: entry.levelIndex, conditions, enemy: { defense: common.defense, resistance: common.resistance },
     ...(options.virtualMainAttackType === undefined ? {} : { virtualMainAttackType: options.virtualMainAttackType }),
+    ignoreNonlethalCap: !!options.attributeComparison && !options.normalAttack && ignoresNonlethalCap(entry.skill.skillId, entry.stageId),
     disablePenetration: options.disablePenetration, excludeAttributeEffects: options.excludeAttributeEffects })
 }
 

@@ -19,8 +19,8 @@ export function fractionalVoteNote(rows: readonly WeightedVotes[], unit: VoteDis
   return hasFraction ? FRACTIONAL_VOTE_NOTE : undefined
 }
 
-export function votePercentage(votes: number, total: number) {
-  return total > 0 ? formatAdvantagePercentage(votes, total) + '%' : '—'
+export function votePercentage(votes: number, total: number, digits = 1) {
+  return total > 0 ? formatAdvantagePercentage(votes, total, digits) + '%' : '—'
 }
 
 export function VoteCells({ votes, unit = 'votes' }: { votes: WeightedVotes; unit?: VoteDisplayUnit }) {

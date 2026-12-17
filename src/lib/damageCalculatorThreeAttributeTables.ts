@@ -197,6 +197,7 @@ export function evaluateAttackAttributeTables(attack: number, ranges?: AttackAtt
 function createAttributeEvaluator(input: DamageThreeAttributeTablesInput, table: 'rating' | 'rank') {
   const { entry, enemyCount, overrides = {} } = input
   const settings: DamageThreeComparisonEvaluationOptions = {
+    attributeComparison: true,
     ...(input.operatorLevel === undefined ? {} : { operatorLevel: input.operatorLevel }),
     ...(input.trust === undefined ? {} : { trust: input.trust }),
     disablePenetration: input.disablePenetration,
