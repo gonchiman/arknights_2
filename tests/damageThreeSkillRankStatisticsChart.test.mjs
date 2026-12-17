@@ -753,8 +753,8 @@ test('合計ダメージの各タブで分析版と共通の段階定義を区�
   const panels = html.split('role="tabpanel"').slice(1)
   assert.equal(panels.length, 3)
   for (const panel of panels) {
-    assert.match(panel, /分析版 v9/)
-    assert.deepEqual(panel.match(/段階定義 v\d+/g), ['段階定義 v5'])
+    assert.match(panel, /分析版 v10/)
+    assert.deepEqual(panel.match(/段階定義 v\d+/g), ['段階定義 v6'])
   }
 })
 
