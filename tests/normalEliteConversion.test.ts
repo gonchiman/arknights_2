@@ -4,7 +4,8 @@ import test from 'node:test'
 import { createEnemyAggregationClient, getEnemyMainStoryScope } from '../src/lib/enemyAggregationData.ts'
 import type { EnemyHistogramCounts } from '../src/lib/enemyHistogramCounts.ts'
 import {
-  buildConversionReference, buildOtherConversionReferences, CONVERSION_ENEMIES, CONVERSION_VERSION, conversionDocuments, conversionRows,
+  buildConversionReference, buildConversionReferences, CONVERSION_ENEMIES, CONVERSION_LINES, CONVERSION_VERSION,
+  conversionDocuments, conversionRows, conversionSelectionLabel, conversionSeries, formatConversionDifference,
   formatConversionNumber, formatConversionZ, getConversion, isConversionReference, isConversionSelection,
 } from '../src/lib/normalEliteConversion.ts'
 import { NORMAL_ELITE_AGGREGATION_VERSION } from '../src/lib/normalEliteStats.ts'
@@ -29,8 +30,9 @@ test('v1 reproduces v12 counts and conversions for both scopes, both units and a
     [all, 'SPAWNS', [63395, 63188, 52719, 10469], ['736.05', '733.94', '580.00', '968.07'], ['+1.063', '+1.071', '+1.296', '+0.395']],
     [all, 'TYPES', [1162, 1078, 555, 523], ['834.00', '820.08', '575.01', '951.01'], ['+0.587', '+0.677', '+0.948', '+0.443']],
   ] as const) {
+    const references = buildConversionReferences(scope.rows, scope.counts, unit)
     const results = CONVERSION_ENEMIES.map(([enemy]) => {
-      const ref = buildConversionReference(scope.rows, scope.counts, unit, enemy)
+      const ref = references[enemy]
       assert.ok(ref)
       const { defense, z, slope, intercept, zero } = getConversion(ref, 40)
       assert.ok(Math.abs(defense - (slope * 40 + intercept)) < 1e-10)
@@ -42,11 +44,10 @@ test('v1 reproduces v12 counts and conversions for both scopes, both units and a
     assert.deepEqual(results.map(row => row.defense), defenses)
     assert.deepEqual(results.map(row => row.score), scores)
 
-    const reference = buildConversionReference(scope.rows, scope.counts, unit, 'normal')
+    const { normal: reference, ...otherReferences } = references
     assert.ok(reference)
-    const otherReferences = buildOtherConversionReferences(scope.rows, scope.counts, unit, 'normal')
-    assert.ok(otherReferences)
     assert.deepEqual(Object.keys(otherReferences), ['all', 'both', 'elite'])
+
     for (const mode of ['chart', 'table'] as const) {
       const document = {
         kind: 'normal-elite-conversion', title: '防御力・術耐性のZスコア換算', analysisVersion: CONVERSION_VERSION,
@@ -61,8 +62,26 @@ test('v1 reproduces v12 counts and conversions for both scopes, both units and a
         reference: buildConversionReference(scope.rows, scope.counts, unit, enemy),
       })))
       assert.equal(document.selection.enemy, 'normal')
+      assert.deepEqual(conversionSeries(document), [{ enemy: 'normal', label: '通常敵', reference }])
       assert.deepEqual(conversionDocuments(document), [document])
       assert.deepEqual(conversionDocuments({ ...document, otherReferences: { all: otherReferences.all } }), [document])
+
+      const enemy = CONVERSION_LINES.map(([key]) => key)
+      const overlay = {
+        ...document, otherReferences, selection: { ...document.selection, enemy, resistance: 40 },
+        conditions: [document.conditions[0], document.conditions[1], conversionSelectionLabel(enemy)],
+      }
+      const lines = conversionSeries(overlay)
+      assert.deepEqual(lines.map(line => line.label), ['通常敵', 'エリート', '合算', '全敵'])
+      const points = lines.map(line => getConversion(line.reference, overlay.selection.resistance))
+      assert.deepEqual(points.map(row => formatConversionNumber(row.defense)), [defenses[2], defenses[3], defenses[1], defenses[0]])
+      assert.deepEqual(points.map(row => formatConversionZ(row.z)), [scores[2], scores[3], scores[1], scores[0]])
+      if (scope === main && unit === 'SPAWNS') {
+        assert.equal(formatConversionDifference(points[1].defense - points[0].defense), '+212.62')
+        const start = lines.map(line => getConversion(line.reference, 0).defense)
+        // Subtracting the displayed values (−321.15 and −215.02) would yield −106.13.
+        assert.equal(formatConversionDifference(start[1] - start[0]), '−106.14')
+      }
     }
   }
 
@@ -97,7 +116,8 @@ test('both statistics use the same unique spawned IDs and population weights', (
     count: 2, defenseMean: 20, defenseSd: 20, resistanceMean: 10, resistanceSd: 10,
   })
   assert.equal(buildConversionReference(rows, counts, 'TYPES', 'elite'), null)
-  assert.equal(buildOtherConversionReferences(rows, counts, 'TYPES', 'normal'), undefined)
+  assert.deepEqual(Object.keys(buildConversionReferences(rows, counts, 'TYPES')), ['all', 'both', 'normal'])
+  assert.deepEqual(buildConversionReferences([], counts, 'TYPES'), {})
   assert.equal(buildConversionReference([a, row('b', 10, 0)], counts, 'SPAWNS', 'all'), null)
   assert.equal(buildConversionReference([a, row('b', 0, 10)], counts, 'SPAWNS', 'all'), null)
 })
@@ -112,6 +132,7 @@ test('the table inserts one extra probe in order and preserves negative defense'
   for (const value of [0, 40, 100]) assert.equal(conversionRows(reference, value).length, 11)
   assert.equal(formatConversionNumber(-1234.5), '−1,234.50')
   assert.equal(formatConversionNumber(-0.004), '0.00')
+  assert.deepEqual([1234, -0.004, 0, -10.8].map(formatConversionDifference), ['+1,234.00', '0.00', '0.00', '−10.80'])
   assert.equal(formatConversionNumber(11409, 0), '11,409')
   assert.deepEqual([0.15, -0.1235, -0.0004, 0].map(formatConversionZ), ['+0.150', '−0.124', '0.000', '0.000'])
 })
@@ -119,9 +140,14 @@ test('the table inserts one extra probe in order and preserves negative defense'
 test('export snapshots require valid choices, integer resistance and positive standard deviations', () => {
   const selection = { scope: 'main', unit: 'SPAWNS', enemy: 'all', resistance: 0, mode: 'chart' }
   assert.ok(isConversionSelection(selection))
+  assert.ok(isConversionSelection({ ...selection, enemy: ['both', 'elite'] }))
+  assert.equal(conversionSelectionLabel('both'), '通常敵＋エリート')
+  assert.equal(conversionSelectionLabel(['both', 'elite']), 'エリート・合算')
   assert.ok(isConversionSelection({ scope: 'all', unit: 'TYPES', enemy: 'both', resistance: 100, mode: 'table' }))
   for (const patch of [
     { scope: 'other' }, { unit: 'MAPS' }, { enemy: 'boss' }, { mode: 'list' },
+    ...[[], ['elite'], ['all', 'all'], ['all', 'boss'], ['normal', null], ['all', 'normal', 'elite', 'both', 'normal']]
+      .map(enemy => ({ enemy })),
     ...[-1, 101, 1.2, '40', NaN, null].map(resistance => ({ resistance })),
   ]) assert.equal(isConversionSelection({ ...selection, ...patch }), false)
   assert.ok(isConversionReference(reference))

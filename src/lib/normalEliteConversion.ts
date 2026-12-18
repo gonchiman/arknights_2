@@ -10,13 +10,16 @@ export const CONVERSION_VIEWS = [['chart', 'グラフ'], ['table', 'テーブル
 export const CONVERSION_ENEMIES = [
   ['all', '全敵'], ['both', '通常敵＋エリート'], ['normal', '通常敵'], ['elite', 'エリート'],
 ] as const
+export const CONVERSION_LINES = [
+  ['normal', '通常敵'], ['elite', 'エリート'], ['both', '合算'], ['all', '全敵'],
+] as const
 
 export type ConversionEnemy = typeof CONVERSION_ENEMIES[number][0]
 
 export interface ConversionSelection {
   scope: EnemyAggregationScope
   unit: NormalEliteUnit
-  enemy: ConversionEnemy
+  enemy: ConversionEnemy | ConversionEnemy[]
   resistance: number
   mode: typeof CONVERSION_VIEWS[number][0]
 }
@@ -29,11 +32,24 @@ export interface ConversionReference {
   resistanceSd: number
 }
 
+export interface ConversionSeries {
+  enemy: ConversionEnemy
+  label: string
+  reference: ConversionReference
+}
+
+export function isConversionEnemy(value: unknown): value is ConversionEnemy {
+  return CONVERSION_ENEMIES.some(([key]) => key === value)
+}
+
 export function isConversionSelection(value: unknown): value is ConversionSelection {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false
   const { scope, unit, enemy, resistance, mode } = value as Partial<ConversionSelection>
   return (scope === 'main' || scope === 'all') && (unit === 'SPAWNS' || unit === 'TYPES')
-    && CONVERSION_ENEMIES.some(([key]) => key === enemy)
+    && (Array.isArray(enemy)
+      ? enemy.length >= 2 && enemy.length <= CONVERSION_LINES.length
+        && new Set(enemy).size === enemy.length && Array.from(enemy).every(isConversionEnemy)
+      : isConversionEnemy(enemy))
     && typeof resistance === 'number' && Number.isInteger(resistance) && resistance >= 0 && resistance <= 100
     && CONVERSION_VIEWS.some(([key]) => key === mode)
 }
@@ -73,20 +89,44 @@ export function buildConversionReference(
   return isConversionReference(reference) ? reference : null
 }
 
-export function buildOtherConversionReferences(
+export function buildConversionReferences(
   rows: readonly EnemyRecord[],
   counts: EnemyHistogramCounts,
   unit: NormalEliteUnit,
-  selected: ConversionEnemy,
-) {
-  const otherReferences: Partial<Record<ConversionEnemy, ConversionReference>> = {}
+): Partial<Record<ConversionEnemy, ConversionReference>> {
+  const references: Partial<Record<ConversionEnemy, ConversionReference>> = {}
   for (const [enemy] of CONVERSION_ENEMIES) {
-    if (enemy === selected) continue
     const reference = buildConversionReference(rows, counts, unit, enemy)
-    if (!reference) return undefined
-    otherReferences[enemy] = reference
+    if (reference) references[enemy] = reference
   }
-  return otherReferences
+  return references
+}
+
+function selectedLines(enemy: ConversionSelection['enemy']) {
+  const selected = Array.isArray(enemy) ? enemy : [enemy]
+  return CONVERSION_LINES.filter(([key]) => selected.includes(key))
+}
+
+export function conversionSelectionLabel(enemy: ConversionSelection['enemy']): string {
+  if (!Array.isArray(enemy)) return CONVERSION_ENEMIES.find(([key]) => key === enemy)![1]
+  return selectedLines(enemy).map(([, label]) => label).join('・')
+}
+
+// The first selection occupies the original single-image reference slot.
+function referenceFor(document: GraphExportConversionDocument, enemy: ConversionEnemy) {
+  const selected = document.selection.enemy
+  const first = Array.isArray(selected) ? selected[0] : selected
+  return enemy === first ? document.reference : document.otherReferences?.[enemy]
+}
+
+export function conversionSeries(document: GraphExportConversionDocument): ConversionSeries[] {
+  const series: ConversionSeries[] = []
+  for (const [enemy, label] of selectedLines(document.selection.enemy)) {
+    const reference = referenceFor(document, enemy)
+    if (!reference) return []
+    series.push({ enemy, label, reference })
+  }
+  return series
 }
 
 export function conversionDocuments(document: GraphExportConversionDocument): GraphExportConversionDocument[] {
@@ -95,8 +135,8 @@ export function conversionDocuments(document: GraphExportConversionDocument): Gr
   const [scope, unit] = current.conditions
   const documents: GraphExportConversionDocument[] = []
   for (const [enemy, label] of CONVERSION_ENEMIES) {
-    const reference = enemy === current.selection.enemy ? current.reference : otherReferences[enemy]
-    if (!reference) return [current]
+    const reference = referenceFor(document, enemy)
+    if (!reference) return [Array.isArray(current.selection.enemy) ? document : current]
     documents.push({
       ...current, reference, selection: { ...current.selection, enemy }, conditions: [scope, unit, label],
     })
@@ -113,10 +153,14 @@ export function getConversion(reference: ConversionReference, resistance: number
   return { slope, intercept, zero: -intercept / slope, defense, resistance, z }
 }
 
-export function conversionRows(reference: ConversionReference, resistance: number) {
+export function conversionResistances(resistance: number): number[] {
   const values = Array.from({ length: 11 }, (_, i) => i * 10)
   if (!values.includes(resistance)) values.push(resistance)
-  return values.sort((a, b) => a - b).map(value => getConversion(reference, value))
+  return values.sort((a, b) => a - b)
+}
+
+export function conversionRows(reference: ConversionReference, resistance: number) {
+  return conversionResistances(resistance).map(value => getConversion(reference, value))
 }
 
 function signedNumber(value: number, digits: number) {
@@ -128,6 +172,10 @@ function signedNumber(value: number, digits: number) {
 
 export function formatConversionNumber(value: number, digits = 2): string {
   return signedNumber(value, digits).replace('+', '')
+}
+
+export function formatConversionDifference(value: number): string {
+  return signedNumber(value, 2)
 }
 
 export function formatConversionZ(value: number): string {

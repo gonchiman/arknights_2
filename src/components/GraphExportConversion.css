@@ -13,8 +13,28 @@
   justify-content: center;
   flex-wrap: wrap;
   gap: 0 16px;
-  color: #17678b;
   font-size: 14px;
 }
 .graph-export-conversion-target { width: 100%; color: var(--text-muted); font-size: 12px; }
+.graph-export-conversion-counts { display: flex; flex-wrap: wrap; column-gap: 12px; }
+.graph-export-conversion-counts > span { white-space: nowrap; }
 .graph-export-conversion-image .conversion-legend { width: 100%; }
+.graph-export-conversion-multi { gap: 4px; padding-block: 0; line-height: 20px; }
+.graph-export-conversion-multi .conversion-series-formulas {
+  justify-self: center;
+  text-align: left;
+  gap: 0;
+  font-size: 14px;
+}
+.graph-export-conversion-multi .conversion-series-results { justify-content: center; gap: 0 14px; }
+.graph-export-conversion-multi .conversion-series-results > span { flex-wrap: nowrap; white-space: nowrap; }
+.graph-export-conversion-multi .conversion-series-results b { font-size: 14px; }
+.graph-export-conversion-multi .conversion-difference { width: 100%; justify-content: center; }
+.graph-export-conversion-image .conversion-series-results:has(> :nth-child(5)) {
+  display: grid;
+  grid-template-columns: repeat(3, max-content);
+}
+.graph-export-conversion-image .conversion-series-results:has(> :nth-child(5)) > span:first-child {
+  grid-row: span 2;
+  align-self: center;
+}
