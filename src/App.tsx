@@ -104,6 +104,7 @@ const NormalEliteStatsPage = lazy(() => import('./components/NormalEliteStatsPag
 const NormalEliteStandardizedPage = lazy(() => import('./components/NormalEliteStandardizedPage'))
 const NormalEliteConversionPage = lazy(() => import('./components/NormalEliteConversionPage'))
 const NormalEliteBubblesPage = lazy(() => import('./components/NormalEliteBubblesPage'))
+const NormalEliteRankSpawnsPage = lazy(() => import('./components/NormalEliteRankSpawnsPage'))
 const GraphExportPage = lazy(() => import('./components/GraphExportPage'))
 const EnemyDefenseResistanceFormulaPage = lazy(() => import('./components/EnemyDefenseResistanceFormulaPage').then((module) => ({ default: module.EnemyDefenseResistanceFormulaPage })))
 const BarChartWorkbenchPage = lazy(() => import('./components/BarChartWorkbenchPage').then((module) => ({ default: module.BarChartWorkbenchPage })))
@@ -132,7 +133,7 @@ function isDirectoryOrLabInfoPage(view: AppRoute['view']) {
 
 function isNormalEliteAnalysisPage(view: AppRoute['view']) {
   return view === 'normal-elite-stats' || view === 'normal-elite-standardized' || view === 'normal-elite-conversion'
-    || view === 'normal-elite-bubbles'
+    || view === 'normal-elite-bubbles' || view === 'normal-elite-rank-spawns'
 }
 
 interface OperatorDirectoryPosition {
@@ -420,6 +421,10 @@ export default function App() {
         ) : displayedRoute.view === 'normal-elite-bubbles' ? (
           <Suspense fallback={<p className="calculator-loading" role="status">{pageTitle}を読み込み中…</p>}>
             <NormalEliteBubblesPage key={displayedRoute.exportReturn} exportReturn={displayedRoute.exportReturn} />
+          </Suspense>
+        ) : displayedRoute.view === 'normal-elite-rank-spawns' ? (
+          <Suspense fallback={<p className="calculator-loading" role="status">{pageTitle}を読み込み中…</p>}>
+            <NormalEliteRankSpawnsPage key={displayedRoute.exportReturn} exportReturn={displayedRoute.exportReturn} />
           </Suspense>
         ) : displayedRoute.view === 'mech-accord-lab' ? (
           <MechAccordLabPage />

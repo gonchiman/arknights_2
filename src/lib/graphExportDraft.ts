@@ -29,6 +29,9 @@ import {
   type ConversionEnemy, type ConversionReference, type ConversionSelection,
 } from './normalEliteConversion.ts'
 import {
+  isRankSpawnBins, isRankSpawnMetric, RANK_SPAWN_METRICS, RANK_SPAWNS_VERSION, type RankSpawnBin, type RankSpawnMetric,
+} from './normalEliteRankSpawns.ts'
+import {
   isNormalEliteStatsSelection, NORMAL_ELITE_STATISTICS, type NormalEliteStatsSelection, type NormalEliteV1Selection,
 } from './normalEliteStatsTable.ts'
 import { isOperatorCoverageDensity, MAX_OPERATOR_COVERAGE_COLUMNS, MAX_OPERATOR_COVERAGE_ROWS } from './operatorCoverageLayout.ts'
@@ -45,7 +48,7 @@ import {
 } from './skillDamageRateHistogram.ts'
 import {
   GG_S3_DISTRIBUTION_HASH, GRAPH_EXPORT_HASH, INK_PAVILION_HASH, MAIN_STORY_SPAWNS_HASH,
-  NORMAL_ELITE_BUBBLES_HASH, NORMAL_ELITE_CONVERSION_HASH, NORMAL_ELITE_STATS_HASH, NORMAL_ELITE_STANDARDIZED_HASH,
+  NORMAL_ELITE_BUBBLES_HASH, NORMAL_ELITE_CONVERSION_HASH, NORMAL_ELITE_RANK_SPAWNS_HASH, NORMAL_ELITE_STATS_HASH, NORMAL_ELITE_STANDARDIZED_HASH,
   PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_HASH,
   PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH, PHYSICAL_ARTS_OPERATOR_COVERAGE_HASH, PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_HASH, PHYSICAL_ARTS_VOTES_HASH,
   SKILL_STAGE_DEFINITIONS_HASH, isVoteEnemyLevels, parseHashRoute, type PhysicalArtsVoteConditions,
@@ -168,6 +171,14 @@ export interface GraphExportBubblesDocument extends ImageDocument {
   data: BubbleData
 }
 
+export interface GraphExportRankSpawnsDocument extends ImageDocument {
+  kind: 'normal-elite-rank-spawns'
+  aggregationVersion: typeof NORMAL_ELITE_AGGREGATION_VERSION
+  analysisVersion: typeof RANK_SPAWNS_VERSION
+  metric: RankSpawnMetric
+  bins: RankSpawnBin[]
+}
+
 export interface GraphExportNormalEliteBoxplotDocument extends ImageDocument {
   kind: 'normal-elite-boxplot'
   aggregationVersion: string
@@ -252,7 +263,7 @@ export type GraphExportDocument = GraphExportVoteDocument | GraphExportEnemyDama
   | Dc3ImageDocument
   | GraphExportRelativeDamageMarginDocument | GraphExportOperatorCoverageDocument | GraphExportMainStorySpawnListDocument
   | GraphExportMainStoryChapterDocument | GraphExportInkPavilionDocument | GraphExportNormalEliteStatsDocument
-  | GraphExportStandardizedDocument | GraphExportConversionDocument | GraphExportBubblesDocument
+  | GraphExportStandardizedDocument | GraphExportConversionDocument | GraphExportBubblesDocument | GraphExportRankSpawnsDocument
   | SkillStageHistoryDocument | GraphExportNormalEliteBoxplotDocument | GraphExportGgS3DistributionDocument
   | GraphExportEnemyDamageTotalsDocument | GraphExportEnemyDamageTotalsTableDocument | GraphExportSkillDamageRateHistogramDocument
 export type GraphExportLabId = 'physical-arts'
@@ -410,6 +421,7 @@ export type GraphExportDraft = (GraphExportDraftSource & (
       tab: 'normal-elite-conversion'; aggregationVersion: string; settingsOpen: boolean; detailOpen: boolean
     } }
   | { document: GraphExportBubblesDocument; returnView: { tab: 'normal-elite-bubbles'; aggregationVersion: string } }
+  | { document: GraphExportRankSpawnsDocument; returnView: { tab: 'normal-elite-rank-spawns'; aggregationVersion: string } }
   | { document: GraphExportEnemyStatLevelDocument; returnView: EnemyStatLevelReturnView }
   | { document: GraphExportRelativeDamageMarginDocument; returnView: RelativeDamageMarginReturnView }
   | { document: GraphExportOperatorCoverageDocument; returnView: OperatorCoverageReturnView }
@@ -717,6 +729,14 @@ function validDocument(value: unknown): value is GraphExportDocument {
       && isBubbleData(value.data) && isBubbleSelection(value.selection, value.data)
       && value.conditions.length === 4 && value.conditions.every(nonempty)
   }
+  if (value.kind === 'normal-elite-rank-spawns') {
+    const { aggregationVersion, analysisVersion, metric, conditions } = value
+    return aggregationVersion === NORMAL_ELITE_AGGREGATION_VERSION && analysisVersion === RANK_SPAWNS_VERSION
+      && isRankSpawnMetric(metric) && isRankSpawnBins(value.bins, metric)
+      && RANK_SPAWN_METRICS.some(([key, label]) => key === metric && value.title === `${label}ランク別の敵出現回数`)
+      && conditions.length === 4 && conditions[0] === 'メインストーリー' && conditions[1] === '出現回数'
+      && conditions[2] === `集計版 ${aggregationVersion}` && conditions[3] === `分析版 ${analysisVersion}`
+  }
   if (value.kind === 'normal-elite-stats') {
     return value.aggregationVersion === NORMAL_ELITE_AGGREGATION_VERSION
       && validTableImageSource(value.table) && value.table.columns.length === 4
@@ -982,6 +1002,11 @@ export function readGraphExportDraft(id: string): GraphExportDraft | null {
       return tab === draft.document.kind && aggregationVersion === draft.document.aggregationVersion
         ? { sourceLab, document: draft.document, returnView: { tab, aggregationVersion } } : null
     }
+    if (draft.document.kind === 'normal-elite-rank-spawns') {
+      const { tab, aggregationVersion } = view
+      return tab === draft.document.kind && aggregationVersion === draft.document.aggregationVersion
+        ? { sourceLab, document: draft.document, returnView: { tab, aggregationVersion } } : null
+    }
     if (draft.document.kind === 'normal-elite-stats' || draft.document.kind === 'normal-elite-boxplot') {
       return validNormalEliteStatsView(view, draft.document)
         ? { sourceLab, document: draft.document, returnView: view } : null
@@ -1021,6 +1046,7 @@ export function graphExportReturnHash(id: string, aggregationVersion = '', tab?:
   if (tab === 'normal-elite-standardized') return NORMAL_ELITE_STANDARDIZED_HASH + '?' + new URLSearchParams({ exportReturn: id })
   if (tab === 'normal-elite-conversion') return NORMAL_ELITE_CONVERSION_HASH + '?' + new URLSearchParams({ exportReturn: id })
   if (tab === 'normal-elite-bubbles') return NORMAL_ELITE_BUBBLES_HASH + '?' + new URLSearchParams({ exportReturn: id })
+  if (tab === 'normal-elite-rank-spawns') return NORMAL_ELITE_RANK_SPAWNS_HASH + '?' + new URLSearchParams({ exportReturn: id })
   if (tab === 'ink-pavilion') return INK_PAVILION_HASH + '?' + new URLSearchParams({ exportReturn: id })
   if (tab === 'relative-damage-margin') return PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_HASH + '?' + new URLSearchParams({ exportReturn: id })
   if (tab === 'enemy-damage-totals') return PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_HASH + '?' + new URLSearchParams({ exportReturn: id })

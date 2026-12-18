@@ -19,7 +19,7 @@
 
 ## 適用箇所
 
-- 耐久力比較ラボの[バブルチャート](../../src/components/NormalEliteBubbleChart.tsx)、[箱ひげ図](../../src/components/NormalEliteBoxplot.tsx)、[標準化ステータス比較](../../src/components/NormalEliteStandardizedChart.tsx)。バブルチャートの分析版 v2 はボスを含み、残りの2図は通常敵とエリートを比較する。
+- 耐久力比較ラボの[バブルチャート](../../src/components/NormalEliteBubbleChart.tsx)、[箱ひげ図](../../src/components/NormalEliteBoxplot.tsx)、[標準化ステータス比較](../../src/components/NormalEliteStandardizedChart.tsx)、[ランク別の敵出現回数](../normal-elite-rank-spawns/README.md)。バブルチャートの分析版 v2 はボスを含み、ほかの図は通常敵とエリートを比較する。
 - [敵統計の散布図・個体プロット・箱ひげ図の外れ値](../../src/components/EnemyStatisticsPanel.tsx)、[回帰診断](../../src/components/EnemyRegressionDiagnostics.tsx)、[敵データベースの区分枠](../../src/components/EnemyDatabase.tsx)は [EnemyAnalysis.css](../../src/components/EnemyAnalysis.css) で参照する。[耐性保有率](../../src/components/EnemyImmunityRatios.tsx)は耐性ありの部分を区分別に塗る。
 - [経路図](../../src/components/InkPavilionRouteBoard.tsx)の[敵区分の割合帯 v2](../ink-pavilion/README.md#敵区分の割合帯-v2)と凡例。出現口を表す線と、保存済みの旧版の縞模様は既存の配色を維持する。
 - 条件の左右、オペレーターの職業、別の属性などを色で示す図には適用しない。

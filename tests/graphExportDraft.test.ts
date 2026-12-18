@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test, { type TestContext } from 'node:test'
 import { dc3CoverageRanges } from '../src/lib/dc3CoverageImageRanges.ts'
+import { getEnemyRatingRanges } from '../src/lib/enemyStatRatings.ts'
 import { buildGgS3Distribution, GG_S3_V1 } from '../src/lib/ggS3Distribution.ts'
 import { graphExportReturnHash, openGraphExport, readGraphExportDraft, type GraphExportDraft } from '../src/lib/graphExportDraft.ts'
 import {
@@ -9,6 +10,7 @@ import {
 import { RELATIVE_DAMAGE_MARGIN_BIN_WIDTH } from '../src/lib/physicalArtsRelativeDamageMargin.ts'
 import { normalEliteBoxplotDocuments } from '../src/lib/normalEliteBoxplot.ts'
 import { CONVERSION_ENEMIES, CONVERSION_LINES, conversionDocuments, conversionSeries } from '../src/lib/normalEliteConversion.ts'
+import { RANK_SPAWN_METRICS } from '../src/lib/normalEliteRankSpawns.ts'
 import { NORMAL_ELITE_METRICS } from '../src/lib/normalEliteStats.ts'
 import { DEFAULT_NORMAL_ELITE_SELECTION } from '../src/lib/normalEliteStatsTable.ts'
 import { parseHashRoute } from '../src/lib/routes.ts'
@@ -485,6 +487,45 @@ test('術耐性スケーリングは入力値・基準値と設定・計算内�
         .map(change => ({ document: { ...document, selection: { ...selection, ...change } } })),
       ...[{ count: 0 }, { defenseMean: null }, { defenseSd: -1 }, { resistanceSd: 0 }]
         .map(change => ({ document: { ...document, reference: { ...reference, ...change } } })),
+    ]) {
+      browser.sessionStorage.setItem('arknights-graph-export:v1:' + id, JSON.stringify({ ...draft, ...invalid }))
+      assert.equal(readGraphExportDraft(id), null)
+    }
+  }
+})
+
+test('ランク別の敵出現回数は指標と全ランクの内訳を復元し、異なる版・条件・戻り先や不正な階級を拒否する', t => {
+  const browser = mockBrowser(t)
+  const kind = 'normal-elite-rank-spawns'
+  const aggregationVersion = 'v12'
+  const returnView = { tab: kind, aggregationVersion } as const
+  for (const [metric, label] of RANK_SPAWN_METRICS) {
+    const bins = getEnemyRatingRanges(metric).map(({ rating }, index) => ({
+      rating, normal: index === 0 ? 3 : 0, elite: index === 1 ? 2 : 0,
+    }))
+    const document = {
+      kind, aggregationVersion, analysisVersion: 'v1', metric, bins, title: `${label}ランク別の敵出現回数`,
+      conditions: ['メインストーリー', '出現回数', '集計版 v12', '分析版 v1'],
+    } as const
+    const draft = { sourceLab, document, returnView } satisfies GraphExportDraft
+    openGraphExport(draft)
+    const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
+    assert.deepEqual(readGraphExportDraft(id), draft)
+    assert.deepEqual(parseHashRoute(browser.history.replacedUrl), { view: kind, exportReturn: id })
+    assert.equal(graphExportReturnHash(id, aggregationVersion, kind), browser.history.replacedUrl)
+
+    for (const invalid of [
+      { sourceLab: 'other' },
+      { returnView: { ...returnView, tab: 'normal-elite-bubbles' } },
+      { returnView: { ...returnView, aggregationVersion: 'v11' } },
+      ...[
+        { aggregationVersion: 'v11' }, { analysisVersion: 'v2' }, { metric: 'attack' },
+        { metric: metric === 'defense' ? 'magicResistance' : 'defense' },
+        { conditions: document.conditions.slice(0, 2) },
+        { conditions: ['全体', ...document.conditions.slice(1)] },
+        { conditions: [...document.conditions.slice(0, 3), '分析版 v2'] },
+        { bins: bins.slice(1) }, { bins: [{ ...bins[0], elite: -1 }, ...bins.slice(1)] },
+      ].map(change => ({ document: { ...document, ...change } })),
     ]) {
       browser.sessionStorage.setItem('arknights-graph-export:v1:' + id, JSON.stringify({ ...draft, ...invalid }))
       assert.equal(readGraphExportDraft(id), null)

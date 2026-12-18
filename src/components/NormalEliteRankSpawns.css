@@ -1,0 +1,27 @@
+.rank-spawns-chart {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  container-type: inline-size;
+  gap: 8px;
+}
+
+.rank-spawns-chart .chart-image-frame-legend-list {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+@container (min-width: 440px) {
+  .rank-spawns-chart > * { grid-area: 1 / 1; }
+  .rank-spawns-chart .chart-image-frame-legend-list { place-self: start end; }
+}
+
+.rank-spawns-plot {
+  display: block;
+  fill: var(--text-soft);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rank-spawns-axis { fill: var(--text); font-size: 12px; font-weight: 600; }
+.rank-spawns-normal { fill: var(--enemy-level-normal); fill-opacity: .11; }
+.rank-spawns-elite { fill: var(--enemy-level-elite); fill-opacity: .11; }

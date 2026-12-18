@@ -33,6 +33,7 @@ import { GG_S3_SCALE_AXIS, GgS3DistributionChart } from './GgS3DistributionChart
 import { bubblesChartImage } from './GraphExportBubbles'
 import { conversionComposition, ConversionDisplayOptions } from './GraphExportConversion'
 import { FolderOutputTarget, FolderPreviewPicker, useFolderExport } from './GraphExportFolderBatch'
+import { RANK_SPAWNS_COMPOSITION, rankSpawnsChartImage } from './GraphExportRankSpawns'
 import { prepareStandardizedTableImage, standardizedChartImage, standardizedComposition } from './GraphExportStandardized'
 import { GraphExportEnemyDamage } from './GraphExportEnemyDamage'
 import { isDataTableDocument, prepareDataTableImage, type DataTableDocument } from './GraphExportDataTable'
@@ -154,6 +155,7 @@ function createGraphExportImage(
     return document.selection.mode === 'chart' ? standardizedChartImage(document) : null
   }
   if (document.kind === 'normal-elite-bubbles') return bubblesChartImage(document)
+  if (document.kind === 'normal-elite-rank-spawns') return rankSpawnsChartImage(document)
   if (document.kind === 'gg-s3-distribution-chart') {
     const { title, conditions, footerConditions, bins, aggregationVersion, analysisVersion } = document
     return {
@@ -451,6 +453,7 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
   const pageOptions = ranges.map(option => <option key={option.id} value={option.id}>{option.label}</option>)
   const location = document.kind === 'normal-elite-conversion' ? [PREVIEW, document.title, conversionComposition(document)]
     : document.kind === 'normal-elite-bubbles' ? [PREVIEW, document.title, BUBBLES_COMPOSITION]
+    : document.kind === 'normal-elite-rank-spawns' ? [PREVIEW, document.title, RANK_SPAWNS_COMPOSITION]
     : compositionLabel ? [PREVIEW, document.title, compositionLabel] : [PREVIEW, series.preview?.image?.title ?? document.title]
   const chartKey = compositionLabel ? [selectedComposition, chartPage?.rowIndices.join(',')].join(':')
     : document.kind === 'normal-elite-conversion' ? autoFilename
@@ -714,7 +717,8 @@ export default function GraphExportPage({ draftId }: { draftId: string | null })
     : output.kind === 'enemy-stat-level' ? PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM.label
     : output.kind === 'gg-s3-distribution' || output.kind === 'gg-s3-distribution-chart'
       ? `${STANDARD_PAGE_TITLES['mech-accord-lab']} / ${STANDARD_PAGE_TITLES['gg-s3-distribution']}`
-    : output.kind === 'normal-elite-standardized' || output.kind === 'normal-elite-conversion' || output.kind === 'normal-elite-bubbles'
+    : output.kind === 'normal-elite-standardized' || output.kind === 'normal-elite-conversion'
+      || output.kind === 'normal-elite-bubbles' || output.kind === 'normal-elite-rank-spawns'
       ? `${STANDARD_PAGE_TITLES['normal-elite-lab']} / ${STANDARD_PAGE_TITLES[output.kind]}`
     : output.kind === 'normal-elite-stats' || output.kind === 'normal-elite-boxplot'
       ? `${STANDARD_PAGE_TITLES['normal-elite-lab']} / ${STANDARD_PAGE_TITLES['normal-elite-stats']}`
@@ -733,6 +737,7 @@ export default function GraphExportPage({ draftId }: { draftId: string | null })
     : output.kind === 'normal-elite-standardized' ? standardizedComposition(output)
     : output.kind === 'normal-elite-conversion' ? conversionComposition(output)
     : output.kind === 'normal-elite-bubbles' ? BUBBLES_COMPOSITION
+    : output.kind === 'normal-elite-rank-spawns' ? RANK_SPAWNS_COMPOSITION
     : output.kind === 'enemy-damage-totals-histogram' ? 'ヒストグラム'
     : output.kind === 'relative-damage-margin' ? 'ヒストグラム＋テーブル'
     : output.kind === 'dc3-coverage' || output.kind === 'gg-s3-distribution-chart' || (output.kind === 'main-story-chapter-spawns' && output.format === 'chart') ? '棒グラフ'
