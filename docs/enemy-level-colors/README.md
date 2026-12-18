@@ -4,13 +4,13 @@
 
 通常敵・エリート・ボス・未分類を色で区別する場合に使う。ステータス名を色で区別する場合は[ステータス指標の共通配色](../stat-metric-colors/README.md)を使う。グラフの軸が防御力と術耐性でも、円が敵区分を示す場合は敵区分の色を使う。
 
-[EnemyLevelColors.css](../../src/components/EnemyLevelColors.css) を [index.css](../../src/index.css) から読み込む。色値はこの CSS で管理し、表示順やフィルターの選択数によらず区分で決める。画面、凡例、出力プレビュー、PNG で同じ定義を使う。
+[EnemyLevelColors.css](../../src/components/EnemyLevelColors.css) を [index.css](../../src/index.css) から読み込む。色値はこの CSS で管理し、表示順やフィルターの選択数によらず区分で決める。画面、凡例、出力プレビュー、PNG で同じ定義を使う。通常敵・エリート・ボスにはメダル配色の「標準」を使う。
 
 | 敵区分 | 色と模様 | CSS 変数 |
 | --- | --- | --- |
-| 通常敵 | グレー | `--enemy-level-normal` |
-| エリート | 金 | `--enemy-level-elite` |
-| ボス | えんじ | `--enemy-level-boss` |
+| 通常敵 | ブロンズ | `--enemy-level-normal` |
+| エリート | シルバー | `--enemy-level-elite` |
+| ボス | ゴールド | `--enemy-level-boss` |
 | 未分類 | 薄いグレーの斜線 | `--enemy-level-unknown`、背景は `--enemy-level-hatch` |
 
 - 系列の親に `enemy-level-normal`、`enemy-level-elite`、`enemy-level-boss` のいずれかを付け、点や線に `currentColor` を指定する。既存の図で塗りや線だけを指定する場合は対応する CSS 変数を参照する。
@@ -26,7 +26,7 @@
 
 ## 見本と変更時の確認
 
-[通常敵・エリート・ボスの確認用 PNG](../normal-elite-bubbles/examples/main-v2.png) は、[防御力・術耐性別の出現割合](../normal-elite-bubbles/README.md)の初期条件から「グラフ出力」でダウンロードしたもの。再生成時は集計版 v12、メインストーリー、出現回数、全範囲、防御力 100・術耐性 10 を選ぶ。色以外の値はこの見本の条件に依存する。
+[通常敵・エリート・ボスの確認用 PNG](../normal-elite-bubbles/examples/main-v2.png) は、[防御力・術耐性別の出現割合](../normal-elite-bubbles/README.md)の初期状態から「ボス」を追加し、「グラフ出力」でダウンロードしたもの。再生成時は集計版 v12、メインストーリー、出現回数、全範囲、防御力 100・術耐性 10 を選ぶ。色以外の値はこの見本の条件に依存する。
 
 [防御力の箱ひげ図](../normal-elite-stats/examples/main-defense-boxplot-v2.png)はメインストーリー・出現回数・箱とひげ、[標準化後の平均値](../normal-elite-standardized/examples/main-mean-chart-v1.png)はメインストーリー・出現回数・平均値で保存した確認用 PNG。いずれも通常敵とエリートの2区分で、バブルチャートと色をそろえる。
 

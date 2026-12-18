@@ -22,7 +22,7 @@ const LIMITS = [[500, '0～500'], [2000, '0～2,000'], ['all', '全範囲']] as 
 function initialSelection(id?: string): BubbleSelection {
   const draft = id ? readGraphExportDraft(id) : null
   if (draft?.document.kind === PAGE) return draft.document.selection
-  return { limit: 'all', focus: { defense: 100, resistance: 10 } }
+  return { groups: ['normal', 'elite'], limit: 'all', focus: { defense: 100, resistance: 10 } }
 }
 
 function pairId({ defense, resistance }: Pick<BubblePoint, 'defense' | 'resistance'>) {
