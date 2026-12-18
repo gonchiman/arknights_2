@@ -2,6 +2,7 @@ import type { EnemyAggregationScope } from '../components/EnemyAggregationScopeS
 import type { EnemyRecord } from '../types/enemy.ts'
 import { buildEnemyHistogramObservations, type EnemyHistogramCounts } from './enemyHistogramCounts.ts'
 import { calculateWeightedHistogram } from './enemyWeightedHistogram.ts'
+import type { GraphExportConversionDocument } from './graphExportDraft.ts'
 import { eligibleDefenseResistanceRows, type NormalEliteUnit } from './normalEliteStats.ts'
 
 export const CONVERSION_VERSION = 'v1'
@@ -70,6 +71,37 @@ export function buildConversionReference(
     resistanceMean: resistance.mean, resistanceSd: resistance.standardDeviation,
   }
   return isConversionReference(reference) ? reference : null
+}
+
+export function buildOtherConversionReferences(
+  rows: readonly EnemyRecord[],
+  counts: EnemyHistogramCounts,
+  unit: NormalEliteUnit,
+  selected: ConversionEnemy,
+) {
+  const otherReferences: Partial<Record<ConversionEnemy, ConversionReference>> = {}
+  for (const [enemy] of CONVERSION_ENEMIES) {
+    if (enemy === selected) continue
+    const reference = buildConversionReference(rows, counts, unit, enemy)
+    if (!reference) return undefined
+    otherReferences[enemy] = reference
+  }
+  return otherReferences
+}
+
+export function conversionDocuments(document: GraphExportConversionDocument): GraphExportConversionDocument[] {
+  const { otherReferences, ...current } = document
+  if (!otherReferences) return [document]
+  const [scope, unit] = current.conditions
+  const documents: GraphExportConversionDocument[] = []
+  for (const [enemy, label] of CONVERSION_ENEMIES) {
+    const reference = enemy === current.selection.enemy ? current.reference : otherReferences[enemy]
+    if (!reference) return [current]
+    documents.push({
+      ...current, reference, selection: { ...current.selection, enemy }, conditions: [scope, unit, label],
+    })
+  }
+  return documents
 }
 
 export function getConversion(reference: ConversionReference, resistance: number) {

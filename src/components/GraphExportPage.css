@@ -15,35 +15,35 @@
 .graph-export-settings,
 .graph-export-output { display: grid; gap: 8px; min-width: 0; }
 .graph-export-options label { display: inline-flex; gap: 6px; align-items: center; max-width: 100%; font-size: 12px; }
-.graph-export-boxplot-target,
-.graph-export-options.graph-export-boxplot-preview {
+.graph-export-choices,
+.graph-export-options.graph-export-batch-preview {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
   font-size: 12px;
 }
-.graph-export-boxplot-target { margin-right: auto; }
-.graph-export-boxplot-target > span { margin-right: 4px; }
-.graph-export-boxplot-target label {
+.graph-export-choices:last-of-type { margin-right: auto; }
+.graph-export-choices > span { margin-right: 4px; }
+.graph-export-choices label {
   padding: 4px 9px;
   min-height: 28px;
   background: var(--surface);
   border: 1px solid var(--border);
   cursor: pointer;
 }
-.graph-export-boxplot-target input { margin: 0; accent-color: var(--text); }
-.graph-export-boxplot-target label:has(:checked) {
+.graph-export-choices input { margin: 0; accent-color: var(--text); }
+.graph-export-choices label:has(:checked) {
   color: var(--text);
   background: var(--surface-soft);
   border-color: var(--text);
   font-weight: 600;
 }
-.graph-export-boxplot-target label:has(:disabled) { opacity: .6; cursor: default; }
-.graph-export-boxplot-preview { justify-content: center; font-variant-numeric: tabular-nums; }
-.graph-export-boxplot-preview .button { min-width: 30px; min-height: 30px; padding: 0 7px; font-size: 18px; }
-.graph-export-boxplot-preview select { min-width: 110px; }
-.graph-export-boxplot-preview span { margin-inline: 3px; color: var(--text-muted); }
+.graph-export-choices label:has(:disabled) { opacity: .6; cursor: default; }
+.graph-export-batch-preview { justify-content: center; font-variant-numeric: tabular-nums; }
+.graph-export-batch-preview .button { min-width: 30px; min-height: 30px; padding: 0 7px; font-size: 18px; }
+.graph-export-batch-preview select { min-width: 110px; }
+.graph-export-batch-preview span { margin-inline: 3px; color: var(--text-muted); }
 .graph-export-options select,
 .graph-export-filename input {
   border: 1px solid var(--border);
@@ -153,8 +153,8 @@
   .graph-export-filename label { grid-column: 1 / -1; }
 }
 @media (pointer: coarse) {
-  .graph-export-boxplot-target label,
-  .graph-export-boxplot-preview .button { min-height: 44px; min-width: 44px; }
+  .graph-export-choices label,
+  .graph-export-batch-preview .button { min-height: 44px; min-width: 44px; }
   .graph-export-options select,
   .graph-export-filename input { font-size: 16px; min-height: 44px; }
   .graph-export-filename .button,

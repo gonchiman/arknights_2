@@ -24,7 +24,8 @@ import { NORMAL_ELITE_AGGREGATION_VERSION, NORMAL_ELITE_METRICS } from './normal
 import { STANDARDIZED_METRICS, STANDARDIZED_STATS_VERSION, type StandardizedRow, type StandardizedStatistic } from './normalEliteStandardized.ts'
 import { isNormalEliteBoxSeries, type NormalEliteBoxSeries } from './normalEliteBoxplot.ts'
 import {
-  CONVERSION_VERSION, isConversionReference, isConversionSelection, type ConversionReference, type ConversionSelection,
+  CONVERSION_ENEMIES, CONVERSION_VERSION, isConversionReference, isConversionSelection,
+  type ConversionEnemy, type ConversionReference, type ConversionSelection,
 } from './normalEliteConversion.ts'
 import {
   isNormalEliteStatsSelection, NORMAL_ELITE_STATISTICS, type NormalEliteStatsSelection, type NormalEliteV1Selection,
@@ -155,6 +156,7 @@ export interface GraphExportConversionDocument extends ImageDocument {
   analysisVersion: typeof CONVERSION_VERSION
   selection: ConversionSelection
   reference: ConversionReference
+  otherReferences?: Partial<Record<ConversionEnemy, ConversionReference>>
 }
 
 export interface GraphExportNormalEliteBoxplotDocument extends ImageDocument {
@@ -686,9 +688,14 @@ function validDocument(value: unknown): value is GraphExportDocument {
       && (selection.statistic === 'mean' || selection.statistic === 'median') && validStandardizedRows(value.rows)
   }
   if (value.kind === 'normal-elite-conversion') {
+    const { selection, conditions, otherReferences } = value
     return value.aggregationVersion === NORMAL_ELITE_AGGREGATION_VERSION && value.analysisVersion === CONVERSION_VERSION
-      && isConversionSelection(value.selection) && isConversionReference(value.reference)
-      && value.conditions.length === 3 && value.conditions.every(nonempty)
+      && isConversionSelection(selection) && isConversionReference(value.reference)
+      && conditions.length === 3 && conditions.every(nonempty)
+      && CONVERSION_ENEMIES.some(([enemy, label]) => enemy === selection.enemy && label === conditions[2])
+      && (otherReferences === undefined || (record(otherReferences)
+        && Object.keys(otherReferences).length === CONVERSION_ENEMIES.length - 1
+        && CONVERSION_ENEMIES.every(([enemy]) => enemy === selection.enemy || isConversionReference(otherReferences[enemy]))))
   }
   if (value.kind === 'normal-elite-stats') {
     return value.aggregationVersion === NORMAL_ELITE_AGGREGATION_VERSION
