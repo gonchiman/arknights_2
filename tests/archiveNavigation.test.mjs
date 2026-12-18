@@ -111,7 +111,7 @@ test('通常敵・エリート耐久力比較ラボは研究テーマと親へ�
   assert.match(markup, /aria-current="page">通常敵・エリート耐久力比較ラボ</)
   assert.match(markup, /aria-label="ホーム \/ 物理・術比較ラボ \/ 通常敵・エリート耐久力比較ラボの場所をコピー"/)
   assert.match(markup, /aria-label="ホーム \/ 物理・術比較ラボ \/ 通常敵・エリート耐久力比較ラボ \/ 分析ページの場所をコピー"/)
-  assert.match(markup, /<h2>分析ページ<\/h2>.*>ステータス比較<\/a><ul><li><a[^>]*>標準化ステータス比較<\/a><\/li><li><a[^>]*>防御力・術耐性のZスコア換算<\/a><\/li><li><a[^>]*>防御力・術耐性別の出現割合<\/a>/)
+  assert.match(markup, /<h2>分析ページ<\/h2>.*>ステータス比較<\/a><ul><li><a[^>]*>標準化ステータス比較<\/a><\/li><li><a[^>]*>術耐性スケーリング<\/a><\/li><li><a[^>]*>防御力・術耐性別の出現割合<\/a>/)
   assert.match(markup, /aria-label="ホーム \/ 物理・術比較ラボ \/ 通常敵・エリート耐久力比較ラボ \/ ツールの場所をコピー"/)
   assert.match(markup, /<h2>ツール<\/h2>.*ラボノート<\/a>/)
   assert.deepEqual(linkTargets(NormalEliteLabPage), [
@@ -122,7 +122,7 @@ test('通常敵・エリート耐久力比較ラボは研究テーマと親へ�
 })
 
 for (const [name, title] of [
-  ['NormalEliteConversionPage', '防御力・術耐性のZスコア換算'],
+  ['NormalEliteConversionPage', '術耐性スケーリング'],
   ['NormalEliteBubblesPage', '防御力・術耐性別の出現割合'],
 ]) {
   test(`${title}は親ラボ・子ラボ経由のパンくずと子ラボのノートを表示する`, async () => {
@@ -136,7 +136,7 @@ for (const [name, title] of [
   })
 }
 
-test('Zスコア換算は常に4本の選択欄を表示し、通常敵とエリートを初期選択する', async () => {
+test('術耐性スケーリングは常に4本の選択欄を表示し、通常敵とエリートを初期選択する', async () => {
   const { default: Page } = await server.ssrLoadModule('/src/components/NormalEliteConversionPage.tsx')
   const markup = renderToStaticMarkup(createElement(Page))
   assert.match(markup, /aria-expanded="false"[^>]*>変更<\/button>/)

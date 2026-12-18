@@ -50,7 +50,7 @@ test('v1 reproduces v12 counts and conversions for both scopes, both units and a
 
     for (const mode of ['chart', 'table'] as const) {
       const document = {
-        kind: 'normal-elite-conversion', title: '防御力・術耐性のZスコア換算', analysisVersion: CONVERSION_VERSION,
+        kind: 'normal-elite-conversion', title: '術耐性スケーリング', analysisVersion: CONVERSION_VERSION,
         aggregationVersion: NORMAL_ELITE_AGGREGATION_VERSION, reference,
         selection: { mode, scope: scope === main ? 'main' : 'all', unit, enemy: 'normal', resistance: 37 },
         conditions: [scope === main ? 'メインストーリー' : '全体', unit === 'SPAWNS' ? '出現回数' : '種類数', '通常敵'],

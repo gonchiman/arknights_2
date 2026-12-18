@@ -428,7 +428,7 @@ test('標準化ステータス比較のグラフと表は代表値・集計条�
   }
 })
 
-test('防御力・術耐性のZスコア換算は入力値・基準値と設定・計算内訳の開閉を保ってグラフと表から戻る', t => {
+test('術耐性スケーリングは入力値・基準値と設定・計算内訳の開閉を保ってグラフと表から戻る', t => {
   const browser = mockBrowser(t)
   const kind = 'normal-elite-conversion'
   const aggregationVersion = 'v12'
@@ -438,7 +438,7 @@ test('防御力・術耐性のZスコア換算は入力値・基準値と設定�
     [{ mode: 'table', scope: 'all', unit: 'TYPES', enemy: 'elite', resistance: 43 }, ['全体', '種類数', 'エリート']],
   ] as const) {
     const document = {
-      kind, aggregationVersion, analysisVersion: 'v1', selection, reference, conditions, title: '防御力・術耐性のZスコア換算',
+      kind, aggregationVersion, analysisVersion: 'v1', selection, reference, conditions, title: '術耐性スケーリング',
     } as const
     const returnView = { tab: kind, aggregationVersion, settingsOpen: selection.mode === 'table', detailOpen: selection.mode === 'chart' } as const
     const draft = { sourceLab, document, returnView } satisfies GraphExportDraft
@@ -492,7 +492,7 @@ test('防御力・術耐性のZスコア換算は入力値・基準値と設定�
   }
 })
 
-test('Zスコア換算は2～4対象の全組み合わせを復元し、重ねた結果とは別に従来の4条件を一括保存できる', t => {
+test('術耐性スケーリングは2～4対象の全組み合わせを復元し、重ねた結果とは別に従来の4条件を一括保存できる', t => {
   const browser = mockBrowser(t)
   const kind = 'normal-elite-conversion'
   const aggregationVersion = 'v12'
@@ -506,7 +506,7 @@ test('Zスコア換算は2～4対象の全組み合わせを復元し、重ね�
     const { [enemy[0]]: reference, ...otherReferences } = references
     for (const mode of ['chart', 'table'] as const) {
       const document = {
-        kind, aggregationVersion, analysisVersion: 'v1', reference, otherReferences, title: '防御力・術耐性のZスコア換算',
+        kind, aggregationVersion, analysisVersion: 'v1', reference, otherReferences, title: '術耐性スケーリング',
         selection: { mode, scope: 'main', unit: 'SPAWNS', enemy, resistance: 37 },
         conditions: ['メインストーリー', '出現回数', selected.map(([, label]) => label).join('・')],
       } as const
@@ -598,14 +598,14 @@ test('防御力・術耐性別の出現割合は表示区分7通りと区分指�
   }
 })
 
-test('Zスコア換算は選択中の基準値が揃えば一枚を保存でき、不足や不正な対象を拒否する', t => {
+test('術耐性スケーリングは選択中の基準値が揃えば一枚を保存でき、不足や不正な対象を拒否する', t => {
   const browser = mockBrowser(t)
   const kind = 'normal-elite-conversion'
   const aggregationVersion = 'v12'
   const reference = { count: 5, defenseMean: 120, defenseSd: 80, resistanceMean: 20, resistanceSd: 10 }
   const elite = { count: 3, defenseMean: 500, defenseSd: 150, resistanceMean: 35, resistanceSd: 15 }
   const document = {
-    kind, aggregationVersion, analysisVersion: 'v1', reference, otherReferences: { elite }, title: '防御力・術耐性のZスコア換算',
+    kind, aggregationVersion, analysisVersion: 'v1', reference, otherReferences: { elite }, title: '術耐性スケーリング',
     selection: { mode: 'chart', scope: 'main', unit: 'SPAWNS', enemy: ['normal', 'elite'], resistance: 40 },
     conditions: ['メインストーリー', '出現回数', '通常敵・エリート'],
   } satisfies Extract<GraphExportDraft['document'], { kind: 'normal-elite-conversion' }>
