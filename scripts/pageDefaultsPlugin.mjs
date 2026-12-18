@@ -4,7 +4,7 @@ import { basename, join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { buildBubbleData } from '../src/lib/normalEliteBubbles.ts'
 import { NORMAL_ELITE_AGGREGATION_VERSION } from '../src/lib/normalEliteStats.ts'
-import { isPageDefaults } from '../src/lib/pageDefaults.ts'
+import { isPageDefaults, isPageDefaultsTarget } from '../src/lib/pageDefaults.ts'
 import { localDocumentsPlugin, readUpload, reply, requestOrigin } from './localDocuments.mjs'
 
 const errors = {
@@ -85,7 +85,7 @@ export function createPageDefaultsMiddleware({ root, publicDir = join(root, 'pub
         const bytes = await readUpload(req)
         try { update = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) }
         catch { return fail(400) }
-        if (!['bubbles', 'conversion'].includes(update?.page) || Object.keys(update).length !== 3
+        if (!isPageDefaultsTarget(update?.page) || Object.keys(update).length !== 3
           || !Object.hasOwn(update, 'value') || !Object.hasOwn(update, 'previous')) return fail(400)
       }
       dataset ??= loadBubbleData(publicDir).catch(error => { dataset = undefined; throw error })

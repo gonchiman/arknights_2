@@ -10,6 +10,7 @@ import { pageDefaultsPlugin } from '../scripts/pageDefaultsPlugin.mjs'
 const initial = {
   bubbles: { groups: ['normal', 'elite'], limit: 'all', focus: { defense: 100, resistance: 10 } },
   conversion: { enemies: ['normal', 'elite'], resistance: 40, mode: 'chart' },
+  'operator-sd': { query: '', profession: 'ALL', rarity: 'ALL', operatorId: 'char_002_amiya' },
 }
 const update = {
   page: 'bubbles', previous: initial.bubbles,
@@ -75,6 +76,23 @@ test('表示区分、集計版の座標、表示範囲、術耐性の不正な�
   assert.deepEqual(JSON.parse(await readFile(file, 'utf8')), initial)
 })
 
+test('オペレーターSDでは名前・職業・レアリティ・優先表示の初期値だけを保存する', async t => {
+  const { file, post } = await setup(t)
+  const page = 'operator-sd'
+  const previous = initial[page]
+  for (const patch of [
+    { query: 5 }, { query: 'a\nb' }, { profession: 'UNKNOWN' }, { profession: ['CASTER'] },
+    { rarity: 0 }, { rarity: 7 }, { rarity: 2.1 }, { rarity: '6' },
+    { operatorId: '' }, { operatorId: '../char_002_amiya' }, { operatorId: null }, { page: 1 },
+  ]) assert.equal((await post({ page, previous, value: { ...previous, ...patch } })).status, 400)
+  assert.deepEqual(JSON.parse(await readFile(file, 'utf8')), initial)
+  const value = { query: 'する', profession: 'WARRIOR', rarity: 6, operatorId: 'char_350_surtr' }
+  const saved = await post({ page, previous, value })
+  assert.deepEqual(await saved.json(), { ...initial, [page]: value })
+  assert.equal((await post({ page, previous, value })).status, 409)
+  assert.deepEqual(JSON.parse(await readFile(file, 'utf8')), { ...initial, [page]: value })
+})
+
 test('最新の別ページの変更を保持し、同じページへの古い値による上書きを防ぐ', async t => {
   const { url, headers, file, post } = await setup(t)
   const response = await fetch(url, { headers })
@@ -84,7 +102,7 @@ test('最新の別ページの変更を保持し、同じページへの古い�
   assert.deepEqual(writes.map(r => r.status).sort(), [200, 409])
   const conversion = { enemies: ['all'], resistance: 0, mode: 'table' }
   const saved = await post({ page: 'conversion', previous: initial.conversion, value: conversion })
-  const expected = { bubbles: update.value, conversion }
+  const expected = { ...initial, bubbles: update.value, conversion }
   assert.deepEqual(await saved.json(), expected)
   assert.deepEqual(await (await fetch(url, { headers })).json(), expected)
   assert.equal(await readFile(file, 'utf8'), JSON.stringify(expected, null, 2) + '\n')

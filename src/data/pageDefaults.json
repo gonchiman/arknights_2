@@ -17,5 +17,11 @@
     ],
     "resistance": 40,
     "mode": "chart"
+  },
+  "operator-sd": {
+    "query": "",
+    "profession": "ALL",
+    "rarity": "ALL",
+    "operatorId": "char_002_amiya"
   }
 }

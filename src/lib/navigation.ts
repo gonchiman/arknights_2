@@ -12,6 +12,7 @@ import {
 
 export type NavigationPage = 'home' | 'operators' | 'operator-pca' | 'operator-wiki-views' | 'skills' | 'skill-classification' | 'talent-classification' | 'trait-classification' | 'trait-structure' | 'talent-structure' | 'skill-effects' | 'skill-summary' | 'skill-structure' | 'structure-coverage' | 'skill-json' | 'skill-kmeans' | 'skill-hdbscan' | 'skill-hierarchical' | 'code-analysis' | 'damage' | 'damage-two' | 'damage-three' | 'damage-three-coverage' | 'damage-three-comparison' | 'damage-verification' | 'comparison' | 'enemies' | 'enemy-analysis' | 'enemy-wiki-stats' | 'enemy-regression' | 'enemy-immunities' | 'enemy-defense-resistance' | 'enemy-map-coverage' | 'main-enemy-trends' | 'maps' | 'roguelike' | 'sources' | 'slide-maker' | 'goldenglow-home' | 'surtr-home' | 'surtr-s3' | 'surtr-s3-comparison' | 'surtr-skill-comparison' | 'surtr-total-damage' | 'surtr-duration' | 'surtr-remnant-attacks' | 'goldenglow-guide' | 'goldenglow-performance' | 'goldenglow-target-switch' | 'goldenglow-target-switch-two' | 'goldenglow-target-switch-three' | 'goldenglow-single-trial' | 'goldenglow-trial-benchmark'
   | 'operator-pca-two'
+  | 'operator-sd'
   | 'enemies-2'
   | 'damage-three-attribute-comparison'
   | 'damage-three-power-by-year'
@@ -91,6 +92,7 @@ export const STANDARD_PAGE_TITLES = {
   'damage-three-coverage': '実装範囲',
   archive: '保管庫',
   'operator-wiki-views': 'オペレーター別 Wiki 集計',
+  'operator-sd': 'オペレーターSD',
   'bar-chart-workbench': '棒グラフ作成',
   'graph-export': 'グラフ出力',
   'page-defaults': import.meta.env?.DEV ? '初期値管理' : '',
@@ -501,6 +503,12 @@ export const PRIMARY_NAV_GROUPS: readonly NavigationGroup[] = [
     label: STANDARD_PAGE_TITLES['operator-wiki-views'],
     description: '',
     section: 'analysis',
+  }, {
+    id: 'operator-sd',
+    href: '#/operators/sd',
+    label: STANDARD_PAGE_TITLES['operator-sd'],
+    description: '',
+    section: 'information',
   }] },
   { label: '', items: [DC3_HOME_ITEM, {
     id: 'graph-export', href: GRAPH_EXPORT_HASH, label: STANDARD_PAGE_TITLES['graph-export'],

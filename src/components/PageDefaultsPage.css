@@ -15,6 +15,12 @@
 }
 
 .defaults-fields { min-width: 0; padding: 0; margin: 0; border: 0; }
+.defaults-fields .initial-filter-label { width: var(--defaults-label); font: inherit; font-size: 14px; color: inherit; }
+.defaults-fields .search-filter .initial-filter-label { width: auto; }
+.defaults-fields .filters { border-bottom: 0; }
+.defaults-fields .search-filter { grid-template-columns: var(--defaults-label) minmax(0, 1fr); }
+.defaults-fields .initial-button { min-height: 36px; font-size: 13px; }
+.defaults-fields .search { width: min(100%, 336px); min-height: 36px; font-size: 14px; }
 .defaults-target,
 .defaults-fields > label,
 .defaults-fields > .bubble-select,
@@ -76,7 +82,7 @@
 .defaults-diff > div { display: flex; flex-wrap: wrap; gap: 4px 12px; }
 .defaults-diff > div + div { margin-top: 6px; }
 .defaults-diff dt { font-weight: 600; }
-.defaults-diff dd { margin: 0; color: var(--text-soft); }
+.defaults-diff dd { margin: 0; color: var(--text-soft); overflow-wrap: anywhere; }
 .defaults-diff span, .defaults-diff strong { display: inline-block; }
 .defaults-diff strong { color: var(--link); }
 .page-defaults [role=alert] { color: var(--danger); }
@@ -86,6 +92,9 @@
 .defaults-actions .button:not(.secondary):enabled:hover { filter: brightness(.9); }
 
 @media (max-width: 620px) {
+  .defaults-fields .initial-filter-label { width: 100%; }
+  .defaults-fields .search-filter { grid-template-columns: minmax(0, 1fr); }
+  .defaults-fields :is(.filters-search-first, .initial-filter) { padding-inline: 2px; }
   .defaults-target,
   .defaults-fields > label,
   .defaults-fields > .bubble-select,
@@ -94,6 +103,8 @@
   .page-defaults select { width: 100%; }
 }
 @media (max-width: 760px), (pointer: coarse) {
+  .defaults-fields .initial-button,
+  .defaults-fields .search,
   .page-defaults select,
   .page-defaults input[type=number],
   .defaults-fields .enemy-chart-visibility label,

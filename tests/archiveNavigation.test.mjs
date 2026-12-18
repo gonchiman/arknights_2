@@ -43,9 +43,10 @@ function linkTargets(component, props) {
 test('ホームとサイドバーに親子ラボ、敵・オペレーターデータとグラフ出力の入口がある', () => {
   const mainStorySpawns = '#/analysis/enemies/main-spawns'
   const operatorWikiViews = '#/analysis/operators/wiki-views'
+  const operatorSd = '#/operators/sd'
   const entries = [
     '#/labs/physical-arts', NORMAL_ELITE_LAB_HASH, MECH_ACCORD_LAB_HASH,
-    mainStorySpawns, operatorWikiViews, '#/dc3', '#/charts/export', '#/archive', '#/dev/page-defaults',
+    mainStorySpawns, operatorWikiViews, operatorSd, '#/dc3', '#/charts/export', '#/archive', '#/dev/page-defaults',
   ]
   assert.deepEqual(parseHashRoute(entries[0]), { view: 'physical-arts-lab' })
   assert.equal(getStandardPageTitle('physical-arts-lab'), '物理・術比較ラボ')
@@ -54,7 +55,9 @@ test('ホームとサイドバーに親子ラボ、敵・オペレーターデ�
   const enemyData = PRIMARY_NAV_GROUPS.find(group => group.label === '敵データ')
   assert.deepEqual(enemyData?.items.map(item => item.href), [mainStorySpawns])
   const operatorData = PRIMARY_NAV_GROUPS.find(group => group.label === 'オペレーターデータ')
-  assert.deepEqual(operatorData?.items.map(item => item.href), [operatorWikiViews])
+  assert.deepEqual(operatorData?.items.map(item => item.href), [operatorWikiViews, operatorSd])
+  assert.deepEqual(parseHashRoute(operatorSd), { view: 'operator-sd' })
+  assert.equal(getStandardPageTitle('operator-sd'), 'オペレーターSD')
   assert.equal(APP_NAV_ITEMS.filter(item => item.id === 'main-enemy-spawns').length, 1)
   assert.deepEqual(linkTargets(HomePage), [...entries, operatorWikiViews])
   const sidebar = linkTargets(AppSidebar, { activePage: 'archive', open: true, onClose() {} })
@@ -66,7 +69,7 @@ test('初期値管理は開発時だけホームとサイドバーから開け�
   const devRoutes = await server.ssrLoadModule('/src/lib/routes.ts')
   const devNav = await server.ssrLoadModule('/src/lib/navigation.ts')
   assert.deepEqual(devRoutes.parseHashRoute(hash), { view: 'page-defaults' })
-  for (const page of ['bubbles', 'conversion']) {
+  for (const page of ['bubbles', 'conversion', 'operator-sd']) {
     const target = devRoutes.createPageDefaultsHash(page)
     assert.equal(target, hash + '?page=' + page)
     assert.deepEqual(devRoutes.parseHashRoute(target), { view: 'page-defaults', page })
@@ -370,7 +373,7 @@ test('保管庫から全ての保管対象を重複なく開け、ホームに�
     'physical-arts-relative-damage-margin', 'physical-arts-enemy-damage-totals', 'physical-arts-enemy-damage',
     'physical-arts-enemy-stat-level', 'skill-stage-definitions', 'main-enemy-spawns',
     'dc3-home', 'damage-three-comparison', 'damage-three', 'damage-three-coverage',
-    'operator-wiki-views', 'graph-export', 'archive',
+    'operator-wiki-views', 'operator-sd', 'graph-export', 'archive',
   ]
   const archived = APP_NAV_ITEMS.filter(item => !outsideArchive.includes(item.id))
   assert.deepEqual(targets.filter(href => href !== '#/').sort(), archived.map(item => item.href).sort())

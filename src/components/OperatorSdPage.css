@@ -1,0 +1,144 @@
+.operator-sd-search {
+  width: 100%;
+  min-width: 0;
+}
+.operator-sd-search .filters {
+  margin-top: 5px;
+  border: 0;
+}
+.operator-sd-search :is(.filters-search-first, .initial-filter) {
+  padding: 4px 0;
+  border: 0;
+}
+.operator-sd-search .search-filter { gap: 4px; }
+.operator-sd-search .initial-filter-label { width: 7.5em; margin: 0; font-size: 12px; }
+.operator-sd-search .initial-button { font-size: 12px; padding-inline: 10px; }
+
+.operator-sd-content {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 14px;
+}
+.operator-sd-content .physical-arts-vote-pages nav { gap: 4px; }
+.operator-sd-content .physical-arts-vote-pages button {
+  width: 28px;
+  min-height: 28px;
+  font: 20px/1 system-ui;
+  padding: 0;
+}
+.operator-sd-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 8px;
+}
+.operator-sd-grid button {
+  position: relative;
+  display: grid;
+  grid-template-rows: 84px auto;
+  justify-items: center;
+  align-content: start;
+  align-items: center;
+  min-width: 0;
+  min-height: 118px;
+  padding: 5px 3px;
+  gap: 2px;
+  background: #fff;
+  border: 1px solid var(--border);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  cursor: pointer;
+}
+.operator-sd-grid button:hover { background: var(--surface-hover); }
+.operator-sd-grid button[aria-pressed=true] {
+  background: #edf3fa;
+  color: var(--link);
+  font-weight: 600;
+  border-color: currentColor;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.operator-sd-grid button[aria-pressed=true]::before {
+  content: '✓';
+  position: absolute;
+  top: 3px;
+  left: 6px;
+  z-index: 1;
+}
+.operator-sd-preview {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-width: 0;
+  min-height: 410px;
+}
+.operator-sd-preview figure {
+  display: grid;
+  margin: 0;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  background: radial-gradient(ellipse 55% 65% at center, var(--surface-soft), transparent);
+}
+.operator-sd-preview figcaption {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  color: var(--text-soft);
+  font-size: 13px;
+}
+.operator-sd-preview strong { font-size: 18px; color: var(--text); }
+.operator-sd-empty { font-size: 13px; color: var(--text-soft); }
+.operator-sd-image {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+.operator-sd-preview .operator-sd-image {
+  width: min(290px, 78vw);
+  height: 252px;
+  font-size: 13px;
+}
+.operator-sd-image canvas { width: 100%; height: 100%; object-fit: contain; min-width: 0; min-height: 0; }
+/* The base previews include a header and footer. Frame the operator on the floor. */
+.operator-sd-image img {
+  position: absolute;
+  height: 218%;
+  max-width: none;
+  width: auto;
+  top: -94%;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.operator-sd-image [role=status] { display: grid; justify-items: center; gap: 8px; }
+.operator-sd-image [hidden] { display: none; }
+
+@media (max-width: 860px) {
+  .operator-sd-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .operator-sd-grid button { grid-template-rows: 65px auto; min-height: 96px; font-size: 12px; }
+}
+@media (max-width: 660px) {
+  .operator-sd-content { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .operator-sd-preview { min-height: 0; }
+  .operator-sd-preview figure { padding-block: 12px; }
+  .operator-sd-preview .operator-sd-image { height: 210px; }
+  .operator-sd-search .initial-button { padding-inline: 7px; }
+  .operator-sd-search .initial-filter-label { width: 100%; }
+  .operator-sd-search .search-filter { grid-template-columns: minmax(0, 1fr); }
+}
+@media (pointer: coarse) {
+  .operator-sd-search :is(.initial-button, .filter-reset-button, input),
+  .operator-sd-content .physical-arts-vote-pages button { min-height: 44px; min-width: 44px; }
+}
