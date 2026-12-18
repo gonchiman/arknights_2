@@ -10,7 +10,16 @@
 - 「全体の得票率」はメインストーリーの全敵（敵集計v12、有効出現11,409回）と全出力型の752スキルを対象に、属性限定効果を除外してスキル単位で集計した。各判定の票数を同じ8,579,568票で割り、百分率を小数第2位まで表示する。「同じ」も分母に含む。段階数が増えても1スキルの持ち票は変わらない。
 - [得票履歴](../../src/data/skillStageVotes.json)には各版の丸める前の票数と、段階定義・計算コード・共通の入力データを識別するハッシュを保存する。v1〜v5は順に `427b5a1e`、`60af52af`、`e90239bb`、`be72ede9`、`a7d11ca5` の `src/data/damageThreeEnemySpawnDefault.json` から「全体」の `statistics.rows[0].skill` を取得した。対応する版番号と定義ハッシュの得票がなければ「—」を表示する。
 - v6からは得票の事前集計を生成するときに、同じ条件で集計した「全体」の票数を履歴に追記する。
-- 「変更履歴」の右矢印から「グラフ出力」を開き、「ダウンロード」で全行のPNGを取得する。表示と出力に同じ[履歴表](../../src/components/SkillStageHistoryTable.tsx)を使い、[表画像の共通処理](../../src/components/prepareComparisonTableImage.tsx)で縦横比16:9、1,920×1,080pxにする。[v6〜v1の出力見本](examples/history.png)は上記の条件で、数値の文字サイズを共通の自動調整にして保存したもの。
+- 「変更履歴」の右矢印から「グラフ出力」を開き、「ダウンロード」で全行のPNGを取得する。表示と出力に同じ[履歴表](../../src/components/SkillStageHistoryTable.tsx)を使い、[表画像の共通処理](../../src/components/prepareComparisonTableImage.tsx)で縦横比16:9、1,920×1,080pxにする。[v7〜v1の出力見本](examples/history.png)は上記の条件で、数値の文字サイズを共通の自動調整にして保存したもの。
+
+## v7
+
+[段階定義v7](../../src/data/skill-stage-definitions/v7.json)では、ファントムS2「血染めの楽章」の強化を10回使い切る場合を比較する。攻撃前の強化残数を10回から1回まで順に評価する。v6の残り10回と1回を維持し、残り9〜2回を追加した。強化終了後の通常攻撃は含めない。全1,171段階のうち345人・752スキル・932段階が比較可能。
+
+- [得票](../dc3-skill-attribute-matrix/comparison-rules.md#v18)と[合計ダメージv11](../physical-arts-enemy-damage-totals/README.md#v11)のスキル単位では、各攻撃に10%ずつ重みを付ける。実戦で途中撤退する頻度は考慮しない。段階単位では各攻撃を独立して扱う。
+- 通常のDC3では残り0回も入力できる。[ダメージ差の分析版v4](../physical-arts-relative-damage/README.md#段階定義v7との違い)は従来の集計を維持する。
+
+v6の得票はコミット `e6a1f4ab` の `src/data/damageThreeEnemySpawnDefault.json`（Git blob `eb4f5379e43678eed4ba2cc0b3e3b37eebe1c568`）で確認できる。同コミットには[合計ダメージv10](../physical-arts-enemy-damage-totals/README.md#v10)も保存している。
 
 ## v6
 
@@ -179,4 +188,4 @@ v3の得票はコミット `d597e347` の `src/data/damageThreeEnemySpawnDefault
 3. `npm run diff:skill-stages -- v1 v2` で追加、削除、変更前後の値と共通条件を確認し、更新概要と照合する。引数を省くと最新版とその前版を比較する。初版だけのときは全行を追加として扱う。
 4. `npm run generate:dc3-enemy-default` で得票の事前集計を更新する。別の作業フォルダの確認済みデータを使う場合は末尾に `-- <作業フォルダ>` を付ける。実際の定義が最新版と一致したときだけ版とハッシュを記録する。得票ページでは読み込んだスキルと計算コードの一致を確認できた場合に版を表示する。
    同時に[得票履歴の追記処理](../../scripts/lib/skillStageVotes.mjs)が、過去と同じ集計条件で次の段階定義の結果を追加する。再実行しても既存の票数は上書きしない。条件やハッシュの不一致、欠番がある場合は警告を出して履歴を維持する。公開前に履歴の版、得票率と元の事前集計を照合する。
-5. 合計ダメージの分析版v1〜v5は同じ保存データに基づき、[段階定義v1に固定](../../src/lib/skillStageDefinitionVersions.ts)している。定義が変わった結果を公開する場合、過去の集計を残して新しい集計と対応版を保存する。分析版v10の保存・照合には `node --experimental-strip-types scripts/generatePhysicalArtsEnemyDamageTotalsV10.mjs` を使う。`npm test` と `npm run build` で確認する。
+5. 合計ダメージの分析版v1〜v5は同じ保存データに基づき、[段階定義v1に固定](../../src/lib/skillStageDefinitionVersions.ts)している。定義が変わった結果を公開する場合、過去の集計を残して新しい集計と対応版を保存する。分析版v11の保存・照合には `node --experimental-strip-types scripts/generatePhysicalArtsEnemyDamageTotalsV11.mjs` を使う。`npm test` と `npm run build` で確認する。

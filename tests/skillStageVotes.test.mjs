@@ -33,13 +33,14 @@ test('得票履歴の各版は段階定義と計算コードに対応し、同�
     assert.equal(count, history.spawnCount * history.skillCount)
     assert.ok(Math.abs(physicalWins + ties + artsWins - count) < 1e-6)
   }
-  // The archived default vote files at 427b5a1e, 60af52af, e90239bb, be72ede9 and a7d11ca5.
-  assert.deepEqual(history.entries.slice(0, 5).map(({ votes }) => [votes.physicalWins, votes.ties, votes.artsWins]), [
+  // The archived default vote files at 427b5a1e, 60af52af, e90239bb, be72ede9, a7d11ca5 and e6a1f4ab.
+  assert.deepEqual(history.entries.slice(0, 6).map(({ votes }) => [votes.physicalWins, votes.ties, votes.artsWins]), [
     [4618303.5, 710455.5, 3250808.9999999995],
     [4627926.25, 710455.5, 3241186.2499999995],
     [4623426.583333332, 710455.5, 3245685.916666666],
     [4619540.666666665, 725690, 3234337.3333333326],
     [4630261.666666665, 710567.5, 3238738.8333333326],
+    [4633344.166666665, 710076.5, 3236147.3333333326],
   ])
   // The default dataset may later switch to different enemies or game data.
   if (current.aggregationPayloadSha256 === history.aggregationPayloadSha256 &&
