@@ -1,3 +1,4 @@
+import { getBlazeS3Sequence } from './blazeSkillHits.ts'
 import {
   getDamageThreeComparisonEntries, evaluateDamageThreeComparisonEntry,
   type DamageThreeComparisonEntry, type DamageThreeComparisonCommon,
@@ -112,13 +113,24 @@ function harukaHealingStates(entry: DamageThreeAttributeEntry): PhysicalArtsCond
 export function getPhysicalArtsStageEntries(rows: readonly SkillRecord[]): DamageThreeAttributeEntry[] {
   return getOrderedDamageThreeAttributeEntries(rows).flatMap(entry => {
     if (!entry.capability.supported) return [entry]
-    const haruka = entry.skill.skillId === 'skchr_haruka_2' && entry.stageId === 'measured'
-    const states = haruka
-      ? harukaHealingStates(entry)
-      : getPhysicalArtsConditionStates(entry.skill.operatorId, entry.skill.skillId, entry.stageId)
-    if (haruka && !states) return [{ ...entry, capability: {
-      supported: false, reason: 'ハルカS2の治療量を算出するための攻撃力または倍率を取得できません。',
-    } }]
+    const { skill, stageId, levelIndex } = entry
+    let states: readonly PhysicalArtsConditionState[] | undefined
+    if (skill.skillId === 'skchr_huang_3' && stageId === 'normal') {
+      const sequence = getBlazeS3Sequence(skill.skillLevels[levelIndex])
+      if (!sequence) return [{ ...entry, capability: {
+        supported: false, reason: 'ブレイズS3の持続時間または攻撃力上昇率を確認できません。',
+      } }]
+      states = sequence.cuts.map(({ step, atkBonus }) => ({
+        id: 'hit-' + step, label: '第' + step + '打', values: { 'guard.currentAtkBonus': atkBonus },
+      }))
+    } else if (skill.skillId === 'skchr_haruka_2' && stageId === 'measured') {
+      states = harukaHealingStates(entry)
+      if (!states) return [{ ...entry, capability: {
+        supported: false, reason: 'ハルカS2の治療量を算出するための攻撃力または倍率を取得できません。',
+      } }]
+    } else {
+      states = getPhysicalArtsConditionStates(skill.operatorId, skill.skillId, stageId)
+    }
     if (states) return states.map(conditionState => ({
       ...entry, key: entry.key + ':' + conditionState.id, stageGroupKey: entry.key, conditionState,
     }))

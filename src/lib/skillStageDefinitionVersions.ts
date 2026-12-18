@@ -30,6 +30,7 @@ const shortSummaries: Record<string, string> = {
   v5: 'サガS2・ジューS1/S2の残りHP別の段階と非致死上限を除外',
   v6: 'ハルカS2を発動回数と治療方法で4段階に分割',
   v7: 'ファントムS2の強化中の10回を等分し、強化終了後を除外',
+  v8: 'ブレイズS3の打撃を8段階に分け、打撃全体と爆発を各50%で集計',
 }
 
 export function getSkillStageHistory(

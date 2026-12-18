@@ -214,6 +214,34 @@ test('ファントムS2は攻撃前の残数10回から1回を等分し、手動
   assert.deepEqual([field.value, field.locked], [0, false])
 })
 
+test('ブレイズS3は打撃の半票を8等分し、爆発と手動DC3の入力を維持する', () => {
+  const skill = record('char_017_huang', 3)
+  const [cut, burst] = getOrderedDamageThreeAttributeEntries([skill])
+  const stages = getPhysicalArtsStageEntries([skill])
+  const hits = stages.filter(s => s.stageGroupKey === cut.key)
+  assert.equal(hits.length, 8)
+  assert.deepEqual(stages, [...hits, burst])
+  assert.deepEqual(getStageWeightDenominators(stages), [...Array(8).fill(16), 2])
+  const key = 'guard.currentAtkBonus'
+  const common = { defense: 450, resistance: 30, enemyCount: 1 }
+  const manual = evaluateDamageThreeComparisonEntry(cut, common).fields.find(f => f.key === key)!
+  assert.deepEqual([manual.value, manual.locked], [0.8, false])
+  for (const [index, hit] of hits.entries()) {
+    const step = index + 1
+    assert.equal(hit.key, cut.key + ':hit-' + step)
+    assert.equal(getPhysicalArtsEnemyDamageStageLabel(hit), 'スキル中・第' + step + '打')
+    const fixed = evaluateDamageThreeComparisonEntry(hit, common, { [key]: 0.8 })
+    const field = fixed.fields.find(f => f.key === key)!
+    const bonus = 0.8 * step / 9
+    assert.deepEqual([field.value, field.locked], [bonus, true])
+    assert.deepEqual(fixed.errors, [])
+    assert.equal(fixed.perAttack, evaluateDamageThreeComparisonEntry(cut, common, { [key]: bonus }).perAttack)
+  }
+  const missing = structuredClone(skill)
+  missing.skillLevels[cut.levelIndex].blackboard = []
+  assert.equal(getPhysicalArtsStageEntries([missing]).find(e => e.stageId === 'normal')?.capability.supported, false)
+})
+
 test('ハルカS2は発動回数と治療方法を4等分し、DC3の手入力・S3と自動算出の扱いを変えない', () => {
   const skill = record('char_4202_haruka', 2)
   const skills = [skill, record('char_4202_haruka', 3)]
