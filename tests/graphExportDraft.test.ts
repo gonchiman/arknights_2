@@ -9,6 +9,7 @@ import {
 } from '../src/lib/inkPavilionRouteClasses.ts'
 import { RELATIVE_DAMAGE_MARGIN_BIN_WIDTH } from '../src/lib/physicalArtsRelativeDamageMargin.ts'
 import { normalEliteBoxplotDocuments } from '../src/lib/normalEliteBoxplot.ts'
+import { buildBubbleCorrelations } from '../src/lib/normalEliteBubbleCorrelation.ts'
 import { CONVERSION_ENEMIES, CONVERSION_LINES, conversionDocuments, conversionSeries } from '../src/lib/normalEliteConversion.ts'
 import { RANK_SPAWN_METRICS } from '../src/lib/normalEliteRankSpawns.ts'
 import { NORMAL_ELITE_METRICS } from '../src/lib/normalEliteStats.ts'
@@ -684,6 +685,55 @@ test('防御力・術耐性別の出現割合のv3は区分別と合算の選択
       sourceLab, document: { ...base, ...invalid }, returnView,
     }))
     assert.equal(readGraphExportDraft(id), null, JSON.stringify(invalid))
+  }
+})
+
+test('防御力・術耐性別のv4は集計単位と相関係数の比較範囲を復元し、不整合な保存内容を拒否する', t => {
+  const browser = mockBrowser(t)
+  const kind = 'normal-elite-bubbles'
+  const aggregationVersion = 'v12'
+  const returnView = { tab: kind, aggregationVersion } as const
+  const focus = { defense: 100, resistance: 10 }
+  const data = {
+    reference: { count: 8, defenseMean: 300, defenseSd: 200, resistanceMean: 30, resistanceSd: 10 },
+    points: [
+      { ...focus, normal: 2, elite: 0, boss: 0 },
+      { defense: 500, resistance: 20, normal: 1, elite: 1, boss: 0 },
+      { defense: 1200, resistance: 60, normal: 0, elite: 3, boss: 1 },
+    ],
+  }
+  const selection = { mode: 'combined', groups: ['elite', 'normal'], limit: 500, focus, unit: 'TYPES' } as const
+  const chart = {
+    kind, aggregationVersion, analysisVersion: 'v4', data, selection, title: '防御力・術耐性別の種類数の割合',
+    conditions: ['メインストーリー', '種類数', '防御力 0～500', '注目 防御力 100・術耐性 10'],
+  } as const
+  const correlations = buildBubbleCorrelations(data, data, selection)
+  const table = { ...chart, correlations, title: '防御力と術耐性の相関係数',
+    conditions: ['メインストーリー', '通常敵・エリート', '防御力 0～500'] }
+  for (const document of [chart, table]) {
+    const draft = { sourceLab, document, returnView } satisfies GraphExportDraft
+    openGraphExport(draft)
+    const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
+    assert.deepEqual(readGraphExportDraft(id), draft)
+    assert.deepEqual(parseHashRoute(browser.history.replacedUrl), { view: kind, exportReturn: id })
+  }
+  const [full, limited] = correlations
+  const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
+  for (const document of [
+    { ...chart, analysisVersion: 'v3' },
+    { ...chart, selection: { ...selection, unit: 'SPAWNS' } },
+    { ...table, selection: { ...selection, unit: 'invalid' } },
+    { ...table, selection: { ...selection, groups: ['normal'] } },
+    { ...table, selection: { ...selection, limit: 'all' } },
+    { ...table, correlations: undefined },
+    { ...table, correlations: [full] },
+    { ...table, correlations: [limited, full] },
+    { ...table, correlations: [full, { ...limited, rows: limited.rows.slice(0, 2) }] },
+    ...[{ group: 'boss' }, { typeR: -1.01 }, { spawnR: '0.5' }, { types: 1.5 }, { spawns: -1 }].map(invalid =>
+      ({ ...table, correlations: [full, { ...limited, rows: [{ ...limited.rows[0], ...invalid }, ...limited.rows.slice(1)] }] })),
+  ]) {
+    browser.sessionStorage.setItem('arknights-graph-export:v1:' + id, JSON.stringify({ sourceLab, document, returnView }))
+    assert.equal(readGraphExportDraft(id), null)
   }
 })
 

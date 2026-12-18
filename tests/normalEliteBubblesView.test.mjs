@@ -29,6 +29,41 @@ const render = (selection, image = true) => renderToStaticMarkup(createElement(c
   data, selection, width: image ? 928 : 320, image,
 }))
 
+test('種類数を選ぶと区分別・合算の画面、読み上げ名と画像が同じ単位になる', async () => {
+  const { bubblesChartImage } = await server.ssrLoadModule('/src/components/GraphExportBubbles.tsx')
+  for (const mode of ['split', 'combined']) {
+    const selection = { mode, groups: ['normal', 'elite'], unit: 'TYPES', limit: 500, focus: null }
+    const snapshot = bubblesChartImage({ title: '防御力・術耐性別の種類数の割合', aggregationVersion: 'v12', analysisVersion: 'v4',
+      selection, conditions: ['メインストーリー', '種類数', '防御力 0～500', '注目なし'], data })
+    assert.match(renderToStaticMarkup(snapshot.legend), /種類数の割合/)
+    for (const html of [render(selection, false), renderToStaticMarkup(snapshot.chart({ width: 928, height: 380 }))]) {
+      assert.match(html, /種類数の割合/)
+      assert.match(html, mode === 'split' ? /全100種類/ : /全300種類/)
+      assert.doesNotMatch(html, /出現割合|[0-9]回/)
+    }
+  }
+})
+
+test('相関係数のPNGは全範囲と絞り込みの両表を1回ずつ表示し、欠損と符号を維持する', async () => {
+  const { prepareBubbleCorrelationImage, bubblesComposition } = await server.ssrLoadModule('/src/components/GraphExportBubbles.tsx')
+  const row = { group: 'normal', types: 3, spawns: 1200, typeR: -0.0128, spawnR: 0.5 }
+  const document = {
+    title: '防御力と術耐性の相関係数', aggregationVersion: 'v12', analysisVersion: 'v4',
+    conditions: ['メインストーリー', '通常敵', '防御力 0～500'],
+    correlations: [{ limit: 'all', rows: [row] },
+      { limit: 500, rows: [{ ...row, types: 1, spawns: 20, typeR: null, spawnR: null }] }],
+  }
+  assert.equal(bubblesComposition(document), 'テーブル')
+  const prepared = prepareBubbleCorrelationImage(document)
+  const html = renderToStaticMarkup(prepared.frameProps.children)
+  assert.equal(html.match(/<table /g)?.length, 2)
+  assert.match(html, /防御力 全範囲.*1,200.*\+0\.500.*-0\.013.*防御力 0～500.*>20<.*>—<.*>—</)
+  assert.match(prepared.filename, /通常敵.*500.*v12.*v4/)
+  assert.equal(prepared.output.width, 1920)
+  assert.equal(prepared.aspectRatio, 16 / 9)
+  assert.equal(prepareBubbleCorrelationImage({ ...document, correlations: undefined }), null)
+})
+
 test('出現割合が同じ円は3区分・両範囲・画像出力で同じ面積を保つ', () => {
   const radii = []
   for (const image of [true, false]) {

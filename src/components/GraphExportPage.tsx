@@ -30,7 +30,7 @@ import {
 } from './DamageCalculatorThreeAttributeChartImageDialog'
 import { EnemyStatLevelLegend, EnemyStatLevelResult, enemyStatLevelCountLabel } from './EnemyStatLevelResult'
 import { GG_S3_SCALE_AXIS, GgS3DistributionChart } from './GgS3DistributionChart'
-import { bubblesChartImage } from './GraphExportBubbles'
+import { bubblesChartImage, bubblesComposition, prepareBubbleCorrelationImage } from './GraphExportBubbles'
 import { conversionComposition, ConversionDisplayOptions } from './GraphExportConversion'
 import { FolderOutputTarget, FolderPreviewPicker, useFolderExport } from './GraphExportFolderBatch'
 import { RANK_SPAWNS_COMPOSITION, rankSpawnsChartImage } from './GraphExportRankSpawns'
@@ -59,7 +59,6 @@ import { createMainStoryChapterSpawnImage } from './mainStoryChapterSpawnImage'
 import { MainStoryChapterSpawnTable } from './MainStoryChapterSpawnTable'
 import { MainStorySpawnExportData } from './MainStorySpawnExportData'
 import { useMainStorySpawnOutput, type MainStorySpawnImageSelection } from './MainStorySpawnOutputSettings'
-import { BUBBLES_COMPOSITION } from './NormalEliteBubbleChart'
 import { DEFAULT_CONVERSION_VISIBILITY } from './NormalEliteConversionChart'
 import { OperatorCoverageGrid, OperatorCoverageLegend } from './OperatorCoverageGrid'
 import { OutputImageSaveButton } from './OutputImageSaveButton'
@@ -154,7 +153,7 @@ function createGraphExportImage(
   if (document.kind === 'normal-elite-standardized') {
     return document.selection.mode === 'chart' ? standardizedChartImage(document) : null
   }
-  if (document.kind === 'normal-elite-bubbles') return bubblesChartImage(document)
+  if (document.kind === 'normal-elite-bubbles') return document.correlations ? null : bubblesChartImage(document)
   if (document.kind === 'normal-elite-rank-spawns') return rankSpawnsChartImage(document)
   if (document.kind === 'gg-s3-distribution-chart') {
     const { title, conditions, footerConditions, bins, aggregationVersion, analysisVersion } = document
@@ -386,6 +385,7 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
   const preparedTable = useMemo(() => {
     if (table) return showVoteTableChart ? null : prepareVoteTableImage(table, previewRange, enemyLevels)
     if (isDataTableDocument(document)) return prepareDataTableImage(document, previewRange)
+    if (document.kind === 'normal-elite-bubbles') return prepareBubbleCorrelationImage(document)
     if (document.kind === 'normal-elite-standardized') {
       return document.selection.mode === 'table' ? prepareStandardizedTableImage(document) : null
     }
@@ -452,7 +452,7 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
   const saveDisabled = saving || invalid
   const pageOptions = ranges.map(option => <option key={option.id} value={option.id}>{option.label}</option>)
   const location = document.kind === 'normal-elite-conversion' ? [PREVIEW, document.title, conversionComposition(document)]
-    : document.kind === 'normal-elite-bubbles' ? [PREVIEW, document.title, BUBBLES_COMPOSITION]
+    : document.kind === 'normal-elite-bubbles' ? [PREVIEW, document.title, bubblesComposition(document)]
     : document.kind === 'normal-elite-rank-spawns' ? [PREVIEW, document.title, RANK_SPAWNS_COMPOSITION]
     : compositionLabel ? [PREVIEW, document.title, compositionLabel] : [PREVIEW, series.preview?.image?.title ?? document.title]
   const chartKey = compositionLabel ? [selectedComposition, chartPage?.rowIndices.join(',')].join(':')
@@ -736,7 +736,7 @@ export default function GraphExportPage({ draftId }: { draftId: string | null })
     : output.kind === 'normal-elite-boxplot' ? '箱ひげ図'
     : output.kind === 'normal-elite-standardized' ? standardizedComposition(output)
     : output.kind === 'normal-elite-conversion' ? conversionComposition(output)
-    : output.kind === 'normal-elite-bubbles' ? BUBBLES_COMPOSITION
+    : output.kind === 'normal-elite-bubbles' ? bubblesComposition(output)
     : output.kind === 'normal-elite-rank-spawns' ? RANK_SPAWNS_COMPOSITION
     : output.kind === 'enemy-damage-totals-histogram' ? 'ヒストグラム'
     : output.kind === 'relative-damage-margin' ? 'ヒストグラム＋テーブル'
