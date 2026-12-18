@@ -166,7 +166,7 @@ export interface GraphExportConversionDocument extends ImageDocument {
 export interface GraphExportBubblesDocument extends ImageDocument {
   kind: 'normal-elite-bubbles'
   aggregationVersion: typeof NORMAL_ELITE_AGGREGATION_VERSION
-  analysisVersion: typeof BUBBLES_VERSION
+  analysisVersion: 'v2' | typeof BUBBLES_VERSION
   selection: BubbleSelection
   data: BubbleData
 }
@@ -725,9 +725,11 @@ function validDocument(value: unknown): value is GraphExportDocument {
       : Object.keys(otherReferences).length === CONVERSION_ENEMIES.length - 1
   }
   if (value.kind === 'normal-elite-bubbles') {
-    return value.aggregationVersion === NORMAL_ELITE_AGGREGATION_VERSION && value.analysisVersion === BUBBLES_VERSION
-      && isBubbleData(value.data) && isBubbleSelection(value.selection, value.data)
-      && value.conditions.length === 4 && value.conditions.every(nonempty)
+    const { aggregationVersion, analysisVersion, data, selection, conditions } = value
+    if (aggregationVersion !== NORMAL_ELITE_AGGREGATION_VERSION || !isBubbleData(data)
+      || !isBubbleSelection(selection, data) || conditions.length !== 4 || !conditions.every(nonempty)) return false
+    if (analysisVersion === 'v2') return selection.mode === undefined
+    return analysisVersion === BUBBLES_VERSION && selection.mode !== undefined && selection.groups !== undefined
   }
   if (value.kind === 'normal-elite-rank-spawns') {
     const { aggregationVersion, analysisVersion, metric, conditions } = value

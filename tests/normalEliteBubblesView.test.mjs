@@ -103,3 +103,31 @@ test('選んだ区分だけを共通順に並べ、出力名・表示範囲の�
     }
   }
 })
+
+test('合算は画面とPNGで同じ座標を1つにまとめ、表示範囲外の出現も分母に含める', async () => {
+  const { bubblesChartImage } = await server.ssrLoadModule('/src/components/GraphExportBubbles.tsx')
+  const focus = { defense: 250, resistance: 20 }
+  for (const [groups, label, total, count, coverage, circles] of [
+    [['elite', 'normal'], '通常敵＋エリート', 300, 30, '13.3%', 2],
+    // 防御力100・術耐性10に出現するのは通常敵だけ。
+    [['boss', 'elite'], 'エリート＋ボス', 210, 21, '10.0%', 1],
+    [['normal', 'elite', 'boss'], '全敵', 310, 31, '13.2%', 2],
+  ]) {
+    const selection = { mode: 'combined', limit: 500, groups, focus }
+    const snapshot = bubblesChartImage({ title: 'テスト', aggregationVersion: 'v12', analysisVersion: 'v3',
+      selection, conditions: ['メインストーリー', '出現回数', '防御力 0～500', '注目 防御力 250・術耐性 20'], data })
+    assert.match(snapshot.title, /合算/)
+    const filename = snapshot.filenameParts.join('_')
+    assert.match(filename, /合算/)
+    assert.ok(filename.includes(label))
+    const image = renderToStaticMarkup(snapshot.chart({ width: 928, height: 380 }))
+    for (const html of [render(selection, false), image]) {
+      const plots = [...html.matchAll(/<svg class="bubble-plot"[^>]*>(.*?)<\/svg>/gs)]
+      assert.equal(plots.length, 1)
+      assert.equal(plots[0][1].match(/<circle /g)?.length, circles)
+      assert.ok(html.includes('全' + total + '回'))
+      assert.ok(html.includes('>' + count + '回</strong><span>10.00%'))
+      assert.ok(html.includes(label + ' ' + coverage))
+    }
+  }
+})

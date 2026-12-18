@@ -1,5 +1,5 @@
 import {
-  bubbleMaxDefense, bubbleRadius, visibleBubbleGroups, type BubbleData, type BubbleGroup, type BubblePoint, type BubbleSelection,
+  bubbleMaxDefense, bubbleRadius, buildBubblePanels, type BubbleData, type BubbleMode, type BubblePlotPoint, type BubbleSelection,
 } from '../lib/normalEliteBubbles'
 import { getConversion } from '../lib/normalEliteConversion'
 import { normalEliteCountLabel } from '../lib/normalEliteStatsTable'
@@ -25,9 +25,9 @@ type ChartProps = {
   height?: number
 }
 
-export function BubbleLegend({ image = false }: { image?: boolean }) {
+export function BubbleLegend({ image = false, mode }: { image?: boolean; mode?: BubbleMode }) {
   return <ul className={`chart-image-frame-legend-list bubble-legend${image ? ' is-image' : ''}`} aria-label="凡例">
-    <li>円の面積　各区分内の出現割合</li>
+    <li>円の面積　{mode === 'combined' ? '選択した敵全体での出現割合' : '各区分内の出現割合'}</li>
     <li className="bubble-scale">
       {[1, 5, 10].map(value => {
         const radius = bubbleRadius(value / 100, TEN_PERCENT_RADIUS)
@@ -58,12 +58,11 @@ function FocusMark({ x, y, radius }: { x: number; y: number; radius: number }) {
   </g>
 }
 
-function BubblePlot({ group, name, points, total, focused, reference, maxDefense, width, height, image }: {
-  group: BubbleGroup
+function BubblePlot({ name, points, total, focused, reference, maxDefense, width, height, image }: {
   name: string
-  points: BubblePoint[]
+  points: BubblePlotPoint[]
   total: number
-  focused?: BubblePoint
+  focused?: BubblePlotPoint
   reference: BubbleData['reference']
   maxDefense: number
   width: number
@@ -81,7 +80,7 @@ function BubblePlot({ group, name, points, total, focused, reference, maxDefense
   const { zero, slope } = getConversion(reference, 0)
   const start = Math.max(0, zero)
   const end = Math.min(100, zero + maxDefense / slope)
-  const radius = (point: BubblePoint) => bubbleRadius(point[group] / total, TEN_PERCENT_RADIUS)
+  const radius = (point: BubblePlotPoint) => bubbleRadius(point.count / total, TEN_PERCENT_RADIUS)
   return <svg className="bubble-plot" width={width} height={height} role="img"
     aria-label={`${name}の出現割合、横軸は術耐性0～100、縦軸は防御力0～${number.format(maxDefense)}、${points.length}通り`}>
     <g className="bubble-grid">
@@ -113,39 +112,29 @@ function BubblePlot({ group, name, points, total, focused, reference, maxDefense
 
 export function NormalEliteBubbleChart({ data, selection, image = false, width, height }: ChartProps) {
   const [ref, measured] = usePlotWidth()
-  const selected = visibleBubbleGroups(selection.groups)
+  const groups = buildBubblePanels(data, selection)
   const w = width ?? (image ? 928 : measured)
-  const space = w - PANEL_GAP * (selected.length - 1)
-  const stacked = !image && space < MIN_PANEL_WIDTH * selected.length
-  const panelWidth = Math.floor(stacked ? w : space / selected.length)
+  const space = w - PANEL_GAP * (groups.length - 1)
+  const stacked = !image && space < MIN_PANEL_WIDTH * groups.length
+  const panelWidth = Math.floor(stacked ? w : space / groups.length)
   const plotHeight = image ? (height ?? 380) - 88 : panelWidth < 370 ? 320 : 380
   const maxDefense = bubbleMaxDefense(data, selection.limit)
-  const visible = data.points.filter(point => point.defense <= maxDefense)
-  const { focus } = selection
-  const focused = focus ? visible.find(p => p.defense === focus.defense && p.resistance === focus.resistance) : undefined
-  const groups = selected.map(([group, name]) => {
-    // A smaller axis window clips points, but each group keeps its full denominator.
-    const total = data.points.reduce((sum, p) => sum + p[group], 0)
-    const points = visible.filter(p => p[group] > 0).sort((a, b) => b[group] - a[group])
-    const shown = points.reduce((sum, p) => sum + p[group], 0)
-    return { group, name, points, total, shown }
-  })
   return <div ref={image ? undefined : ref} className={`normal-elite-bubbles${image ? ' is-image' : ''}`}>
-    {!image && <BubbleLegend />}
-    <div className="bubble-panels" style={{ gap: PANEL_GAP, gridTemplateColumns: stacked ? '1fr' : `repeat(${selected.length}, minmax(0, 1fr))` }}>
-      {groups.map(({ group, name, points, total, shown }) =>
+    {!image && <BubbleLegend mode={selection.mode} />}
+    <div className="bubble-panels" style={{ gap: PANEL_GAP, gridTemplateColumns: stacked ? '1fr' : `repeat(${groups.length}, minmax(0, 1fr))` }}>
+      {groups.map(({ group, name, points, focused, total, shown }) =>
         <section key={group} aria-label={name} className={`bubble-panel enemy-level-${group}`}>
-          <div className="bubble-heading"><h3>{name}</h3><span>全{count(total)}</span></div>
+          <div className="bubble-heading"><h3>{name}</h3><span>全{count(total)}</span>{focused && <span>{points.length}通り</span>}</div>
           <div className="bubble-focus" aria-live="polite" aria-atomic="true">
             {focused ? <>
               <span>{bubblePairLabel(focused)}</span>
-              <strong>{count(focused[group])}</strong>
-              <span>{percent(focused[group], total, 2)}</span>
+              <strong>{count(focused.count)}</strong>
+              <span>{percent(focused.count, total, 2)}</span>
             </> : <>
               <span>表示中</span><strong>{count(shown)}</strong><span>{points.length}通り</span>
             </>}
           </div>
-          <BubblePlot {...{ group, name, points, total, focused, maxDefense, image }}
+          <BubblePlot {...{ name, points, total, focused, maxDefense, image }}
             width={panelWidth} height={plotHeight} reference={data.reference} />
         </section>)}
     </div>

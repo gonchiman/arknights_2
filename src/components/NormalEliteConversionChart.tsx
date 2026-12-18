@@ -8,8 +8,8 @@ import './NormalEliteConversion.css'
 const lineStyles = {
   normal: { color: 'var(--enemy-level-normal)', dash: 'none' },
   elite: { color: 'var(--enemy-level-elite)', dash: '9 4' },
-  both: { color: '#6d5299', dash: 'none' },
-  all: { color: '#3e474d', dash: '2 5' },
+  both: { color: 'var(--enemy-level-combined)', dash: 'none' },
+  all: { color: 'var(--enemy-level-all)', dash: '2 5' },
 }
 
 export function conversionLineStyle(enemy: ConversionEnemy): { color: string; dash: string } {

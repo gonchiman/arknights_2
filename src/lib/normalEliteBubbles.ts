@@ -3,7 +3,9 @@ import { getEnemyCountWeight, type EnemyHistogramCounts } from './enemyHistogram
 import { buildConversionReference, isConversionReference, type ConversionReference } from './normalEliteConversion.ts'
 import { eligibleDefenseResistanceRows } from './normalEliteStats.ts'
 
-export const BUBBLES_VERSION = 'v2'
+export const BUBBLES_VERSION = 'v3'
+export const BUBBLE_MODES = [['split', '区分別'], ['combined', '合算']] as const
+export type BubbleMode = typeof BUBBLE_MODES[number][0]
 
 export const BUBBLE_GROUPS = [['normal', '通常敵'], ['elite', 'エリート'], ['boss', 'ボス']] as const
 export type BubbleGroup = typeof BUBBLE_GROUPS[number][0]
@@ -34,10 +36,52 @@ export interface BubbleData {
 export type BubbleLimit = 500 | 2000 | 'all'
 
 export interface BubbleSelection {
-  /** Drafts saved before the visibility controls show all three groups. */
+  /** Legacy v2 drafts always use split panels and may omit the groups (all three). */
+  mode?: BubbleMode
   groups?: readonly BubbleGroup[]
   limit: BubbleLimit
   focus: Pick<BubblePoint, 'defense' | 'resistance'> | null
+}
+
+export interface BubblePlotPoint {
+  defense: number
+  resistance: number
+  count: number
+}
+
+export function bubbleGroupLabel(selection: BubbleSelection) {
+  const selected = visibleBubbleGroups(selection.groups)
+  const combined = selection.mode === 'combined'
+  if (combined && selected.length === BUBBLE_GROUPS.length) return '全敵'
+  return selected.map(([, name]) => name).join(combined ? '＋' : '・')
+}
+
+export function buildBubblePanels(data: BubbleData, selection: BubbleSelection) {
+  const selected = visibleBubbleGroups(selection.groups)
+  const sets = selection.mode === 'combined' ? [selected] : selected.map(group => [group])
+  const { limit, focus } = selection
+  return sets.map(members => {
+    const single = members.length === 1
+    const group = single ? members[0][0] : members.length === BUBBLE_GROUPS.length ? 'all' : 'combined'
+    const name = single ? members[0][1] : bubbleGroupLabel(selection)
+    const points: BubblePlotPoint[] = []
+    let focused: BubblePlotPoint | undefined
+    let total = 0
+    let shown = 0
+    for (const point of data.points) {
+      // Sum counts at the same coordinate before calculating any shares.
+      const count = members.reduce((sum, [key]) => sum + point[key], 0)
+      total += count
+      const { defense, resistance } = point
+      if (limit !== 'all' && defense > limit) continue
+      const dot = { defense, resistance, count }
+      if (focus && defense === focus.defense && resistance === focus.resistance) focused = dot
+      if (count > 0) points.push(dot)
+      shown += count
+    }
+    points.sort((a, b) => b.count - a.count)
+    return { group, name, points, focused, total, shown }
+  })
 }
 
 function comparePoints(a: BubblePoint, b: BubblePoint) {
@@ -93,7 +137,8 @@ export function isBubbleData(value: unknown): value is BubbleData {
 
 export function isBubbleSelection(value: unknown, data: BubbleData): value is BubbleSelection {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false
-  const { limit, focus, groups } = value as Partial<BubbleSelection>
+  const { limit, focus, groups, mode } = value as Partial<BubbleSelection>
+  if (mode !== undefined && !BUBBLE_MODES.some(([key]) => key === mode)) return false
   if (limit !== 500 && limit !== 2000 && limit !== 'all') return false
   // Matching the canonical subset rejects duplicates, unknown keys and empty selections.
   if (groups !== undefined && (!Array.isArray(groups) || !groups.length
