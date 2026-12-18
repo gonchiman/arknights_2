@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import archivedTotals from '../data/physicalArtsEnemyDamageTotalsV11.json'
+import archivedTotals from '../data/physicalArtsEnemyDamageTotalsV12.json'
 import { openGraphExport, readGraphExportDraft, type EnemyDamageTotalsTableImageSource } from '../lib/graphExportDraft'
 import { HOME_LINK, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_ITEM, PHYSICAL_ARTS_LAB_ITEM } from '../lib/navigation'
 import { getProfessionLabel } from '../lib/operatorFilters'
@@ -86,10 +86,8 @@ export default function PhysicalArtsEnemyDamageTotalsPage({ exportReturn }: { ex
       // Both v8 remaining-HP choices now lead to the same main hit.
       const mergedKey = view.entryId.replace(/:target-hp-(?:1000|10000)$/, '')
       if (selectionsByEntry.has(mergedKey)) return { ...view, entryId: mergedKey }
-      // v6 Liberators used full charge. For v4 condition groups the first
-      // entry is the original DC3 default, verified when building the archive.
-      // Haruka S2's old manual placeholder now opens the first ordinary heal.
-      // Phantom S2's retired post-buff entry opens its first empowered attack.
+      // Restore split attacks at their first available condition (e.g. Blaze S3's
+      // first hit). Older Liberators used full charge, Phantom S2 could expire.
       const groupKey = view.entryId.replace(/:remaining-0$/, '')
       const previous = selectionsByEntry.get(view.entryId + ':charge-100')
         ?? selections.find(item => item.stage.stageGroupKey === groupKey)
