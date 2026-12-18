@@ -1,8 +1,8 @@
 /* Enemy level encodes the group, independently of the stat being plotted. */
 :root {
-  --enemy-level-normal: #66717A;
-  --enemy-level-elite: #A47B00;
-  --enemy-level-boss: #8B243D;
+  --enemy-level-normal: #9F5130;
+  --enemy-level-elite: #7C8794;
+  --enemy-level-boss: #C79600;
   --enemy-level-unknown: #A6ACB4;
   --enemy-level-hatch: repeating-linear-gradient(135deg, var(--enemy-level-unknown) 0 2px, var(--surface) 2px 4px);
 }
