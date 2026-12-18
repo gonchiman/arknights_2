@@ -46,7 +46,7 @@ export function NormalEliteRankSpawnsChart({ bins, image = false, width, height 
   const y = (value: number) => bottom - value / (step * 5) * (bottom - top)
   const summary = bins.map(bin => `${bin.rating} 通常敵${count(bin.normal)}、エリート${count(bin.elite)}`).join('。')
   const plot = <svg className="rank-spawns-plot" viewBox={`0 0 ${w} ${h}`} width="100%" height={h}
-    role="img" aria-label={`ランク別の敵出現回数。下段はエリート、上段は通常敵。${summary}`}>
+    role="img" aria-label={`ランク別の敵出現回数。下段は通常敵、上段はエリート。${summary}`}>
     <text className="rank-spawns-axis" x="0" y="15">出現回数（回）</text>
     {[0, 1, 2, 3, 4, 5].map(index => {
       const value = index * step
@@ -62,11 +62,11 @@ export function NormalEliteRankSpawnsChart({ bins, image = false, width, height 
       const start = left + slot * index
       const center = start + slot / 2
       const x = center - barWidth / 2
-      const split = y(elite)
+      const split = y(normal)
       const upper = y(normal + elite)
       return <g key={rating}>
-        <rect x={x} y={split} width={barWidth} height={bottom - split} fill="var(--enemy-level-elite)" />
-        <rect x={x} y={upper} width={barWidth} height={split - upper} fill="var(--enemy-level-normal)" />
+        <rect x={x} y={split} width={barWidth} height={bottom - split} fill="var(--enemy-level-normal)" />
+        <rect x={x} y={upper} width={barWidth} height={split - upper} fill="var(--enemy-level-elite)" />
         <text className="rank-spawns-axis" x={center} y={bottom + 20} textAnchor="middle">{rating}</text>
         {GROUPS.map(([key], row) => {
           const cellTop = bottom + 32 + rowHeight * row
