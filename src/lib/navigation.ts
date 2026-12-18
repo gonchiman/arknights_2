@@ -1,6 +1,7 @@
+import { LAB_NOTEBOOK_TITLES, type LabNotebookKind } from './labNotebook.ts'
 import { LAB_NOTE_NAMES } from './labNotebookFile.ts'
 import {
-  DC3_LEGACY_HASH,
+  DC3_LEGACY_HASH, LAB_SCRIPT_HASH,
   createDamageCalculatorThreeHash, createLabNotebookHash, GG_S3_DISTRIBUTION_HASH, GRAPH_EXPORT_HASH, INK_PAVILION_HASH, LAB_HASHES, type LabId,
   NORMAL_ELITE_BUBBLES_HASH, NORMAL_ELITE_CONVERSION_HASH, NORMAL_ELITE_RANK_SPAWNS_HASH,
   NORMAL_ELITE_STANDARDIZED_HASH, NORMAL_ELITE_STATS_HASH,
@@ -28,6 +29,7 @@ export type NavigationPage = 'home' | 'operators' | 'operator-pca' | 'operator-w
   | 'skill-numeric-statistics'
   | LabId
   | 'lab-notebook'
+  | 'lab-script'
   | 'normal-elite-stats'
   | 'normal-elite-standardized'
   | 'normal-elite-conversion'
@@ -72,7 +74,8 @@ export const STANDARD_PAGE_TITLES = {
   'normal-elite-bubbles': '防御力・術耐性別の出現割合',
   'normal-elite-rank-spawns': 'ランク別の敵出現回数',
   'gg-s3-distribution': 'GG S3の攻撃倍率分布',
-  'lab-notebook': 'ラボノート',
+  'lab-notebook': LAB_NOTEBOOK_TITLES.notebook,
+  'lab-script': LAB_NOTEBOOK_TITLES.script,
   'skill-stage-definitions': 'スキル段階定義',
   'physical-arts-votes': '出現敵に対する物理・術の得票',
   'physical-arts-relative-damage-margin': '出現敵に対する物理・術のダメージ差',
@@ -434,8 +437,16 @@ export function getLabNotebookItem(lab: LabId): NavigationItem {
   }
 }
 
-export function labNotebookTarget(lab: LabId): string {
-  return `arknights-notebook-${lab}`
+export const LAB_SCRIPT_ITEM: NavigationItem = {
+  id: 'lab-script',
+  href: LAB_SCRIPT_HASH,
+  label: STANDARD_PAGE_TITLES['lab-script'],
+  description: '',
+  section: 'information',
+}
+
+export function labNotebookTarget(lab: LabId, kind: LabNotebookKind = 'notebook'): string {
+  return `arknights-${kind}-${lab}`
 }
 
 export const DC3_HOME_ITEM: NavigationItem = {

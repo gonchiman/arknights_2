@@ -37,7 +37,7 @@ function fixture() {
     },
   }
   const open = (legacy: LabNote = blank, file = latest) => openNotebookFiles(lab, file, legacy, storage, access)
-  return { open, access, writes, released, values }
+  return { open, access, writes, released, values, storage }
 }
 
 test('ファイルと未保存の下書きは本文・画像・ゴミ箱を保ち、不正なマーカーだけを除く', () => {
@@ -52,6 +52,20 @@ test('ファイルと未保存の下書きは本文・画像・ゴミ箱を保�
   assert.deepEqual(fromFile.trash?.[0].unit, expected)
   values.set('arknights-lab-notebook-file-v1:' + lab, JSON.stringify(file))
   assert.deepEqual(open(blank, disk).start().initial, fromFile)
+})
+
+test('同じラボのスクリプトを保存してもラボノートの復旧用データを変更しない', async () => {
+  const { access, values, storage } = fixture()
+  const parent = 'physical-arts-lab'
+  const key = 'arknights-lab-notebook-file-v1:' + parent
+  const pending = JSON.stringify({ revision: null, note: original })
+  values.set(key, pending)
+  const script = openNotebookFiles(parent, null, blank, storage, access, 'script').start()
+  assert.deepEqual(script.initial, blank)
+  await script.save({ ...blank, units: [{ text: '台本' }] })
+  assert.equal(values.get(key), pending)
+  assert.equal(values.get('arknights-lab-script-file-v1:' + parent), 'saved')
+  assert.deepEqual(openNotebookFiles(parent, null, blank, storage, access).start().initial, original)
 })
 
 test('初回の空ノートは操作位置が変わってもファイルを作らない', async () => {

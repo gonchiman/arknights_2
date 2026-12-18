@@ -90,14 +90,14 @@ test('物理・術比較ラボは「分析ページ」を参照と分析に分�
   assert.match(markup, /aria-label="ホーム \/ 物理・術比較ラボ \/ ツールの場所をコピー"/)
   assert.deepEqual([...markup.matchAll(/<h3\b[^>]*>([^<]+)<\/h3>/g)].map(match => match[1]), ['参照', '分析'])
   assert.match(markup, /<h2>分析ページ<\/h2>.*参照<\/h3>.*属性限定効果一覧<\/a>.*スキル段階定義<\/a>.*集計対象オペレーター<\/a>.*分析<\/h3>.*出現敵に対する物理・術の得票<\/a>/)
-  assert.match(markup, /<h2>子ラボ<\/h2>.*<h2>ツール<\/h2>.*ラボノート<\/a>/)
+  assert.match(markup, /<h2>子ラボ<\/h2>.*<h2>ツール<\/h2>.*ラボノート<\/a>.*スクリプト<\/a>/)
   assert.match(markup, /<h2>分析ページ<\/h2>.*敵の防御力・術耐性の水準.*<\/section>.*<h2>子ラボ<\/h2>.*通常敵・エリート耐久力比較ラボ<\/a>.*操機術師の倍率分布ラボ<\/a>/)
   assert.deepEqual(linkTargets(PhysicalArtsLabPage), [
     '#/', ATTRIBUTE_EFFECTS_ITEM.href, '#/labs/physical-arts/skill-stage-definitions',
     PHYSICAL_ARTS_OPERATOR_COVERAGE_ITEM.href, PHYSICAL_ARTS_VOTES_ITEM.href,
     PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_ITEM.href, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_ITEM.href, PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM.href,
     PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM.href, NORMAL_ELITE_LAB_HASH, MECH_ACCORD_LAB_HASH,
-    '#/labs/physical-arts/notebook',
+    '#/labs/physical-arts/notebook', '#/labs/physical-arts/script',
   ])
   assert.match(markup, /出現敵に対する物理・術の得票<\/a><ul><li><a[^>]*>出現敵に対する物理・術のダメージ差<\/a><ul><li><a[^>]*>出現敵への物理・術の合計ダメージ<\/a><\/li><\/ul><\/li><\/ul><\/li><li><a[^>]*>敵別の物理・術ダメージ<\/a>/)
   assert.match(markup, /敵別の物理・術ダメージ<\/a><ul><li><a[^>]*>敵の防御力・術耐性の水準<\/a>/)
@@ -217,6 +217,19 @@ test('ラボノートはラボごとのパンくずとページのコピーを�
     assert.doesNotMatch(markup, /画像を追加<\/button>/)
     assert.doesNotMatch(markup, /\d+\s*文字/)
   }
+})
+
+test('スクリプトは独立したアドレスでラボノートと同じ編集画面を開く', () => {
+  const route = parseHashRoute('#/labs/physical-arts/script')
+  assert.deepEqual(route, { view: 'lab-script', lab: 'physical-arts-lab' })
+  assert.equal(getStandardPageTitle(route.view), 'スクリプト')
+  const props = { lab: route.lab, kind: 'script' }
+  const markup = renderToStaticMarkup(createElement(LabNotebookPage, props))
+  assert.match(markup, /aria-current="page">スクリプト</)
+  assert.match(markup, /aria-label="ホーム \/ 物理・術比較ラボ \/ スクリプトの場所をコピー"/)
+  assert.deepEqual(linkTargets(LabNotebookPage, props), ['#/', '#/labs/physical-arts'])
+  const notebook = renderToStaticMarkup(createElement(LabNotebookPage, { lab: route.lab }))
+  assert.equal(markup, notebook.replaceAll('ラボノート', 'スクリプト'))
 })
 
 test('ラボノートは選択したマーカーを示し、本文を変更せず指定範囲を強調する', async () => {
