@@ -1,17 +1,19 @@
 import type { GraphExportRankSpawnsDocument } from '../lib/graphExportDraft'
 import type { DamageCalculatorThreeAttributeChartImageSnapshot } from './DamageCalculatorThreeAttributeChartImageDialog'
 import { VOTE_EXPORT_WIDTH } from './GraphExportVoteTable'
-import { NormalEliteRankSpawnsChart, NormalEliteRankSpawnsLegend, RANK_SPAWNS_COMPOSITION } from './NormalEliteRankSpawnsChart'
+import { NormalEliteRankSpawnsChart, NormalEliteRankSpawnsLegend, rankSpawnsComposition } from './NormalEliteRankSpawnsChart'
 
-export { RANK_SPAWNS_COMPOSITION }
+export { rankSpawnsComposition }
 
-export function rankSpawnsChartImage({ title, conditions, bins }: GraphExportRankSpawnsDocument): DamageCalculatorThreeAttributeChartImageSnapshot {
+export function rankSpawnsChartImage(document: GraphExportRankSpawnsDocument): DamageCalculatorThreeAttributeChartImageSnapshot {
+  const { title, conditions, bins, metric, grouped = true } = document
+  const series = { bins, metric, grouped }
   return {
     title, conditions: conditions.slice(0, 2),
-    filenameParts: [RANK_SPAWNS_COMPOSITION, ...conditions],
+    filenameParts: [rankSpawnsComposition(grouped), ...conditions],
     outputWidth: VOTE_EXPORT_WIDTH, axisTitle: '',
-    legend: <NormalEliteRankSpawnsLegend bins={bins} />,
+    legend: <NormalEliteRankSpawnsLegend {...series} />,
     footerNote: conditions.slice(2).join('・'),
-    chart: size => <NormalEliteRankSpawnsChart {...size} image bins={bins} />,
+    chart: size => <NormalEliteRankSpawnsChart {...size} image {...series} />,
   }
 }

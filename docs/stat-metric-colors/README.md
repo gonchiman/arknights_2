@@ -16,6 +16,7 @@
 | [BarChartPlot.tsx](../../src/components/BarChartPlot.tsx) / [BarChartComparisonPlot.tsx](../../src/components/BarChartComparisonPlot.tsx) | 共通の色を使う単体・比較の描画 |
 | [EnemyStatisticsPanel.tsx](../../src/components/EnemyStatisticsPanel.tsx) / [HistogramCumulativeOverlay.tsx](../../src/components/HistogramCumulativeOverlay.tsx) | 既存の敵統計のヒストグラムと、その累積割合線 |
 | [EnemyRatingComparisonPlot.tsx](../../src/components/EnemyRatingComparisonPlot.tsx) | 既存の防御力・術耐性の評価別比較 |
+| [NormalEliteRankSpawnsChart.tsx](../../src/components/NormalEliteRankSpawnsChart.tsx) | ランク別の敵出現回数の棒・凡例・数値欄。画面と画像出力で共用 |
 
 棒幅・集計・保存名は[共通の棒グラフ作成仕様](../bar-chart-workbench/README.md)、画像の配置・サイズ・保存操作は[グラフ画像出力のテンプレート](../chart-image/README.md)を併用する。この仕様では色の識別規則と適用先を定める。
 
@@ -42,6 +43,12 @@
 左右を入れ替えても指標の色を維持する。同じ指標を左右に置いた場合も同じ色とし、左右の位置と直接ラベルで識別する。単体の棒と比較の棒で独自の薄色・濃色を作らず、通常の棒の不透明度は `STAT_METRIC_BAR_OPACITY` を使う。
 
 共通の棒グラフに追加する順位帯統計も、標準化した値の大きさ・符号や統計量名ではなく、元の `series.metricKey` の指標色を使う。最小・最大・幅・平均・標準偏差・分散を切り替えても、防御力は防御力の色、術耐性は術耐性の色を維持する。統計量から割合や累積線は作らない。
+
+### 通常敵とエリートの積み上げ
+
+ステータスのヒストグラムで通常敵とエリートを積み上げる場合、合計と下段の通常敵には `getStatMetricColor(metric)` の基準色を使う。上段のエリートには `getEliteStatMetricColor(metric)` を使い、同じ基準色に黒を40%混ぜる。[共通の混色処理](../../src/lib/mixColorShade.ts)で各色成分を整数に丸め、棒の不透明度は維持する。凡例には棒と同じ色を使い、数値欄の背景にも区分ごとの濃淡を付ける。
+
+[ランク別の敵出現回数の確認用PNGと再生成手順](../normal-elite-rank-spawns/README.md#再現値と画像出力)で、防御力と術耐性の両方について区分別と合計を見比べる。切り替えても基準色と棒の高さが変わらないことを確認する。
 
 ### 累積割合と他の意味色
 
@@ -95,6 +102,7 @@ PNG生成は既存の `ChartImageFrame` と `saveComparisonChartImage` を使う
 | --- | --- |
 | 共通の棒グラフ作成ページ | 7指標の単体分布、4指標の評価別比較、防御力・術耐性の順位帯統計と、それらの保存プレビュー・PNG |
 | 既存の敵統計 | ヒストグラムの通常の棒と重ねる累積割合線、防御力・術耐性の評価別比較、その既存の画像・動画出力 |
+| ランク別の敵出現回数 | 防御力・術耐性の区分別と合計、保存プレビュー・PNG |
 | PCA・DC3・散布図・箱ひげ図・単独の累積分布など | 今回は移行しない |
 
 他のグラフへ適用するときは、その図で色が表す意味と既存の適用範囲を確認する。この仕様への登録を既存グラフの一括変更の指示として扱わない。

@@ -181,6 +181,7 @@ export interface GraphExportRankSpawnsDocument extends ImageDocument {
   aggregationVersion: typeof NORMAL_ELITE_AGGREGATION_VERSION
   analysisVersion: typeof RANK_SPAWNS_VERSION
   metric: RankSpawnMetric
+  grouped?: boolean
   bins: RankSpawnBin[]
 }
 
@@ -747,8 +748,9 @@ function validDocument(value: unknown): value is GraphExportDocument {
     return conditions.length === 4 && conditions[1] === (selection.unit === 'SPAWNS' ? '出現回数' : '種類数')
   }
   if (value.kind === 'normal-elite-rank-spawns') {
-    const { aggregationVersion, analysisVersion, metric, conditions } = value
+    const { aggregationVersion, analysisVersion, metric, grouped, conditions } = value
     return aggregationVersion === NORMAL_ELITE_AGGREGATION_VERSION && analysisVersion === RANK_SPAWNS_VERSION
+      && (grouped === undefined || typeof grouped === 'boolean')
       && isRankSpawnMetric(metric) && isRankSpawnBins(value.bins, metric)
       && RANK_SPAWN_METRICS.some(([key, label]) => key === metric && value.title === `${label}ランク別の敵出現回数`)
       && conditions.length === 4 && conditions[0] === 'メインストーリー' && conditions[1] === '出現回数'

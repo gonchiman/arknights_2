@@ -4,6 +4,8 @@
 
 通常敵・エリート・ボス・未分類を色で区別する場合に使う。ステータス名を色で区別する場合は[ステータス指標の共通配色](../stat-metric-colors/README.md)を使う。グラフの軸が防御力と術耐性でも、円が敵区分を示す場合は敵区分の色を使う。
 
+[ランク別の敵出現回数](../normal-elite-rank-spawns/README.md)のように、指標色を保って通常敵とエリートを積み上げるヒストグラムは例外とし、[指標色の濃淡](../stat-metric-colors/README.md#通常敵とエリートの積み上げ)を使う。
+
 [EnemyLevelColors.css](../../src/components/EnemyLevelColors.css) を [index.css](../../src/index.css) から読み込む。色値はこの CSS で管理し、表示順やフィルターの選択数によらず区分で決める。画面、凡例、出力プレビュー、PNG で同じ定義を使う。通常敵・エリート・ボスにはメダル配色の「標準」を使う。
 
 | 敵区分 | 色と模様 | CSS 変数 |
@@ -19,7 +21,7 @@
 
 ## 適用箇所
 
-- 耐久力比較ラボの[バブルチャート](../../src/components/NormalEliteBubbleChart.tsx)、[箱ひげ図](../../src/components/NormalEliteBoxplot.tsx)、[標準化ステータス比較](../../src/components/NormalEliteStandardizedChart.tsx)、[ランク別の敵出現回数](../normal-elite-rank-spawns/README.md)。バブルチャートでは分析版 v2 からボスを選択できる。[分析版 v3 の「合算」](../normal-elite-bubbles/README.md#分析版-v3)では、1 区分のときはその区分の色、2 区分のときは紫、3 区分のときは「全敵」として濃いグレーを使う。ほかの図は通常敵とエリートを比較する。
+- 耐久力比較ラボの[バブルチャート](../../src/components/NormalEliteBubbleChart.tsx)、[箱ひげ図](../../src/components/NormalEliteBoxplot.tsx)、[標準化ステータス比較](../../src/components/NormalEliteStandardizedChart.tsx)。バブルチャートでは分析版 v2 からボスを選択できる。[分析版 v3 の「合算」](../normal-elite-bubbles/README.md#分析版-v3)では、1 区分のときはその区分の色、2 区分のときは紫、3 区分のときは「全敵」として濃いグレーを使う。ほかの図は通常敵とエリートを比較する。
 - [敵統計の散布図・個体プロット・箱ひげ図の外れ値](../../src/components/EnemyStatisticsPanel.tsx)、[回帰診断](../../src/components/EnemyRegressionDiagnostics.tsx)、[敵データベースの区分枠](../../src/components/EnemyDatabase.tsx)は [EnemyAnalysis.css](../../src/components/EnemyAnalysis.css) で参照する。[耐性保有率](../../src/components/EnemyImmunityRatios.tsx)は耐性ありの部分を区分別に塗る。
 - [経路図](../../src/components/InkPavilionRouteBoard.tsx)の[敵区分の割合帯 v2](../ink-pavilion/README.md#敵区分の割合帯-v2)と凡例。出現口を表す線と、保存済みの旧版の縞模様は既存の配色を維持する。
 - 条件の左右、オペレーターの職業、別の属性などを色で示す図には適用しない。
