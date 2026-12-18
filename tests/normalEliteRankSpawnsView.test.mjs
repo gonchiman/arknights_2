@@ -22,7 +22,7 @@ const bins = ['E', 'D', 'C', 'B', 'B+', 'A', 'A+', 'S', 'S+', 'SS'].map(rating =
 }))
 const render = props => renderToStaticMarkup(createElement(chart, { bins, ...props }))
 
-test('棒の下段をエリート、上段を通常敵とし、画面とPNGでランク・軸・出現回数をそろえる', () => {
+test('棒の下段を通常敵、上段をエリートとし、画面とPNGでランク・軸・出現回数をそろえる', () => {
   const size = { width: 928, height: 384 }
   const html = render(size)
   const image = rankSpawnsChartImage({
@@ -36,13 +36,14 @@ test('棒の下段をエリート、上段を通常敵とし、画面とPNGで�
   assert.match(legend, /通常敵 4,204回.*エリート 147回/)
   assert.match(html, />5,000<\/text>/)
   assert.match(html, /D 通常敵4,204回、エリート147回/)
+  assert.match(plot, /下段は通常敵、上段はエリート/)
   const bars = [...plot.matchAll(/<rect x="[^"]+" y="([^"]+)" width="([^"]+)" height="([^"]+)" fill="var\(--enemy-level-(elite|normal)\)"/g)]
   assert.equal(bars.length, 20)
-  const [, eliteY, width, eliteH, lower] = bars[2]
-  const [, normalY, , normalH, upper] = bars[3]
-  assert.deepEqual([lower, upper], ['elite', 'normal'])
+  const [, normalY, width, normalH, lower] = bars[2]
+  const [, eliteY, , eliteH, upper] = bars[3]
+  assert.deepEqual([lower, upper], ['normal', 'elite'])
   assert.ok(Math.abs(Number(width) - (size.width - 68) / 10 * .96) < 1e-6)
-  assert.ok(Math.abs(Number(normalY) + Number(normalH) - Number(eliteY)) < 1e-6)
+  assert.ok(Math.abs(Number(eliteY) + Number(eliteH) - Number(normalY)) < 1e-6)
   assert.ok(Math.abs(Number(normalH) / Number(eliteH) - 4204 / 147) < 1e-6)
 })
 
