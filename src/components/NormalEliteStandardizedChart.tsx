@@ -2,7 +2,6 @@ import { createZeroBasedValueAxis } from '../lib/chartValueAxis'
 import { formatZ, type StandardizedRow } from '../lib/normalEliteStandardized'
 import { usePlotWidth } from './usePlotWidth'
 import './ChartImageFrame.css'
-import './NormalEliteBoxplot.css'
 import './NormalEliteStandardizedChart.css'
 
 interface ChartProps {
@@ -23,7 +22,7 @@ export function NormalEliteStandardizedLegend() {
   return <ul className="chart-image-frame-legend-list normal-elite-z-legend" aria-label="敵の区分">
     {groups.map(([key, label]) => <li key={key} className="chart-image-frame-legend-item">
       <svg width="18" height="12" viewBox="-12 -8 24 16" aria-hidden="true"
-        className={`chart-image-frame-legend-swatch normal-elite-boxplot-${key}`}>
+        className={`chart-image-frame-legend-swatch enemy-level-${key}`}>
         <Marker elite={key === 'elite'} />
       </svg>
       {label}
@@ -90,11 +89,11 @@ export function NormalEliteStandardizedChart({ rows, image = false, width, heigh
           const elite = group === 'elite'
           const position = elite ? b : a
           if (position === null) return null
-          return <g key={group} className={`normal-elite-boxplot-${group}`} transform={`translate(${position} ${baseline})`}>
+          return <g key={group} className={`enemy-level-${group}`} transform={`translate(${position} ${baseline})`}>
             <Marker elite={elite} />
             <g transform={`translate(0 ${elite && stagger ? 26 : -14})`}>
               <rect x="-1.7em" y="-1em" width="3.4em" height="1.25em" fill="var(--surface)" />
-              <text fill="currentColor" textAnchor="middle">{formatZ(elite ? eliteZ : normalZ)}</text>
+              <text fill="color-mix(in srgb, currentColor 76%, var(--text))" textAnchor="middle">{formatZ(elite ? eliteZ : normalZ)}</text>
             </g>
           </g>
         })}

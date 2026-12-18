@@ -23,6 +23,7 @@ import { MAIN_STORY_SPAWN_AGGREGATION_VERSION, type MainStorySpawnChapterRow, ty
 import { NORMAL_ELITE_AGGREGATION_VERSION, NORMAL_ELITE_METRICS } from './normalEliteStats.ts'
 import { STANDARDIZED_METRICS, STANDARDIZED_STATS_VERSION, type StandardizedRow, type StandardizedStatistic } from './normalEliteStandardized.ts'
 import { isNormalEliteBoxSeries, type NormalEliteBoxSeries } from './normalEliteBoxplot.ts'
+import { BUBBLES_VERSION, isBubbleData, isBubbleSelection, type BubbleData, type BubbleSelection } from './normalEliteBubbles.ts'
 import {
   CONVERSION_VERSION, isConversionReference, isConversionSelection, type ConversionReference, type ConversionSelection,
 } from './normalEliteConversion.ts'
@@ -43,7 +44,7 @@ import {
 } from './skillDamageRateHistogram.ts'
 import {
   GG_S3_DISTRIBUTION_HASH, GRAPH_EXPORT_HASH, INK_PAVILION_HASH, MAIN_STORY_SPAWNS_HASH,
-  NORMAL_ELITE_CONVERSION_HASH, NORMAL_ELITE_STATS_HASH, NORMAL_ELITE_STANDARDIZED_HASH,
+  NORMAL_ELITE_BUBBLES_HASH, NORMAL_ELITE_CONVERSION_HASH, NORMAL_ELITE_STATS_HASH, NORMAL_ELITE_STANDARDIZED_HASH,
   PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_HASH,
   PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH, PHYSICAL_ARTS_OPERATOR_COVERAGE_HASH, PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_HASH, PHYSICAL_ARTS_VOTES_HASH,
   SKILL_STAGE_DEFINITIONS_HASH, isVoteEnemyLevels, parseHashRoute, type PhysicalArtsVoteConditions,
@@ -157,6 +158,14 @@ export interface GraphExportConversionDocument extends ImageDocument {
   reference: ConversionReference
 }
 
+export interface GraphExportBubblesDocument extends ImageDocument {
+  kind: 'normal-elite-bubbles'
+  aggregationVersion: typeof NORMAL_ELITE_AGGREGATION_VERSION
+  analysisVersion: typeof BUBBLES_VERSION
+  selection: BubbleSelection
+  data: BubbleData
+}
+
 export interface GraphExportNormalEliteBoxplotDocument extends ImageDocument {
   kind: 'normal-elite-boxplot'
   aggregationVersion: string
@@ -241,7 +250,7 @@ export type GraphExportDocument = GraphExportVoteDocument | GraphExportEnemyDama
   | Dc3ImageDocument
   | GraphExportRelativeDamageMarginDocument | GraphExportOperatorCoverageDocument | GraphExportMainStorySpawnListDocument
   | GraphExportMainStoryChapterDocument | GraphExportInkPavilionDocument | GraphExportNormalEliteStatsDocument
-  | GraphExportStandardizedDocument | GraphExportConversionDocument
+  | GraphExportStandardizedDocument | GraphExportConversionDocument | GraphExportBubblesDocument
   | SkillStageHistoryDocument | GraphExportNormalEliteBoxplotDocument | GraphExportGgS3DistributionDocument
   | GraphExportEnemyDamageTotalsDocument | GraphExportEnemyDamageTotalsTableDocument | GraphExportSkillDamageRateHistogramDocument
 export type GraphExportLabId = 'physical-arts'
@@ -398,6 +407,7 @@ export type GraphExportDraft = (GraphExportDraftSource & (
   | { document: GraphExportConversionDocument; returnView: {
       tab: 'normal-elite-conversion'; aggregationVersion: string; settingsOpen: boolean; detailOpen: boolean
     } }
+  | { document: GraphExportBubblesDocument; returnView: { tab: 'normal-elite-bubbles'; aggregationVersion: string } }
   | { document: GraphExportEnemyStatLevelDocument; returnView: EnemyStatLevelReturnView }
   | { document: GraphExportRelativeDamageMarginDocument; returnView: RelativeDamageMarginReturnView }
   | { document: GraphExportOperatorCoverageDocument; returnView: OperatorCoverageReturnView }
@@ -690,6 +700,11 @@ function validDocument(value: unknown): value is GraphExportDocument {
       && isConversionSelection(value.selection) && isConversionReference(value.reference)
       && value.conditions.length === 3 && value.conditions.every(nonempty)
   }
+  if (value.kind === 'normal-elite-bubbles') {
+    return value.aggregationVersion === NORMAL_ELITE_AGGREGATION_VERSION && value.analysisVersion === BUBBLES_VERSION
+      && isBubbleData(value.data) && isBubbleSelection(value.selection, value.data)
+      && value.conditions.length === 4 && value.conditions.every(nonempty)
+  }
   if (value.kind === 'normal-elite-stats') {
     return value.aggregationVersion === NORMAL_ELITE_AGGREGATION_VERSION
       && validTableImageSource(value.table) && value.table.columns.length === 4
@@ -950,6 +965,11 @@ export function readGraphExportDraft(id: string): GraphExportDraft | null {
         && typeof settingsOpen === 'boolean' && typeof detailOpen === 'boolean'
         ? { sourceLab, document: draft.document, returnView: { tab, aggregationVersion, settingsOpen, detailOpen } } : null
     }
+    if (draft.document.kind === 'normal-elite-bubbles') {
+      const { tab, aggregationVersion } = view
+      return tab === draft.document.kind && aggregationVersion === draft.document.aggregationVersion
+        ? { sourceLab, document: draft.document, returnView: { tab, aggregationVersion } } : null
+    }
     if (draft.document.kind === 'normal-elite-stats' || draft.document.kind === 'normal-elite-boxplot') {
       return validNormalEliteStatsView(view, draft.document)
         ? { sourceLab, document: draft.document, returnView: view } : null
@@ -988,6 +1008,7 @@ export function graphExportReturnHash(id: string, aggregationVersion = '', tab?:
   if (tab === 'normal-elite-stats') return NORMAL_ELITE_STATS_HASH + '?' + new URLSearchParams({ exportReturn: id })
   if (tab === 'normal-elite-standardized') return NORMAL_ELITE_STANDARDIZED_HASH + '?' + new URLSearchParams({ exportReturn: id })
   if (tab === 'normal-elite-conversion') return NORMAL_ELITE_CONVERSION_HASH + '?' + new URLSearchParams({ exportReturn: id })
+  if (tab === 'normal-elite-bubbles') return NORMAL_ELITE_BUBBLES_HASH + '?' + new URLSearchParams({ exportReturn: id })
   if (tab === 'ink-pavilion') return INK_PAVILION_HASH + '?' + new URLSearchParams({ exportReturn: id })
   if (tab === 'relative-damage-margin') return PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_HASH + '?' + new URLSearchParams({ exportReturn: id })
   if (tab === 'enemy-damage-totals') return PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_HASH + '?' + new URLSearchParams({ exportReturn: id })

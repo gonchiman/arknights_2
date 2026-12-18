@@ -31,6 +31,7 @@ import {
 import { EnemyStatLevelLegend, EnemyStatLevelResult, enemyStatLevelCountLabel } from './EnemyStatLevelResult'
 import { GG_S3_SCALE_AXIS, GgS3DistributionChart } from './GgS3DistributionChart'
 import { BoxplotOutputTarget, BoxplotPreviewPicker, useBoxplotExport } from './GraphExportBoxplots'
+import { bubblesChartImage } from './GraphExportBubbles'
 import { conversionChartImage, conversionComposition, prepareConversionTableImage } from './GraphExportConversion'
 import { prepareStandardizedTableImage, standardizedChartImage, standardizedComposition } from './GraphExportStandardized'
 import { GraphExportEnemyDamage } from './GraphExportEnemyDamage'
@@ -57,6 +58,7 @@ import { createMainStoryChapterSpawnImage } from './mainStoryChapterSpawnImage'
 import { MainStoryChapterSpawnTable } from './MainStoryChapterSpawnTable'
 import { MainStorySpawnExportData } from './MainStorySpawnExportData'
 import { useMainStorySpawnOutput, type MainStorySpawnImageSelection } from './MainStorySpawnOutputSettings'
+import { BUBBLES_COMPOSITION } from './NormalEliteBubbleChart'
 import { OperatorCoverageGrid, OperatorCoverageLegend } from './OperatorCoverageGrid'
 import { OutputImageSaveButton } from './OutputImageSaveButton'
 import { PageBreadcrumbs } from './PageBreadcrumbs'
@@ -149,6 +151,7 @@ function createGraphExportImage(
   if (document.kind === 'normal-elite-conversion') {
     return document.selection.mode === 'chart' ? conversionChartImage(document) : null
   }
+  if (document.kind === 'normal-elite-bubbles') return bubblesChartImage(document)
   if (document.kind === 'gg-s3-distribution-chart') {
     const { title, conditions, footerConditions, bins, aggregationVersion, analysisVersion } = document
     return {
@@ -451,6 +454,7 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
   const saveDisabled = saving || invalid
   const pageOptions = ranges.map(option => <option key={option.id} value={option.id}>{option.label}</option>)
   const location = document.kind === 'normal-elite-conversion' ? [PREVIEW, document.title, conversionComposition(document)]
+    : document.kind === 'normal-elite-bubbles' ? [PREVIEW, document.title, BUBBLES_COMPOSITION]
     : compositionLabel ? [PREVIEW, document.title, compositionLabel] : [PREVIEW, plots.preview?.image.title ?? document.title]
   const chartKey = compositionLabel ? [selectedComposition, chartPage?.rowIndices.join(',')].join(':')
     : dc3Chart ? previewRange : plots.preview?.key ?? coveragePage ?? undefined
@@ -708,7 +712,7 @@ export default function GraphExportPage({ draftId }: { draftId: string | null })
     : output.kind === 'enemy-stat-level' ? PHYSICAL_ARTS_ENEMY_STAT_LEVEL_ITEM.label
     : output.kind === 'gg-s3-distribution' || output.kind === 'gg-s3-distribution-chart'
       ? `${STANDARD_PAGE_TITLES['mech-accord-lab']} / ${STANDARD_PAGE_TITLES['gg-s3-distribution']}`
-    : output.kind === 'normal-elite-standardized' || output.kind === 'normal-elite-conversion'
+    : output.kind === 'normal-elite-standardized' || output.kind === 'normal-elite-conversion' || output.kind === 'normal-elite-bubbles'
       ? `${STANDARD_PAGE_TITLES['normal-elite-lab']} / ${STANDARD_PAGE_TITLES[output.kind]}`
     : output.kind === 'normal-elite-stats' || output.kind === 'normal-elite-boxplot'
       ? `${STANDARD_PAGE_TITLES['normal-elite-lab']} / ${STANDARD_PAGE_TITLES['normal-elite-stats']}`
@@ -726,6 +730,7 @@ export default function GraphExportPage({ draftId }: { draftId: string | null })
     : output.kind === 'normal-elite-boxplot' ? '箱ひげ図'
     : output.kind === 'normal-elite-standardized' ? standardizedComposition(output)
     : output.kind === 'normal-elite-conversion' ? conversionComposition(output)
+    : output.kind === 'normal-elite-bubbles' ? BUBBLES_COMPOSITION
     : output.kind === 'enemy-damage-totals-histogram' ? 'ヒストグラム'
     : output.kind === 'relative-damage-margin' ? 'ヒストグラム＋テーブル'
     : output.kind === 'dc3-coverage' || output.kind === 'gg-s3-distribution-chart' || (output.kind === 'main-story-chapter-spawns' && output.format === 'chart') ? '棒グラフ'

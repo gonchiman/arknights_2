@@ -1,3 +1,4 @@
+import { EnemyLevelHatch, unknownLevelFill } from './EnemyLevelHatch'
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import {
   MAX_CUSTOM_LINEAR_BIN_COUNT,
@@ -2137,6 +2138,7 @@ function BoxPlotSvg({ statistics, groups, metric, width, scale, titleId, descrip
   return (
     <svg className="enemy-stat-chart enemy-box-chart" viewBox={`0 0 ${width} ${height}`} width="100%" height={height} role="img" aria-labelledby={`${titleId} ${descriptionId}`}>
       <title id={titleId}>{metric.label}の箱ひげ図</title>
+      <EnemyLevelHatch chartId={titleId} />
       <desc id={descriptionId}>区分ごとに第1四分位、中央値、第3四分位、平均、ひげ、外れ値を表示します。</desc>
       <rect className="enemy-chart-frame" x={plotLeft} y={plotTop} width={Math.max(1, plotRight - plotLeft)} height={plotBottom - plotTop} />
       {groups.map((group, groupIndex) => {
@@ -2160,7 +2162,8 @@ function BoxPlotSvg({ statistics, groups, metric, width, scale, titleId, descrip
               <title>{group.label}の平均：{formatNumber(group.mean, metric.summaryDigits, metric.suffix)}</title>
             </circle>
             {group.outliers.map((observation, index) => (
-              <circle className={`enemy-box-outlier ${observation.enemy.levelType.toLowerCase()}`} cx={valueScale.position(observation.value)} cy={y + (stableJitter(`${observation.enemy.id}-${index}`) * 18)} r={3} key={`${observation.enemy.id}-${index}`}>
+              <circle fill={unknownLevelFill(observation.enemy.levelType, titleId)}
+                className={`enemy-box-outlier ${observation.enemy.levelType.toLowerCase()}`} cx={valueScale.position(observation.value)} cy={y + (stableJitter(`${observation.enemy.id}-${index}`) * 18)} r={3} key={`${observation.enemy.id}-${index}`}>
                 <title>{observation.enemy.name}：{formatNumber(observation.value, metric.valueDigits, metric.suffix)}</title>
               </circle>
             ))}
@@ -2251,6 +2254,7 @@ function ScatterSvg({ observations, xMetric, xScale, yMetric, yScale, width, tit
   return (
     <svg className="enemy-stat-chart enemy-scatter-chart" viewBox={`0 0 ${width} ${height}`} width="100%" height={height} role="img" aria-labelledby={`${titleId} ${descriptionId}`}>
       <title id={titleId}>{xMetric.label}と{yMetric.label}の散布図</title>
+      <EnemyLevelHatch chartId={titleId} />
       <desc id={descriptionId}>点は敵1体を表し、横軸が{xMetric.label}、縦軸が{yMetric.label}です。</desc>
       {yTicks.map((tick, index) => (
         <g key={`${tick}-${index}`}>
@@ -2263,7 +2267,8 @@ function ScatterSvg({ observations, xMetric, xScale, yMetric, yScale, width, tit
       ))}
       <rect className="enemy-chart-frame" x={plotLeft} y={plotTop} width={Math.max(1, plotRight - plotLeft)} height={plotBottom - plotTop} />
       {observations.map((observation) => (
-        <circle className={`enemy-scatter-point ${observation.enemy.levelType.toLowerCase()}`} cx={xValueScale.position(observation.x)} cy={yValueScale.position(observation.y)} r={radius} key={observation.enemy.id}>
+        <circle fill={unknownLevelFill(observation.enemy.levelType, titleId)}
+          className={`enemy-scatter-point ${observation.enemy.levelType.toLowerCase()}`} cx={xValueScale.position(observation.x)} cy={yValueScale.position(observation.y)} r={radius} key={observation.enemy.id}>
           <title>{observation.enemy.name}：{xMetric.label} {formatNumber(observation.x, xMetric.valueDigits, xMetric.suffix)}、{yMetric.label} {formatNumber(observation.y, yMetric.valueDigits, yMetric.suffix)}</title>
         </circle>
       ))}
@@ -2331,6 +2336,7 @@ function IndividualPlotSvg({ statistics, groups, metric, width, scale, titleId, 
   return (
     <svg className="enemy-stat-chart enemy-individual-chart" viewBox={`0 0 ${width} ${height}`} width="100%" height={height} role="img" aria-labelledby={`${titleId} ${descriptionId}`}>
       <title id={titleId}>{metric.label}の個体プロット</title>
+      <EnemyLevelHatch chartId={titleId} />
       <desc id={descriptionId}>区分ごとに各敵を1点で表示し、中央値を縦線で示します。</desc>
       <rect className="enemy-chart-frame" x={plotLeft} y={plotTop} width={Math.max(1, plotRight - plotLeft)} height={plotBottom - plotTop} />
       {groups.map((group, groupIndex) => {
@@ -2343,7 +2349,8 @@ function IndividualPlotSvg({ statistics, groups, metric, width, scale, titleId, 
               <title>{group.label}の中央値：{formatNumber(group.median, metric.summaryDigits, metric.suffix)}</title>
             </line>
             {group.observations.map((observation, index) => (
-              <circle className={`enemy-individual-point ${observation.enemy.levelType.toLowerCase()}`} cx={valueScale.position(observation.value)} cy={y + (stableJitter(`${observation.enemy.id}-${index}`) * 28)} r={radius} key={observation.enemy.id}>
+              <circle fill={unknownLevelFill(observation.enemy.levelType, titleId)}
+                className={`enemy-individual-point ${observation.enemy.levelType.toLowerCase()}`} cx={valueScale.position(observation.value)} cy={y + (stableJitter(`${observation.enemy.id}-${index}`) * 28)} r={radius} key={observation.enemy.id}>
                 <title>{observation.enemy.name}：{formatNumber(observation.value, metric.valueDigits, metric.suffix)}</title>
               </circle>
             ))}

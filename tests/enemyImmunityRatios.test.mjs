@@ -70,3 +70,12 @@ test('対象なしと出現回数未登録では割合を捏造せず、選択�
   }
   assert.deepEqual([...chartRows(render({ rows: [], levelType: 'UNKNOWN' })).keys()], ['UNKNOWN'])
 })
+
+test('耐性ありの区分は共通色と未分類の斜線を使い、耐性なしとは分ける', () => {
+  const markup = render({ rows: [...rows, enemy('unknown', 'UNKNOWN', true)] })
+  const overall = segments(chartRows(markup).get('ALL'))
+  assert.deepEqual(overall.map(({ color }) => color), [
+    'var(--enemy-level-normal)', 'var(--enemy-level-elite)', 'var(--enemy-level-boss)',
+    'var(--enemy-level-hatch)', 'var(--coverage-bar-light-gray)',
+  ])
+})
