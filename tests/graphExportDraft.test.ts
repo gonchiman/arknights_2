@@ -8,7 +8,7 @@ import {
 } from '../src/lib/inkPavilionRouteClasses.ts'
 import { RELATIVE_DAMAGE_MARGIN_BIN_WIDTH } from '../src/lib/physicalArtsRelativeDamageMargin.ts'
 import { normalEliteBoxplotDocuments } from '../src/lib/normalEliteBoxplot.ts'
-import { CONVERSION_ENEMIES, conversionDocuments } from '../src/lib/normalEliteConversion.ts'
+import { CONVERSION_ENEMIES, CONVERSION_LINES, conversionDocuments, conversionSeries } from '../src/lib/normalEliteConversion.ts'
 import { NORMAL_ELITE_METRICS } from '../src/lib/normalEliteStats.ts'
 import { DEFAULT_NORMAL_ELITE_SELECTION } from '../src/lib/normalEliteStatsTable.ts'
 import { parseHashRoute } from '../src/lib/routes.ts'
@@ -492,6 +492,43 @@ test('防御力・術耐性のZスコア換算は入力値・基準値と設定�
   }
 })
 
+test('Zスコア換算は2～4対象の全組み合わせを復元し、重ねた結果とは別に従来の4条件を一括保存できる', t => {
+  const browser = mockBrowser(t)
+  const kind = 'normal-elite-conversion'
+  const aggregationVersion = 'v12'
+  const references = Object.fromEntries(CONVERSION_LINES.map(([key], i) =>
+    [key, { count: 5 + i, defenseMean: 120 + i, defenseSd: 80, resistanceMean: 20, resistanceSd: 10 }]))
+  for (let mask = 1; mask < 2 ** CONVERSION_LINES.length; mask++) {
+    const selected = CONVERSION_LINES.filter((_, index) => mask & (1 << index))
+    if (selected.length < 2) continue
+    // Even if the user checked the lines in reverse order, each one keeps its own data.
+    const enemy = selected.map(([key]) => key).reverse()
+    const { [enemy[0]]: reference, ...otherReferences } = references
+    for (const mode of ['chart', 'table'] as const) {
+      const document = {
+        kind, aggregationVersion, analysisVersion: 'v1', reference, otherReferences, title: '防御力・術耐性のZスコア換算',
+        selection: { mode, scope: 'main', unit: 'SPAWNS', enemy, resistance: 37 },
+        conditions: ['メインストーリー', '出現回数', selected.map(([, label]) => label).join('・')],
+      } as const
+      const returnView = { tab: kind, aggregationVersion, settingsOpen: true, detailOpen: false } as const
+      const draft = { sourceLab, document, returnView } satisfies GraphExportDraft
+      openGraphExport(draft)
+      const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
+      const restored = readGraphExportDraft(id)
+      assert.deepEqual(restored, draft)
+      assert.ok(restored?.document.kind === kind)
+      assert.deepEqual(parseHashRoute(browser.history.replacedUrl), { view: kind, exportReturn: id })
+      assert.deepEqual(conversionSeries(restored.document), selected.map(([enemy, label]) =>
+        ({ enemy, label, reference: references[enemy] })))
+      const batch = conversionDocuments(restored.document)
+      assert.deepEqual(batch.map(item => [item.selection.enemy, item.conditions[2]]), CONVERSION_ENEMIES)
+      assert.deepEqual(batch.map(item => item.reference), CONVERSION_ENEMIES.map(([key]) => references[key]))
+      assert.ok(batch.every(item => item.selection.mode === mode && item.selection.resistance === 37 && !item.otherReferences))
+      assert.deepEqual(restored.document, document)
+    }
+  }
+})
+
 test('防御力・術耐性別の出現割合は表示区分7通りと区分指定のない既存のv2で全座標・基準値・注目点を復元する', t => {
   const browser = mockBrowser(t)
   const kind = 'normal-elite-bubbles'
@@ -558,6 +595,37 @@ test('防御力・術耐性別の出現割合は表示区分7通りと区分指�
       browser.sessionStorage.setItem('arknights-graph-export:v1:' + id, JSON.stringify({ ...draft, ...invalid }))
       assert.equal(readGraphExportDraft(id), null)
     }
+  }
+})
+
+test('Zスコア換算は選択中の基準値が揃えば一枚を保存でき、不足や不正な対象を拒否する', t => {
+  const browser = mockBrowser(t)
+  const kind = 'normal-elite-conversion'
+  const aggregationVersion = 'v12'
+  const reference = { count: 5, defenseMean: 120, defenseSd: 80, resistanceMean: 20, resistanceSd: 10 }
+  const elite = { count: 3, defenseMean: 500, defenseSd: 150, resistanceMean: 35, resistanceSd: 15 }
+  const document = {
+    kind, aggregationVersion, analysisVersion: 'v1', reference, otherReferences: { elite }, title: '防御力・術耐性のZスコア換算',
+    selection: { mode: 'chart', scope: 'main', unit: 'SPAWNS', enemy: ['normal', 'elite'], resistance: 40 },
+    conditions: ['メインストーリー', '出現回数', '通常敵・エリート'],
+  } satisfies Extract<GraphExportDraft['document'], { kind: 'normal-elite-conversion' }>
+  const returnView = { tab: kind, aggregationVersion, settingsOpen: true, detailOpen: false } as const
+  const draft = { sourceLab, document, returnView } satisfies GraphExportDraft
+  openGraphExport(draft)
+  const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
+  assert.deepEqual(readGraphExportDraft(id), draft)
+  assert.deepEqual(conversionDocuments(document), [document])
+  for (const invalid of [
+    { reference: undefined }, { otherReferences: undefined }, { otherReferences: {} },
+    { otherReferences: { all: reference } }, { otherReferences: { elite: { ...elite, defenseSd: 0 } } },
+    { otherReferences: { normal: reference, elite } }, { otherReferences: { elite, boss: reference } },
+    { conditions: ['メインストーリー', '出現回数', '通常敵＋エリート'] },
+    { selection: { ...document.selection, enemy: ['normal', 'elite', 'elite'] } },
+  ]) {
+    browser.sessionStorage.setItem('arknights-graph-export:v1:' + id, JSON.stringify({
+      ...draft, document: { ...document, ...invalid },
+    }))
+    assert.equal(readGraphExportDraft(id), null)
   }
 })
 
