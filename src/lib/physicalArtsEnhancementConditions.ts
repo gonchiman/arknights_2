@@ -45,11 +45,14 @@ export const enhancementConditions: readonly PhysicalArtsConditionRule[] = [
   },
   {
     skillId: 'skchr_phatom_2', stageIds: ['active'],
-    states: [
-      { id: 'remaining-10', label: '強化残り10回', values: { 'guard.remainingStacks': 10 } },
-      { id: 'remaining-1', label: '強化残り1回', values: { 'guard.remainingStacks': 1 } },
-      { id: 'remaining-0', label: '強化終了後', values: { 'guard.remainingStacks': 0 } },
-    ],
+    // 特化3の強化10回を攻撃前の残数で評価する。消費後の通常攻撃は含めない。
+    states: Array.from({ length: 10 }, (_, index) => {
+      const remaining = 10 - index
+      return {
+        id: `remaining-${remaining}`, label: `強化残り${remaining}回`,
+        values: { 'guard.remainingStacks': remaining },
+      }
+    }),
   },
   {
     skillId: 'skchr_billro_3', stageIds: ['active'],
