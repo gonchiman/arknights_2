@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
+import pageDefaults from '../src/data/pageDefaults.json' with { type: 'json' }
 import {
   APP_NAV_ITEMS, ATTRIBUTE_EFFECTS_ITEM, DAMAGE_THREE_SKILL_ATTRIBUTE_MATRIX_ITEM, PHYSICAL_ARTS_ENEMY_DAMAGE_ITEM,
   PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_ITEM,
@@ -44,7 +45,7 @@ test('ホームとサイドバーに親子ラボ、敵・オペレーターデ�
   const operatorWikiViews = '#/analysis/operators/wiki-views'
   const entries = [
     '#/labs/physical-arts', NORMAL_ELITE_LAB_HASH, MECH_ACCORD_LAB_HASH,
-    mainStorySpawns, operatorWikiViews, '#/dc3', '#/charts/export', '#/archive',
+    mainStorySpawns, operatorWikiViews, '#/dc3', '#/charts/export', '#/archive', '#/dev/page-defaults',
   ]
   assert.deepEqual(parseHashRoute(entries[0]), { view: 'physical-arts-lab' })
   assert.equal(getStandardPageTitle('physical-arts-lab'), '物理・術比較ラボ')
@@ -58,6 +59,29 @@ test('ホームとサイドバーに親子ラボ、敵・オペレーターデ�
   assert.deepEqual(linkTargets(HomePage), [...entries, operatorWikiViews])
   const sidebar = linkTargets(AppSidebar, { activePage: 'archive', open: true, onClose() {} })
   assert.deepEqual(sidebar.filter(href => href !== '#/'), entries)
+})
+
+test('初期値管理は開発時だけホームとサイドバーから開ける', async () => {
+  const hash = '#/dev/page-defaults'
+  const devRoutes = await server.ssrLoadModule('/src/lib/routes.ts')
+  const devNav = await server.ssrLoadModule('/src/lib/navigation.ts')
+  assert.deepEqual(devRoutes.parseHashRoute(hash), { view: 'page-defaults' })
+  for (const page of ['bubbles', 'conversion']) {
+    const target = devRoutes.createPageDefaultsHash(page)
+    assert.equal(target, hash + '?page=' + page)
+    assert.deepEqual(devRoutes.parseHashRoute(target), { view: 'page-defaults', page })
+  }
+  for (const query of ['?page=', '?page=unknown', '?page=bubbles&page=conversion']) {
+    assert.deepEqual(devRoutes.parseHashRoute(hash + query), { view: 'page-defaults' })
+  }
+  assert.equal(devNav.getStandardPageTitle('page-defaults'), '初期値管理')
+  const sidebar = renderToStaticMarkup(createElement(AppSidebar, { activePage: 'page-defaults', open: true, onClose() {} }))
+  assert.match(sidebar, /href="#\/dev\/page-defaults" aria-current="page">初期値管理<\/a>/)
+  assert.doesNotMatch(renderToStaticMarkup(createElement(ArchivePage)), /初期値管理/)
+
+  // Native imports have no Vite development flag.
+  assert.deepEqual(parseHashRoute(hash), { view: 'operators' })
+  assert.ok(!APP_NAV_ITEMS.some(item => item.id === 'page-defaults'))
 })
 
 test('ホームとサイドバーは親ラボの直下に子ラボを常時表示し、開いたラボだけを現在地にする', () => {
@@ -122,15 +146,34 @@ test('通常敵・エリート耐久力比較ラボは研究テーマと親へ�
   assert.doesNotMatch(markup, /<h2>子ラボ<\/h2>/)
 })
 
-for (const [name, title] of [
-  ['NormalEliteConversionPage', '術耐性スケーリング'],
-  ['NormalEliteBubblesPage', '防御力・術耐性別の出現割合'],
+function assertIconOnlyLink(link, count) {
+  const icons = link.match(/<svg\b[^>]*>/g) ?? []
+  assert.equal(icons.length, count)
+  for (const icon of icons) assert.match(icon, /aria-hidden="true"/)
+  assert.equal(link.replace(/<[^>]+>/g, '').trim(), '')
+}
+
+for (const [name, title, target] of [
+  ['NormalEliteStatsPage', 'ステータス比較'],
+  ['NormalEliteStandardizedPage', '標準化ステータス比較'],
+  ['NormalEliteConversionPage', '術耐性スケーリング', 'conversion'],
+  ['NormalEliteBubblesPage', '防御力・術耐性別の出現割合', 'bubbles'],
   ['NormalEliteRankSpawnsPage', 'ランク別の敵出現回数'],
 ]) {
-  test(`${title}は親ラボ・子ラボ経由のパンくずと子ラボのノートを表示する`, async () => {
+  test(`${title}のパンくずには上位階層だけをリンクし、対象ページの設定に初期値管理を置く`, async () => {
     const { default: Page } = await server.ssrLoadModule(`/src/components/${name}.tsx`)
-    assert.deepEqual(linkTargets(Page), ['#/', '#/labs/physical-arts', NORMAL_ELITE_LAB_HASH, NORMAL_ELITE_LAB_HASH + '/notebook'])
+    const parents = ['#/', '#/labs/physical-arts', NORMAL_ELITE_LAB_HASH]
+    assert.deepEqual(linkTargets(Page), target ? [...parents, '#/dev/page-defaults?page=' + target] : parents)
     const markup = renderToStaticMarkup(createElement(Page))
+    assert.doesNotMatch(markup, /lab-notebook-link/)
+    if (target) {
+      const link = markup.match(/<a\b[^>]*href="#\/dev\/page-defaults\?page=[^"]+"[^>]*>.*?<\/a>/s)?.[0]
+      assert.ok(link)
+      assert.match(link, /target="_blank" rel="noopener"/)
+      assert.match(link, /aria-label="初期値管理を別タブで開く"/)
+      assertIconOnlyLink(link, 2)
+      assert.match(markup, /data-band="section".*<h2>設定<\/h2>.*初期値管理を別タブで開く.*element-location-copy-button/)
+    } else assert.doesNotMatch(markup, /初期値管理/)
     assert.ok(markup.includes(`aria-current="page">${title}<`))
     const path = `ホーム / 物理・術比較ラボ / 通常敵・エリート耐久力比較ラボ / ${title}`
     const labels = [...markup.matchAll(/aria-label="([^"]+の場所をコピー)"/g)].map(match => match[1])
@@ -138,18 +181,22 @@ for (const [name, title] of [
   })
 }
 
-test('術耐性スケーリングは常に4本の選択欄を表示し、通常敵とエリートを初期選択する', async () => {
+test('術耐性スケーリングは常に4本の選択欄を表示し、設定ファイルで指定した換算線を初期選択する', async () => {
   const { default: Page } = await server.ssrLoadModule('/src/components/NormalEliteConversionPage.tsx')
   const markup = renderToStaticMarkup(createElement(Page))
   assert.match(markup, /aria-expanded="false"[^>]*>変更<\/button>/)
   const targets = markup.match(/<legend>表示する換算線<\/legend>(.*?)<\/fieldset>/s)?.[1] ?? ''
   const inputs = [...targets.matchAll(/<input type="checkbox"[^>]+>/g)].map(match => match[0])
-  assert.deepEqual(inputs.map(input => input.match(/value="([^"]+)"/)?.[1]), ['normal', 'elite', 'both', 'all'])
-  assert.deepEqual(inputs.map(input => input.includes('checked')), [true, true, false, false])
+  const enemies = inputs.map(input => input.match(/value="([^"]+)"/)?.[1])
+  assert.deepEqual(enemies, ['normal', 'elite', 'both', 'all'])
+  assert.deepEqual(inputs.map(input => input.includes('checked')),
+    enemies.map(enemy => pageDefaults.conversion.enemies.includes(enemy)))
   assert.match(targets, /通常敵＋エリート（合算）/)
 })
 
-test('ラボ内のパンくずだけに所属ラボのノートを開くリンクを置き、ラボごとにタブを使い分ける', async () => {
+test('分析ページのヘッダーだけに所属ラボのノートへのリンクを置き、ラボごとにタブを使い分ける', async () => {
+  const { LabNotebookLink } = await server.ssrLoadModule('/src/components/LabNotebookLink.tsx')
+  const notebook = page => renderToStaticMarkup(createElement(LabNotebookLink, { page }))
   const { PageLayout, PageOutputHeader } = await server.ssrLoadModule('/src/components/PageLayout.tsx')
   function header(page, band, showAddressCopy = true) {
     return renderToStaticMarkup(createElement(PageLayout, { page },
@@ -172,23 +219,26 @@ test('ラボ内のパンくずだけに所属ラボのノートを開くリン�
     const labTargets = new Set()
     for (const page of pages) {
       const showCopy = page !== 'attribute-effects'
-      const markup = header(page, 'breadcrumb', showCopy)
-      assert.equal(markup.match(/class="lab-notebook-link"/g)?.length, 1, page)
+      const markup = notebook(page)
+      assert.equal(markup.match(/lab-notebook-link/g)?.length, 1, page)
       assert.ok(markup.includes(`href="${href}"`), page)
       assert.match(markup, /aria-label="[^"]+のラボノートを別タブで開く"/)
+      assertIconOnlyLink(markup, 1)
       const target = markup.match(/target="([^"]+)"/)?.[1]
       assert.ok(target && !target.startsWith('_'))
       labTargets.add(target)
       targets.add(target)
-      if (showCopy) assert.match(markup, /lab-notebook-link.*<\/a>.*element-location-copy-button/)
-      else assert.doesNotMatch(markup, /element-location-copy-button/)
+      const breadcrumb = header(page, 'breadcrumb', showCopy)
+      assert.doesNotMatch(breadcrumb, /lab-notebook-link/)
+      assert.equal(breadcrumb.includes('element-location-copy-button'), showCopy)
       assert.doesNotMatch(header(page, 'section'), /lab-notebook-link/)
       assert.doesNotMatch(header(page, 'tabs'), /lab-notebook-link/)
     }
     assert.equal(labTargets.size, 1)
   }
   assert.equal(targets.size, labs.length)
-  for (const page of ['home', 'graph-export', 'enemies-2', 'archive', 'lab-notebook', 'physical-arts-lab', 'normal-elite-lab', 'mech-accord-lab']) {
+  for (const page of ['home', 'graph-export', 'enemies-2', 'archive', 'lab-notebook', 'lab-script', 'page-defaults', 'physical-arts-lab', 'normal-elite-lab', 'mech-accord-lab']) {
+    assert.equal(notebook(page), '', page)
     assert.doesNotMatch(header(page, 'breadcrumb'), /lab-notebook-link/)
   }
 })
@@ -263,7 +313,7 @@ test('操機術師の倍率分布ラボからGG S3の分布とラボノートを
 
 test('GG S3は固定の試算条件と通常弾の棒グラフ・テーブルを分けて表示する', async () => {
   const { default: Page } = await server.ssrLoadModule('/src/components/GgS3DistributionPage.tsx')
-  assert.deepEqual(linkTargets(Page), ['#/', '#/labs/physical-arts', MECH_ACCORD_LAB_HASH, MECH_ACCORD_LAB_HASH + '/notebook'])
+  assert.deepEqual(linkTargets(Page), ['#/', '#/labs/physical-arts', MECH_ACCORD_LAB_HASH])
   const markup = renderToStaticMarkup(createElement(Page))
   assert.doesNotMatch(markup, /敵を選択|敵を変更|<select|<input/)
   assert.match(markup, /集計範囲.*メインストーリー.*重み付け.*出現回数/)

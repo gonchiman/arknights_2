@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { openGraphExport, readGraphExportDraft } from '../lib/graphExportDraft'
+import { initialPageDefaults } from '../lib/initialPageDefaults'
 import { NORMAL_ELITE_CONVERSION_ITEM } from '../lib/navigation'
 import {
   buildConversionReferences, conversionSelectionLabel, CONVERSION_LINES, CONVERSION_VERSION, CONVERSION_VIEWS,
@@ -103,10 +104,33 @@ function ConversionProbe({ series, resistance, detailOpen, change }: {
   </section>
 }
 
+export function ConversionLineChoices({ enemies, change, disabled, required }: {
+  enemies: ConversionEnemy[]
+  change: (enemies: ConversionEnemy[]) => void
+  disabled?: boolean
+  required?: boolean
+}) {
+  return <fieldset className="enemy-chart-visibility enemy-analysis-scope conversion-target" disabled={disabled}>
+    <legend>表示する換算線</legend>
+    <div>{CONVERSION_LINES.map(([value, label]) => {
+      const { color, dash } = conversionLineStyle(value)
+      const checked = enemies.includes(value)
+      return <label key={value} className={checked ? 'active' : ''} style={{ color }}>
+        <input type="checkbox" value={value} checked={checked} disabled={required && checked && enemies.length === 1}
+          onChange={() => change(checked ? enemies.filter(key => key !== value) : [...enemies, value])} />
+        <svg width="23" height="10" aria-hidden="true">
+          <line x2="23" y1="5" y2="5" stroke="currentColor" strokeWidth="2.8" strokeDasharray={dash} />
+        </svg>
+        <span>{value === 'both' ? '通常敵＋エリート（合算）' : label}</span>
+      </label>
+    })}</div>
+  </fieldset>
+}
+
 export default function NormalEliteConversionPage({ exportReturn }: { exportReturn?: string }) {
   const [initial] = useState(() => restoreSelection(exportReturn))
   const [selection, setSelection] = useState<Selection>(initial ?? {
-    scope: 'main', unit: 'SPAWNS', enemies: ['normal', 'elite'], resistance: 40, mode: 'chart', settingsOpen: false, detailOpen: false,
+    scope: 'main', unit: 'SPAWNS', ...initialPageDefaults.conversion, settingsOpen: false, detailOpen: false,
   })
   const { scope, unit, enemies, resistance, mode, settingsOpen, detailOpen } = selection
   const { population, status, disabled } = useNormalEliteScope(scope)
@@ -159,23 +183,9 @@ export default function NormalEliteConversionPage({ exportReturn }: { exportRetu
   }
 
   return <PageLayout page={PAGE} addressParents={NORMAL_ELITE_ADDRESS} className="normal-elite-stats"
-    settings={<NormalEliteSettings title={TITLE} version={CONVERSION_VERSION} selection={selection} change={change} disabled={disabled}>
-      <fieldset className="enemy-chart-visibility enemy-analysis-scope conversion-target" disabled={disabled}>
-        <legend>表示する換算線</legend>
-        <div>{CONVERSION_LINES.map(([value, label]) => {
-          const { color, dash } = conversionLineStyle(value)
-          const checked = enemies.includes(value)
-          return <label key={value} className={checked ? 'active' : ''} style={{ color }}>
-            <input type="checkbox" value={value} checked={checked} onChange={() => change({
-              enemies: checked ? enemies.filter(key => key !== value) : [...enemies, value],
-            })} />
-            <svg width="23" height="10" aria-hidden="true">
-              <line x2="23" y1="5" y2="5" stroke="currentColor" strokeWidth="2.8" strokeDasharray={dash} />
-            </svg>
-            <span>{value === 'both' ? '通常敵＋エリート（合算）' : label}</span>
-          </label>
-        })}</div>
-      </fieldset>
+    settings={<NormalEliteSettings title={TITLE} version={CONVERSION_VERSION} defaultsPage="conversion"
+      selection={selection} change={change} disabled={disabled}>
+      <ConversionLineChoices enemies={enemies} disabled={disabled} change={enemies => change({ enemies })} />
     </NormalEliteSettings>}>
     {status ?? (!enemies.length ? <p role="status">換算線を選択してください。</p>
       : series.length === enemies.length ? <>

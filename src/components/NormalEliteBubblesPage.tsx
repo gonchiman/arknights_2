@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { openGraphExport, readGraphExportDraft } from '../lib/graphExportDraft'
+import { initialPageDefaults } from '../lib/initialPageDefaults'
 import { NORMAL_ELITE_BUBBLES_ITEM } from '../lib/navigation'
 import {
   BUBBLE_GROUPS, BUBBLE_LIMITS, BUBBLE_MODES, BUBBLES_VERSION, bubbleGroupLabel, bubbleRangeLabel,
@@ -9,6 +10,7 @@ import {
 import { buildBubbleCorrelations } from '../lib/normalEliteBubbleCorrelation'
 import { NORMAL_ELITE_AGGREGATION_VERSION } from '../lib/normalEliteStats'
 import { NORMAL_ELITE_UNITS } from '../lib/normalEliteStatsTable'
+import type { PageDefaults } from '../lib/pageDefaults'
 import { AnalysisTabPanel } from './AnalysisTabs'
 import { ENEMY_MAIN_STORY_LABEL } from './EnemyAggregationScopeSelector'
 import { BUBBLES_COMPOSITION as CHART, bubblePairLabel, NormalEliteBubbleChart } from './NormalEliteBubbleChart'
@@ -35,20 +37,20 @@ function initialSelection(id?: string): Selection {
       groups: selection.groups ?? BUBBLE_GROUPS.map(([key]) => key),
     }
   }
-  return { mode: 'split', unit: 'SPAWNS', correlation: false, groups: ['normal', 'elite'], limit: 'all',
-    focus: { defense: 100, resistance: 10 } }
+  return { mode: 'split', unit: 'SPAWNS', correlation: false, ...initialPageDefaults.bubbles }
 }
 
 function pairId({ defense, resistance }: Pick<BubblePoint, 'defense' | 'resistance'>) {
   return `${defense}-${resistance}`
 }
 
-function BubbleControls({ data, selection, change }: {
+export function BubbleControls({ data, selection, change, showFocus = true }: {
   data: BubbleData
-  selection: Selection
-  change: (selection: Selection) => void
+  selection: PageDefaults['bubbles']
+  change: (selection: PageDefaults['bubbles']) => void
+  showFocus?: boolean
 }) {
-  const { focus, limit, correlation, unit } = selection
+  const { focus, limit } = selection
   const selected = visibleBubbleGroups(selection.groups).map(([key]) => key)
   const pairs = new Map<number, BubblePoint[]>()
   for (const point of data.points) {
@@ -72,7 +74,6 @@ function BubbleControls({ data, selection, change }: {
     change({ ...selection, focus: point ? { defense: point.defense, resistance: point.resistance } : null })
   }
   return <>
-    {!correlation && <NormalEliteUnitSelector unit={unit} onChange={unit => change({ ...selection, unit })} />}
     <fieldset className="enemy-chart-visibility enemy-analysis-scope bubble-groups">
       <legend>集計する敵区分</legend>
       <div>
@@ -93,7 +94,7 @@ function BubbleControls({ data, selection, change }: {
         {BUBBLE_LIMITS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
       </select>
     </label>
-    {!correlation && <label className="enemy-chart-select-label bubble-select">注目する組み合わせ
+    {showFocus && <label className="enemy-chart-select-label bubble-select">注目する組み合わせ
       <select value={focus ? pairId(focus) : ''} onChange={event => changeFocus(event.target.value)}>
         <option value="">指定なし</option>
         {[...pairs].map(([resistance, rows]) => <optgroup key={resistance} label={`術耐性 ${resistance}`}>
@@ -154,8 +155,9 @@ export default function NormalEliteBubblesPage({ exportReturn }: { exportReturn?
     <span>集計範囲　<strong>{ENEMY_MAIN_STORY_LABEL}</strong></span>
   </div>
   return <PageLayout page={PAGE} addressParents={NORMAL_ELITE_ADDRESS} className="normal-elite-stats"
-    settings={<NormalEliteSettingsFrame title={TITLE} version={BUBBLES_VERSION} conditions={conditions}>
-      {data && <BubbleControls data={data} selection={selection} change={change} />}
+    settings={<NormalEliteSettingsFrame title={TITLE} version={BUBBLES_VERSION} defaultsPage="bubbles" conditions={conditions}>
+      {data && !correlation && <NormalEliteUnitSelector unit={selection.unit} onChange={unit => change({ ...selection, unit })} />}
+      {data && <BubbleControls data={data} selection={selection} showFocus={!correlation} change={next => change({ ...selection, ...next })} />}
     </NormalEliteSettingsFrame>}>
     {status ?? (data ? <>
       <PageOutputTabs {...tabs} withBand tabs={TABS} label="防御力と術耐性の分析結果" format={correlation ? '表' : CHART}

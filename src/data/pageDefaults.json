@@ -1,0 +1,21 @@
+{
+  "bubbles": {
+    "groups": [
+      "normal",
+      "elite"
+    ],
+    "limit": "all",
+    "focus": {
+      "defense": 100,
+      "resistance": 10
+    }
+  },
+  "conversion": {
+    "enemies": [
+      "normal",
+      "elite"
+    ],
+    "resistance": 40,
+    "mode": "chart"
+  }
+}

@@ -6,6 +6,7 @@ import { HomePage } from './components/HomePage'
 import { ArchivePage } from './components/ArchivePage'
 import { MechAccordLabPage, NormalEliteLabPage, PhysicalArtsLabPage } from './components/PhysicalArtsLabPage'
 import { LabNotebookPage } from './components/LabNotebookPage'
+import { LabNotebookLink } from './components/LabNotebookLink'
 import { Dc3HomePage } from './components/Dc3HomePage'
 import { DamageCalculator } from './components/DamageCalculator'
 import { DamageCalculatorTwo } from './components/DamageCalculatorTwo'
@@ -106,6 +107,7 @@ const NormalEliteConversionPage = lazy(() => import('./components/NormalEliteCon
 const NormalEliteBubblesPage = lazy(() => import('./components/NormalEliteBubblesPage'))
 const NormalEliteRankSpawnsPage = lazy(() => import('./components/NormalEliteRankSpawnsPage'))
 const GraphExportPage = lazy(() => import('./components/GraphExportPage'))
+const PageDefaultsPage = import.meta.env.DEV ? lazy(() => import('./components/PageDefaultsPage')) : null
 const EnemyDefenseResistanceFormulaPage = lazy(() => import('./components/EnemyDefenseResistanceFormulaPage').then((module) => ({ default: module.EnemyDefenseResistanceFormulaPage })))
 const BarChartWorkbenchPage = lazy(() => import('./components/BarChartWorkbenchPage').then((module) => ({ default: module.BarChartWorkbenchPage })))
 const OperatorPcaPage = lazy(() => import('./components/OperatorPcaPage').then((module) => ({ default: module.OperatorPcaPage })))
@@ -127,7 +129,7 @@ function isDc3Route(route: AppRoute): route is Dc3Route {
 
 function isDirectoryOrLabInfoPage(view: AppRoute['view']) {
   return view === 'home' || view === 'archive' || view === 'dc3-home' || view === 'lab-notebook' || view === 'lab-script'
-    || view === 'skill-stage-definitions'
+    || view === 'skill-stage-definitions' || view === 'page-defaults'
     || view === 'physical-arts-lab' || view === 'normal-elite-lab' || view === 'mech-accord-lab'
 }
 
@@ -369,7 +371,10 @@ export default function App() {
             <AppHomeLink className="app-topbar-brand" activePage={activeNavigationPage} />
           </div>
           <TopbarTitle className="app-topbar-title">{pageTitle ?? activeNavigationItem?.label}</TopbarTitle>
-          <div className="app-topbar-tools" ref={setToolsContainer} />
+          <div className="app-topbar-tools">
+            <div ref={setToolsContainer} />
+            <LabNotebookLink page={activeNavigationPage} />
+          </div>
         </header>
 
         <main className="app-content">
@@ -402,6 +407,10 @@ export default function App() {
 
         {displayedRoute.view === 'home' ? (
           <HomePage />
+        ) : displayedRoute.view === 'page-defaults' && PageDefaultsPage ? (
+          <Suspense fallback={<p className="calculator-loading" role="status">{pageTitle}を読み込み中…</p>}>
+            <PageDefaultsPage initialPage={displayedRoute.page} />
+          </Suspense>
         ) : displayedRoute.view === 'physical-arts-lab' ? (
           <PhysicalArtsLabPage />
         ) : displayedRoute.view === 'normal-elite-lab' ? (

@@ -9,6 +9,8 @@ import {
 } from '../src/lib/normalEliteBubbles.ts'
 import { getConversion } from '../src/lib/normalEliteConversion.ts'
 import { NORMAL_ELITE_AGGREGATION_VERSION, type NormalEliteUnit } from '../src/lib/normalEliteStats.ts'
+import { initialPageDefaults } from '../src/lib/initialPageDefaults.ts'
+import { isPageDefaults } from '../src/lib/pageDefaults.ts'
 import type { EnemyRecord } from '../src/types/enemy.ts'
 
 async function mainStoryBubbles(unit: NormalEliteUnit = 'SPAWNS') {
@@ -30,6 +32,7 @@ async function mainStoryBubbles(unit: NormalEliteUnit = 'SPAWNS') {
 test('v4 retains the v2 and v3 main story spawn counts and the all-enemy reference', async () => {
   const data = await mainStoryBubbles()
   assert.equal(data.reference.count, 11409)
+  assert.ok(isPageDefaults(initialPageDefaults, data), '配布する初期値は現在の集計版で表示できる')
   assert.equal(getConversion(data.reference, 40).defense.toFixed(2), '651.68')
   assert.deepEqual(data.points.find(p => p.defense === 100 && p.resistance === 10),
     { defense: 100, resistance: 10, normal: 281, elite: 0, boss: 0 })

@@ -1,0 +1,101 @@
+.page-defaults {
+  --defaults-label: min(31%, 210px);
+  --defaults-pad: 10px;
+}
+
+.defaults-dev { color: var(--text-muted); font-size: 12px; }
+.defaults-dev::before {
+  content: '';
+  display: inline-block;
+  margin-right: 6px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--link);
+}
+
+.defaults-fields { min-width: 0; padding: 0; margin: 0; border: 0; }
+.defaults-target,
+.defaults-fields > label,
+.defaults-fields > .bubble-select,
+.defaults-fields > .enemy-chart-visibility {
+  display: grid;
+  width: 100%;
+  grid-template-columns: var(--defaults-label) minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 14px var(--defaults-pad);
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 400;
+}
+.defaults-target { padding-block: 6px; border: 0; }
+.defaults-fields > .enemy-chart-visibility legend {
+  float: left;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+}
+.defaults-fields .enemy-chart-visibility > div {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.page-defaults select,
+.page-defaults input[type=number] {
+  min-width: 0;
+  min-height: 36px;
+  padding: 6px 8px;
+  width: min(100%, 336px);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  font: inherit;
+}
+.page-defaults input[type=number] { width: min(100%, 105px); }
+.defaults-fields .enemy-chart-visibility label {
+  min-height: 36px;
+  padding: 6px 10px;
+  font-size: 13px;
+  gap: 6px;
+  color: var(--text);
+}
+.defaults-fields .enemy-chart-visibility label.active {
+  border-color: var(--link);
+  background: color-mix(in srgb, var(--link) 8%, var(--surface));
+  color: var(--link);
+}
+.defaults-fields .enemy-chart-visibility label span { color: var(--text); }
+.defaults-fields .enemy-chart-visibility label:has(:disabled) { cursor: default; }
+.defaults-fields .enemy-chart-visibility label input {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--link);
+}
+.defaults-diff { margin: 12px 0 0; background: var(--surface-soft); padding: 10px; font-size: 13px; }
+.defaults-diff > div { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.defaults-diff > div + div { margin-top: 6px; }
+.defaults-diff dt { font-weight: 600; }
+.defaults-diff dd { margin: 0; color: var(--text-soft); }
+.defaults-diff span, .defaults-diff strong { display: inline-block; }
+.defaults-diff strong { color: var(--link); }
+.page-defaults [role=alert] { color: var(--danger); }
+.defaults-actions { display: flex; align-items: center; justify-content: end; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.defaults-actions span { margin-right: auto; color: var(--text-muted); font-size: 13px; }
+.defaults-actions .button:not(.secondary):enabled { background: var(--link); border-color: var(--link); }
+.defaults-actions .button:not(.secondary):enabled:hover { filter: brightness(.9); }
+
+@media (max-width: 620px) {
+  .defaults-target,
+  .defaults-fields > label,
+  .defaults-fields > .bubble-select,
+  .defaults-fields > .enemy-chart-visibility { grid-template-columns: minmax(0, 1fr); gap: 8px; padding-inline: 2px; }
+  .defaults-actions span { width: 100%; }
+  .page-defaults select { width: 100%; }
+}
+@media (max-width: 760px), (pointer: coarse) {
+  .page-defaults select,
+  .page-defaults input[type=number],
+  .defaults-fields .enemy-chart-visibility label,
+  .defaults-actions .button { min-height: 44px; }
+}
