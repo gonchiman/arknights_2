@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { APP_NAV_ITEMS, DAMAGE_VERIFICATION_ITEM, GOLDENGLOW_ANALYSIS_ITEMS, SKILL_LEARNING_ITEMS, SKILL_DPS_ANALYSIS_ITEM, SKILL_NUMERIC_STATISTICS_ITEM, getStandardPageTitle, SURTR_ANALYSIS_ITEMS, SURTR_HOME_ITEMS, SURTR_HOME_LINK } from '../src/lib/navigation.ts'
 import {
-  getLabNotebookItem, LAB_PATHS, NORMAL_ELITE_CONVERSION_ITEM, NORMAL_ELITE_LAB_ITEMS, NORMAL_ELITE_STANDARDIZED_ITEM, NORMAL_ELITE_STATS_ITEM,
+  getLabNotebookItem, LAB_PATHS, NORMAL_ELITE_BUBBLES_ITEM, NORMAL_ELITE_CONVERSION_ITEM, NORMAL_ELITE_LAB_ITEMS,
+  NORMAL_ELITE_STANDARDIZED_ITEM, NORMAL_ELITE_STATS_ITEM,
   PHYSICAL_ARTS_CHILD_LABS, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_ITEM,
   PHYSICAL_ARTS_LAB_GROUPS, PHYSICAL_ARTS_LAB_ITEMS,
   PHYSICAL_ARTS_OPERATOR_COVERAGE_ITEM, PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_ITEM, PRIMARY_NAV_GROUPS,
@@ -115,7 +116,9 @@ test('ステータス比較は通常敵・エリート耐久力比較ラボか�
 
 test('標準化ステータス比較はステータス比較の枝から開き、グラフ出力の復帰IDを引き継ぐ', () => {
   const { href, label } = NORMAL_ELITE_STANDARDIZED_ITEM
-  assert.deepEqual(NORMAL_ELITE_STATS_ITEM.children, [NORMAL_ELITE_STANDARDIZED_ITEM, NORMAL_ELITE_CONVERSION_ITEM])
+  assert.deepEqual(NORMAL_ELITE_STATS_ITEM.children, [
+    NORMAL_ELITE_STANDARDIZED_ITEM, NORMAL_ELITE_CONVERSION_ITEM, NORMAL_ELITE_BUBBLES_ITEM,
+  ])
   assert.equal(href, '#/labs/physical-arts/normal-elite/standardized')
   assert.equal(label, '標準化ステータス比較')
   assert.equal(getStandardPageTitle('normal-elite-standardized'), label)
@@ -133,6 +136,17 @@ test('防御力・術耐性のZスコア換算は専用URLから開き、グラ�
   assert.deepEqual(parseHashRoute(href), { view: 'normal-elite-conversion' })
   assert.deepEqual(parseHashRoute(`${href}?exportReturn=example-draft`), {
     view: 'normal-elite-conversion', exportReturn: 'example-draft',
+  })
+})
+
+test('防御力・術耐性別の出現割合は専用URLから開き、グラフ出力の復帰IDを引き継ぐ', () => {
+  const { href, label } = NORMAL_ELITE_BUBBLES_ITEM
+  assert.equal(href, '#/labs/physical-arts/normal-elite/bubbles')
+  assert.equal(label, '防御力・術耐性別の出現割合')
+  assert.equal(getStandardPageTitle('normal-elite-bubbles'), label)
+  assert.deepEqual(parseHashRoute(href), { view: 'normal-elite-bubbles' })
+  assert.deepEqual(parseHashRoute(`${href}?exportReturn=example-draft`), {
+    view: 'normal-elite-bubbles', exportReturn: 'example-draft',
   })
 })
 
@@ -330,6 +344,7 @@ test('主要ページと保管庫の全リンクが該当するページへ解�
       ['normal-elite-stats', 'normal-elite-stats'],
       ['normal-elite-standardized', 'normal-elite-standardized'],
       ['normal-elite-conversion', 'normal-elite-conversion'],
+      ['normal-elite-bubbles', 'normal-elite-bubbles'],
       ['mech-accord-lab', 'mech-accord-lab'],
       ['skill-stage-definitions', 'skill-stage-definitions'],
       ['gg-s3-distribution', 'gg-s3-distribution'],

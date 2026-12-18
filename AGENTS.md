@@ -24,6 +24,7 @@
 | このサイトのグラフの追加・修正について、案を提示するとき、設計するとき、または実装するとき | [グラフの操作方針](instructions/chart-ui.md) |
 | 棒グラフ作成ページ・提供元・描画形式・共通描画の追加や変更を提案・設計・実装するとき | [共通の棒グラフ作成仕様](docs/bar-chart-workbench/README.md) |
 | ステータス指標を色で区別するグラフを追加・変更するとき | [ステータス指標の共通配色](docs/stat-metric-colors/README.md) |
+| 通常敵・エリート・ボス・未分類を色で区別する表示や画像出力を追加・変更するとき | [敵区分の共通配色](docs/enemy-level-colors/README.md) |
 | テーブルの画像出力を作成・変更するとき | [テーブル画像出力の共通仕様](instructions/shared/table-image.md) |
 | MOD比較テーブルの画像出力・最大MOD表示を新規作成・修正するとき | [MOD比較テーブルの共通出力](docs/comparison-table-output/README.md) |
 | グラフの画像出力を作成・変更するとき | [グラフ画像出力のテンプレート](docs/chart-image/README.md) |

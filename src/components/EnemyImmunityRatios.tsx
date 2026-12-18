@@ -7,10 +7,10 @@ import { CoverageStackedBars, type CoverageBarCategory, type CoverageBarRow } fr
 import './EnemyImmunityRatios.css'
 
 const LEVEL_COLORS: Record<EnemyLevelType, string> = {
-  NORMAL: 'var(--coverage-bar-blue)',
-  ELITE: 'var(--coverage-bar-gold)',
-  BOSS: 'var(--coverage-bar-rose)',
-  UNKNOWN: 'var(--coverage-bar-gray)',
+  NORMAL: 'var(--enemy-level-normal)',
+  ELITE: 'var(--enemy-level-elite)',
+  BOSS: 'var(--enemy-level-boss)',
+  UNKNOWN: 'var(--enemy-level-hatch)',
 }
 const ABSENT: CoverageBarCategory = { key: 'absent', label: '耐性なし', color: 'var(--coverage-bar-light-gray)' }
 

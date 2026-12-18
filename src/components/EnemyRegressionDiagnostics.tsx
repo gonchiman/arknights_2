@@ -1,3 +1,4 @@
+import { EnemyLevelHatch, unknownLevelFill } from './EnemyLevelHatch'
 import { useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { getHpChartValueAxis } from '../lib/goldenglowTargetSwitchHpAxis'
 import { ENEMY_LEVEL_TYPES, type EnemyRecord } from '../types/enemy'
@@ -154,6 +155,7 @@ function DiagnosticScatter({ observations, outcomeLabel, outcomeUnit, kind, onEn
         tabIndex={0} role="group" aria-labelledby={titleId} aria-describedby={`${descriptionId} ${selectionId}`}
         onFocus={() => { if (!active) select(0) }} onKeyDown={navigate}>
         <title>{title}：{outcomeLabel}{unit}</title>
+        <EnemyLevelHatch chartId={titleId} />
         <desc id={descriptionId}>横軸は{xLabel}、縦軸は{yLabel}。{referenceLabel}。点を選ぶと数値を表示します。矢印キーで敵を切り替え、Escapeで選択を解除できます。</desc>
         {yTicks.map(tick => <g key={`y:${tick}`}>
           <line className="enemy-chart-gridline" x1={left} x2={right} y1={y(tick)} y2={y(tick)} />
@@ -170,7 +172,8 @@ function DiagnosticScatter({ observations, outcomeLabel, outcomeUnit, kind, onEn
           onPointerEnter={() => select(index)} onPointerDown={() => select(index)}>
           <title>{describe(point)}</title>
           <circle className="enemy-regression-point-hit" cx={x(point.fitted)} cy={y(isActual ? point.actual : point.residual)} r={9} />
-          <circle className={`enemy-scatter-point ${point.enemy.levelType.toLowerCase()}${activeIndex === index ? ' enemy-regression-point-active' : ''}`}
+          <circle fill={unknownLevelFill(point.enemy.levelType, titleId)}
+            className={`enemy-scatter-point ${point.enemy.levelType.toLowerCase()}${activeIndex === index ? ' enemy-regression-point-active' : ''}`}
             cx={x(point.fitted)} cy={y(isActual ? point.actual : point.residual)} r={pointRadius} />
         </g>)}
         {active && <circle className="enemy-regression-selection-ring" cx={x(active.fitted)} cy={y(isActual ? active.actual : active.residual)} r={pointRadius + 3} />}

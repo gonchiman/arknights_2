@@ -1,6 +1,7 @@
-.normal-elite-boxplot-normal { color: #246480; }
-.normal-elite-boxplot-elite { color: #a64f23; }
-.normal-elite-boxplot .enemy-boxplot-median { fill: currentColor; font-size: 12px; font-weight: 600; }
+.normal-elite-boxplot :is(.enemy-boxplot-series-label, .enemy-boxplot-median) {
+  fill: color-mix(in srgb, currentColor 76%, var(--text));
+}
+.normal-elite-boxplot .enemy-boxplot-median { font-size: 12px; font-weight: 600; }
 .normal-elite-boxplot.is-image .enemy-boxplot-median { font-size: 15px; }
 .graph-export-normal-elite-image .enemy-boxplot-legend { width: 100%; column-gap: 10px; }
 .graph-export-normal-elite-image .chart-image-frame-note { white-space: pre-line; }

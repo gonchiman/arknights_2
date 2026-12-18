@@ -1,0 +1,105 @@
+import assert from 'node:assert/strict'
+import { after, before, test } from 'node:test'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { createServer } from 'vite'
+import react from '@vitejs/plugin-react'
+
+let server, chart
+before(async () => {
+  server = await createServer({
+    configFile: false, plugins: [react()], appType: 'custom', logLevel: 'error',
+    cacheDir: 'node_modules/.vite/normal-elite-bubbles-test',
+    server: { middlewareMode: true, watch: null, preTransformRequests: false, hmr: false },
+  })
+  chart = (await server.ssrLoadModule('/src/components/NormalEliteBubbleChart.tsx')).NormalEliteBubbleChart
+})
+after(async () => { await server?.close() })
+
+const data = {
+  reference: { count: 310, defenseMean: 500, defenseSd: 450, resistanceMean: 30, resistanceSd: 20 },
+  points: [
+    { defense: 100, resistance: 10, normal: 10, elite: 0, boss: 0 },
+    { defense: 250, resistance: 20, normal: 10, elite: 20, boss: 1 },
+    { defense: 800, resistance: 30, normal: 80, elite: 180, boss: 6 },
+    { defense: 3000, resistance: 90, normal: 0, elite: 0, boss: 3 },
+  ],
+}
+const render = (selection, image = true) => renderToStaticMarkup(createElement(chart, {
+  data, selection, width: image ? 928 : 320, image,
+}))
+
+test('出現割合が同じ円は3区分・両範囲・画像出力で同じ面積を保つ', () => {
+  const radii = []
+  for (const image of [true, false]) {
+    for (const limit of [500, 'all']) {
+      const html = render({ limit, focus: { defense: 250, resistance: 20 } }, image)
+      assert.equal(html.match(/>10\.00%<\/span>/g)?.length, 3)
+      assert.doesNotMatch(html, /NaN|Infinity|undefined/)
+      const panels = [...html.matchAll(/<svg class="bubble-plot"[^>]*>(.*?)<\/svg>/gs)]
+      assert.equal(panels.length, 3)
+      for (const [, panel] of panels) {
+        assert.match(panel, /class="bubble-reference"/)
+        assert.equal(panel.includes('>術耐性</text>'), !image)
+        radii.push(Number(panel.match(/<circle r="([\d.]+)"/)[1]))
+      }
+      if (limit === 500) {
+        assert.match(html, /通常敵 20\.0%/)
+        assert.match(html, /エリート 10\.0%/)
+        assert.match(html, /ボス 10\.0%/)
+      }
+    }
+  }
+  assert.ok(radii[0] > 0 && radii.every(radius => radius === radii[0]))
+})
+
+test('一部の区分に存在しない組み合わせは0回で円を描かず、指定なしなら範囲内の件数を表示する', () => {
+  const focused = render({ limit: 500, focus: { defense: 100, resistance: 10 } })
+  assert.match(focused, />0回<\/strong><span>0\.00%/)
+  assert.equal(focused.match(/<circle /g)?.length, 4)
+  const unselected = render({ limit: 500, focus: null })
+  assert.match(unselected, /20回<\/strong><span>2通り/)
+  assert.match(unselected, /20回<\/strong><span>1通り/)
+  assert.match(unselected, /1回<\/strong><span>1通り/)
+  assert.doesNotMatch(unselected, /stroke-dasharray="2 3"/)
+})
+
+test('ボスだけにある座標を選択しても3区分を共通の順序・配色で描く', () => {
+  for (const image of [true, false]) {
+    const html = render({ limit: 'all', focus: { defense: 3000, resistance: 90 } }, image)
+    assert.deepEqual([...html.matchAll(/class="bubble-panel enemy-level-([a-z]+)"/g)].map(m => m[1]),
+      ['normal', 'elite', 'boss'])
+    assert.equal(html.match(/>0回<\/strong><span>0\.00%/g)?.length, 2)
+    assert.match(html, />ボス<\/h3><span>全10回<\/span>.*3回<\/strong><span>30\.00%/)
+    assert.match(html, image ? /repeat\(3, minmax\(0, 1fr\)\)/ : /grid-template-columns:1fr/)
+    assert.doesNotMatch(html, /NaN|Infinity|undefined/)
+  }
+})
+
+test('選んだ区分だけを共通順に並べ、出力名・表示範囲の割合・列幅をそろえる', async () => {
+  const { bubblesChartImage } = await server.ssrLoadModule('/src/components/GraphExportBubbles.tsx')
+  const labels = { normal: '通常敵', elite: 'エリート', boss: 'ボス' }
+  for (const groups of [
+    ['normal'], ['elite'], ['boss'], ['elite', 'normal'], ['boss', 'normal'], ['boss', 'elite'],
+    ['boss', 'elite', 'normal'], undefined,
+  ]) {
+    const selection = { limit: 500, groups, focus: null }
+    const visible = Object.keys(labels).filter(key => !groups || groups.includes(key))
+    const snapshot = bubblesChartImage({ title: 'テスト', aggregationVersion: 'v12', analysisVersion: 'v2',
+      selection, conditions: ['メインストーリー', '出現回数', '防御力 0～500', '注目なし'], data })
+    assert.equal(snapshot.filenameParts[1], visible.map(key => labels[key]).join('・'))
+    const image = renderToStaticMarkup(snapshot.chart({ width: 928, height: 380 }))
+    const screen = renderToStaticMarkup(createElement(chart, { data, selection, width: 928 }))
+    for (const html of [screen, image]) {
+      const panels = [...html.matchAll(/class="bubble-panel enemy-level-([a-z]+)"/g)]
+      assert.deepEqual(panels.map(m => m[1]), visible)
+      const width = Math.floor((928 - 16 * (visible.length - 1)) / visible.length)
+      assert.ok(html.includes(`class="bubble-plot" width="${width}"`))
+      for (const [key, name] of Object.entries(labels)) {
+        assert.equal(html.includes(name), visible.includes(key))
+        if (visible.includes(key)) assert.ok(html.includes(name + (key === 'normal' ? ' 20.0%' : ' 10.0%')))
+      }
+      assert.doesNotMatch(html, /NaN|Infinity|undefined/)
+    }
+  }
+})
