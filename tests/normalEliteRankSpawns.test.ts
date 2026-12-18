@@ -4,15 +4,30 @@ import test from 'node:test'
 import { createEnemyAggregationClient, getEnemyMainStoryScope } from '../src/lib/enemyAggregationData.ts'
 import type { EnemyHistogramCounts } from '../src/lib/enemyHistogramCounts.ts'
 import {
-  buildRankSpawnBins, isRankSpawnBins, isRankSpawnMetric, RANK_SPAWN_METRICS, RANK_SPAWNS_VERSION,
+  buildRankSpawnBins, buildRankSpawnShares, isRankSpawnBins, isRankSpawnMetric, isRankSpawnView,
+  rankSpawnTitle, RANK_SPAWN_METRICS, RANK_SPAWN_VIEWS, RANK_SPAWNS_VERSION,
 } from '../src/lib/normalEliteRankSpawns.ts'
 import { NORMAL_ELITE_AGGREGATION_VERSION } from '../src/lib/normalEliteStats.ts'
 import type { EnemyRecord } from '../src/types/enemy.ts'
 
 const ratings = ['E', 'D', 'C', 'B', 'B+', 'A', 'A+', 'S', 'S+', 'SS']
 
-test('v1 preserves all normal and elite spawn counts for both v12 main story distributions', async () => {
-  assert.equal(RANK_SPAWNS_VERSION, 'v1')
+test('v2 identifies the three rank views and retains the v1 count titles', () => {
+  assert.equal(RANK_SPAWNS_VERSION, 'v2')
+  assert.deepEqual(RANK_SPAWN_VIEWS, [
+    ['counts', '出現回数'], ['byRank', 'ランク別の敵区分構成比'], ['byGroup', '敵区分別のランク構成比'],
+  ])
+  for (const [view] of RANK_SPAWN_VIEWS) assert.ok(isRankSpawnView(view))
+  for (const value of [undefined, null, 'rank', 'BYRANK', '出現回数', 1, true]) assert.equal(isRankSpawnView(value), false)
+  for (const [metric, label] of RANK_SPAWN_METRICS) {
+    assert.equal(rankSpawnTitle(metric), label + 'ランク別の敵出現回数')
+    assert.equal(rankSpawnTitle(metric, 'counts'), rankSpawnTitle(metric))
+    assert.equal(rankSpawnTitle(metric, 'byRank'), label + 'ランク別の敵区分構成比')
+    assert.equal(rankSpawnTitle(metric, 'byGroup'), '敵区分別の' + label + 'ランク構成比')
+  }
+})
+
+test('v2 preserves the v1 counts and uses each rank or enemy group as the denominator in both v12 distributions', async () => {
   assert.equal(NORMAL_ELITE_AGGREGATION_VERSION, 'v12')
   assert.deepEqual(RANK_SPAWN_METRICS, [['defense', '防御力'], ['magicResistance', '術耐性']])
   const folder = new URL('../public/data/enemy-aggregation/', import.meta.url)
@@ -40,7 +55,34 @@ test('v1 preserves all normal and elite spawn counts for both v12 main story dis
     assert.deepEqual(bins.map(bin => [bin.normal, bin.elite]), expected)
     assert.equal(bins.reduce((sum, bin) => sum + bin.normal, 0), 9653)
     assert.equal(bins.reduce((sum, bin) => sum + bin.elite, 0), 1717)
+
+    const byRank = buildRankSpawnShares(bins, 'byRank')
+    const byGroup = buildRankSpawnShares(bins, 'byGroup')
+    for (const [index, [normal, elite]] of expected.entries()) {
+      const total = normal + elite
+      const rating = ratings[index]
+      assert.deepEqual(byRank[index], {
+        rating, total, normal: total ? normal / total : null, elite: total ? elite / total : null,
+      })
+      assert.deepEqual(byGroup[index], { rating, total, normal: normal / 9653, elite: elite / 1717 })
+    }
+    for (const group of ['normal', 'elite'] as const) {
+      assert.ok(Math.abs(byGroup.reduce((sum, row) => sum + row[group]!, 0) - 1) < 1e-12)
+    }
   }
+})
+
+test('zero spawns give a zero share only when the selected denominator exists', () => {
+  const bins = [{ rating: 'E', normal: 3, elite: 0 }, { rating: 'D', normal: 0, elite: 0 }]
+  assert.deepEqual(buildRankSpawnShares(bins, 'byRank'), [
+    { rating: 'E', total: 3, normal: 1, elite: 0 },
+    { rating: 'D', total: 0, normal: null, elite: null },
+  ])
+  assert.deepEqual(buildRankSpawnShares(bins, 'byGroup'), [
+    { rating: 'E', total: 3, normal: 1, elite: null },
+    { rating: 'D', total: 0, normal: 0, elite: null },
+  ])
+  assert.deepEqual(buildRankSpawnShares([], 'byGroup'), [])
 })
 
 test('counts each eligible ID once, keeps zero-valued stats and respects rating boundaries', () => {

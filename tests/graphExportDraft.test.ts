@@ -495,7 +495,7 @@ test('術耐性スケーリングは入力値・基準値と設定・計算内�
   }
 })
 
-test('ランク別の敵出現回数は旧版と区分別・合計の両表示を復元し、不正な設定・階級・戻り先を拒否する', t => {
+test('敵ステータスのランク分布はv1の区分指定なし・区分別・合計を復元し、不正な設定・階級・戻り先を拒否する', t => {
   const browser = mockBrowser(t)
   const kind = 'normal-elite-rank-spawns'
   const aggregationVersion = 'v12'
@@ -529,7 +529,7 @@ test('ランク別の敵出現回数は旧版と区分別・合計の両表示�
       { returnView: { ...returnView, aggregationVersion: 'v11' } },
       ...[
         { aggregationVersion: 'v11' }, { analysisVersion: 'v2' }, { metric: 'attack' },
-        { grouped: 'false' }, { grouped: 0 }, { grouped: null },
+        { view: 'counts' }, { grouped: 'false' }, { grouped: 0 }, { grouped: null },
         { metric: metric === 'defense' ? 'magicResistance' : 'defense' },
         { conditions: document.conditions.slice(0, 2) },
         { conditions: ['全体', ...document.conditions.slice(1)] },
@@ -539,6 +539,43 @@ test('ランク別の敵出現回数は旧版と区分別・合計の両表示�
     ]) {
       browser.sessionStorage.setItem('arknights-graph-export:v1:' + id, JSON.stringify({ ...draft, ...invalid }))
       assert.equal(readGraphExportDraft(id), null)
+    }
+  }
+})
+
+test('敵ステータスのランク分布v2は全タブで指標と出現回数の表示設定を保持し、分母の異なる図を区別する', t => {
+  const browser = mockBrowser(t)
+  const kind = 'normal-elite-rank-spawns'
+  const aggregationVersion = 'v12'
+  const returnView = { tab: kind, aggregationVersion } as const
+  const conditions = ['メインストーリー', '出現回数', '集計版 v12', '分析版 v2']
+  for (const [metric, label] of RANK_SPAWN_METRICS) {
+    const bins = getEnemyRatingRanges(metric).map(({ rating }, i) => ({
+      rating, normal: i === 0 ? 3 : 0, elite: i === 0 ? 2 : 0,
+    }))
+    for (const [view, title] of [
+      ['counts', `${label}ランク別の敵出現回数`],
+      ['byRank', `${label}ランク別の敵区分構成比`],
+      ['byGroup', `敵区分別の${label}ランク構成比`],
+    ] as const) {
+      for (const grouped of [true, false]) {
+        const document = { kind, aggregationVersion, analysisVersion: 'v2', metric, view, grouped, bins, title, conditions } as const
+        const draft = { sourceLab, document, returnView } satisfies GraphExportDraft
+        openGraphExport(draft)
+        const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
+        assert.deepEqual(readGraphExportDraft(id), draft)
+        assert.deepEqual(parseHashRoute(browser.history.replacedUrl), { view: kind, exportReturn: id })
+        for (const change of [
+          { view: undefined }, { view: 'rank' }, { view: view === 'byRank' ? 'byGroup' : 'byRank' },
+          { grouped: undefined }, { grouped: 'true' }, { analysisVersion: 'v3' },
+          { conditions: [...conditions.slice(0, 3), '分析版 v1'] },
+        ]) {
+          browser.sessionStorage.setItem('arknights-graph-export:v1:' + id, JSON.stringify({
+            ...draft, document: { ...document, ...change },
+          }))
+          assert.equal(readGraphExportDraft(id), null)
+        }
+      }
     }
   }
 })

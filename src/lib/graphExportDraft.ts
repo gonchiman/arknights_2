@@ -33,7 +33,8 @@ import {
   type ConversionEnemy, type ConversionReference, type ConversionSelection,
 } from './normalEliteConversion.ts'
 import {
-  isRankSpawnBins, isRankSpawnMetric, RANK_SPAWN_METRICS, RANK_SPAWNS_VERSION, type RankSpawnBin, type RankSpawnMetric,
+  isRankSpawnBins, isRankSpawnMetric, isRankSpawnView, rankSpawnTitle, RANK_SPAWNS_VERSION,
+  type RankSpawnBin, type RankSpawnMetric, type RankSpawnView,
 } from './normalEliteRankSpawns.ts'
 import {
   isNormalEliteStatsSelection, NORMAL_ELITE_STATISTICS, type NormalEliteStatsSelection, type NormalEliteV1Selection,
@@ -176,14 +177,15 @@ export interface GraphExportBubblesDocument extends ImageDocument {
   correlations?: readonly BubbleCorrelationSection[]
 }
 
-export interface GraphExportRankSpawnsDocument extends ImageDocument {
+export type GraphExportRankSpawnsDocument = ImageDocument & {
   kind: 'normal-elite-rank-spawns'
   aggregationVersion: typeof NORMAL_ELITE_AGGREGATION_VERSION
-  analysisVersion: typeof RANK_SPAWNS_VERSION
   metric: RankSpawnMetric
-  grouped?: boolean
   bins: RankSpawnBin[]
-}
+} & (
+  | { analysisVersion: 'v1'; view?: never; grouped?: boolean }
+  | { analysisVersion: typeof RANK_SPAWNS_VERSION; view: RankSpawnView; grouped: boolean }
+)
 
 export interface GraphExportNormalEliteBoxplotDocument extends ImageDocument {
   kind: 'normal-elite-boxplot'
@@ -748,11 +750,13 @@ function validDocument(value: unknown): value is GraphExportDocument {
     return conditions.length === 4 && conditions[1] === (selection.unit === 'SPAWNS' ? '出現回数' : '種類数')
   }
   if (value.kind === 'normal-elite-rank-spawns') {
-    const { aggregationVersion, analysisVersion, metric, grouped, conditions } = value
-    return aggregationVersion === NORMAL_ELITE_AGGREGATION_VERSION && analysisVersion === RANK_SPAWNS_VERSION
-      && (grouped === undefined || typeof grouped === 'boolean')
+    const { aggregationVersion, analysisVersion, metric, view, grouped, conditions } = value
+    if (analysisVersion === 'v1') {
+      if (view !== undefined || (grouped !== undefined && typeof grouped !== 'boolean')) return false
+    } else if (analysisVersion !== RANK_SPAWNS_VERSION || !isRankSpawnView(view) || typeof grouped !== 'boolean') return false
+    return aggregationVersion === NORMAL_ELITE_AGGREGATION_VERSION
       && isRankSpawnMetric(metric) && isRankSpawnBins(value.bins, metric)
-      && RANK_SPAWN_METRICS.some(([key, label]) => key === metric && value.title === `${label}ランク別の敵出現回数`)
+      && value.title === rankSpawnTitle(metric, view)
       && conditions.length === 4 && conditions[0] === 'メインストーリー' && conditions[1] === '出現回数'
       && conditions[2] === `集計版 ${aggregationVersion}` && conditions[3] === `分析版 ${analysisVersion}`
   }

@@ -1,5 +1,7 @@
 import { getBarChartBarWidth } from '../lib/barChartPresentation'
-import type { RankSpawnBin, RankSpawnMetric } from '../lib/normalEliteRankSpawns'
+import {
+  buildRankSpawnShares, rankSpawnTitle, type RankSpawnBin, type RankSpawnMetric, type RankSpawnView,
+} from '../lib/normalEliteRankSpawns'
 import { normalEliteCountLabel } from '../lib/normalEliteStatsTable'
 import { getEliteStatMetricColor, getStatMetricColor, STAT_METRIC_BAR_OPACITY } from '../lib/statMetricColors'
 import { ChartStripCell, CHART_STRIP_CELL_HEIGHT } from './ChartStripCell'
@@ -7,94 +9,133 @@ import { usePlotWidth } from './usePlotWidth'
 import './ChartImageFrame.css'
 import './NormalEliteRankSpawns.css'
 
-export const rankSpawnsComposition = (grouped = true) => grouped ? '積み上げヒストグラム' : 'ヒストグラム'
+type Display = { view?: RankSpawnView; grouped?: boolean }
+type RankSpawnsProps = Display & { bins: readonly RankSpawnBin[]; metric: RankSpawnMetric }
+
+export function rankSpawnsComposition({ view = 'counts', grouped = true }: Display) {
+  if (view === 'byRank') return '100%積み上げ棒グラフ'
+  if (view === 'byGroup') return '集合棒グラフ'
+  return grouped ? '積み上げヒストグラム' : 'ヒストグラム'
+}
+
 const total = (bin: RankSpawnBin) => bin.normal + bin.elite
 const number = new Intl.NumberFormat('ja-JP')
 const count = (value: number) => normalEliteCountLabel(value, 'SPAWNS')
+const percent = (value: number) => value === 0 || value === 1 ? value * 100 + '%' : (value * 100).toFixed(1) + '%'
 
-type RankSpawnsProps = { bins: readonly RankSpawnBin[]; metric: RankSpawnMetric; grouped?: boolean }
-
-function visibleSeries(metric: RankSpawnMetric, grouped: boolean) {
+function visibleSeries({ metric, view = 'counts', grouped = true }: RankSpawnsProps) {
   const color = getStatMetricColor(metric)
-  if (!grouped) return [{ label: '合計', color, value: total, strip: 'rank-spawns-strip' }]
+  if (view === 'counts' && !grouped) return [
+    { key: 'total', label: '合計', color, strip: 'rank-spawns-strip' },
+  ] as const
   return [
-    { label: '通常敵', color, value: (bin: RankSpawnBin) => bin.normal, strip: 'rank-spawns-strip' },
-    { label: 'エリート', color: getEliteStatMetricColor(metric), value: (bin: RankSpawnBin) => bin.elite, strip: 'rank-spawns-strip-elite' },
-  ]
+    { key: 'normal', label: '通常敵', color, strip: 'rank-spawns-strip' },
+    { key: 'elite', label: 'エリート', color: getEliteStatMetricColor(metric), strip: 'rank-spawns-strip-elite' },
+  ] as const
 }
 
-export function NormalEliteRankSpawnsLegend({ bins, metric, grouped = true }: RankSpawnsProps) {
+export function NormalEliteRankSpawnsLegend(props: RankSpawnsProps) {
   return <ul className="chart-image-frame-legend-list" aria-label="対象の敵">
-    {visibleSeries(metric, grouped).map(({ label, color, value }) => <li className="chart-image-frame-legend-item" key={label}>
+    {visibleSeries(props).map(({ key, label, color }) => <li className="chart-image-frame-legend-item" key={key}>
       <svg width="18" height="12" className="chart-image-frame-legend-swatch" aria-hidden="true">
         <rect x="4" y="1" width="10" height="10" fill={color} />
       </svg>
-      {grouped ? label : '通常敵＋エリート'} {count(bins.reduce((sum, bin) => sum + value(bin), 0))}
+      {key === 'total' ? '通常敵＋エリート' : label} {count(props.bins.reduce((sum, bin) => sum + (key === 'total' ? total(bin) : bin[key]), 0))}
     </li>)}
   </ul>
 }
 
-export function NormalEliteRankSpawnsChart({ bins, metric, grouped = true, image = false, width, height }: RankSpawnsProps & {
+function chartData(bins: readonly RankSpawnBin[], view: RankSpawnView) {
+  if (view === 'counts') {
+    const rows = bins.map(bin => ({ ...bin, total: total(bin) }))
+    const max = Math.max(1, Math.ceil(Math.max(...rows.map(row => row.total)) / 5000)) * 5000
+    return { rows, max, ticks: 5, axis: '出現回数（回）' }
+  }
+  const rows = buildRankSpawnShares(bins, view)
+  if (view === 'byRank') return { rows, max: 1, ticks: 4, axis: 'ランク内の構成比（%）' }
+  // Both v12 metrics fit the same 50% scale. Never clip a more concentrated distribution.
+  const max = rows.some(row => (row.normal ?? 0) > .5 || (row.elite ?? 0) > .5) ? 1 : .5
+  return { rows, max, ticks: 5, axis: '敵区分内の構成比（%）' }
+}
+
+export function NormalEliteRankSpawnsChart({ image = false, width, height, ...props }: RankSpawnsProps & {
   image?: boolean
   width?: number
   height?: number
 }) {
   const [ref, containerWidth] = usePlotWidth()
-  const series = visibleSeries(metric, grouped)
+  const { bins, metric, view = 'counts' } = props
+  const { rows, max, ticks, axis } = chartData(bins, view)
+  const series = visibleSeries(props)
+  const paired = view === 'byGroup'
+  const showSample = view === 'byRank'
+  const labels: string[] = series.map(s => s.label)
+  if (showSample) labels.push('出現回数')
+  const format = view === 'counts' ? number.format : percent
   const w = Math.max(240, width ?? (image ? 928 : containerWidth))
   const left = w < 440 ? 52 : 64
   const right = w - 4
   const slot = (right - left) / bins.length
-  const barWidth = getBarChartBarWidth('interval', slot)
-  const rotate = slot < 38
-  const rowHeight = rotate ? 40 : CHART_STRIP_CELL_HEIGHT
+  const barSlot = paired ? slot * .8 / 2 : slot
+  const barWidth = getBarChartBarWidth('interval', barSlot)
+  const rotate = slot < (view === 'counts' ? 38 : 44)
+  const rowHeight = rotate ? (view === 'counts' ? 40 : 46) : CHART_STRIP_CELL_HEIGHT
   const top = 34
-  // Only crop the unused count row on screen. The baseline stays fixed in both modes.
-  const bottom = (height ?? (rotate ? 340 : 384)) - 34 - 2 * rowHeight
-  const h = height ?? bottom + 34 + series.length * rowHeight
-  // Keep the two metrics on the same 0–5,000 scale in v1, without clipping larger counts.
-  const peak = Math.max(...bins.map(total))
-  const step = Math.max(1, Math.ceil(peak / 5000)) * 1000
-  const y = (value: number) => bottom - value / (step * 5) * (bottom - top)
-  const description = grouped ? '下段は通常敵、上段はエリート。' : '通常敵とエリートの合計。'
-  const summary = bins.map(bin => bin.rating + ' ' + series.map(s => s.label + count(s.value(bin))).join('、')).join('。')
+  // On screen the sample row extends the plot. PNGs reserve it inside the fixed canvas.
+  const bottom = (height ?? (rotate ? 340 : 384)) - 34 - (height ? Math.max(2, labels.length) : 2) * rowHeight
+  const h = height ?? bottom + 34 + labels.length * rowHeight
+  const y = (value: number) => bottom - value / max * (bottom - top)
+  const description = paired ? '左は通常敵、右はエリート。' : series.length === 2 ? '下段は通常敵、上段はエリート。' : '通常敵とエリートの合計。'
+  const summary = rows.map(bin => {
+    if (showSample && !bin.total) return bin.rating + ' 出現なし'
+    const values = series.map(({ key, label }) => {
+      const n = bin[key]
+      return label + (n === null ? '対象なし' : view === 'counts' ? count(n) : percent(n))
+    })
+    if (showSample) values.push('出現回数' + count(bin.total))
+    return bin.rating + ' ' + values.join('、')
+  }).join('。')
   const plot = <svg className="rank-spawns-plot" viewBox={`0 0 ${w} ${h}`} width="100%" height={h}
-    role="img" aria-label={`ランク別の敵出現回数。${description}${summary}`}>
-    <text className="rank-spawns-axis" x="0" y="15">出現回数（回）</text>
-    {[0, 1, 2, 3, 4, 5].map(index => {
-      const value = index * step
+    role="img" aria-label={`${rankSpawnTitle(metric, view)}。${description}${summary}`}>
+    <text className="rank-spawns-axis" x="0" y="15">{axis}</text>
+    {Array.from({ length: ticks + 1 }, (_, index) => {
+      const value = max * index / ticks
       return <g key={value}>
         <line x1={left} x2={right} y1={y(value)} y2={y(value)} stroke="var(--border)" />
-        <text x={left - 7} y={y(value) + 4} textAnchor="end">{number.format(value)}</text>
+        <text x={left - 7} y={y(value) + 4} textAnchor="end">{view === 'counts' ? format(value) : Math.round(value * 100) + '%'}</text>
       </g>
     })}
     <text className="chart-strip-title" x={left - 7} y={bottom + 20} textAnchor="end">ランク</text>
-    {series.map(({ label }, row) => <text key={label} className="chart-strip-title"
+    {labels.map((label, row) => <text key={label} className="chart-strip-title"
       x={left - 7} y={bottom + 32 + rowHeight * (row + .5) + 4} textAnchor="end">{label}</text>)}
-    {bins.map((bin, index) => {
+    {rows.map((bin, index) => {
       const start = left + slot * index
       const center = start + slot / 2
-      const x = center - barWidth / 2
+      function cell(row: number, label: string, strip?: string) {
+        const cellTop = bottom + 32 + rowHeight * row
+        return <ChartStripCell left={start} top={cellTop} width={slot} height={rowHeight - 2}
+          leftInset={1} rightInset={1} label={label} fillClassName={strip}
+          labelRotation={rotate && label !== '—' ? -90 : 0} labelY={rotate ? cellTop + rowHeight / 2 - 1 : undefined} />
+      }
       return <g key={bin.rating}>
         <text className="rank-spawns-axis" x={center} y={bottom + 20} textAnchor="middle">{bin.rating}</text>
-        {series.map(({ label, color, value, strip }, row) => {
-          const n = value(bin)
-          const base = row === 0 ? 0 : bin.normal
-          const upper = y(base + n)
-          const cellTop = bottom + 32 + rowHeight * row
-          return <g key={label} fill={color}>
-            <rect x={x} y={upper} width={barWidth} height={y(base) - upper} fill={color}
-              fillOpacity={STAT_METRIC_BAR_OPACITY} />
-            <ChartStripCell left={start} top={cellTop} width={slot} height={rowHeight - 2}
-              leftInset={1} rightInset={1} label={number.format(n)} fillClassName={strip}
-              labelRotation={rotate ? -90 : 0} labelY={rotate ? cellTop + rowHeight / 2 - 1 : undefined} />
+        {series.map(({ key, color, strip }, row) => {
+          const n = bin[key]
+          const base = !paired && key === 'elite' ? bin.normal ?? 0 : 0
+          const upper = y(base + (n ?? 0))
+          const x = center - barWidth / 2 + (paired ? (row - .5) * barSlot : 0)
+          return <g key={key} fill={color}>
+            {n !== null && <rect x={x} y={upper} width={barWidth} height={y(base) - upper} fill={color}
+              fillOpacity={STAT_METRIC_BAR_OPACITY} />}
+            {cell(row, n === null ? '—' : format(n), strip)}
           </g>
         })}
+        {showSample && cell(series.length, number.format(bin.total))}
       </g>
     })}
   </svg>
   return image ? plot : <div ref={ref} className="rank-spawns-chart">
-    <NormalEliteRankSpawnsLegend bins={bins} metric={metric} grouped={grouped} />
+    <NormalEliteRankSpawnsLegend {...props} />
     {plot}
   </div>
 }

@@ -159,10 +159,10 @@ test('防御力・術耐性別の出現割合は専用URLから開き、グラ�
   })
 })
 
-test('ランク別の敵出現回数は専用URLから開き、グラフ出力の復帰IDを引き継ぐ', () => {
+test('敵ステータスのランク分布は従来のURLから開き、グラフ出力の復帰IDを引き継ぐ', () => {
   const { href, label } = NORMAL_ELITE_RANK_SPAWNS_ITEM
   assert.equal(href, '#/labs/physical-arts/normal-elite/rank-spawns')
-  assert.equal(label, 'ランク別の敵出現回数')
+  assert.equal(label, '敵ステータスのランク分布')
   assert.equal(getStandardPageTitle('normal-elite-rank-spawns'), label)
   assert.deepEqual(parseHashRoute(href), { view: 'normal-elite-rank-spawns' })
   assert.deepEqual(parseHashRoute(`${href}?exportReturn=example-draft`), {

@@ -111,3 +111,46 @@ test('狭い画面では数値だけを回転し、出現しないランクも�
     assert.doesNotMatch(html, /NaN|Infinity|undefined|tabindex|<title/)
   }
 })
+
+test('2種類の構成比では、出現回数タブのチェックを外していても常に両区分を比較できる', () => {
+  const sample = bins.map(({ rating }, i) => ({
+    rating, normal: [30, 70, 0][i] ?? 0, elite: [10, 30, 10][i] ?? 0,
+  }))
+  for (const [view, name, basis] of [
+    ['byRank', '100%積み上げ棒グラフ', 'ランクごとに100%'],
+    ['byGroup', '集合棒グラフ', '敵区分ごとに100%'],
+  ]) {
+    const props = { bins: sample, metric: 'defense', view, grouped: false }
+    const image = rankSpawnsChartImage({ ...props, conditions: ['メインストーリー', '出現回数', '集計版 v12', '分析版 v2'] })
+    assert.equal(image.filenameParts[0], name)
+    assert.deepEqual(image.conditions, ['メインストーリー', basis])
+    assert.equal(image.footerNote, '集計版 v12・分析版 v2')
+    const legend = renderToStaticMarkup(image.legend)
+    assert.match(legend, /通常敵 100回.*エリート 50回/)
+    for (const width of [285, 928]) {
+      const size = { width, height: 384 }
+      const html = render({ ...props, ...size })
+      const plot = renderToStaticMarkup(image.chart(size))
+      assert.ok(html.includes(legend) && html.includes(plot))
+      assert.equal(html, render({ ...props, ...size, grouped: true }))
+      assert.doesNotMatch(plot, /NaN|Infinity|undefined/)
+      const values = [...plot.matchAll(/class="chart-strip-label"[^>]*>([^<]+)<\/text>/g)].map(m => m[1])
+      const rects = bars(plot)
+      if (view === 'byRank') {
+        assert.deepEqual(values.slice(0, 12), ['75.0%', '25.0%', '40', '70.0%', '30.0%', '100', '0%', '100%', '10', '—', '—', '0'])
+        assert.equal(rects.length, 6)
+        assert.match(plot, /B 出現なし/)
+        assert.equal(rects[1].top, rects[3].top)
+        assert.equal(rects[1].top, rects[5].top)
+        assert.ok(Math.abs(rects[0].height / rects[1].height - 3) < 1e-6)
+      } else {
+        assert.deepEqual(values.slice(0, 8), ['30.0%', '20.0%', '70.0%', '60.0%', '0%', '20.0%', '0%', '0%'])
+        assert.equal(rects.length, 20)
+        assert.match(plot, /左は通常敵、右はエリート/)
+        const baseline = rects[0].top + rects[0].height
+        assert.ok(rects.every(r => r.top >= 0 && Math.abs(r.top + r.height - baseline) < 1e-6))
+        assert.ok(Math.abs(rects[0].height / rects[1].height - 1.5) < 1e-6)
+      }
+    }
+  }
+})

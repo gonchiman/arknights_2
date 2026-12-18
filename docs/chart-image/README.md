@@ -245,7 +245,7 @@ await saveComparisonChartImage({
 
 分析版 v3 の見本は[区分別](../normal-elite-bubbles/examples/main-split-v3.png)と[合算](../normal-elite-bubbles/examples/main-combined-v3.png)で、どちらも通常敵とエリートの全範囲を使う。[分析版 v2 の確認用 PNG](../normal-elite-bubbles/examples/main-v2.png)は、集計版 v12 のメインストーリー・出現回数・全範囲・防御力 100・術耐性 10 で 3 区分を並べたもの。v2 の保存データは「区分別」として読み込み、区分の指定がなければ 3 区分を表示する。ボスの出現回数を持たない分析版 v1 のデータは復元しない。
 
-[ランク別の敵出現回数](../normal-elite-rank-spawns/README.md)は、「敵区分別に表示」がオンなら[通常敵とエリートの積み上げ](../normal-elite-rank-spawns/examples/main-defense-v1.png)、オフなら[ランクごとの合計](../normal-elite-rank-spawns/examples/main-defense-total-v1.png)を出力する。どちらも同じ10ランクと縦軸を使う。「分析結果に戻る」で防御力・術耐性の選択とチェックの状態を復元する。
+[敵ステータスのランク分布](../normal-elite-rank-spawns/README.md#分析版-v2)では、出現回数は区分別または合計のヒストグラム、ランク別の敵区分構成比は100%積み上げ棒グラフ、敵区分別のランク構成比は集合棒グラフで保存する。構成比では右上に100%の基準を示す。「分析結果に戻る」でタブ、ステータスと出現回数のチェック状態を復元する。[出力例と再生成手順](../normal-elite-rank-spawns/README.md#画像出力と復元)
 
 [メインストーリーの出現敵一覧](../main-story-spawn-table-image/README.md)からは、出現一覧と章別の表・棒グラフを出力できる。出現一覧では開始行・終了行と行・列の強調を「出力設定」で指定する。専用フォルダーを使う場合は `Arknights Analyze Tool` の直下に保存する。
 

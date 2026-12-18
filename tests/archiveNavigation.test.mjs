@@ -136,7 +136,7 @@ test('通常敵・エリート耐久力比較ラボは研究テーマと親へ�
   assert.match(markup, /aria-label="ホーム \/ 物理・術比較ラボ \/ 通常敵・エリート耐久力比較ラボの場所をコピー"/)
   assert.match(markup, /aria-label="ホーム \/ 物理・術比較ラボ \/ 通常敵・エリート耐久力比較ラボ \/ 分析ページの場所をコピー"/)
   assert.match(markup, /<h2>分析ページ<\/h2>.*>ステータス比較<\/a><ul><li><a[^>]*>標準化ステータス比較<\/a><\/li><li><a[^>]*>術耐性スケーリング<\/a><\/li><li><a[^>]*>防御力・術耐性別の出現割合<\/a>/)
-  assert.match(markup, />防御力・術耐性別の出現割合<\/a><\/li><li><a[^>]*>ランク別の敵出現回数<\/a>/)
+  assert.match(markup, />防御力・術耐性別の出現割合<\/a><\/li><li><a[^>]*>敵ステータスのランク分布<\/a>/)
   assert.match(markup, /aria-label="ホーム \/ 物理・術比較ラボ \/ 通常敵・エリート耐久力比較ラボ \/ ツールの場所をコピー"/)
   assert.match(markup, /<h2>ツール<\/h2>.*ラボノート<\/a>/)
   assert.deepEqual(linkTargets(NormalEliteLabPage), [
@@ -158,7 +158,7 @@ for (const [name, title, target] of [
   ['NormalEliteStandardizedPage', '標準化ステータス比較'],
   ['NormalEliteConversionPage', '術耐性スケーリング', 'conversion'],
   ['NormalEliteBubblesPage', '防御力・術耐性別の出現割合', 'bubbles'],
-  ['NormalEliteRankSpawnsPage', 'ランク別の敵出現回数'],
+  ['NormalEliteRankSpawnsPage', '敵ステータスのランク分布'],
 ]) {
   test(`${title}のパンくずには上位階層だけをリンクし、対象ページの設定に初期値管理を置く`, async () => {
     const { default: Page } = await server.ssrLoadModule(`/src/components/${name}.tsx`)

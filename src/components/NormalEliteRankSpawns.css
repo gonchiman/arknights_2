@@ -5,6 +5,19 @@
 }
 .rank-spawns-toggle input { width: 16px; height: 16px; }
 
+.rank-spawns-page .page-output-header[data-band='tabs'] .detail-tab {
+  word-break: keep-all;
+}
+
+@media (max-width: 560px) {
+  .rank-spawns-page .page-output-header[data-band='tabs'] .detail-tab:first-child { flex: 0 0 auto; }
+}
+
+@media (max-width: 375px) {
+  .rank-spawns-page .normal-elite-options { column-gap: 6px; }
+  .rank-spawns-page .normal-elite-options .page-view-switch button { padding-inline: 7px; }
+}
+
 .rank-spawns-chart {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
