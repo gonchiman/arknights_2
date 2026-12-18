@@ -1,0 +1,7 @@
+.normal-elite-stats .damage-two-table.conversion-comparison-table {
+  table-layout: auto;
+  white-space: nowrap;
+}
+.normal-elite-stats .damage-two-table.conversion-comparison-table thead th:is(:first-child, :last-child) {
+  width: auto;
+}

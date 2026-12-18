@@ -111,7 +111,7 @@ test('通常敵・エリート耐久力比較ラボは研究テーマと親へ�
   assert.match(markup, /aria-current="page">通常敵・エリート耐久力比較ラボ</)
   assert.match(markup, /aria-label="ホーム \/ 物理・術比較ラボ \/ 通常敵・エリート耐久力比較ラボの場所をコピー"/)
   assert.match(markup, /aria-label="ホーム \/ 物理・術比較ラボ \/ 通常敵・エリート耐久力比較ラボ \/ 分析ページの場所をコピー"/)
-  assert.match(markup, /<h2>分析ページ<\/h2>.*>ステータス比較<\/a><ul><li><a[^>]*>標準化ステータス比較<\/a><\/li><li><a[^>]*>防御力・術耐性のZスコア換算<\/a><\/li><li><a[^>]*>防御力・術耐性別の出現割合<\/a>/)
+  assert.match(markup, /<h2>分析ページ<\/h2>.*>ステータス比較<\/a><ul><li><a[^>]*>標準化ステータス比較<\/a><\/li><li><a[^>]*>術耐性スケーリング<\/a><\/li><li><a[^>]*>防御力・術耐性別の出現割合<\/a>/)
   assert.match(markup, />防御力・術耐性別の出現割合<\/a><\/li><li><a[^>]*>ランク別の敵出現回数<\/a>/)
   assert.match(markup, /aria-label="ホーム \/ 物理・術比較ラボ \/ 通常敵・エリート耐久力比較ラボ \/ ツールの場所をコピー"/)
   assert.match(markup, /<h2>ツール<\/h2>.*ラボノート<\/a>/)
@@ -123,7 +123,7 @@ test('通常敵・エリート耐久力比較ラボは研究テーマと親へ�
 })
 
 for (const [name, title] of [
-  ['NormalEliteConversionPage', '防御力・術耐性のZスコア換算'],
+  ['NormalEliteConversionPage', '術耐性スケーリング'],
   ['NormalEliteBubblesPage', '防御力・術耐性別の出現割合'],
   ['NormalEliteRankSpawnsPage', 'ランク別の敵出現回数'],
 ]) {
@@ -138,13 +138,15 @@ for (const [name, title] of [
   })
 }
 
-test('Zスコア換算は集計条件を閉じていても対象の敵を4択で表示する', async () => {
+test('術耐性スケーリングは常に4本の選択欄を表示し、通常敵とエリートを初期選択する', async () => {
   const { default: Page } = await server.ssrLoadModule('/src/components/NormalEliteConversionPage.tsx')
   const markup = renderToStaticMarkup(createElement(Page))
   assert.match(markup, /aria-expanded="false"[^>]*>変更<\/button>/)
-  const targets = markup.match(/<legend>対象<\/legend>(.*?)<\/fieldset>/s)?.[1] ?? ''
-  assert.deepEqual([...targets.matchAll(/type="radio"[^>]*><span>(.*?)<\/span>/g)].map(match => match[1]),
-    ['全敵', '通常敵＋エリート', '通常敵', 'エリート'])
+  const targets = markup.match(/<legend>表示する換算線<\/legend>(.*?)<\/fieldset>/s)?.[1] ?? ''
+  const inputs = [...targets.matchAll(/<input type="checkbox"[^>]+>/g)].map(match => match[0])
+  assert.deepEqual(inputs.map(input => input.match(/value="([^"]+)"/)?.[1]), ['normal', 'elite', 'both', 'all'])
+  assert.deepEqual(inputs.map(input => input.includes('checked')), [true, true, false, false])
+  assert.match(targets, /通常敵＋エリート（合算）/)
 })
 
 test('ラボ内のパンくずだけに所属ラボのノートを開くリンクを置き、ラボごとにタブを使い分ける', async () => {
