@@ -495,7 +495,7 @@ test('術耐性スケーリングは入力値・基準値と設定・計算内�
   }
 })
 
-test('ランク別の敵出現回数は指標と全ランクの内訳を復元し、異なる版・条件・戻り先や不正な階級を拒否する', t => {
+test('ランク別の敵出現回数は旧版と区分別・合計の両表示を復元し、不正な設定・階級・戻り先を拒否する', t => {
   const browser = mockBrowser(t)
   const kind = 'normal-elite-rank-spawns'
   const aggregationVersion = 'v12'
@@ -515,12 +515,21 @@ test('ランク別の敵出現回数は指標と全ランクの内訳を復元�
     assert.deepEqual(parseHashRoute(browser.history.replacedUrl), { view: kind, exportReturn: id })
     assert.equal(graphExportReturnHash(id, aggregationVersion, kind), browser.history.replacedUrl)
 
+    for (const grouped of [true, false]) {
+      const selected = { ...draft, document: { ...document, grouped } }
+      openGraphExport(selected)
+      const selectedId = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
+      assert.deepEqual(readGraphExportDraft(selectedId), selected)
+      assert.deepEqual(parseHashRoute(browser.history.replacedUrl), { view: kind, exportReturn: selectedId })
+    }
+
     for (const invalid of [
       { sourceLab: 'other' },
       { returnView: { ...returnView, tab: 'normal-elite-bubbles' } },
       { returnView: { ...returnView, aggregationVersion: 'v11' } },
       ...[
         { aggregationVersion: 'v11' }, { analysisVersion: 'v2' }, { metric: 'attack' },
+        { grouped: 'false' }, { grouped: 0 }, { grouped: null },
         { metric: metric === 'defense' ? 'magicResistance' : 'defense' },
         { conditions: document.conditions.slice(0, 2) },
         { conditions: ['全体', ...document.conditions.slice(1)] },

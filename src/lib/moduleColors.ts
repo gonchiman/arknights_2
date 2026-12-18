@@ -1,3 +1,5 @@
+import { mixColorShade } from './mixColorShade.ts'
+
 /** Shared colors for module identity. Keep damage-component colors separate. */
 export const MODULE_BASE_COLORS = Object.freeze({
   none: '#737982',
@@ -49,15 +51,7 @@ export function getModuleColor(moduleType: string | null | undefined, potential?
   const base = MODULE_BASE_COLORS[getModuleColorKey(moduleType)]
   if (potential === undefined) return base
   const index = normalizeModulePotential(potential) - 1
-  return mixModuleColor(base, MODULE_POTENTIAL_SHADES[index])
-}
-
-function mixModuleColor(base: string, amount: number): string {
-  const target = amount >= 0 ? 255 : 0
-  return `#${[1, 3, 5].map((offset) => {
-    const channel = Number.parseInt(base.slice(offset, offset + 2), 16)
-    return Math.round(channel + (target - channel) * Math.abs(amount)).toString(16).padStart(2, '0')
-  }).join('')}`
+  return mixColorShade(base, MODULE_POTENTIAL_SHADES[index])
 }
 
 /** Default to potential comparison; stage shades are fixed independently of other series. */
@@ -72,7 +66,7 @@ export function getModuleComparisonColors(
       if (key === 'none') return base
       const level = typeof moduleLevel === 'number' && Number.isInteger(moduleLevel)
         && moduleLevel >= 1 && moduleLevel <= 3 ? moduleLevel : 3
-      return mixModuleColor(base, MODULE_LEVEL_SHADES[level - 1])
+      return mixColorShade(base, MODULE_LEVEL_SHADES[level - 1])
     })
   }
   const potentials = new Set<number>()

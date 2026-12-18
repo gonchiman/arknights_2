@@ -7,23 +7,29 @@ import {
 import { NORMAL_ELITE_AGGREGATION_VERSION } from '../lib/normalEliteStats'
 import { normalEliteCountLabel, NORMAL_ELITE_UNITS } from '../lib/normalEliteStatsTable'
 import { ENEMY_MAIN_STORY_LABEL } from './EnemyAggregationScopeSelector'
-import { NormalEliteRankSpawnsChart, RANK_SPAWNS_COMPOSITION as CHART } from './NormalEliteRankSpawnsChart'
+import { NormalEliteRankSpawnsChart, rankSpawnsComposition } from './NormalEliteRankSpawnsChart'
 import { NORMAL_ELITE_ADDRESS, NormalEliteSettingsFrame, useNormalEliteScope } from './NormalEliteSettings'
 import { OpenImageOutputButton } from './OutputImageSaveButton'
 import { PageLayout, PageOutputHeader } from './PageLayout'
 import { PageViewSwitch, viewLabel } from './PageViewSwitch'
+import './EnemyDistribution.css'
 
 const PAGE = 'normal-elite-rank-spawns'
 const TITLE = NORMAL_ELITE_RANK_SPAWNS_ITEM.label
 const UNIT = viewLabel(NORMAL_ELITE_UNITS, 'SPAWNS')
 
-function initialMetric(id?: string): RankSpawnMetric {
+type Selection = { metric: RankSpawnMetric; grouped: boolean }
+
+function initialSelection(id?: string): Selection {
   const draft = id ? readGraphExportDraft(id) : null
-  return draft?.document.kind === PAGE ? draft.document.metric : 'defense'
+  const doc = draft?.document.kind === PAGE ? draft.document : null
+  return { metric: doc?.metric ?? 'defense', grouped: doc?.grouped ?? true }
 }
 
 export default function NormalEliteRankSpawnsPage({ exportReturn }: { exportReturn?: string }) {
-  const [metric, setMetric] = useState(() => initialMetric(exportReturn))
+  const [selection, setSelection] = useState(() => initialSelection(exportReturn))
+  const { metric, grouped } = selection
+  const chart = rankSpawnsComposition(grouped)
   const { population, status } = useNormalEliteScope('main')
   const bins = useMemo(() => population && buildRankSpawnBins(population.rows, population.counts, metric), [population, metric])
   const total = bins?.reduce((sum, bin) => sum + bin.normal + bin.elite, 0)
@@ -32,6 +38,11 @@ export default function NormalEliteRankSpawnsPage({ exportReturn }: { exportRetu
   useEffect(() => {
     if (exportReturn && total && !status) exportButton.current?.focus({ preventScroll: true })
   }, [exportReturn, total, status])
+
+  function change(next: Partial<Selection>) {
+    setSelection({ ...selection, ...next })
+    setExportFailed(false)
+  }
 
   function openOutput() {
     if (!bins) return
@@ -43,7 +54,7 @@ export default function NormalEliteRankSpawnsPage({ exportReturn }: { exportRetu
         sourceLab: 'physical-arts',
         returnView: { tab: PAGE, aggregationVersion },
         document: {
-          kind: PAGE, title: viewLabel(RANK_SPAWN_METRICS, metric) + TITLE, aggregationVersion, analysisVersion, metric, bins,
+          kind: PAGE, title: viewLabel(RANK_SPAWN_METRICS, metric) + TITLE, aggregationVersion, analysisVersion, metric, grouped, bins,
           conditions: [ENEMY_MAIN_STORY_LABEL, UNIT, `集計版 ${aggregationVersion}`, `分析版 ${analysisVersion}`],
         },
       })
@@ -59,17 +70,18 @@ export default function NormalEliteRankSpawnsPage({ exportReturn }: { exportRetu
   return <PageLayout page={PAGE} addressParents={NORMAL_ELITE_ADDRESS} className="normal-elite-stats"
     settings={<NormalEliteSettingsFrame title={TITLE} version={RANK_SPAWNS_VERSION} conditions={conditions}>
       <span>ステータス</span>
-      <PageViewSwitch label="ステータス" views={RANK_SPAWN_METRICS} selected={metric} onChange={next => {
-        setMetric(next)
-        setExportFailed(false)
-      }} />
+      <PageViewSwitch label="ステータス" views={RANK_SPAWN_METRICS} selected={metric} onChange={metric => change({ metric })} />
+      <label className="enemy-histogram-display-toggle rank-spawns-toggle">
+        <input type="checkbox" checked={grouped} onChange={event => change({ grouped: event.target.checked })} />
+        敵区分別に表示
+      </label>
     </NormalEliteSettingsFrame>}>
     {status ?? (bins && total ? <>
-      <PageOutputHeader band="section" segments={[CHART]} actions={
+      <PageOutputHeader band="section" segments={[chart]} actions={
         <OpenImageOutputButton ref={exportButton} label="グラフ出力へ" onClick={openOutput} />
-      }><h2>{CHART}</h2></PageOutputHeader>
-      {exportFailed && <p role="alert">積み上げヒストグラムをグラフ出力に引き継げませんでした。</p>}
-      <NormalEliteRankSpawnsChart bins={bins} />
+      }><h2>{chart}</h2></PageOutputHeader>
+      {exportFailed && <p role="alert">{chart}をグラフ出力に引き継げませんでした。</p>}
+      <NormalEliteRankSpawnsChart bins={bins} metric={metric} grouped={grouped} />
     </> : <p role="status">比較に使える出現データがありません。</p>)}
   </PageLayout>
 }

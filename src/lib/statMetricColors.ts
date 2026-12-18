@@ -1,3 +1,5 @@
+import { mixColorShade } from './mixColorShade.ts'
+
 /** Stable metric identities with a 20% white mix, shared by distributions and comparisons. */
 export const STAT_METRIC_COLORS = Object.freeze({
   maxHp: '#719981',
@@ -21,4 +23,9 @@ export function getStatMetricColor(metricKey: string | undefined): string {
   return metricKey && Object.hasOwn(STAT_METRIC_COLORS, metricKey)
     ? STAT_METRIC_COLORS[metricKey as StatMetricColorKey]
     : STAT_METRIC_NEUTRAL_COLOR
+}
+
+/** Stacked metric histograms keep the base color for normal enemies and totals. */
+export function getEliteStatMetricColor(metricKey: StatMetricColorKey): string {
+  return mixColorShade(getStatMetricColor(metricKey), -0.4).toUpperCase()
 }

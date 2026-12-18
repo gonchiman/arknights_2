@@ -1,3 +1,10 @@
+.normal-elite-options .rank-spawns-toggle {
+  gap: 7px;
+  font-size: 13px;
+  color: var(--text);
+}
+.rank-spawns-toggle input { width: 16px; height: 16px; }
+
 .rank-spawns-chart {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -23,5 +30,5 @@
 }
 
 .rank-spawns-axis { fill: var(--text); font-size: 12px; font-weight: 600; }
-.rank-spawns-normal { fill: var(--enemy-level-normal); fill-opacity: .11; }
-.rank-spawns-elite { fill: var(--enemy-level-elite); fill-opacity: .11; }
+.rank-spawns-strip { fill-opacity: .11; }
+.rank-spawns-strip-elite { fill-opacity: .18; }
