@@ -243,6 +243,8 @@ await saveComparisonChartImage({
 
 [分析版 v2 の確認用PNG](../normal-elite-bubbles/examples/main-v2.png)は、集計版 v12 のメインストーリー・出現回数を使い、防御力は全範囲、注目点は防御力 100・術耐性 10 とした。ボスの出現回数を持たない分析版 v1 のデータは、グラフ出力で復元しない。
 
+[ランク別の敵出現回数](../normal-elite-rank-spawns/README.md)は、選択中の[防御力](../normal-elite-rank-spawns/examples/main-defense-v1.png)または[術耐性](../normal-elite-rank-spawns/examples/main-resistance-v1.png)のランク別に、通常敵とエリートの出現回数を積み上げて表示する。画面とPNGで同じ10ランクと区分別の数値を使い、「分析結果に戻る」でステータスを復元する。
+
 [メインストーリーの出現敵一覧](../main-story-spawn-table-image/README.md)からは、出現一覧と章別の表・棒グラフを出力できる。出現一覧では開始行・終了行と行・列の強調を「出力設定」で指定する。専用フォルダーを使う場合は `Arknights Analyze Tool` の直下に保存する。
 
 [出現敵に対する物理・術のダメージ差](../physical-arts-relative-damage/README.md)は、選択中の出力型の相対差を「ヒストグラム＋テーブル」として保存する。画面・プレビュー・PNGで、階級、有効票に対する割合と、優勢側ごとの中央値・90パーセンタイルを共有する。オペレーターを選ぶと、画像の集計条件と既定のファイル名にオペレーター名が入る。スキルを選ぶと番号と名前も加わる。「分析結果に戻る」で選択を復元する。
