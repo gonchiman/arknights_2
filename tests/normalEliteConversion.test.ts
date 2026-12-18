@@ -4,7 +4,7 @@ import test from 'node:test'
 import { createEnemyAggregationClient, getEnemyMainStoryScope } from '../src/lib/enemyAggregationData.ts'
 import type { EnemyHistogramCounts } from '../src/lib/enemyHistogramCounts.ts'
 import {
-  buildConversionReference, CONVERSION_ENEMIES, CONVERSION_VERSION, conversionRows,
+  buildConversionReference, buildOtherConversionReferences, CONVERSION_ENEMIES, CONVERSION_VERSION, conversionDocuments, conversionRows,
   formatConversionNumber, formatConversionZ, getConversion, isConversionReference, isConversionSelection,
 } from '../src/lib/normalEliteConversion.ts'
 import { NORMAL_ELITE_AGGREGATION_VERSION } from '../src/lib/normalEliteStats.ts'
@@ -41,6 +41,29 @@ test('v1 reproduces v12 counts and conversions for both scopes, both units and a
     assert.deepEqual(results.map(row => row.count), counts)
     assert.deepEqual(results.map(row => row.defense), defenses)
     assert.deepEqual(results.map(row => row.score), scores)
+
+    const reference = buildConversionReference(scope.rows, scope.counts, unit, 'normal')
+    assert.ok(reference)
+    const otherReferences = buildOtherConversionReferences(scope.rows, scope.counts, unit, 'normal')
+    assert.ok(otherReferences)
+    assert.deepEqual(Object.keys(otherReferences), ['all', 'both', 'elite'])
+    for (const mode of ['chart', 'table'] as const) {
+      const document = {
+        kind: 'normal-elite-conversion', title: '防御力・術耐性のZスコア換算', analysisVersion: CONVERSION_VERSION,
+        aggregationVersion: NORMAL_ELITE_AGGREGATION_VERSION, reference,
+        selection: { mode, scope: scope === main ? 'main' : 'all', unit, enemy: 'normal', resistance: 37 },
+        conditions: [scope === main ? 'メインストーリー' : '全体', unit === 'SPAWNS' ? '出現回数' : '種類数', '通常敵'],
+      } as const
+      const batch = conversionDocuments({ ...document, otherReferences })
+      assert.deepEqual(batch, CONVERSION_ENEMIES.map(([enemy, label]) => ({
+        ...document, selection: { ...document.selection, enemy },
+        conditions: [document.conditions[0], document.conditions[1], label],
+        reference: buildConversionReference(scope.rows, scope.counts, unit, enemy),
+      })))
+      assert.equal(document.selection.enemy, 'normal')
+      assert.deepEqual(conversionDocuments(document), [document])
+      assert.deepEqual(conversionDocuments({ ...document, otherReferences: { all: otherReferences.all } }), [document])
+    }
   }
 
   const ref = buildConversionReference(main.rows, main.counts, 'SPAWNS', 'all')
@@ -74,6 +97,7 @@ test('both statistics use the same unique spawned IDs and population weights', (
     count: 2, defenseMean: 20, defenseSd: 20, resistanceMean: 10, resistanceSd: 10,
   })
   assert.equal(buildConversionReference(rows, counts, 'TYPES', 'elite'), null)
+  assert.equal(buildOtherConversionReferences(rows, counts, 'TYPES', 'normal'), undefined)
   assert.equal(buildConversionReference([a, row('b', 10, 0)], counts, 'SPAWNS', 'all'), null)
   assert.equal(buildConversionReference([a, row('b', 0, 10)], counts, 'SPAWNS', 'all'), null)
 })

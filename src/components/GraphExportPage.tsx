@@ -30,9 +30,9 @@ import {
 } from './DamageCalculatorThreeAttributeChartImageDialog'
 import { EnemyStatLevelLegend, EnemyStatLevelResult, enemyStatLevelCountLabel } from './EnemyStatLevelResult'
 import { GG_S3_SCALE_AXIS, GgS3DistributionChart } from './GgS3DistributionChart'
-import { BoxplotOutputTarget, BoxplotPreviewPicker, useBoxplotExport } from './GraphExportBoxplots'
 import { bubblesChartImage } from './GraphExportBubbles'
-import { conversionChartImage, conversionComposition, prepareConversionTableImage } from './GraphExportConversion'
+import { conversionComposition, ConversionDisplayOptions } from './GraphExportConversion'
+import { FolderOutputTarget, FolderPreviewPicker, useFolderExport } from './GraphExportFolderBatch'
 import { prepareStandardizedTableImage, standardizedChartImage, standardizedComposition } from './GraphExportStandardized'
 import { GraphExportEnemyDamage } from './GraphExportEnemyDamage'
 import { isDataTableDocument, prepareDataTableImage, type DataTableDocument } from './GraphExportDataTable'
@@ -59,6 +59,7 @@ import { MainStoryChapterSpawnTable } from './MainStoryChapterSpawnTable'
 import { MainStorySpawnExportData } from './MainStorySpawnExportData'
 import { useMainStorySpawnOutput, type MainStorySpawnImageSelection } from './MainStorySpawnOutputSettings'
 import { BUBBLES_COMPOSITION } from './NormalEliteBubbleChart'
+import { DEFAULT_CONVERSION_VISIBILITY } from './NormalEliteConversionChart'
 import { OperatorCoverageGrid, OperatorCoverageLegend } from './OperatorCoverageGrid'
 import { OutputImageSaveButton } from './OutputImageSaveButton'
 import { PageBreadcrumbs } from './PageBreadcrumbs'
@@ -133,9 +134,13 @@ function prepareBatchChart(key: string, image: DamageCalculatorThreeAttributeCha
   return { key, frame: frameProps, output, filename }
 }
 
+function prepareBatchTable(prepared: ReturnType<typeof prepareComparisonTableImage>) {
+  return { prepared, filename: withChartImageAspect(prepared.filename, ASPECT_RATIO) }
+}
+
 function createGraphExportImage(
   document: Exclude<GraphExportDocument, GraphExportTableDocument | GraphExportMainStorySpawnListDocument
-    | DataTableDocument | { kind: 'skill-stage-history' | 'normal-elite-boxplot' | 'dc3-coverage' }>,
+    | DataTableDocument | { kind: 'skill-stage-history' | 'normal-elite-boxplot' | 'normal-elite-conversion' | 'dc3-coverage' }>,
   composition: VoteComposition,
   coveragePage: number | null,
 ): DamageCalculatorThreeAttributeChartImageSnapshot | null {
@@ -147,9 +152,6 @@ function createGraphExportImage(
   }
   if (document.kind === 'normal-elite-standardized') {
     return document.selection.mode === 'chart' ? standardizedChartImage(document) : null
-  }
-  if (document.kind === 'normal-elite-conversion') {
-    return document.selection.mode === 'chart' ? conversionChartImage(document) : null
   }
   if (document.kind === 'normal-elite-bubbles') return bubblesChartImage(document)
   if (document.kind === 'gg-s3-distribution-chart') {
@@ -361,10 +363,11 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
   const rangeId = useId()
   const previewRangeId = useId()
   const spawnOutput = useMainStorySpawnOutput(spawnSelection, saving, clearSaveStatus)
-  const plots = useBoxplotExport(document.kind === 'normal-elite-boxplot' ? document : null)
-  const allPlots = plots.page !== null
+  const [conversionVisibility, setConversionVisibility] = useState(DEFAULT_CONVERSION_VISIBILITY)
+  const series = useFolderExport(document, conversionVisibility)
+  const allImages = series.page !== null
   const chart = useMemo(() => {
-    if (document.kind === 'normal-elite-boxplot') return plots.preview.image
+    if (document.kind === 'normal-elite-boxplot' || document.kind === 'normal-elite-conversion') return series.preview.image ?? null
     if (document.kind === 'vote-table') {
       if (composition === 'table' || (list && !chartPage)) return null
       return createGraphExportVoteListChartImage(document, chartPage?.rowIndices, chartPage?.label,
@@ -376,7 +379,7 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
     }
     if (document.kind === 'dc3-coverage') return dc3CoverageImage(document, dc3Ranges[Number(previewRange)])
     return createGraphExportImage(document, composition, coveragePage)
-  }, [chartPage, composition, coveragePage, document, enemyLevels, list, routeComposition, plots.preview, dc3Ranges, previewRange])
+  }, [chartPage, composition, coveragePage, document, enemyLevels, list, routeComposition, series.preview, dc3Ranges, previewRange])
   const preparedChart = useMemo(() => chart && prepareChartImage(chart, VOTE_EXPORT_ASPECT), [chart])
   const preparedTable = useMemo(() => {
     if (table) return showVoteTableChart ? null : prepareVoteTableImage(table, previewRange, enemyLevels)
@@ -384,9 +387,7 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
     if (document.kind === 'normal-elite-standardized') {
       return document.selection.mode === 'table' ? prepareStandardizedTableImage(document) : null
     }
-    if (document.kind === 'normal-elite-conversion') {
-      return document.selection.mode === 'table' ? prepareConversionTableImage(document) : null
-    }
+    if (document.kind === 'normal-elite-conversion') return series.preview.prepared ?? null
     if (document.kind === 'skill-stage-history') {
       return prepareComparisonTableImage({
         title: document.title, conditions: document.conditions,
@@ -410,7 +411,7 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
       ...document.selection, table: <MainStoryChapterSpawnTable rows={document.selection.rows} />,
     })
     return prepareComparisonTableImage(snapshot, VOTE_EXPORT_ASPECT, VOTE_EXPORT_WIDTH)
-  }, [document, composition, enemyLevels, table, showVoteTableChart, previewRange, spawnOutput.snapshot])
+  }, [document, composition, enemyLevels, table, showVoteTableChart, previewRange, spawnOutput.snapshot, series.preview])
   const onTableReady = useCallback((size: { width: number; height: number }) => {
     setReadyTable(size.width === VOTE_EXPORT_WIDTH && size.height === VOTE_EXPORT_HEIGHT ? preparedTable : null)
   }, [preparedTable])
@@ -424,15 +425,13 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
   const autoFilename = withChartImageAspect(defaultFilename, ASPECT_RATIO)
   const customFilename = customFilenames[filenameKey] ?? null
   const filename = customFilename ?? (archive ? autoFilename.replace(/\.png$/i, '.zip') : autoFilename)
-  const filenameError = allPlots ? null : validateChartFilename(filename, archive ? /\.zip$/i : /\.png$/i)
+  const filenameError = allImages ? null : validateChartFilename(filename, archive ? /\.zip$/i : /\.png$/i)
   const invalid = Boolean(outputError || filenameError) || (preparedTable ? readyTable !== preparedTable : !preparedChart)
   const batchOutputs = useMemo<BatchOutput[]>(() => {
-    if (allPlots) return plots.images.map(({ key, image }) => prepareBatchChart(key, image))
+    if (allImages) return series.images.map(item => item.prepared
+      ? prepareBatchTable(item.prepared) : prepareBatchChart(item.key, item.image))
     if (archive && dc3Chart) return dc3Ranges.map(page => prepareBatchChart(page.id, dc3CoverageImage(dc3Chart, page)))
-    if (archive && dc3Table) return tableRanges.map(({ id }) => {
-      const prepared = prepareDataTableImage(dc3Table, id)
-      return { prepared, filename: withChartImageAspect(prepared.filename, ASPECT_RATIO) }
-    })
+    if (archive && dc3Table) return tableRanges.map(({ id }) => prepareBatchTable(prepareDataTableImage(dc3Table, id)))
     if (!archive || !table) return []
     if (composition !== 'table') {
       return chartRanges.flatMap(page => {
@@ -441,23 +440,21 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
         return chartImage ? [prepareBatchChart(page.id, chartImage)] : []
       })
     }
-    return tableRanges.map(({ id }) => {
-      const prepared = prepareVoteTableImage(table, id)
-      return { prepared, filename: withChartImageAspect(prepared.filename, ASPECT_RATIO) }
-    })
-  }, [allPlots, plots.images, archive, chartRanges, composition, table, dc3Table, tableRanges, dc3Chart, dc3Ranges])
+    return tableRanges.map(({ id }) => prepareBatchTable(prepareVoteTableImage(table, id)))
+  }, [allImages, series.images, archive, chartRanges, composition, table, dc3Table, tableRanges, dc3Chart, dc3Ranges])
   const batch = useImageBatchSave({
-    outputs: batchOutputs, archive, folderExport: allPlots, invalid,
-    onClose: () => setSaveStatus(allPlots ? `PNGを${batchOutputs.length}枚保存しました。` : 'ZIPを出力しました。'),
+    outputs: batchOutputs, archive, folderExport: allImages, invalid,
+    onClose: () => setSaveStatus(allImages ? `PNGを${batchOutputs.length}枚保存しました。` : 'ZIPを出力しました。'),
   }, output => 'prepared' in output ? generatePreparedTableImagePng(output.prepared, output.filename) : generateChartImageBatchPng(output))
   const loadingFolder = localDirectory === undefined || (!localDirectory && directoryPicker !== undefined && folder === undefined)
   const saveDisabled = saving || invalid
   const pageOptions = ranges.map(option => <option key={option.id} value={option.id}>{option.label}</option>)
   const location = document.kind === 'normal-elite-conversion' ? [PREVIEW, document.title, conversionComposition(document)]
     : document.kind === 'normal-elite-bubbles' ? [PREVIEW, document.title, BUBBLES_COMPOSITION]
-    : compositionLabel ? [PREVIEW, document.title, compositionLabel] : [PREVIEW, plots.preview?.image.title ?? document.title]
+    : compositionLabel ? [PREVIEW, document.title, compositionLabel] : [PREVIEW, series.preview?.image?.title ?? document.title]
   const chartKey = compositionLabel ? [selectedComposition, chartPage?.rowIndices.join(',')].join(':')
-    : dc3Chart ? previewRange : plots.preview?.key ?? coveragePage ?? undefined
+    : document.kind === 'normal-elite-conversion' ? autoFilename
+    : dc3Chart ? previewRange : series.preview?.key ?? coveragePage ?? undefined
 
   useEffect(() => {
     const controller = new AbortController()
@@ -493,7 +490,7 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
     // On retry the folder batch retains its generated PNGs and first unfinished index.
     setSaveStatus('')
     setSaveError(null)
-    if (!allPlots) batch.reset()
+    if (!allImages) batch.reset()
     try {
       await run()
     } catch (cause) {
@@ -537,7 +534,7 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
         if (!folder) setFolderRegistration(registeredFolder)
         writer = await getGraphExportDirectoryDestination(registeredFolder, format, subfolderName)
       }
-      if (allPlots) {
+      if (allImages) {
         if (!writer) throw new GraphExportDirectoryError('フォルダー保存を利用できません。')
         return batch.saveFolder(writer)
       }
@@ -572,8 +569,13 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
     <section className="graph-export-settings" aria-label={SETTINGS}>
       <PageOutputHeader band="section" segments={[SETTINGS]}><h2>{SETTINGS}</h2></PageOutputHeader>
       <div className="graph-export-options">
-        {plots.original && <BoxplotOutputTarget plots={plots} disabled={saving || loadingFolder}
+        {series.original && <FolderOutputTarget series={series} disabled={saving || loadingFolder}
           folderAvailable={loadingFolder || !!localDirectory || !!directoryPicker} onChange={clearSaveStatus} />}
+        {document.kind === 'normal-elite-conversion' && document.selection.mode === 'chart' &&
+          <ConversionDisplayOptions visibility={conversionVisibility} disabled={saving} onChange={value => {
+            setConversionVisibility(value)
+            clearSaveStatus()
+          }} />}
         {compositionLabel && <div className="graph-export-composition-choice">
           <span>{COMPOSITION}</span>
           {chooseRouteComposition
@@ -625,7 +627,7 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
         }} />}
       {spawnOutput.settings}
       {outputError && <p role="alert" className="chart-image-save-error">{outputError}</p>}
-      {!allPlots && <div className="graph-export-filename">
+      {!allImages && <div className="graph-export-filename">
         <label htmlFor={filenameId}>ファイル名</label>
         <input ref={filenameInput} id={filenameId} type="text" value={filename} disabled={saving}
           autoComplete="off" spellCheck={false} aria-invalid={!!filenameError}
@@ -655,7 +657,7 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
       {saveError?.action === 'change' && <p role="alert" className="chart-image-save-error">{saveError.message}</p>}
     </section>
     <section className="graph-export-output" aria-label={PREVIEW}>
-      <PageOutputHeader band="section" segments={location} actions={allPlots
+      <PageOutputHeader band="section" segments={location} actions={allImages
         ? <button type="button" className="button graph-export-download" disabled={saveDisabled || loadingFolder}
           aria-haspopup={!localDirectory && !folder ? 'dialog' : undefined} onClick={() => void saveImage(true)}>
           {batch.folderProgress && !saving
@@ -678,8 +680,8 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
       {batch.error && !saveError && !saving && <p role="alert" className="chart-image-save-error">
         {typeof batch.error === 'string' ? batch.error : 'ZIPを保存できませんでした。もう一度お試しください。'}
       </p>}
-      {allPlots && <BoxplotPreviewPicker plots={plots} disabled={saving} />}
-      {!outputError && preparedTable && <ComparisonTableImagePreview key={previewRange}
+      {allImages && <FolderPreviewPicker series={series} disabled={saving} />}
+      {!outputError && preparedTable && <ComparisonTableImagePreview key={series.preview?.key ?? previewRange}
         {...preparedTable.frameProps} output={preparedTable.output} page onLayoutReady={onTableReady} onLayoutError={onTableError} />}
       {!outputError && preparedChart && <ChartFrameImagePreview key={chartKey}
         {...preparedChart.frameProps} output={preparedChart.output} page />}
