@@ -23,7 +23,11 @@ import { MAIN_STORY_SPAWN_AGGREGATION_VERSION, type MainStorySpawnChapterRow, ty
 import { NORMAL_ELITE_AGGREGATION_VERSION, NORMAL_ELITE_METRICS } from './normalEliteStats.ts'
 import { STANDARDIZED_METRICS, STANDARDIZED_STATS_VERSION, type StandardizedRow, type StandardizedStatistic } from './normalEliteStandardized.ts'
 import { isNormalEliteBoxSeries, type NormalEliteBoxSeries } from './normalEliteBoxplot.ts'
-import { BUBBLES_VERSION, isBubbleData, isBubbleSelection, type BubbleData, type BubbleSelection } from './normalEliteBubbles.ts'
+import {
+  BUBBLES_VERSION, bubbleGroupLabel, bubbleRangeLabel, isBubbleData, isBubbleSelection,
+  type BubbleData, type BubbleSelection,
+} from './normalEliteBubbles.ts'
+import { isBubbleCorrelationSnapshot, type BubbleCorrelationSection } from './normalEliteBubbleCorrelation.ts'
 import {
   CONVERSION_ENEMIES, CONVERSION_VERSION, conversionSelectionLabel, isConversionEnemy, isConversionReference, isConversionSelection,
   type ConversionEnemy, type ConversionReference, type ConversionSelection,
@@ -166,9 +170,10 @@ export interface GraphExportConversionDocument extends ImageDocument {
 export interface GraphExportBubblesDocument extends ImageDocument {
   kind: 'normal-elite-bubbles'
   aggregationVersion: typeof NORMAL_ELITE_AGGREGATION_VERSION
-  analysisVersion: 'v2' | typeof BUBBLES_VERSION
+  analysisVersion: 'v2' | 'v3' | typeof BUBBLES_VERSION
   selection: BubbleSelection
   data: BubbleData
+  correlations?: readonly BubbleCorrelationSection[]
 }
 
 export interface GraphExportRankSpawnsDocument extends ImageDocument {
@@ -725,11 +730,21 @@ function validDocument(value: unknown): value is GraphExportDocument {
       : Object.keys(otherReferences).length === CONVERSION_ENEMIES.length - 1
   }
   if (value.kind === 'normal-elite-bubbles') {
-    const { aggregationVersion, analysisVersion, data, selection, conditions } = value
+    const { aggregationVersion, analysisVersion, data, selection, conditions, correlations } = value
     if (aggregationVersion !== NORMAL_ELITE_AGGREGATION_VERSION || !isBubbleData(data)
-      || !isBubbleSelection(selection, data) || conditions.length !== 4 || !conditions.every(nonempty)) return false
-    if (analysisVersion === 'v2') return selection.mode === undefined
-    return analysisVersion === BUBBLES_VERSION && selection.mode !== undefined && selection.groups !== undefined
+      || !isBubbleSelection(selection, data) || !conditions.every(nonempty)) return false
+    if (analysisVersion === 'v2' || analysisVersion === 'v3') {
+      if (selection.unit !== undefined || correlations !== undefined || conditions.length !== 4) return false
+      return analysisVersion === 'v2' ? selection.mode === undefined
+        : selection.mode !== undefined && selection.groups !== undefined
+    }
+    if (analysisVersion !== BUBBLES_VERSION || !selection.mode || !selection.unit || !selection.groups
+      || conditions[0] !== 'メインストーリー' || conditions[2] !== bubbleRangeLabel(selection.limit)) return false
+    if (correlations !== undefined) {
+      return conditions.length === 3 && conditions[1] === bubbleGroupLabel({ ...selection, mode: 'split' })
+        && isBubbleCorrelationSnapshot(correlations, selection)
+    }
+    return conditions.length === 4 && conditions[1] === (selection.unit === 'SPAWNS' ? '出現回数' : '種類数')
   }
   if (value.kind === 'normal-elite-rank-spawns') {
     const { aggregationVersion, analysisVersion, metric, conditions } = value

@@ -3,15 +3,16 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import { createEnemyAggregationClient, getEnemyMainStoryScope } from '../src/lib/enemyAggregationData.ts'
 import type { EnemyHistogramCounts } from '../src/lib/enemyHistogramCounts.ts'
+import { buildBubbleCorrelations } from '../src/lib/normalEliteBubbleCorrelation.ts'
 import {
   BUBBLES_VERSION, bubbleMaxDefense, bubbleRadius, buildBubbleData, buildBubblePanels, isBubbleData, isBubbleSelection, type BubbleData,
 } from '../src/lib/normalEliteBubbles.ts'
 import { getConversion } from '../src/lib/normalEliteConversion.ts'
-import { NORMAL_ELITE_AGGREGATION_VERSION } from '../src/lib/normalEliteStats.ts'
+import { NORMAL_ELITE_AGGREGATION_VERSION, type NormalEliteUnit } from '../src/lib/normalEliteStats.ts'
 import type { EnemyRecord } from '../src/types/enemy.ts'
 
-async function mainStoryBubbles() {
-  assert.equal(BUBBLES_VERSION, 'v3')
+async function mainStoryBubbles(unit: NormalEliteUnit = 'SPAWNS') {
+  assert.equal(BUBBLES_VERSION, 'v4')
   assert.equal(NORMAL_ELITE_AGGREGATION_VERSION, 'v12')
   const folder = new URL('../public/data/enemy-aggregation/', import.meta.url)
   const client = createEnemyAggregationClient({ fetch: async input =>
@@ -21,12 +22,12 @@ async function mainStoryBubbles() {
   assert.ok(version)
   const main = getEnemyMainStoryScope(await client.loadVersion(version))
   assert.ok(main.spawnCountsAvailable)
-  const data = buildBubbleData(main.rows, main.counts)
+  const data = buildBubbleData(main.rows, main.counts, unit)
   assert.ok(data)
   return data
 }
 
-test('v3 retains v2 main story counts and the all-enemy reference', async () => {
+test('v4 retains the v2 and v3 main story spawn counts and the all-enemy reference', async () => {
   const data = await mainStoryBubbles()
   assert.equal(data.reference.count, 11409)
   assert.equal(getConversion(data.reference, 40).defense.toFixed(2), '651.68')
@@ -109,9 +110,55 @@ test('counts each eligible ID once by exact coordinates and keeps unclassified I
     { defense: 3000, resistance: 90, normal: 0, elite: 0, boss: 1 },
   ])
   assert.equal(data.reference.count, 9)
+  const types = buildBubbleData(rows, counts, 'TYPES')
+  assert.ok(types)
+  assert.equal(types.reference.count, 7)
+  assert.deepEqual(types.points, data.points.map(point => point.normal === 4 ? { ...point, normal: 2 } : point))
   assert.equal(buildBubbleData([a, enemy('c', 'ELITE', 100, 10)], counts), null)
   assert.equal(buildBubbleData(rows.filter(row => row.levelType !== 'ELITE'), counts), null)
   assert.equal(buildBubbleData(rows.filter(row => row.levelType !== 'BOSS'), counts), null)
+})
+
+test('種類数は防御力・術耐性が共通の敵もIDごとに数え、全敵の種類数で換算する', async () => {
+  const types = await mainStoryBubbles('TYPES')
+  assert.equal(types.reference.count, 272)
+  assert.equal(types.points.length, 136)
+  const selection = { limit: 500, unit: 'TYPES', focus: { defense: 100, resistance: 10 } } as const
+  assert.ok(isBubbleSelection(selection, types))
+  assert.equal(isBubbleSelection({ ...selection, unit: 'MAPS' }, types), false)
+  const panels = buildBubblePanels(types, selection)
+  assert.deepEqual(panels.map(p => [p.group, p.total, p.shown, p.focused?.count]), [
+    ['normal', 131, 126, 2], ['elite', 112, 59, 0], ['boss', 29, 14, 0],
+  ])
+})
+
+test('相関係数は区分別と合算を両方の単位で再計算し、全範囲と表示範囲を比較する', async () => {
+  const [spawns, types] = await Promise.all([mainStoryBubbles(), mainStoryBubbles('TYPES')])
+  const selection = { groups: ['elite', 'normal'], limit: 500, focus: null } as const
+  const results = buildBubbleCorrelations(spawns, types, selection)
+  assert.deepEqual(results.map(s => s.limit), ['all', 500])
+  assert.deepEqual(results.map(s => s.rows.map(row =>
+    [row.group, row.spawns, row.types, row.spawnR?.toFixed(3), row.typeR?.toFixed(3)])), [
+    [
+      ['normal', 9653, 131, '0.418', '0.386'],
+      ['elite', 1717, 112, '0.284', '0.178'],
+      ['combined', 11370, 243, '0.446', '0.354'],
+    ],
+    [
+      ['normal', 9437, 126, '0.222', '0.185'],
+      ['elite', 930, 59, '0.365', '0.397'],
+      ['combined', 10367, 185, '0.320', '0.342'],
+    ],
+  ])
+  const all = buildBubbleCorrelations(spawns, types, {
+    ...selection, limit: 'all', unit: 'TYPES', mode: 'combined', focus: { defense: 100, resistance: 10 },
+  })
+  assert.deepEqual(all, [results[0]])
+  const [full, limited] = buildBubbleCorrelations(spawns, types, { groups: ['boss'], limit: 2000, focus: null })
+  assert.equal(full.rows.length, 1)
+  assert.equal(full.rows[0].spawnR?.toFixed(3), '0.614')
+  assert.equal(limited.rows.length, 1)
+  assert.equal(limited.rows[0].typeR?.toFixed(3), '-0.415')
 })
 
 const data: BubbleData = {
@@ -121,6 +168,13 @@ const data: BubbleData = {
   ],
   reference: { count: 11, defenseMean: 2200, defenseSd: 1500, resistanceMean: 50, resistanceSd: 40 },
 }
+
+test('相関を定義できない区分・範囲でも件数を残す', () => {
+  const [, limited] = buildBubbleCorrelations(data, data, { limit: 500, focus: null })
+  assert.deepEqual(limited.rows.map(row => [row.group, row.spawns, row.spawnR, row.typeR]), [
+    ['normal', 4, null, null], ['elite', 1, null, null], ['boss', 0, null, null], ['combined', 5, null, null],
+  ])
+})
 
 test('bubble areas scale exactly with shares, including zero and rare spawns', () => {
   assert.equal(bubbleRadius(0, 12), 0)

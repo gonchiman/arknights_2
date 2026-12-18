@@ -61,26 +61,34 @@ export function NormalEliteSettingsFrame({ title, version, conditions, children 
   </>
 }
 
+export function NormalEliteUnitSelector({ unit, onChange, disabled }: {
+  unit: Conditions['unit']
+  onChange: (unit: Conditions['unit']) => void
+  disabled?: boolean
+}) {
+  const unitName = useId()
+  return <fieldset className="enemy-chart-visibility enemy-analysis-scope" disabled={disabled}>
+    <legend>集計単位</legend>
+    <div>{NORMAL_ELITE_UNITS.map(([key, label]) =>
+      <label key={key} className={key === unit ? 'active' : ''}>
+        <input type="radio" name={unitName} value={key} checked={key === unit} onChange={() => onChange(key)} />
+        <span>{label}</span>
+      </label>)}</div>
+  </fieldset>
+}
+
 export function NormalEliteSettings({ selection, change, disabled, ...frame }: SettingsFrameProps & {
   selection: Conditions
   change: (next: Partial<Conditions>) => void
   disabled: boolean
 }) {
-  const unitName = useId()
   const { scope, unit, settingsOpen } = selection
   const scopeLabel = ENEMY_AGGREGATION_SCOPE_LABELS[scope]
   const unitLabel = viewLabel(NORMAL_ELITE_UNITS, unit)
   const conditions = <EnemyAggregationFields open={settingsOpen} onOpenChange={settingsOpen => change({ settingsOpen })}
     summary={[['集計範囲', scopeLabel], ['集計単位', unitLabel]]}>
     <EnemyAggregationScopeSelector scope={scope} onChange={scope => change({ scope })} disabled={disabled} />
-    <fieldset className="enemy-chart-visibility enemy-analysis-scope" disabled={disabled}>
-      <legend>集計単位</legend>
-      <div>{NORMAL_ELITE_UNITS.map(([key, label]) =>
-        <label key={key} className={key === unit ? 'active' : ''}>
-          <input type="radio" name={unitName} value={key} checked={key === unit} onChange={() => change({ unit: key })} />
-          <span>{label}</span>
-        </label>)}</div>
-    </fieldset>
+    <NormalEliteUnitSelector unit={unit} onChange={unit => change({ unit })} disabled={disabled} />
   </EnemyAggregationFields>
   return <NormalEliteSettingsFrame {...frame} conditions={conditions} />
 }

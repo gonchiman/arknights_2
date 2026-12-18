@@ -239,7 +239,9 @@ await saveComparisonChartImage({
 
 [術耐性スケーリングの一括保存](../normal-elite-conversion/README.md#敵の4条件を一括保存)では、[箱ひげ図と共通の出力対象・プレビュー操作](../../src/components/GraphExportFolderBatch.tsx)を使う。「全4条件」を選ぶと、集計範囲・集計単位・入力した術耐性を保ち、選んだ表示形式で敵の条件ごとに1枚ずつ PNG を保存する。
 
-[防御力・術耐性別の出現割合](../normal-elite-bubbles/README.md#分析版-v3)の[バブルチャート](../../src/components/GraphExportBubbles.tsx)は、「区分別」で選択した 1～3 区分を並べ、「合算」で選択した区分を 1 つの図にまとめる。どちらも範囲外の出現回数を分母に含める。右上に集計範囲・単位・防御力の表示範囲、下端に集計版と分析版を表示する。既定のファイル名にはこれらの条件とタブ名・対象の敵区分・注目点を含める。「分析結果に戻る」でタブ・敵区分・表示範囲・注目点を復元する。
+[防御力・術耐性別の出現割合](../normal-elite-bubbles/README.md#分析版-v4)の[バブルチャート](../../src/components/GraphExportBubbles.tsx)は、「区分別」で選択した 1～3 区分を並べ、「合算」で選択した区分を 1 つの図にまとめる。出現回数と[種類数](../normal-elite-bubbles/examples/main-types-v4.png)のどちらでも、範囲外の敵を分母に含める。右上に集計範囲・単位・防御力の表示範囲、下端に集計版と分析版を表示する。既定のファイル名にはこれらの条件とタブ名・対象の敵区分・注目点を含める。「分析結果に戻る」でタブ・集計単位・敵区分・表示範囲・注目点を復元する。分析版 v2・v3 の保存データは「出現回数」で開く。
+
+分析版 v4 の[相関係数の表](../normal-elite-bubbles/examples/main-correlation-v4.png)は、出現回数と種類数の両方で求めた防御力と術耐性のピアソン相関係数を並べる。防御力の範囲を絞った場合、全範囲の表と選択範囲の表を上下に並べ、[表画像の共通処理](../../src/components/prepareComparisonTableImage.tsx)で 1 枚に保存する。
 
 分析版 v3 の見本は[区分別](../normal-elite-bubbles/examples/main-split-v3.png)と[合算](../normal-elite-bubbles/examples/main-combined-v3.png)で、どちらも通常敵とエリートの全範囲を使う。[分析版 v2 の確認用 PNG](../normal-elite-bubbles/examples/main-v2.png)は、集計版 v12 のメインストーリー・出現回数・全範囲・防御力 100・術耐性 10 で 3 区分を並べたもの。v2 の保存データは「区分別」として読み込み、区分の指定がなければ 3 区分を表示する。ボスの出現回数を持たない分析版 v1 のデータは復元しない。
 

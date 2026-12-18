@@ -43,3 +43,20 @@ test('frozen arrays remain unchanged', () => {
   assert.deepEqual(x, [3, 1, 2])
   assert.deepEqual(y, [4, 2, 3])
 })
+
+test('positive frequencies reproduce repeated observations, including proportional fractional weights', () => {
+  const x = [0, 1, 2], y = [0, 2, 1]
+  const repeated = calculatePearsonCorrelation([0, 0, 1, 2], [0, 0, 2, 1])!
+  for (const weights of [[2, 1, 1], [0.5, 0.25, 0.25], [2e10, 1e10, 1e10]]) {
+    close(calculatePearsonCorrelation(x, y, weights), repeated)
+    close(calculatePearsonCorrelation(y, x, weights), repeated)
+  }
+  close(calculatePearsonCorrelation(x, y, [1, 1, 1]), .5)
+})
+
+test('invalid frequencies or constant observations do not produce a correlation', () => {
+  for (const weights of [[], [1], [1, 2, 3], [0, 2], [-1, 2], [NaN, 2], [Infinity, 1]]) {
+    assert.equal(calculatePearsonCorrelation([0, 1], [1, 2], weights), null)
+  }
+  assert.equal(calculatePearsonCorrelation([1, 1], [2, 3], [1, 20]), null)
+})

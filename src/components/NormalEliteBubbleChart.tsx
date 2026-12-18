@@ -1,5 +1,5 @@
 import {
-  bubbleMaxDefense, bubbleRadius, buildBubblePanels, type BubbleData, type BubbleMode, type BubblePlotPoint, type BubbleSelection,
+  bubbleMaxDefense, bubbleRadius, buildBubblePanels, type BubbleData, type BubblePlotPoint, type BubbleSelection,
 } from '../lib/normalEliteBubbles'
 import { getConversion } from '../lib/normalEliteConversion'
 import { normalEliteCountLabel } from '../lib/normalEliteStatsTable'
@@ -12,7 +12,7 @@ const TEN_PERCENT_RADIUS = 14
 const PANEL_GAP = 16
 const MIN_PANEL_WIDTH = 216
 const number = new Intl.NumberFormat('ja-JP')
-const count = (value: number) => normalEliteCountLabel(value, 'SPAWNS')
+const shareLabel = (unit: BubbleSelection['unit']) => unit === 'TYPES' ? '種類数の割合' : '出現割合'
 const percent = (part: number, total: number, digits: number) => (100 * part / total).toFixed(digits) + '%'
 export const bubblePairLabel = ({ defense, resistance }: NonNullable<BubbleSelection['focus']>) =>
   `防御力 ${number.format(defense)}・術耐性 ${resistance}`
@@ -25,9 +25,9 @@ type ChartProps = {
   height?: number
 }
 
-export function BubbleLegend({ image = false, mode }: { image?: boolean; mode?: BubbleMode }) {
+export function BubbleLegend({ image = false, selection }: { image?: boolean; selection: BubbleSelection }) {
   return <ul className={`chart-image-frame-legend-list bubble-legend${image ? ' is-image' : ''}`} aria-label="凡例">
-    <li>円の面積　{mode === 'combined' ? '選択した敵全体での出現割合' : '各区分内の出現割合'}</li>
+    <li>円の面積　{selection.mode === 'combined' ? '選択した敵全体での' : '各区分内の'}{shareLabel(selection.unit)}</li>
     <li className="bubble-scale">
       {[1, 5, 10].map(value => {
         const radius = bubbleRadius(value / 100, TEN_PERCENT_RADIUS)
@@ -58,8 +58,8 @@ function FocusMark({ x, y, radius }: { x: number; y: number; radius: number }) {
   </g>
 }
 
-function BubblePlot({ name, points, total, focused, reference, maxDefense, width, height, image }: {
-  name: string
+function BubblePlot({ label, points, total, focused, reference, maxDefense, width, height, image }: {
+  label: string
   points: BubblePlotPoint[]
   total: number
   focused?: BubblePlotPoint
@@ -82,7 +82,7 @@ function BubblePlot({ name, points, total, focused, reference, maxDefense, width
   const end = Math.min(100, zero + maxDefense / slope)
   const radius = (point: BubblePlotPoint) => bubbleRadius(point.count / total, TEN_PERCENT_RADIUS)
   return <svg className="bubble-plot" width={width} height={height} role="img"
-    aria-label={`${name}の出現割合、横軸は術耐性0～100、縦軸は防御力0～${number.format(maxDefense)}、${points.length}通り`}>
+    aria-label={`${label}、横軸は術耐性0～100、縦軸は防御力0～${number.format(maxDefense)}、${points.length}通り`}>
     <g className="bubble-grid">
       <text x={1} y={13} className="bubble-axis">防御力</text>
       {Array.from({ length: steps + 1 }, (_, i) => {
@@ -112,6 +112,8 @@ function BubblePlot({ name, points, total, focused, reference, maxDefense, width
 
 export function NormalEliteBubbleChart({ data, selection, image = false, width, height }: ChartProps) {
   const [ref, measured] = usePlotWidth()
+  const count = (value: number) => normalEliteCountLabel(value, selection.unit ?? 'SPAWNS')
+  const share = shareLabel(selection.unit)
   const groups = buildBubblePanels(data, selection)
   const w = width ?? (image ? 928 : measured)
   const space = w - PANEL_GAP * (groups.length - 1)
@@ -120,7 +122,7 @@ export function NormalEliteBubbleChart({ data, selection, image = false, width, 
   const plotHeight = image ? (height ?? 380) - 88 : panelWidth < 370 ? 320 : 380
   const maxDefense = bubbleMaxDefense(data, selection.limit)
   return <div ref={image ? undefined : ref} className={`normal-elite-bubbles${image ? ' is-image' : ''}`}>
-    {!image && <BubbleLegend mode={selection.mode} />}
+    {!image && <BubbleLegend selection={selection} />}
     <div className="bubble-panels" style={{ gap: PANEL_GAP, gridTemplateColumns: stacked ? '1fr' : `repeat(${groups.length}, minmax(0, 1fr))` }}>
       {groups.map(({ group, name, points, focused, total, shown }) =>
         <section key={group} aria-label={name} className={`bubble-panel enemy-level-${group}`}>
@@ -134,12 +136,12 @@ export function NormalEliteBubbleChart({ data, selection, image = false, width, 
               <span>表示中</span><strong>{count(shown)}</strong><span>{points.length}通り</span>
             </>}
           </div>
-          <BubblePlot {...{ name, points, total, focused, maxDefense, image }}
+          <BubblePlot label={`${name}の${share}`} {...{ points, total, focused, maxDefense, image }}
             width={panelWidth} height={plotHeight} reference={data.reference} />
         </section>)}
     </div>
     <div className="bubble-coverage">
-      <span>表示範囲に含まれる出現割合</span>
+      <span>表示範囲に含まれる{share}</span>
       {groups.map(({ name, total, shown }) => <span key={name}>{name} {percent(shown, total, 1)}</span>)}
     </div>
   </div>

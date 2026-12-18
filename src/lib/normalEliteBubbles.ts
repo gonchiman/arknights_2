@@ -1,9 +1,9 @@
 import type { EnemyRecord } from '../types/enemy.ts'
 import { getEnemyCountWeight, type EnemyHistogramCounts } from './enemyHistogramCounts.ts'
 import { buildConversionReference, isConversionReference, type ConversionReference } from './normalEliteConversion.ts'
-import { eligibleDefenseResistanceRows } from './normalEliteStats.ts'
+import { eligibleDefenseResistanceRows, type NormalEliteUnit } from './normalEliteStats.ts'
 
-export const BUBBLES_VERSION = 'v3'
+export const BUBBLES_VERSION = 'v4'
 export const BUBBLE_MODES = [['split', '区分別'], ['combined', '合算']] as const
 export type BubbleMode = typeof BUBBLE_MODES[number][0]
 
@@ -33,11 +33,15 @@ export interface BubbleData {
   reference: ConversionReference
 }
 
-export type BubbleLimit = 500 | 2000 | 'all'
+export const BUBBLE_LIMITS = [[500, '0～500'], [2000, '0～2,000'], ['all', '全範囲']] as const
+export type BubbleLimit = typeof BUBBLE_LIMITS[number][0]
+export const bubbleRangeLabel = (limit: BubbleLimit) => '防御力 ' + BUBBLE_LIMITS.find(([key]) => key === limit)![1]
 
 export interface BubbleSelection {
   /** Legacy v2 drafts always use split panels and may omit the groups (all three). */
   mode?: BubbleMode
+  /** v2 and v3 always count spawns. */
+  unit?: NormalEliteUnit
   groups?: readonly BubbleGroup[]
   limit: BubbleLimit
   focus: Pick<BubblePoint, 'defense' | 'resistance'> | null
@@ -88,8 +92,10 @@ function comparePoints(a: BubblePoint, b: BubblePoint) {
   return a.resistance - b.resistance || a.defense - b.defense
 }
 
-export function buildBubbleData(rows: readonly EnemyRecord[], counts: EnemyHistogramCounts): BubbleData | null {
-  const reference = buildConversionReference(rows, counts, 'SPAWNS', 'all')
+export function buildBubbleData(
+  rows: readonly EnemyRecord[], counts: EnemyHistogramCounts, unit: NormalEliteUnit = 'SPAWNS',
+): BubbleData | null {
+  const reference = buildConversionReference(rows, counts, unit, 'all')
   if (!reference) return null
 
   // Keep all coordinates so a change of scale preserves every group's denominator.
@@ -104,7 +110,7 @@ export function buildBubbleData(rows: readonly EnemyRecord[], counts: EnemyHisto
     const resistance = stats.magicResistance!
     const key = `${defense}/${resistance}`
     const point = pairs.get(key) ?? { defense, resistance, normal: 0, elite: 0, boss: 0 }
-    point[group] += getEnemyCountWeight(id, 'SPAWNS', counts)
+    point[group] += getEnemyCountWeight(id, unit, counts)
     pairs.set(key, point)
   }
   const data = { points: [...pairs.values()].sort(comparePoints), reference }
@@ -137,9 +143,10 @@ export function isBubbleData(value: unknown): value is BubbleData {
 
 export function isBubbleSelection(value: unknown, data: BubbleData): value is BubbleSelection {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false
-  const { limit, focus, groups, mode } = value as Partial<BubbleSelection>
+  const { limit, focus, groups, mode, unit } = value as Partial<BubbleSelection>
+  if (unit !== undefined && unit !== 'SPAWNS' && unit !== 'TYPES') return false
   if (mode !== undefined && !BUBBLE_MODES.some(([key]) => key === mode)) return false
-  if (limit !== 500 && limit !== 2000 && limit !== 'all') return false
+  if (limit === undefined || !BUBBLE_LIMITS.some(([key]) => key === limit)) return false
   // Matching the canonical subset rejects duplicates, unknown keys and empty selections.
   if (groups !== undefined && (!Array.isArray(groups) || !groups.length
     || visibleBubbleGroups(groups).length !== groups.length)) return false

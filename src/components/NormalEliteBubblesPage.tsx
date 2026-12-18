@@ -2,35 +2,41 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { openGraphExport, readGraphExportDraft } from '../lib/graphExportDraft'
 import { NORMAL_ELITE_BUBBLES_ITEM } from '../lib/navigation'
 import {
-  BUBBLE_GROUPS, BUBBLE_MODES, BUBBLES_VERSION, buildBubbleData, isVisibleBubblePoint, visibleBubbleGroups,
-  type BubbleData, type BubbleLimit, type BubblePoint, type BubbleSelection,
+  BUBBLE_GROUPS, BUBBLE_LIMITS, BUBBLE_MODES, BUBBLES_VERSION, bubbleGroupLabel, bubbleRangeLabel,
+  buildBubbleData, isVisibleBubblePoint, visibleBubbleGroups,
+  type BubbleData, type BubblePoint, type BubbleSelection,
 } from '../lib/normalEliteBubbles'
+import { buildBubbleCorrelations } from '../lib/normalEliteBubbleCorrelation'
 import { NORMAL_ELITE_AGGREGATION_VERSION } from '../lib/normalEliteStats'
 import { NORMAL_ELITE_UNITS } from '../lib/normalEliteStatsTable'
 import { AnalysisTabPanel } from './AnalysisTabs'
 import { ENEMY_MAIN_STORY_LABEL } from './EnemyAggregationScopeSelector'
 import { BUBBLES_COMPOSITION as CHART, bubblePairLabel, NormalEliteBubbleChart } from './NormalEliteBubbleChart'
-import { NORMAL_ELITE_ADDRESS, NormalEliteSettingsFrame, useNormalEliteScope } from './NormalEliteSettings'
+import { BubbleCorrelationTables, BUBBLE_CORRELATION_TITLE } from './NormalEliteBubbleCorrelationTable'
+import { NORMAL_ELITE_ADDRESS, NormalEliteSettingsFrame, NormalEliteUnitSelector, useNormalEliteScope } from './NormalEliteSettings'
 import { OpenImageOutputButton } from './OutputImageSaveButton'
 import { PageLayout, PageOutputTabs } from './PageLayout'
 import { viewLabel } from './PageViewSwitch'
 
 const PAGE = 'normal-elite-bubbles'
 const TITLE = NORMAL_ELITE_BUBBLES_ITEM.label
-const UNIT = viewLabel(NORMAL_ELITE_UNITS, 'SPAWNS')
-const LIMITS = [[500, '0～500'], [2000, '0～2,000'], ['all', '全範囲']] as const satisfies readonly (readonly [BubbleLimit, string])[]
+const TABS = [...BUBBLE_MODES, ['correlation', '相関係数']] as const
+type Selection = Required<BubbleSelection> & { correlation: boolean }
 
-function initialSelection(id?: string): BubbleSelection {
+function initialSelection(id?: string): Selection {
   const draft = id ? readGraphExportDraft(id) : null
   if (draft?.document.kind === PAGE) {
     const { selection } = draft.document
     return {
       ...selection,
+      correlation: !!draft.document.correlations,
+      unit: selection.unit ?? 'SPAWNS',
       mode: selection.mode ?? 'split',
       groups: selection.groups ?? BUBBLE_GROUPS.map(([key]) => key),
     }
   }
-  return { mode: 'split', groups: ['normal', 'elite'], limit: 'all', focus: { defense: 100, resistance: 10 } }
+  return { mode: 'split', unit: 'SPAWNS', correlation: false, groups: ['normal', 'elite'], limit: 'all',
+    focus: { defense: 100, resistance: 10 } }
 }
 
 function pairId({ defense, resistance }: Pick<BubblePoint, 'defense' | 'resistance'>) {
@@ -39,10 +45,10 @@ function pairId({ defense, resistance }: Pick<BubblePoint, 'defense' | 'resistan
 
 function BubbleControls({ data, selection, change }: {
   data: BubbleData
-  selection: BubbleSelection
-  change: (selection: BubbleSelection) => void
+  selection: Selection
+  change: (selection: Selection) => void
 }) {
-  const { focus, limit } = selection
+  const { focus, limit, correlation, unit } = selection
   const selected = visibleBubbleGroups(selection.groups).map(([key]) => key)
   const pairs = new Map<number, BubblePoint[]>()
   for (const point of data.points) {
@@ -58,7 +64,7 @@ function BubbleControls({ data, selection, change }: {
     change(next)
   }
   function changeRange(value: string) {
-    const next = LIMITS.find(([key]) => String(key) === value)?.[0]
+    const next = BUBBLE_LIMITS.find(([key]) => String(key) === value)?.[0]
     if (next !== undefined) changeDisplay({ limit: next })
   }
   function changeFocus(value: string) {
@@ -66,6 +72,7 @@ function BubbleControls({ data, selection, change }: {
     change({ ...selection, focus: point ? { defense: point.defense, resistance: point.resistance } : null })
   }
   return <>
+    {!correlation && <NormalEliteUnitSelector unit={unit} onChange={unit => change({ ...selection, unit })} />}
     <fieldset className="enemy-chart-visibility enemy-analysis-scope bubble-groups">
       <legend>集計する敵区分</legend>
       <div>
@@ -83,49 +90,59 @@ function BubbleControls({ data, selection, change }: {
     </fieldset>
     <label className="enemy-chart-select-label bubble-select">防御力の表示範囲
       <select value={limit} onChange={event => changeRange(event.target.value)}>
-        {LIMITS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        {BUBBLE_LIMITS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
       </select>
     </label>
-    <label className="enemy-chart-select-label bubble-select">注目する組み合わせ
+    {!correlation && <label className="enemy-chart-select-label bubble-select">注目する組み合わせ
       <select value={focus ? pairId(focus) : ''} onChange={event => changeFocus(event.target.value)}>
         <option value="">指定なし</option>
         {[...pairs].map(([resistance, rows]) => <optgroup key={resistance} label={`術耐性 ${resistance}`}>
           {rows.map(point => <option key={point.defense} value={pairId(point)}>{bubblePairLabel(point)}</option>)}
         </optgroup>)}
       </select>
-    </label>
+    </label>}
   </>
 }
 
 export default function NormalEliteBubblesPage({ exportReturn }: { exportReturn?: string }) {
   const [selection, setSelection] = useState(() => initialSelection(exportReturn))
-  const tabs = { idPrefix: useId(), activeTab: selection.mode ?? 'split' }
+  const { correlation, ...chartSelection } = selection
+  const tabs = { idPrefix: useId(), activeTab: correlation ? 'correlation' as const : selection.mode }
   const { population, status } = useNormalEliteScope('main')
-  const data = useMemo(() => population && buildBubbleData(population.rows, population.counts), [population])
+  const datasets = useMemo(() => population && {
+    SPAWNS: buildBubbleData(population.rows, population.counts, 'SPAWNS'),
+    TYPES: buildBubbleData(population.rows, population.counts, 'TYPES'),
+  }, [population])
+  const data = datasets?.[selection.unit]
+  const correlations = useMemo(() => selection.correlation && datasets?.SPAWNS && datasets.TYPES
+    ? buildBubbleCorrelations(datasets.SPAWNS, datasets.TYPES, selection) : undefined, [datasets, selection])
   const [exportFailed, setExportFailed] = useState(false)
   const exportButton = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     if (exportReturn && data && !status) exportButton.current?.focus({ preventScroll: true })
   }, [exportReturn, data, status])
 
-  function change(next: BubbleSelection) {
+  function change(next: Selection) {
     setSelection(next)
     setExportFailed(false)
   }
 
   function openOutput() {
-    if (!data) return
+    if (!data || (correlation && !correlations)) return
     const aggregationVersion = NORMAL_ELITE_AGGREGATION_VERSION
-    const { limit, focus } = selection
-    const range = LIMITS.find(([key]) => key === limit)![1]
+    const { limit, focus, unit } = selection
+    const range = bubbleRangeLabel(limit)
+    const title = correlation ? BUBBLE_CORRELATION_TITLE : unit === 'TYPES' ? '防御力・術耐性別の種類数の割合' : TITLE
     setExportFailed(false)
     try {
       openGraphExport({
         sourceLab: 'physical-arts',
         returnView: { tab: PAGE, aggregationVersion },
         document: {
-          kind: PAGE, title: TITLE, aggregationVersion, analysisVersion: BUBBLES_VERSION, data, selection,
-          conditions: [ENEMY_MAIN_STORY_LABEL, UNIT, `防御力 ${range}`, focus ? `注目 ${bubblePairLabel(focus)}` : '注目なし'],
+          kind: PAGE, title, aggregationVersion, analysisVersion: BUBBLES_VERSION, data, selection: chartSelection,
+          correlations,
+          conditions: correlation ? [ENEMY_MAIN_STORY_LABEL, bubbleGroupLabel({ ...selection, mode: 'split' }), range]
+            : [ENEMY_MAIN_STORY_LABEL, viewLabel(NORMAL_ELITE_UNITS, unit), range, focus ? `注目 ${bubblePairLabel(focus)}` : '注目なし'],
         },
       })
     } catch {
@@ -135,19 +152,22 @@ export default function NormalEliteBubblesPage({ exportReturn }: { exportReturn?
 
   const conditions = <div className="normal-elite-counts">
     <span>集計範囲　<strong>{ENEMY_MAIN_STORY_LABEL}</strong></span>
-    <span>集計単位　<strong>{UNIT}</strong></span>
   </div>
   return <PageLayout page={PAGE} addressParents={NORMAL_ELITE_ADDRESS} className="normal-elite-stats"
     settings={<NormalEliteSettingsFrame title={TITLE} version={BUBBLES_VERSION} conditions={conditions}>
       {data && <BubbleControls data={data} selection={selection} change={change} />}
     </NormalEliteSettingsFrame>}>
     {status ?? (data ? <>
-      <PageOutputTabs {...tabs} withBand tabs={BUBBLE_MODES} label="バブルチャートの集計方法" format={CHART}
-        onChange={mode => change({ ...selection, mode })}
-        actions={<OpenImageOutputButton ref={exportButton} label="グラフ出力へ" onClick={openOutput} />} />
-      {exportFailed && <p role="alert">バブルチャートをグラフ出力に引き継げませんでした。</p>}
-      {BUBBLE_MODES.map(([tab]) => <AnalysisTabPanel key={tab} {...tabs} tab={tab}>
-        {tabs.activeTab === tab && <NormalEliteBubbleChart data={data} selection={selection} />}
+      <PageOutputTabs {...tabs} withBand tabs={TABS} label="防御力と術耐性の分析結果" format={correlation ? '表' : CHART}
+        onChange={tab => change(tab === 'correlation' ? { ...selection, correlation: true }
+          : { ...selection, correlation: false, mode: tab })}
+        actions={(!correlation || correlations) && <OpenImageOutputButton ref={exportButton} label={correlation ? '表の画像出力へ' : 'グラフ出力へ'}
+          onClick={openOutput} />} />
+      {exportFailed && <p role="alert">分析結果をグラフ出力に引き継げませんでした。</p>}
+      {TABS.map(([tab]) => <AnalysisTabPanel key={tab} {...tabs} tab={tab}>
+        {tabs.activeTab === tab && (tab === 'correlation'
+          ? correlations ? <BubbleCorrelationTables sections={correlations} /> : <p role="status">相関係数を計算できません。</p>
+          : <NormalEliteBubbleChart data={data} selection={selection} />)}
       </AnalysisTabPanel>)}
     </> : <p role="status">この条件では出現割合を計算できません。</p>)}
   </PageLayout>
