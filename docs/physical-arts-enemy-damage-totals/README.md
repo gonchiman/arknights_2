@@ -4,6 +4,23 @@
 
 分析版v1〜v5は[スキル段階定義v1](../skill-stage-definitions/README.md)の比較可能な847段階を参照する。
 
+## v11
+
+[合計ダメージv11](../../src/data/physicalArtsEnemyDamageTotalsV11.json)は[段階定義v7](../skill-stage-definitions/README.md#v7)を使う。ファントムS2の強化中の10回を攻撃前の残数別に収録した。ほかの751スキルを維持し、全345人・752スキル・932段階となった。
+
+敵集計v12のメインストーリー、出現11,409回、属性限定効果を除外、全出力型。各段階で敵の出現回数を掛けてダメージを合計し、属性ごとに10段階の平均を求める。差率は「物理合計 − 術合計」を両者の小さい方で割る。表の合計は小数第1位まで表示する。
+
+| ファントムS2 | 物理合計 | 術合計 | 差率 |
+| --- | ---: | ---: | ---: |
+| v10（残り10・1・0回を等分） | 10,582,005.4 | 10,042,146.8 | +5.38% |
+| v11（残り10〜1回を等分） | 13,146,008.0 | 12,165,036.9 | +8.06% |
+
+[再集計スクリプト](../../scripts/generatePhysicalArtsEnemyDamageTotalsV11.mjs)は、防御力・術耐性136組についてDC3に各残数を手入力した場合と全段階を照合する。保存済みのv11があれば全内容を照合する。v10の「強化終了後」の画像出力から戻るときは、同じスキルの「強化残り10回」を開く。
+
+```sh
+node --experimental-strip-types scripts/generatePhysicalArtsEnemyDamageTotalsV11.mjs <ゲームデータの作業フォルダ>
+```
+
 ## v10
 
 [合計ダメージv10](../../src/data/physicalArtsEnemyDamageTotalsV10.json)は[段階定義v6](../skill-stage-definitions/README.md#v6)を使う。ハルカS2の治療1回分を、初回と2回目以降の通常治療・シャボン玉破裂に分けた。v9のほかの921段階を維持し、345人・752スキル・925段階を収録した。
