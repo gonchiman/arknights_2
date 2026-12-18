@@ -204,8 +204,11 @@ export function DataSourcesPage() {
           <ul>
             <li>ArknightsAssets/ArknightsGamedataはコミュニティによるデータリポジトリであり、このサイトも非公式の分析ツールです。</li>
             <li>名称、説明文その他のゲーム内容に関する権利は各権利者に帰属します。参照元の明示は、利用許諾を示すものではありません。</li>
-            <li>直接取得するデータはmasterブランチの更新に伴って変わるため、同じサイト版でも表示結果が変わる場合があります。</li>
-            <li>外部の画像、音声、Webフォントは現在使用していません。将来追加した場合は、このページへ参照元を追記します。</li>
+            <li>オペレーターSDは日本版のオペレーター名簿を使い、
+              <a href="https://github.com/ArknightsAssets/ArknightsSpines/tree/cn/build/Relax" target="_blank" rel="noopener noreferrer">ArknightsSpines</a>
+              の先頭フレームまたは<a href="https://rhodes-style.com/operators" target="_blank" rel="noopener noreferrer">ロドス・スタイル</a>
+              の背景付きサムネイルを表示します。</li>
+            <li>参照元の更新や配信状況により、同じサイト版でもデータやSDの表示が変わる場合があります。</li>
           </ul>
         </div>
       </PersistentDetails>

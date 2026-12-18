@@ -29,7 +29,7 @@ import {
 } from '../src/lib/routes.ts'
 
 test('初期値管理のページ指定は対象だけを渡し、開発環境以外では開かない', () => {
-  for (const page of ['bubbles', 'conversion'] as const) {
+  for (const page of ['bubbles', 'conversion', 'operator-sd'] as const) {
     const hash = createPageDefaultsHash(page)
     assert.equal(hash, `#/dev/page-defaults?page=${page}`)
     assert.deepEqual(parseHashRoute(hash), { view: 'operators' })
@@ -383,6 +383,7 @@ test('主要ページと保管庫の全リンクが該当するページへ解�
       ['operator-pca', 'operator-pca'],
       ['operator-pca-two', 'operator-pca-two'],
       ['operator-wiki-views', 'operator-wiki-views'],
+      ['operator-sd', 'operator-sd'],
       ['skills', 'skills'],
       ['skill-classification', 'skill-classification'],
       ['talent-classification', 'talent-classification'],

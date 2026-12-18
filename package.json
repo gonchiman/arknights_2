@@ -20,6 +20,7 @@
     "generate:maps": "node scripts/generateMapDatabase.mjs",
     "generate:td-maps": "node --experimental-strip-types scripts/generateTdMaps.mjs",
     "generate:td-roster": "node --experimental-strip-types scripts/generateTdDeploymentRoster.mjs",
+    "generate:sd-roster": "node --use-system-ca --experimental-strip-types scripts/generateOperatorSdRoster.mjs",
     "generate:roguelike": "node --use-system-ca scripts/generateRoguelikeDatabase.mjs",
     "generate:main-enemy-trends": "node --experimental-strip-types scripts/generate-main-enemy-trends.mjs",
     "generate:dc3-enemy-default": "node --experimental-strip-types scripts/generateDamageThreeEnemySpawnDefault.mjs",

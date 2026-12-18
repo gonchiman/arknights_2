@@ -113,6 +113,7 @@ const BarChartWorkbenchPage = lazy(() => import('./components/BarChartWorkbenchP
 const OperatorPcaPage = lazy(() => import('./components/OperatorPcaPage').then((module) => ({ default: module.OperatorPcaPage })))
 const OperatorPcaFourStatsPage = lazy(() => import('./components/OperatorPcaFourStatsPage').then((module) => ({ default: module.OperatorPcaFourStatsPage })))
 const OperatorWikiViewsPage = lazy(() => import('./components/OperatorWikiViewsPage').then((module) => ({ default: module.OperatorWikiViewsPage })))
+const OperatorSdPage = lazy(() => import('./components/OperatorSdPage'))
 const SkillKMeansPage = lazy(() => import('./components/SkillKMeansPage').then((module) => ({ default: module.SkillKMeansPage })))
 const SkillDpsAnalysisPage = lazy(() => import('./components/SkillDpsAnalysisPage'))
 const SkillNumericStatisticsPage = lazy(() => import('./components/SkillNumericStatisticsPage'))
@@ -129,7 +130,7 @@ function isDc3Route(route: AppRoute): route is Dc3Route {
 
 function isDirectoryOrLabInfoPage(view: AppRoute['view']) {
   return view === 'home' || view === 'archive' || view === 'dc3-home' || view === 'lab-notebook' || view === 'lab-script'
-    || view === 'skill-stage-definitions' || view === 'page-defaults'
+    || view === 'skill-stage-definitions' || view === 'page-defaults' || view === 'operator-sd'
     || view === 'physical-arts-lab' || view === 'normal-elite-lab' || view === 'mech-accord-lab'
 }
 
@@ -494,6 +495,10 @@ export default function App() {
         ) : displayedRoute.view === 'operator-pca-two' ? (
           <Suspense fallback={<p className="calculator-loading" role="status">オペレーター主成分分析２を読み込み中…</p>}>
             <OperatorPcaFourStatsPage rows={rows} loading={loading} />
+          </Suspense>
+        ) : displayedRoute.view === 'operator-sd' ? (
+          <Suspense fallback={<p className="calculator-loading" role="status">オペレーターSDを読み込み中…</p>}>
+            <OperatorSdPage />
           </Suspense>
         ) : displayedRoute.view === 'operator-wiki-views' ? (
           <Suspense fallback={<p className="calculator-loading" role="status">Wiki 閲覧数を読み込み中…</p>}>

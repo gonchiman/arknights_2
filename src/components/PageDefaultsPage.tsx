@@ -4,7 +4,11 @@ import { localHeaders, localRequest } from '../lib/localDocuments'
 import { HOME_LINK, NORMAL_ELITE_BUBBLES_ITEM, NORMAL_ELITE_CONVERSION_ITEM, STANDARD_PAGE_TITLES } from '../lib/navigation'
 import { BUBBLE_LIMITS, buildBubbleData, visibleBubbleGroups, type BubbleData } from '../lib/normalEliteBubbles'
 import { CONVERSION_LINES, CONVERSION_VIEWS } from '../lib/normalEliteConversion'
+import { getProfessionLabel, PROFESSION_ORDER } from '../lib/operatorFilters'
+import { EMPTY_OPERATOR_FILTERS } from '../lib/operatorSearchFilters'
 import { isPageDefaults, type PageDefaults } from '../lib/pageDefaults'
+import sdRoster from '../data/operatorSdRoster.json'
+import { Filters } from './Filters'
 import { bubblePairLabel } from './NormalEliteBubbleChart'
 import { BubbleControls } from './NormalEliteBubblesPage'
 import { ConversionLineChoices } from './NormalEliteConversionPage'
@@ -15,12 +19,17 @@ import { viewLabel } from './PageViewSwitch'
 import './PageDefaultsPage.css'
 
 const PAGE = 'page-defaults'
-const TARGETS = { bubbles: NORMAL_ELITE_BUBBLES_ITEM, conversion: NORMAL_ELITE_CONVERSION_ITEM }
 type Target = keyof PageDefaults
+const LABELS: Record<Target, string> = {
+  bubbles: NORMAL_ELITE_BUBBLES_ITEM.label,
+  conversion: NORMAL_ELITE_CONVERSION_ITEM.label,
+  'operator-sd': STANDARD_PAGE_TITLES['operator-sd'],
+}
+const PROFESSION_OPTIONS = PROFESSION_ORDER.map(value => ({ value, label: getProfessionLabel(value) }))
 
-type Update = { [K in Target]: { page: K; previous: PageDefaults[K]; value: PageDefaults[K] } }[Target]
+type Update<K extends Target> = { page: K; previous: PageDefaults[K]; value: PageDefaults[K] }
 
-async function requestDefaults(data: BubbleData, update?: Update, signal?: AbortSignal) {
+async function requestDefaults<K extends Target>(data: BubbleData, update?: Update<K>, signal?: AbortSignal) {
   const response = await fetch(import.meta.env.BASE_URL + '__local/page-defaults', {
     ...localRequest, signal,
     method: update ? 'POST' : 'GET',
@@ -38,7 +47,13 @@ async function requestDefaults(data: BubbleData, update?: Update, signal?: Abort
   return result
 }
 
-function values(page: Target, { bubbles, conversion }: PageDefaults): [string, string][] {
+function values(page: Target, { bubbles, conversion, 'operator-sd': sd }: PageDefaults, names: ReadonlyMap<string, string>): [string, string][] {
+  if (page === 'operator-sd') return [
+    ['オペレーター名', sd.query ? `「${sd.query}」` : '未入力'],
+    ['職業', sd.profession === 'ALL' ? 'すべて' : getProfessionLabel(sd.profession)],
+    ['レアリティ', sd.rarity === 'ALL' ? 'すべて' : '★' + sd.rarity],
+    ['優先表示', names.get(sd.operatorId) ?? sd.operatorId],
+  ]
   if (page === 'bubbles') return [
     ['集計する敵区分', visibleBubbleGroups(bubbles.groups).map(([, name]) => name).join('・')],
     ['防御力の表示範囲', BUBBLE_LIMITS.find(([key]) => key === bubbles.limit)![1]],
@@ -51,9 +66,9 @@ function values(page: Target, { bubbles, conversion }: PageDefaults): [string, s
   ]
 }
 
-function changes(page: Target, saved: PageDefaults, draft: PageDefaults) {
-  const before = values(page, saved)
-  return values(page, draft).flatMap(([name, after], index) =>
+function changes(page: Target, saved: PageDefaults, draft: PageDefaults, names: ReadonlyMap<string, string>) {
+  const before = values(page, saved, names)
+  return values(page, draft, names).flatMap(([name, after], index) =>
     before[index][1] === after ? [] : [{ name, before: before[index][1], after }])
 }
 
@@ -65,6 +80,7 @@ function DefaultsEditor({ data, initialPage }: { data: BubbleData; initialPage: 
   const [done, setDone] = useState(false)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
+  const names = useMemo(() => new Map(sdRoster.map(op => [op.operatorId, op.operatorName])), [])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -82,8 +98,9 @@ function DefaultsEditor({ data, initialPage }: { data: BubbleData; initialPage: 
     ? <div role="alert">{error} <button className="button secondary" onClick={() => setAttempt(attempt + 1)}>再読み込み</button></div>
     : <p role="status">初期値を読み込み中…</p>
 
-  const { conversion, bubbles } = draft
-  const diff = changes(page, saved, draft)
+  const { conversion, bubbles, 'operator-sd': sd } = draft
+  const diff = changes(page, saved, draft, names)
+  const pending = (Object.keys(LABELS) as Target[]).filter(key => key !== page && changes(key, saved, draft, names).length)
   const invalid = page === 'conversion' && (!Number.isInteger(conversion.resistance)
     || conversion.resistance < 0 || conversion.resistance > 100)
 
@@ -98,20 +115,22 @@ function DefaultsEditor({ data, initialPage }: { data: BubbleData; initialPage: 
     setSaving(true)
     setError('')
     try {
-      const result = await requestDefaults(data, page === 'bubbles'
-        ? { page, previous: saved.bubbles, value: draft.bubbles }
-        : { page, previous: saved.conversion, value: draft.conversion })
-      // Keep pending edits and their original comparison values on the other page.
-      const other = page === 'bubbles' ? 'conversion' : 'bubbles'
-      const dirty = changes(other, saved, draft).length > 0
-      setSaved(dirty ? { ...saved, [page]: result[page] } : result)
-      setDraft(dirty ? { ...draft, [page]: result[page] } : result)
+      const result = await requestDefaults(data, { page, previous: saved[page], value: draft[page] })
+      // Preserve both halves of each unsaved edit for the next conflict check.
+      const preservePending = (local: PageDefaults) =>
+        pending.reduce((updated, key) => ({ ...updated, [key]: local[key] }), result)
+      setSaved(preservePending(saved))
+      setDraft(preservePending(draft))
       setDone(true)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : '初期値を保存できませんでした。')
     } finally {
       setSaving(false)
     }
+  }
+
+  function option(key: Target) {
+    return <option value={key}>{LABELS[key]}{pending.includes(key) ? '（未保存）' : ''}</option>
   }
 
   return <>
@@ -122,17 +141,32 @@ function DefaultsEditor({ data, initialPage }: { data: BubbleData; initialPage: 
         setDone(false)
       }}>
         <optgroup label={STANDARD_PAGE_TITLES['normal-elite-lab']}>
-          {(Object.keys(TARGETS) as Target[]).map(key =>
-            <option key={key} value={key}>{TARGETS[key].label}{key !== page && changes(key, saved, draft).length > 0 ? '（未保存）' : ''}</option>)}
+          {option('bubbles')}
+          {option('conversion')}
         </optgroup>
+        <optgroup label="オペレーターデータ">{option('operator-sd')}</optgroup>
       </select>
     </label>
     <section aria-label="初期値">
       <PageOutputHeader band="section" segments={['初期値']}><h2>初期値</h2></PageOutputHeader>
-      <fieldset className="defaults-fields" disabled={saving} aria-label={TARGETS[page].label}>
-        {page === 'bubbles' ? <BubbleControls data={data} selection={bubbles} change={next =>
-          edit({ ...draft, bubbles: { ...next, groups: visibleBubbleGroups(next.groups).map(([key]) => key) } })} />
-          : <>
+      <fieldset className="defaults-fields" disabled={saving} aria-label={LABELS[page]}>
+        {page === 'operator-sd' && <>
+          <Filters value={{ ...EMPTY_OPERATOR_FILTERS, ...sd }} professionOptions={PROFESSION_OPTIONS}
+            showNameInitial={false} searchFirst searchType="search" searchLabel="オペレーター名" searchPlaceholder="名前・英名で検索"
+            onChange={({ query, profession, rarity }) => edit({ ...draft, 'operator-sd': {
+              ...sd, query, rarity, profession: PROFESSION_ORDER.find(key => key === profession) ?? 'ALL',
+            } })} />
+          <label>優先表示
+            <select value={sd.operatorId}
+              onChange={event => edit({ ...draft, 'operator-sd': { ...sd, operatorId: event.target.value } })}>
+              {!names.has(sd.operatorId) && <option value={sd.operatorId}>{sd.operatorId}</option>}
+              {sdRoster.map(({ operatorId, operatorName }) => <option key={operatorId} value={operatorId}>{operatorName}</option>)}
+            </select>
+          </label>
+        </>}
+        {page === 'bubbles' && <BubbleControls data={data} selection={bubbles} change={next =>
+          edit({ ...draft, bubbles: { ...next, groups: visibleBubbleGroups(next.groups).map(([key]) => key) } })} />}
+        {page === 'conversion' && <>
             <ConversionLineChoices required enemies={conversion.enemies} change={enemies =>
               edit({ ...draft, conversion: { ...conversion, enemies: CONVERSION_LINES.map(([key]) => key).filter(key => enemies.includes(key)) } })} />
             <label>術耐性

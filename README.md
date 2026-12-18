@@ -77,6 +77,14 @@ npm run refresh:enemy-wiki-stats -- --daily
 
 途中で止める場合は Ctrl+C を一度押し、処理中の敵を保存するまで待ちます。強制終了で `.cache/enemy-wiki-stats/collection.lock` が残った場合は、ファイル内のプロセス ID の収集処理が終了していることを確認してからロックファイルを削除します。出力先が使用中で置き換えに失敗した場合は、使用中のプロセスを止めて `npm run refresh:enemy-wiki-stats -- --catalog-only` を実行すると、チェックポイントを保存データに反映できます。
 
+## オペレーターSD
+
+ホームの「オペレーターデータ」から「オペレーターSD」(`#/operators/sd`) を開きます。名前、英名、職業、レアリティで検索し、12名ずつ並ぶ候補から1名を選びます。
+
+名簿は日本版の図鑑番号と配置情報があるオペレーターが対象です。`npm run generate:sd-roster` で [名簿](src/data/operatorSdRoster.json) を更新できます。手元のデータを使う場合は `npm run generate:sd-roster -- path/to/character_table.json` を実行します。
+
+画像は表示時に外部から読み込みます。[ArknightsSpines](https://github.com/ArknightsAssets/ArknightsSpines/tree/cn/build/Relax) の先頭フレームを使い、未収録分は [ロドス・スタイル](https://rhodes-style.com/operators) の通常コーデの背景付きサムネイルを使います。名簿の更新時は [SDの参照先](src/lib/operatorSdSource.ts) でファイル名の例外と新規オペレーターの掲載状況を確認してください。
+
 ## 初期値管理
 
 対応する分析ページでは、開発時に「設定」帯の青いレンチと右上矢印を押すと、そのページを選択した「初期値管理」が別タブで開きます。分析中の条件は変わりません。
@@ -85,6 +93,7 @@ npm run refresh:enemy-wiki-stats -- --daily
 
 - [防御力・術耐性別の出現割合](docs/normal-elite-bubbles/README.md) では、集計する敵区分、防御力の表示範囲、注目する組み合わせを指定します。区分や範囲を変えて注目点が候補から外れると「指定なし」に戻ります。
 - [術耐性スケーリング](docs/normal-elite-conversion/README.md) では、表示する換算線、術耐性、表示形式を指定します。
+- オペレーターSDでは「オペレーター検索」帯のレンチから、名前、職業、レアリティ、優先表示するオペレーターを指定します。条件に合わないときは先頭の候補を表示します。
 
 設定は分析ページを新しく開くときに使います。画像出力から戻るときは出力前の条件を復元します。公開版とプレビューはビルド時の初期値を使い、編集画面と保存機能は含みません。保存操作でコミットやプッシュは行いません。
 

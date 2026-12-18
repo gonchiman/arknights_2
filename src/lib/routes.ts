@@ -3,7 +3,7 @@ import type { EnemyLevelType } from '../types/enemy'
 import type { ADVANTAGE_POLICIES } from './damageThreeAdvantageChart'
 import type { DamageThreeSkillFilterValues } from './damageThreeSkillFilters'
 import { isEnemyLevelSelection } from './enemyLevelSelection.ts'
-import type { PageDefaults } from './pageDefaults'
+import { isPageDefaultsTarget, type PageDefaults } from './pageDefaults.ts'
 
 export type OperatorDetailSource = 'goldenglow-home' | 'surtr-home' | 'damage-three' | 'dc3-legacy'
 
@@ -87,6 +87,7 @@ export type AppRoute =
   | { view: 'operator-pca' }
   | { view: 'operator-pca-two' }
   | { view: 'operator-wiki-views' }
+  | { view: 'operator-sd' }
   | { view: 'operator-detail'; operatorId: string; source?: OperatorDetailSource }
   | { view: 'skill-json'; selection?: SkillJsonRouteSelection }
   | { view: 'skill-json-overview' }
@@ -283,7 +284,7 @@ export function parseHashRoute(hash: string): AppRoute {
   if (import.meta.env?.DEV && (hash === PAGE_DEFAULTS_HASH || hash.startsWith(`${PAGE_DEFAULTS_HASH}?`))) {
     const pages = new URLSearchParams(hash.slice(PAGE_DEFAULTS_HASH.length + 1)).getAll('page')
     const [page] = pages
-    return pages.length === 1 && (page === 'bubbles' || page === 'conversion')
+    return pages.length === 1 && isPageDefaultsTarget(page)
       ? { view: 'page-defaults', page } : { view: 'page-defaults' }
   }
   if (hash === GRAPH_EXPORT_HASH) return { view: 'graph-export', draftId: null }
@@ -371,6 +372,7 @@ export function parseHashRoute(hash: string): AppRoute {
     return { view: 'operators' }
   }
   if (hash === '#/operators') return { view: 'operators' }
+  if (hash === '#/operators/sd') return { view: 'operator-sd' }
   if (hash.startsWith(OPERATOR_DETAIL_ROUTE_PREFIX)) {
     const detailPath = hash.slice(OPERATOR_DETAIL_ROUTE_PREFIX.length)
     const queryIndex = detailPath.indexOf('?')
