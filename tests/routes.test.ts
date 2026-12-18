@@ -128,10 +128,10 @@ test('標準化ステータス比較はステータス比較の枝から開き�
   })
 })
 
-test('防御力・術耐性のZスコア換算は専用URLから開き、グラフ出力の復帰IDを引き継ぐ', () => {
+test('術耐性スケーリングは専用URLから開き、グラフ出力の復帰IDを引き継ぐ', () => {
   const { href, label } = NORMAL_ELITE_CONVERSION_ITEM
   assert.equal(href, '#/labs/physical-arts/normal-elite/z-score')
-  assert.equal(label, '防御力・術耐性のZスコア換算')
+  assert.equal(label, '術耐性スケーリング')
   assert.equal(getStandardPageTitle('normal-elite-conversion'), label)
   assert.deepEqual(parseHashRoute(href), { view: 'normal-elite-conversion' })
   assert.deepEqual(parseHashRoute(`${href}?exportReturn=example-draft`), {

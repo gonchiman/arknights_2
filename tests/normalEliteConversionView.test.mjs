@@ -43,7 +43,7 @@ const otherReferences = {
   all: { ...reference, defenseMean: 180 }, both: { ...reference, defenseMean: 190 }, elite: { ...reference, defenseMean: 210 },
 }
 const exportDocument = mode => ({
-  kind: 'normal-elite-conversion', title: '防御力・術耐性のZスコア換算', aggregationVersion: 'v12', analysisVersion: 'v1',
+  kind: 'normal-elite-conversion', title: '術耐性スケーリング', aggregationVersion: 'v12', analysisVersion: 'v1',
   conditions: ['メインストーリー', '出現回数', '通常敵'], reference,
   selection: { scope: 'main', unit: 'SPAWNS', enemy: 'normal', resistance: 37, mode },
 })
