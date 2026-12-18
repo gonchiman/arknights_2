@@ -453,7 +453,7 @@ function GraphExportEditor({ document, returnView, subfolderName, spawnSelection
   const pageOptions = ranges.map(option => <option key={option.id} value={option.id}>{option.label}</option>)
   const location = document.kind === 'normal-elite-conversion' ? [PREVIEW, document.title, conversionComposition(document)]
     : document.kind === 'normal-elite-bubbles' ? [PREVIEW, document.title, bubblesComposition(document)]
-    : document.kind === 'normal-elite-rank-spawns' ? [PREVIEW, document.title, rankSpawnsComposition(document.grouped)]
+    : document.kind === 'normal-elite-rank-spawns' ? [PREVIEW, document.title, rankSpawnsComposition(document)]
     : compositionLabel ? [PREVIEW, document.title, compositionLabel] : [PREVIEW, series.preview?.image?.title ?? document.title]
   const chartKey = compositionLabel ? [selectedComposition, chartPage?.rowIndices.join(',')].join(':')
     : document.kind === 'normal-elite-conversion' ? autoFilename
@@ -737,7 +737,7 @@ export default function GraphExportPage({ draftId }: { draftId: string | null })
     : output.kind === 'normal-elite-standardized' ? standardizedComposition(output)
     : output.kind === 'normal-elite-conversion' ? conversionComposition(output)
     : output.kind === 'normal-elite-bubbles' ? bubblesComposition(output)
-    : output.kind === 'normal-elite-rank-spawns' ? rankSpawnsComposition(output.grouped)
+    : output.kind === 'normal-elite-rank-spawns' ? rankSpawnsComposition(output)
     : output.kind === 'enemy-damage-totals-histogram' ? 'ヒストグラム'
     : output.kind === 'relative-damage-margin' ? 'ヒストグラム＋テーブル'
     : output.kind === 'dc3-coverage' || output.kind === 'gg-s3-distribution-chart' || (output.kind === 'main-story-chapter-spawns' && output.format === 'chart') ? '棒グラフ'

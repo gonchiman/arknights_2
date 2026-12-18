@@ -73,7 +73,7 @@ export const STANDARD_PAGE_TITLES = {
   'normal-elite-standardized': '標準化ステータス比較',
   'normal-elite-conversion': '術耐性スケーリング',
   'normal-elite-bubbles': '防御力・術耐性別の出現割合',
-  'normal-elite-rank-spawns': 'ランク別の敵出現回数',
+  'normal-elite-rank-spawns': '敵ステータスのランク分布',
   'gg-s3-distribution': 'GG S3の攻撃倍率分布',
   'lab-notebook': LAB_NOTEBOOK_TITLES.notebook,
   'lab-script': LAB_NOTEBOOK_TITLES.script,

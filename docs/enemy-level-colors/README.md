@@ -4,7 +4,7 @@
 
 通常敵・エリート・ボス・未分類を色で区別する場合に使う。ステータス名を色で区別する場合は[ステータス指標の共通配色](../stat-metric-colors/README.md)を使う。グラフの軸が防御力と術耐性でも、円が敵区分を示す場合は敵区分の色を使う。
 
-[ランク別の敵出現回数](../normal-elite-rank-spawns/README.md)のように、指標色を保って通常敵とエリートを積み上げるヒストグラムは例外とし、[指標色の濃淡](../stat-metric-colors/README.md#通常敵とエリートの積み上げ)を使う。
+指標色を保って通常敵とエリートを積み上げるヒストグラムと、[敵ステータスのランク分布](../normal-elite-rank-spawns/README.md)の構成比グラフには、[指標色の濃淡](../stat-metric-colors/README.md#通常敵とエリートの積み上げ)を使う。
 
 [EnemyLevelColors.css](../../src/components/EnemyLevelColors.css) を [index.css](../../src/index.css) から読み込む。色値はこの CSS で管理し、表示順やフィルターの選択数によらず区分で決める。画面、凡例、出力プレビュー、PNG で同じ定義を使う。通常敵・エリート・ボスにはメダル配色の「標準」を使う。
 
