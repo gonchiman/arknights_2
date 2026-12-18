@@ -131,13 +131,15 @@ test('防御力・術耐性のZスコア換算は親ラボ・子ラボ経由の�
   assert.deepEqual(labels.slice(0, 2), [path + 'の場所をコピー', path + ' / 設定の場所をコピー'])
 })
 
-test('Zスコア換算は集計条件を閉じていても対象の敵を4択で表示する', async () => {
+test('Zスコア換算は常に4本の選択欄を表示し、通常敵とエリートを初期選択する', async () => {
   const { default: Page } = await server.ssrLoadModule('/src/components/NormalEliteConversionPage.tsx')
   const markup = renderToStaticMarkup(createElement(Page))
   assert.match(markup, /aria-expanded="false"[^>]*>変更<\/button>/)
-  const targets = markup.match(/<legend>対象<\/legend>(.*?)<\/fieldset>/s)?.[1] ?? ''
-  assert.deepEqual([...targets.matchAll(/type="radio"[^>]*><span>(.*?)<\/span>/g)].map(match => match[1]),
-    ['全敵', '通常敵＋エリート', '通常敵', 'エリート'])
+  const targets = markup.match(/<legend>表示する換算線<\/legend>(.*?)<\/fieldset>/s)?.[1] ?? ''
+  const inputs = [...targets.matchAll(/<input type="checkbox"[^>]+>/g)].map(match => match[0])
+  assert.deepEqual(inputs.map(input => input.match(/value="([^"]+)"/)?.[1]), ['normal', 'elite', 'both', 'all'])
+  assert.deepEqual(inputs.map(input => input.includes('checked')), [true, true, false, false])
+  assert.match(targets, /通常敵＋エリート（合算）/)
 })
 
 test('ラボ内のパンくずだけに所属ラボのノートを開くリンクを置き、ラボごとにタブを使い分ける', async () => {
