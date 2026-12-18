@@ -184,7 +184,18 @@
 }
 
 .app-topbar-brand { width: 44px; justify-content: center; }
-.app-topbar-tools { justify-self: end; }
+.app-topbar-tools {
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  gap: 6px;
+}
+
+.app-topbar-tools > div:empty { display: none; }
+
+.app-topbar:has(.lab-notebook-link) {
+  grid-template-columns: 1fr minmax(0, max-content) 1fr;
+}
 
 .sidebar-backdrop {
   position: fixed;
@@ -275,6 +286,8 @@
     gap: 4px;
   }
   .app-topbar-navigation { gap: 0; }
+  .app-topbar:has(.lab-notebook-link) .app-topbar-brand { display: none; }
+  .lab-notebook-link svg { width: 19px; height: 19px; }
   .sidebar-toggle { width: 44px; min-height: 44px; justify-content: center; }
   .sidebar-toggle > span:last-child { position: absolute; clip-path: inset(50%); }
   .app-topbar-title {

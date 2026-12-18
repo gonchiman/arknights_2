@@ -3,9 +3,11 @@ import type { EnemyLevelType } from '../types/enemy'
 import type { ADVANTAGE_POLICIES } from './damageThreeAdvantageChart'
 import type { DamageThreeSkillFilterValues } from './damageThreeSkillFilters'
 import { isEnemyLevelSelection } from './enemyLevelSelection.ts'
+import type { PageDefaults } from './pageDefaults'
 
 export type OperatorDetailSource = 'goldenglow-home' | 'surtr-home' | 'damage-three' | 'dc3-legacy'
 
+export const PAGE_DEFAULTS_HASH = '#/dev/page-defaults'
 export const GRAPH_EXPORT_HASH = '#/charts/export'
 export const INK_PAVILION_HASH = '#/maps/crisis-5/ink-pavilion'
 export const MAIN_STORY_SPAWNS_HASH = '#/analysis/enemies/main-spawns'
@@ -54,6 +56,7 @@ export function isVoteEnemyLevels(value: unknown): value is readonly EnemyLevelT
 
 export type AppRoute =
   | { view: 'home' }
+  | { view: 'page-defaults'; page?: keyof PageDefaults }
   | { view: LabId }
   | { view: 'lab-notebook'; lab: LabId }
   | { view: 'lab-script'; lab: 'physical-arts-lab' }
@@ -265,6 +268,10 @@ export function createLabNotebookHash(lab: LabId): string {
   return `${LAB_HASHES[lab]}/notebook`
 }
 
+export function createPageDefaultsHash(page: keyof PageDefaults): string {
+  return `${PAGE_DEFAULTS_HASH}?page=${page}`
+}
+
 export function parseHashRoute(hash: string): AppRoute {
   if (hash === '' || hash === '#' || hash === '#/') return { view: 'home' }
   for (const lab of Object.keys(LAB_HASHES) as LabId[]) {
@@ -273,6 +280,12 @@ export function parseHashRoute(hash: string): AppRoute {
   }
   if (hash === LAB_SCRIPT_HASH) return { view: 'lab-script', lab: 'physical-arts-lab' }
   if (hash === SKILL_STAGE_DEFINITIONS_HASH) return { view: 'skill-stage-definitions' }
+  if (import.meta.env?.DEV && (hash === PAGE_DEFAULTS_HASH || hash.startsWith(`${PAGE_DEFAULTS_HASH}?`))) {
+    const pages = new URLSearchParams(hash.slice(PAGE_DEFAULTS_HASH.length + 1)).getAll('page')
+    const [page] = pages
+    return pages.length === 1 && (page === 'bubbles' || page === 'conversion')
+      ? { view: 'page-defaults', page } : { view: 'page-defaults' }
+  }
   if (hash === GRAPH_EXPORT_HASH) return { view: 'graph-export', draftId: null }
   if (hash.startsWith(`${GRAPH_EXPORT_HASH}?`)) {
     const params = new URLSearchParams(hash.slice(GRAPH_EXPORT_HASH.length + 1))

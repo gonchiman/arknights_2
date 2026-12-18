@@ -1,12 +1,15 @@
 import { useId, useMemo, type ReactNode } from 'react'
 import { getEnemyMainStoryScope } from '../lib/enemyAggregationData'
-import { LAB_PATHS } from '../lib/navigation'
+import { LAB_PATHS, STANDARD_PAGE_TITLES } from '../lib/navigation'
 import { buildNormalEliteStats, NORMAL_ELITE_AGGREGATION_VERSION } from '../lib/normalEliteStats'
 import { NORMAL_ELITE_UNITS, type NormalEliteStatsSelection } from '../lib/normalEliteStatsTable'
+import type { PageDefaults } from '../lib/pageDefaults'
+import { createPageDefaultsHash } from '../lib/routes'
 import { useEnemyAggregation } from '../lib/useEnemyAggregation'
 import { EnemyAggregationFields } from './EnemyAggregationFields'
 import { EnemyAggregationScopeSelector, ENEMY_AGGREGATION_SCOPE_LABELS } from './EnemyAggregationScopeSelector'
 import { EnemyAggregationStatus } from './EnemyAggregationSelector'
+import { NewTabArrow } from './NewTabArrow'
 import { PageBreadcrumbs } from './PageBreadcrumbs'
 import { PageOutputHeader } from './PageLayout'
 import { viewLabel } from './PageViewSwitch'
@@ -42,16 +45,27 @@ export function useNormalEliteComparison({ scope, unit }: Conditions) {
 interface SettingsFrameProps {
   title: string
   version: string
+  defaultsPage?: keyof PageDefaults
   children: ReactNode
 }
 
-export function NormalEliteSettingsFrame({ title, version, conditions, children }: SettingsFrameProps & { conditions: ReactNode }) {
+export function NormalEliteSettingsFrame({ title, version, defaultsPage, conditions, children }: SettingsFrameProps & { conditions: ReactNode }) {
+  const defaultsLink = import.meta.env?.DEV && defaultsPage && (
+    <a className="page-tool-link" href={createPageDefaultsHash(defaultsPage)} target="_blank" rel="noopener"
+      aria-label={`${STANDARD_PAGE_TITLES['page-defaults']}を別タブで開く`}>
+      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"
+        fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M21.4 6.6a6.5 6.5 0 0 1-8.7 8.1l-6.6 6.6a2.4 2.4 0 0 1-3.4-3.4l6.6-6.6a6.5 6.5 0 0 1 8.1-8.7L13 7l.8 3.2 3.2.8Z" />
+      </svg>
+      <NewTabArrow />
+    </a>
+  )
   return <>
     <PageOutputHeader band="breadcrumb">
       <PageBreadcrumbs parents={PARENTS} current={title} />
     </PageOutputHeader>
     <section aria-label={SETTINGS}>
-      <PageOutputHeader band="section" segments={[SETTINGS]}><h2>{SETTINGS}</h2></PageOutputHeader>
+      <PageOutputHeader band="section" segments={[SETTINGS]} actions={defaultsLink}><h2>{SETTINGS}</h2></PageOutputHeader>
       <div className="normal-elite-conditions">
         {conditions}
         <div className="normal-elite-versions"><span>集計版 {NORMAL_ELITE_AGGREGATION_VERSION}</span><span>分析版 {version}</span></div>

@@ -7,7 +7,7 @@ import {
   NORMAL_ELITE_STANDARDIZED_HASH, NORMAL_ELITE_STATS_HASH,
   PHYSICAL_ARTS_ENEMY_DAMAGE_HASH, PHYSICAL_ARTS_ENEMY_DAMAGE_TOTALS_HASH, PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH,
   PHYSICAL_ARTS_OPERATOR_COVERAGE_HASH, PHYSICAL_ARTS_RELATIVE_DAMAGE_MARGIN_HASH, PHYSICAL_ARTS_VOTES_HASH,
-  SKILL_STAGE_DEFINITIONS_HASH, type AppRoute,
+  PAGE_DEFAULTS_HASH, SKILL_STAGE_DEFINITIONS_HASH, type AppRoute,
 } from './routes.ts'
 
 export type NavigationPage = 'home' | 'operators' | 'operator-pca' | 'operator-wiki-views' | 'skills' | 'skill-classification' | 'talent-classification' | 'trait-classification' | 'trait-structure' | 'talent-structure' | 'skill-effects' | 'skill-summary' | 'skill-structure' | 'structure-coverage' | 'skill-json' | 'skill-kmeans' | 'skill-hdbscan' | 'skill-hierarchical' | 'code-analysis' | 'damage' | 'damage-two' | 'damage-three' | 'damage-three-coverage' | 'damage-three-comparison' | 'damage-verification' | 'comparison' | 'enemies' | 'enemy-analysis' | 'enemy-wiki-stats' | 'enemy-regression' | 'enemy-immunities' | 'enemy-defense-resistance' | 'enemy-map-coverage' | 'main-enemy-trends' | 'maps' | 'roguelike' | 'sources' | 'slide-maker' | 'goldenglow-home' | 'surtr-home' | 'surtr-s3' | 'surtr-s3-comparison' | 'surtr-skill-comparison' | 'surtr-total-damage' | 'surtr-duration' | 'surtr-remnant-attacks' | 'goldenglow-guide' | 'goldenglow-performance' | 'goldenglow-target-switch' | 'goldenglow-target-switch-two' | 'goldenglow-target-switch-three' | 'goldenglow-single-trial' | 'goldenglow-trial-benchmark'
@@ -23,6 +23,7 @@ export type NavigationPage = 'home' | 'operators' | 'operator-pca' | 'operator-w
   | 'enemy-defense-resistance-formula'
   | 'bar-chart-workbench'
   | 'graph-export'
+  | 'page-defaults'
   | 'td-maps'
   | 'ink-pavilion'
   | 'skill-dps-analysis'
@@ -92,6 +93,7 @@ export const STANDARD_PAGE_TITLES = {
   'operator-wiki-views': 'オペレーター別 Wiki 集計',
   'bar-chart-workbench': '棒グラフ作成',
   'graph-export': 'グラフ出力',
+  'page-defaults': import.meta.env?.DEV ? '初期値管理' : '',
   'damage-three-power-by-year': '火力水準の比較',
   'skill-dps-analysis': 'スキルDPS分析',
   'skill-numeric-statistics': 'スキル数値分析',
@@ -504,6 +506,10 @@ export const PRIMARY_NAV_GROUPS: readonly NavigationGroup[] = [
     id: 'graph-export', href: GRAPH_EXPORT_HASH, label: STANDARD_PAGE_TITLES['graph-export'],
     description: '', section: 'analysis',
   }, ARCHIVE_ITEM] },
+  ...(import.meta.env?.DEV ? [{ label: '開発者ツール', items: [{
+    id: 'page-defaults', href: PAGE_DEFAULTS_HASH, label: STANDARD_PAGE_TITLES['page-defaults'],
+    description: '', section: 'information',
+  }] }] satisfies NavigationGroup[] : []),
 ]
 
 const OUTPUT_ITEMS: readonly NavigationItem[] = [

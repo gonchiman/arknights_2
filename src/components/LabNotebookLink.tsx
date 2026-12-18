@@ -1,5 +1,4 @@
-import { getLabNotebookItem, labNotebookTarget, STANDARD_PAGE_TITLES } from '../lib/navigation'
-import type { LabId } from '../lib/routes'
+import { getLabForPage, getLabNotebookItem, labNotebookTarget, type NavigationPage, STANDARD_PAGE_TITLES } from '../lib/navigation'
 
 export function LabNotebookIcon({ className }: { className?: string }) {
   return <svg className={className} width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"
@@ -9,15 +8,12 @@ export function LabNotebookIcon({ className }: { className?: string }) {
   </svg>
 }
 
-export function LabNotebookLink({ lab }: { lab: LabId }) {
+export function LabNotebookLink({ page }: { page: NavigationPage }) {
+  const lab = getLabForPage(page)
+  if (!lab) return null
   const { href, label } = getLabNotebookItem(lab)
-  return <a className="lab-notebook-link" href={href} target={labNotebookTarget(lab)}
+  return <a className="page-tool-link lab-notebook-link" href={href} target={labNotebookTarget(lab)}
     aria-label={`${STANDARD_PAGE_TITLES[lab]}の${label}を別タブで開く`}>
     <LabNotebookIcon />
-    <span>{label}</span>
-    <svg className="lab-notebook-arrow" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"
-      fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M6 18 18 6M7 6h11v11" />
-    </svg>
   </a>
 }

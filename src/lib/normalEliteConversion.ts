@@ -1,4 +1,4 @@
-import type { EnemyAggregationScope } from '../components/EnemyAggregationScopeSelector'
+import type { EnemyAggregationScope } from '../components/EnemyAggregationScopeSelector.tsx'
 import type { EnemyRecord } from '../types/enemy.ts'
 import { buildEnemyHistogramObservations, type EnemyHistogramCounts } from './enemyHistogramCounts.ts'
 import { calculateWeightedHistogram } from './enemyWeightedHistogram.ts'

@@ -13,6 +13,7 @@ import {
   createDamageCalculatorThreeHash,
   createDamageCalculatorThreeAttributeHash,
   createOperatorDetailHash,
+  createPageDefaultsHash,
   createPhysicalArtsEnemyStatLevelHash,
   createPhysicalArtsOperatorCoverageHash,
   createSkillEffectsHash,
@@ -26,6 +27,14 @@ import {
   type PhysicalArtsVoteConditions,
   type SkillEffectsRouteSelection,
 } from '../src/lib/routes.ts'
+
+test('初期値管理のページ指定は対象だけを渡し、開発環境以外では開かない', () => {
+  for (const page of ['bubbles', 'conversion'] as const) {
+    const hash = createPageDefaultsHash(page)
+    assert.equal(hash, `#/dev/page-defaults?page=${page}`)
+    assert.deepEqual(parseHashRoute(hash), { view: 'operators' })
+  }
+})
 
 test('グラフ出力の見本・受け渡し・分析結果への復帰をルートで区別する', () => {
   assert.deepEqual(parseHashRoute('#/charts/export'), { view: 'graph-export', draftId: null })
