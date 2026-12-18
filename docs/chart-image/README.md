@@ -239,9 +239,9 @@ await saveComparisonChartImage({
 
 [術耐性スケーリングの一括保存](../normal-elite-conversion/README.md#敵の4条件を一括保存)では、[箱ひげ図と共通の出力対象・プレビュー操作](../../src/components/GraphExportFolderBatch.tsx)を使う。「全4条件」を選ぶと、集計範囲・集計単位・入力した術耐性を保ち、選んだ表示形式で敵の条件ごとに1枚ずつ PNG を保存する。
 
-[防御力・術耐性別の出現割合](../normal-elite-bubbles/README.md)の[バブルチャート](../../src/components/GraphExportBubbles.tsx)は、通常敵・エリート・ボスのうち選択した1～3区分を1枚に並べる。画面と同じ防御力の表示範囲と注目点を使い、範囲外の出現回数も各区分の割合の分母に含める。右上に集計範囲・単位・防御力の表示範囲、下端に集計版と分析版を表示する。既定のファイル名にはこれらの条件と表示中の区分名・注目点を含める。「分析結果に戻る」で表示する敵区分・表示範囲・注目点を復元する。
+[防御力・術耐性別の出現割合](../normal-elite-bubbles/README.md#分析版-v3)の[バブルチャート](../../src/components/GraphExportBubbles.tsx)は、「区分別」で選択した 1～3 区分を並べ、「合算」で選択した区分を 1 つの図にまとめる。どちらも範囲外の出現回数を分母に含める。右上に集計範囲・単位・防御力の表示範囲、下端に集計版と分析版を表示する。既定のファイル名にはこれらの条件とタブ名・対象の敵区分・注目点を含める。「分析結果に戻る」でタブ・敵区分・表示範囲・注目点を復元する。
 
-[分析版 v2 の確認用PNG](../normal-elite-bubbles/examples/main-v2.png)は、集計版 v12 のメインストーリー・出現回数を使い、防御力は全範囲、注目点は防御力 100・術耐性 10 とした。ボスの出現回数を持たない分析版 v1 のデータは、グラフ出力で復元しない。
+分析版 v3 の見本は[区分別](../normal-elite-bubbles/examples/main-split-v3.png)と[合算](../normal-elite-bubbles/examples/main-combined-v3.png)で、どちらも通常敵とエリートの全範囲を使う。[分析版 v2 の確認用 PNG](../normal-elite-bubbles/examples/main-v2.png)は、集計版 v12 のメインストーリー・出現回数・全範囲・防御力 100・術耐性 10 で 3 区分を並べたもの。v2 の保存データは「区分別」として読み込み、区分の指定がなければ 3 区分を表示する。ボスの出現回数を持たない分析版 v1 のデータは復元しない。
 
 [ランク別の敵出現回数](../normal-elite-rank-spawns/README.md)は、選択中の[防御力](../normal-elite-rank-spawns/examples/main-defense-v1.png)または[術耐性](../normal-elite-rank-spawns/examples/main-resistance-v1.png)のランク別に、通常敵とエリートの出現回数を積み上げて表示する。画面とPNGで同じ10ランクと区分別の数値を使い、「分析結果に戻る」でステータスを復元する。
 

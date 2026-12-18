@@ -1,17 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { openGraphExport, readGraphExportDraft } from '../lib/graphExportDraft'
 import { NORMAL_ELITE_BUBBLES_ITEM } from '../lib/navigation'
 import {
-  BUBBLE_GROUPS, BUBBLES_VERSION, buildBubbleData, isVisibleBubblePoint, visibleBubbleGroups,
+  BUBBLE_GROUPS, BUBBLE_MODES, BUBBLES_VERSION, buildBubbleData, isVisibleBubblePoint, visibleBubbleGroups,
   type BubbleData, type BubbleLimit, type BubblePoint, type BubbleSelection,
 } from '../lib/normalEliteBubbles'
 import { NORMAL_ELITE_AGGREGATION_VERSION } from '../lib/normalEliteStats'
 import { NORMAL_ELITE_UNITS } from '../lib/normalEliteStatsTable'
+import { AnalysisTabPanel } from './AnalysisTabs'
 import { ENEMY_MAIN_STORY_LABEL } from './EnemyAggregationScopeSelector'
 import { BUBBLES_COMPOSITION as CHART, bubblePairLabel, NormalEliteBubbleChart } from './NormalEliteBubbleChart'
 import { NORMAL_ELITE_ADDRESS, NormalEliteSettingsFrame, useNormalEliteScope } from './NormalEliteSettings'
 import { OpenImageOutputButton } from './OutputImageSaveButton'
-import { PageLayout, PageOutputHeader } from './PageLayout'
+import { PageLayout, PageOutputTabs } from './PageLayout'
 import { viewLabel } from './PageViewSwitch'
 
 const PAGE = 'normal-elite-bubbles'
@@ -21,8 +22,15 @@ const LIMITS = [[500, '0～500'], [2000, '0～2,000'], ['all', '全範囲']] as 
 
 function initialSelection(id?: string): BubbleSelection {
   const draft = id ? readGraphExportDraft(id) : null
-  if (draft?.document.kind === PAGE) return draft.document.selection
-  return { groups: ['normal', 'elite'], limit: 'all', focus: { defense: 100, resistance: 10 } }
+  if (draft?.document.kind === PAGE) {
+    const { selection } = draft.document
+    return {
+      ...selection,
+      mode: selection.mode ?? 'split',
+      groups: selection.groups ?? BUBBLE_GROUPS.map(([key]) => key),
+    }
+  }
+  return { mode: 'split', groups: ['normal', 'elite'], limit: 'all', focus: { defense: 100, resistance: 10 } }
 }
 
 function pairId({ defense, resistance }: Pick<BubblePoint, 'defense' | 'resistance'>) {
@@ -59,7 +67,7 @@ function BubbleControls({ data, selection, change }: {
   }
   return <>
     <fieldset className="enemy-chart-visibility enemy-analysis-scope bubble-groups">
-      <legend>表示する敵区分</legend>
+      <legend>集計する敵区分</legend>
       <div>
         {BUBBLE_GROUPS.map(([key, label]) => {
           const checked = selected.includes(key)
@@ -91,6 +99,7 @@ function BubbleControls({ data, selection, change }: {
 
 export default function NormalEliteBubblesPage({ exportReturn }: { exportReturn?: string }) {
   const [selection, setSelection] = useState(() => initialSelection(exportReturn))
+  const tabs = { idPrefix: useId(), activeTab: selection.mode ?? 'split' }
   const { population, status } = useNormalEliteScope('main')
   const data = useMemo(() => population && buildBubbleData(population.rows, population.counts), [population])
   const [exportFailed, setExportFailed] = useState(false)
@@ -98,6 +107,11 @@ export default function NormalEliteBubblesPage({ exportReturn }: { exportReturn?
   useEffect(() => {
     if (exportReturn && data && !status) exportButton.current?.focus({ preventScroll: true })
   }, [exportReturn, data, status])
+
+  function change(next: BubbleSelection) {
+    setSelection(next)
+    setExportFailed(false)
+  }
 
   function openOutput() {
     if (!data) return
@@ -125,17 +139,16 @@ export default function NormalEliteBubblesPage({ exportReturn }: { exportReturn?
   </div>
   return <PageLayout page={PAGE} addressParents={NORMAL_ELITE_ADDRESS} className="normal-elite-stats"
     settings={<NormalEliteSettingsFrame title={TITLE} version={BUBBLES_VERSION} conditions={conditions}>
-      {data && <BubbleControls data={data} selection={selection} change={next => {
-        setSelection(next)
-        setExportFailed(false)
-      }} />}
+      {data && <BubbleControls data={data} selection={selection} change={change} />}
     </NormalEliteSettingsFrame>}>
     {status ?? (data ? <>
-      <PageOutputHeader band="section" segments={[CHART]} actions={
-        <OpenImageOutputButton ref={exportButton} label="グラフ出力へ" onClick={openOutput} />
-      }><h2>{CHART}</h2></PageOutputHeader>
+      <PageOutputTabs {...tabs} withBand tabs={BUBBLE_MODES} label="バブルチャートの集計方法" format={CHART}
+        onChange={mode => change({ ...selection, mode })}
+        actions={<OpenImageOutputButton ref={exportButton} label="グラフ出力へ" onClick={openOutput} />} />
       {exportFailed && <p role="alert">バブルチャートをグラフ出力に引き継げませんでした。</p>}
-      <NormalEliteBubbleChart data={data} selection={selection} />
+      {BUBBLE_MODES.map(([tab]) => <AnalysisTabPanel key={tab} {...tabs} tab={tab}>
+        {tabs.activeTab === tab && <NormalEliteBubbleChart data={data} selection={selection} />}
+      </AnalysisTabPanel>)}
     </> : <p role="status">この条件では出現割合を計算できません。</p>)}
   </PageLayout>
 }

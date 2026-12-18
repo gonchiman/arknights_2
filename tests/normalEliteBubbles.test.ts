@@ -4,14 +4,14 @@ import test from 'node:test'
 import { createEnemyAggregationClient, getEnemyMainStoryScope } from '../src/lib/enemyAggregationData.ts'
 import type { EnemyHistogramCounts } from '../src/lib/enemyHistogramCounts.ts'
 import {
-  BUBBLES_VERSION, bubbleMaxDefense, bubbleRadius, buildBubbleData, isBubbleData, isBubbleSelection, type BubbleData,
+  BUBBLES_VERSION, bubbleMaxDefense, bubbleRadius, buildBubbleData, buildBubblePanels, isBubbleData, isBubbleSelection, type BubbleData,
 } from '../src/lib/normalEliteBubbles.ts'
 import { getConversion } from '../src/lib/normalEliteConversion.ts'
 import { NORMAL_ELITE_AGGREGATION_VERSION } from '../src/lib/normalEliteStats.ts'
 import type { EnemyRecord } from '../src/types/enemy.ts'
 
-test('v2 adds bosses to the v12 main story without changing v1 counts or the all-enemy reference', async () => {
-  assert.equal(BUBBLES_VERSION, 'v2')
+async function mainStoryBubbles() {
+  assert.equal(BUBBLES_VERSION, 'v3')
   assert.equal(NORMAL_ELITE_AGGREGATION_VERSION, 'v12')
   const folder = new URL('../public/data/enemy-aggregation/', import.meta.url)
   const client = createEnemyAggregationClient({ fetch: async input =>
@@ -23,6 +23,11 @@ test('v2 adds bosses to the v12 main story without changing v1 counts or the all
   assert.ok(main.spawnCountsAvailable)
   const data = buildBubbleData(main.rows, main.counts)
   assert.ok(data)
+  return data
+}
+
+test('v3 retains v2 main story counts and the all-enemy reference', async () => {
+  const data = await mainStoryBubbles()
   assert.equal(data.reference.count, 11409)
   assert.equal(getConversion(data.reference, 40).defense.toFixed(2), '651.68')
   assert.deepEqual(data.points.find(p => p.defense === 100 && p.resistance === 10),
@@ -47,6 +52,35 @@ test('v2 adds bosses to the v12 main story without changing v1 counts or the all
     assert.equal(visible.reduce((sum, p) => sum + p.normal, 0), normal)
     assert.equal(visible.reduce((sum, p) => sum + p.elite, 0), elite)
     assert.equal(visible.reduce((sum, p) => sum + p.boss, 0), boss)
+  }
+})
+
+test('合算は選んだ区分の出現回数を座標ごとに足し、全7通りで表示範囲外の出現も分母に含める', async () => {
+  const data = await mainStoryBubbles()
+  const focus = { defense: 120, resistance: 50 }
+  for (const [groups, name, total, pairs, focused, below501] of [
+    [['normal'], '通常敵', 9653, 66, 54, 9437],
+    [['elite'], 'エリート', 1717, 73, 10, 930],
+    [['boss'], 'ボス', 39, 26, 3, 21],
+    [['elite', 'normal'], '通常敵＋エリート', 11370, 121, 64, 10367],
+    [['boss', 'normal'], '通常敵＋ボス', 9692, 84, 57, 9458],
+    [['elite', 'boss'], 'エリート＋ボス', 1756, 92, 13, 951],
+    [['normal', 'elite', 'boss'], '全敵', 11409, 136, 67, 10388],
+  ] as const) {
+    const selection = { mode: 'combined', groups, focus, limit: 'all' } as const
+    const panels = buildBubblePanels(data, selection)
+    assert.equal(panels.length, 1)
+    const [panel] = panels
+    assert.equal(panel.name, name)
+    assert.equal(panel.total, total)
+    assert.equal(panel.shown, total)
+    assert.equal(panel.points.length, pairs)
+    assert.deepEqual(panel.focused, { ...focus, count: focused })
+    const [limited] = buildBubblePanels(data, { ...selection, limit: 500 })
+    assert.equal(limited.shown, below501)
+    assert.equal(limited.total, total)
+    assert.deepEqual(limited.focused, panel.focused)
+    assert.ok(limited.points.every(p => p.defense <= 500 && p.count > 0))
   }
 })
 

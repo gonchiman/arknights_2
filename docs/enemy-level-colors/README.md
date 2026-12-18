@@ -19,14 +19,14 @@
 
 ## 適用箇所
 
-- 耐久力比較ラボの[バブルチャート](../../src/components/NormalEliteBubbleChart.tsx)、[箱ひげ図](../../src/components/NormalEliteBoxplot.tsx)、[標準化ステータス比較](../../src/components/NormalEliteStandardizedChart.tsx)、[ランク別の敵出現回数](../normal-elite-rank-spawns/README.md)。バブルチャートの分析版 v2 はボスを含み、ほかの図は通常敵とエリートを比較する。
+- 耐久力比較ラボの[バブルチャート](../../src/components/NormalEliteBubbleChart.tsx)、[箱ひげ図](../../src/components/NormalEliteBoxplot.tsx)、[標準化ステータス比較](../../src/components/NormalEliteStandardizedChart.tsx)、[ランク別の敵出現回数](../normal-elite-rank-spawns/README.md)。バブルチャートでは分析版 v2 からボスを選択できる。[分析版 v3 の「合算」](../normal-elite-bubbles/README.md#分析版-v3)では、1 区分のときはその区分の色、2 区分のときは紫、3 区分のときは「全敵」として濃いグレーを使う。ほかの図は通常敵とエリートを比較する。
 - [敵統計の散布図・個体プロット・箱ひげ図の外れ値](../../src/components/EnemyStatisticsPanel.tsx)、[回帰診断](../../src/components/EnemyRegressionDiagnostics.tsx)、[敵データベースの区分枠](../../src/components/EnemyDatabase.tsx)は [EnemyAnalysis.css](../../src/components/EnemyAnalysis.css) で参照する。[耐性保有率](../../src/components/EnemyImmunityRatios.tsx)は耐性ありの部分を区分別に塗る。
 - [経路図](../../src/components/InkPavilionRouteBoard.tsx)の[敵区分の割合帯 v2](../ink-pavilion/README.md#敵区分の割合帯-v2)と凡例。出現口を表す線と、保存済みの旧版の縞模様は既存の配色を維持する。
 - 条件の左右、オペレーターの職業、別の属性などを色で示す図には適用しない。
 
 ## 見本と変更時の確認
 
-[通常敵・エリート・ボスの確認用 PNG](../normal-elite-bubbles/examples/main-v2.png) は、[防御力・術耐性別の出現割合](../normal-elite-bubbles/README.md)の初期状態から「ボス」を追加し、「グラフ出力」でダウンロードしたもの。再生成時は集計版 v12、メインストーリー、出現回数、全範囲、防御力 100・術耐性 10 を選ぶ。色以外の値はこの見本の条件に依存する。
+[通常敵・エリート・ボスの確認用 PNG（分析版 v2）](../normal-elite-bubbles/examples/main-v2.png) は、[防御力・術耐性別の出現割合](../normal-elite-bubbles/README.md)の初期状態から「ボス」を追加し、「グラフ出力」でダウンロードしたもの。分析版 v3 で同じ 3 色を確認するときは「区分別」で 3 区分を選び、全範囲、防御力 100・術耐性 10 とする。色以外の値はこの見本の条件に依存する。
 
 [防御力の箱ひげ図](../normal-elite-stats/examples/main-defense-boxplot-v2.png)はメインストーリー・出現回数・箱とひげ、[標準化後の平均値](../normal-elite-standardized/examples/main-mean-chart-v1.png)はメインストーリー・出現回数・平均値で保存した確認用 PNG。いずれも通常敵とエリートの2区分で、バブルチャートと色をそろえる。
 

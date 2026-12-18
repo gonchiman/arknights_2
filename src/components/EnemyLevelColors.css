@@ -3,6 +3,8 @@
   --enemy-level-normal: #9F5130;
   --enemy-level-elite: #7C8794;
   --enemy-level-boss: #C79600;
+  --enemy-level-combined: #6D5299;
+  --enemy-level-all: #3E474D;
   --enemy-level-unknown: #A6ACB4;
   --enemy-level-hatch: repeating-linear-gradient(135deg, var(--enemy-level-unknown) 0 2px, var(--surface) 2px 4px);
 }
@@ -10,3 +12,5 @@
 .enemy-level-normal { color: var(--enemy-level-normal); }
 .enemy-level-elite { color: var(--enemy-level-elite); }
 .enemy-level-boss { color: var(--enemy-level-boss); }
+.enemy-level-combined { color: var(--enemy-level-combined); }
+.enemy-level-all { color: var(--enemy-level-all); }

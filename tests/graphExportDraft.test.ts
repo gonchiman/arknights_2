@@ -639,6 +639,54 @@ test('防御力・術耐性別の出現割合は表示区分7通りと区分指�
   }
 })
 
+test('防御力・術耐性別の出現割合のv3は区分別と合算の選択を復元し、版と設定の不整合を拒否する', t => {
+  const browser = mockBrowser(t)
+  const kind = 'normal-elite-bubbles'
+  const aggregationVersion = 'v12'
+  const returnView = { tab: kind, aggregationVersion } as const
+  const focus = { defense: 120, resistance: 50 }
+  const boss = { defense: 3000, resistance: 90 }
+  const data = {
+    reference: { count: 70, defenseMean: 240, defenseSd: 600, resistanceMean: 52, resistanceSd: 8 },
+    points: [
+      { ...focus, normal: 54, elite: 10, boss: 3 },
+      { ...boss, normal: 0, elite: 0, boss: 3 },
+    ],
+  }
+  const base = {
+    kind, aggregationVersion, analysisVersion: 'v3', data, title: '防御力・術耐性別の出現割合',
+    conditions: ['メインストーリー', '出現回数', '防御力 全範囲', '注目 防御力 120・術耐性 50'],
+  } as const
+  for (const mode of ['split', 'combined'] as const) {
+    for (const groups of [
+      ['normal'], ['elite'], ['boss'], ['normal', 'elite'], ['normal', 'boss'], ['elite', 'boss'], ['normal', 'elite', 'boss'],
+    ] as const) {
+      const document = { ...base, selection: { mode, groups, limit: 'all', focus } } as const
+      const draft = { sourceLab, document, returnView } satisfies GraphExportDraft
+      openGraphExport(draft)
+      const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
+      assert.deepEqual(readGraphExportDraft(id), draft)
+      assert.deepEqual(parseHashRoute(browser.history.replacedUrl), { view: kind, exportReturn: id })
+    }
+  }
+
+  const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
+  const selection = { mode: 'combined', groups: ['normal', 'elite'], limit: 'all', focus }
+  for (const invalid of [
+    { analysisVersion: 'v2', selection },
+    { selection: { ...selection, mode: undefined } },
+    { selection: { ...selection, mode: 'unknown' } },
+    ...[undefined, [], ['normal', 'normal'], ['unknown']].map(groups => ({ selection: { ...selection, groups } })),
+    { selection: { ...selection, focus: boss } },
+    { selection: { ...selection, groups: ['normal', 'boss'], limit: 2000, focus: boss } },
+  ]) {
+    browser.sessionStorage.setItem('arknights-graph-export:v1:' + id, JSON.stringify({
+      sourceLab, document: { ...base, ...invalid }, returnView,
+    }))
+    assert.equal(readGraphExportDraft(id), null, JSON.stringify(invalid))
+  }
+})
+
 test('術耐性スケーリングは選択中の基準値が揃えば一枚を保存でき、不足や不正な対象を拒否する', t => {
   const browser = mockBrowser(t)
   const kind = 'normal-elite-conversion'
