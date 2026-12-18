@@ -1,4 +1,4 @@
-import { normalizeNotebookMarks, type LabNote, type NotebookImage } from './labNotebook.ts'
+import { normalizeNotebookMarks, type LabNote, type LabNotebookKind, type NotebookImage } from './labNotebook.ts'
 import { isDiskNote, noteImages } from './labNotebookFile.ts'
 import type { LabId } from './routes'
 
@@ -64,10 +64,11 @@ function readDraft(raw: string): Version {
 
 export function openNotebookFiles(
   lab: LabId, disk: NotebookSnapshot | null, legacy: LabNote, store: Store | undefined, access: FileAccess,
+  kind: LabNotebookKind = 'notebook',
 ) {
   // Never overwrite v1/v2 or discard their images. The separate record holds an
   // unacknowledged write (also during pagehide), or just a migration marker.
-  const key = `arknights-lab-notebook-file-v1:${lab}`
+  const key = `arknights-lab-${kind}-file-v1:${lab}`
   const done = 'saved'
   let previous = store?.getItem(key) ?? null
   const draft = previous && previous !== done ? readDraft(previous) : null

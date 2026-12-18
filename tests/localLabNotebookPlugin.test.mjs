@@ -7,6 +7,7 @@ import test from 'node:test'
 import { createLocalLabNotebookMiddleware, localLabNotebookPlugin } from '../scripts/localLabNotebookPlugin.mjs'
 
 const endpoint = '/arknights_2/__local/lab-notebook'
+const scriptEndpoint = '/arknights_2/__local/lab-script'
 const notebook = endpoint + '?lab=normal-elite-lab'
 const attachment = notebook + '&file=images%2F001.png'
 const empty = { note: null, revision: null }
@@ -98,10 +99,39 @@ test('persists a lab note, serves its images, and rejects stale revisions', asyn
   assert.deepEqual((await send(notebook)).body, updated.body)
 })
 
+test('keeps scripts and lab notes separate even for the same lab and image filename', async t => {
+  const { send, save, sandbox } = await setup(t)
+  const notePath = endpoint + '?lab=physical-arts-lab'
+  const scriptPath = scriptEndpoint + '?lab=physical-arts-lab'
+  const file = '&file=images%2F001.png'
+  const note = await save(draft, {}, notePath)
+  assert.equal(note.status, 200)
+  assert.deepEqual((await send(scriptPath)).body, empty)
+  assert.equal((await send(scriptPath + file)).status, 404)
+  const scriptDraft = structuredClone(draft)
+  scriptDraft.note.units[0].text = '読み上げ原稿'
+  scriptDraft.images[0].data = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNgYAAAAAMAASsJTYQAAAAASUVORK5CYII='
+  const script = await save(scriptDraft, {}, scriptPath)
+  assert.equal(script.status, 200)
+  assert.deepEqual((await send(scriptPath)).body, script.body)
+  assert.deepEqual((await send(scriptPath + file)).body, Buffer.from(scriptDraft.images[0].data, 'base64'))
+  const directory = join(sandbox, 'Arknights Analyze Tool', 'スクリプト', '物理・術比較ラボ')
+  const markdown = await readFile(join(directory, 'notebook.md'), 'utf8')
+  assert.match(markdown, /^# 物理・術比較ラボ \/ スクリプト\n/)
+  assert.match(markdown, /読み上げ原稿/)
+  assert.equal((await save({ ...note.body, images: [] }, {}, scriptPath)).status, 409)
+  delete script.body.note.units[0].image
+  assert.equal((await save({ ...script.body, images: [] }, {}, scriptPath)).status, 200)
+  assert.equal((await send(scriptPath + file)).status, 404)
+  assert.deepEqual((await send(notePath)).body, note.body)
+  assert.deepEqual((await send(notePath + file)).body, Buffer.from(png, 'base64'))
+})
+
 test('rejects invalid lab IDs, image paths, media types, and malformed requests', async t => {
   const { send, save, origin, sandbox } = await setup(t)
   for (const response of await Promise.all([
     send(endpoint), send(endpoint + '?lab=__proto__'), send(endpoint + '?lab=../other'),
+    send(scriptEndpoint + '?lab=normal-elite-lab'), save(draft, {}, scriptEndpoint + '?lab=mech-accord-lab'),
     send(notebook + '&lab=physical-arts-lab'), send(notebook + '&path=x'),
     send(notebook + '&file=notebook.json'), send(notebook + '&file=images%2F..%2F001.png'),
     send(attachment + '&file=images%2F002.png'), save(draft, {}, attachment),
@@ -120,6 +150,7 @@ test('enforces same-origin reads and writes even if an earlier layer supplied CO
   const { send, save, sandbox } = await setup(t)
   for (const response of await Promise.all([
     send(notebook, { headers: { Origin: 'https://example.invalid' } }),
+    send(scriptEndpoint + '?lab=physical-arts-lab', { headers: { Origin: 'https://example.invalid' } }),
     send(attachment, { headers: { 'X-Arknights-Local-Write': '0' } }),
     send(notebook, { method: 'OPTIONS', headers: { Origin: 'https://example.invalid' } }),
     send(notebook, { method: 'POST' }),

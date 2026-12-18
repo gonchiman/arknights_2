@@ -1,4 +1,6 @@
-import { clampImagePercent, isNotebookUnit, type LabNote, type NotebookImage } from './labNotebook.ts'
+import {
+  clampImagePercent, isNotebookUnit, LAB_NOTEBOOK_TITLES, type LabNote, type LabNotebookKind, type NotebookImage,
+} from './labNotebook.ts'
 import type { LabId } from './routes.ts'
 
 export const LAB_NOTE_NAMES: Record<LabId, string> = {
@@ -67,8 +69,8 @@ function markdownText(text: string) {
     .replace(/^([ \t]*\d{1,9})([.)])(?=[ \t]|$)/gm, '$1\\$2')
 }
 
-export function renderLabMarkdown(lab: LabId, note: LabNote): string {
-  const blocks = [`# ${LAB_NOTE_NAMES[lab]} / ラボノート`]
+export function renderLabMarkdown(lab: LabId, note: LabNote, kind: LabNotebookKind = 'notebook'): string {
+  const blocks = [`# ${LAB_NOTE_NAMES[lab]} / ${LAB_NOTEBOOK_TITLES[kind]}`]
   note.units.forEach(({ image, text }, index) => {
     blocks.push(`## ユニット${index + 1}`)
     if (image && isNotebookImageFile(image.file)) {

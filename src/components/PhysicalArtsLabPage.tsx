@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import {
-  getLabNotebookItem, LAB_PATHS, MECH_ACCORD_LAB_ITEMS, NORMAL_ELITE_LAB_ITEMS, PHYSICAL_ARTS_CHILD_LABS, PHYSICAL_ARTS_LAB_GROUPS,
+  getLabNotebookItem, LAB_PATHS, LAB_SCRIPT_ITEM, MECH_ACCORD_LAB_ITEMS, NORMAL_ELITE_LAB_ITEMS, PHYSICAL_ARTS_CHILD_LABS, PHYSICAL_ARTS_LAB_GROUPS,
   STANDARD_PAGE_TITLES, type NavigationGroup, type NavigationItem,
 } from '../lib/navigation'
 import type { LabId } from '../lib/routes'
@@ -32,6 +32,8 @@ function LabPage({ page, theme, pages = [], pageGroups = [{ label: '', items: pa
   childLabs?: readonly NavigationItem[]
 }) {
   const parents = LAB_PATHS[page].slice(0, -1)
+  const tools = [getLabNotebookItem(page)]
+  if (page === 'physical-arts-lab') tools.push(LAB_SCRIPT_ITEM)
   return <PageLayout page={page} addressParents={parents.map(parent => parent.label)} className="lab-page">
     <PageOutputHeader band="breadcrumb">
       <PageBreadcrumbs parents={parents} current={STANDARD_PAGE_TITLES[page]} />
@@ -46,7 +48,7 @@ function LabPage({ page, theme, pages = [], pageGroups = [{ label: '', items: pa
         <path d="M9 3h6M10 3v7L4 19a1.3 1.3 0 0 0 1.1 2h13.8a1.3 1.3 0 0 0 1.1-2l-6-9V3M7 15h10" />
       </svg>
     } />
-    <LabSection label="ツール" groups={[{ label: '', items: [getLabNotebookItem(page)] }]}
+    <LabSection label="ツール" groups={[{ label: '', items: tools }]}
       icon={<LabNotebookIcon className="lab-icon" />} />
   </PageLayout>
 }

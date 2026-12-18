@@ -126,7 +126,7 @@ function isDc3Route(route: AppRoute): route is Dc3Route {
 }
 
 function isDirectoryOrLabInfoPage(view: AppRoute['view']) {
-  return view === 'home' || view === 'archive' || view === 'dc3-home' || view === 'lab-notebook'
+  return view === 'home' || view === 'archive' || view === 'dc3-home' || view === 'lab-notebook' || view === 'lab-script'
     || view === 'skill-stage-definitions'
     || view === 'physical-arts-lab' || view === 'normal-elite-lab' || view === 'mech-accord-lab'
 }
@@ -432,8 +432,9 @@ export default function App() {
           <Suspense fallback={<p className="calculator-loading" role="status">攻撃倍率分布を読み込み中…</p>}>
             <GgS3DistributionPage key={displayedRoute.exportReturn} exportReturn={displayedRoute.exportReturn} />
           </Suspense>
-        ) : displayedRoute.view === 'lab-notebook' ? (
-          <LabNotebookPage key={displayedRoute.lab} lab={displayedRoute.lab} />
+        ) : displayedRoute.view === 'lab-notebook' || displayedRoute.view === 'lab-script' ? (
+          <LabNotebookPage key={`${displayedRoute.view}:${displayedRoute.lab}`} lab={displayedRoute.lab}
+            kind={displayedRoute.view === 'lab-script' ? 'script' : 'notebook'} />
         ) : displayedRoute.view === 'skill-stage-definitions' ? (
           <Suspense fallback={<p className="calculator-loading" role="status">段階定義を読み込み中…</p>}>
             <SkillStageDefinitionsPage />

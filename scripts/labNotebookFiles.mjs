@@ -61,7 +61,7 @@ export async function readLabNotebookImage(directory, lab, file) {
   return { bytes, type: ext === 'jpg' ? 'image/jpeg' : 'image/' + ext }
 }
 
-// A lock per lab serializes revision checks and commits across Vite processes.
+// A lock per document serializes revision checks and commits across Vite processes.
 // Only remove a dead writer's unique marker, never a new writer's lock.
 async function acquireLock(directory) {
   const lock = join(directory, '.notebook.lock')
@@ -148,7 +148,7 @@ async function removeUnusedImages(directory, oldFiles, hashes) {
   }
 }
 
-export async function writeLabNotebook(directory, lab, payload) {
+export async function writeLabNotebook(directory, lab, payload, kind = 'notebook') {
   if (!Object.hasOwn(LAB_NOTE_NAMES, lab) || !isDiskNote(payload?.note, true) || !Array.isArray(payload.images)
       || (payload.revision !== null && typeof payload.revision !== 'string')) fail(400, 'Invalid notebook request')
   const note = structuredClone(payload.note)
@@ -168,7 +168,7 @@ export async function writeLabNotebook(directory, lab, payload) {
     const jsonTemp = temporary + '.json'
     const mdTemp = temporary + '.md'
     await createFile(jsonTemp, json, created)
-    await createFile(mdTemp, renderLabMarkdown(lab, note), created)
+    await createFile(mdTemp, renderLabMarkdown(lab, note, kind), created)
     // JSON is authoritative. Publish it only once all referenced files are ready.
     await rename(mdTemp, markdown)
     try { await rename(jsonTemp, join(directory, 'notebook.json')) }

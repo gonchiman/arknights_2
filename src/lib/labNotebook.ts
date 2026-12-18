@@ -1,5 +1,8 @@
 import type { LabId } from './routes.ts'
 
+export const LAB_NOTEBOOK_TITLES = { notebook: 'ラボノート', script: 'スクリプト' } as const
+export type LabNotebookKind = keyof typeof LAB_NOTEBOOK_TITLES
+
 export type NotebookImage = { id: number; name: string; width: number; height: number; file?: string }
 export type MarkerColor = 'yellow' | 'mint' | 'pink'
 // Offsets match the textarea's selectionStart and selectionEnd (UTF-16, end exclusive).
@@ -15,8 +18,8 @@ export type LabNote = {
 }
 type NoteStorage = Pick<Storage, 'getItem' | 'setItem'>
 
-// Keep a failed write available when switching labs within this tab.
-const unsaved = new Map<LabId, { draft: LabNote; base: string | null }>()
+// Keep failed writes separate when switching documents in the same tab.
+const unsaved = new Map<string, { draft: LabNote; base: string | null }>()
 
 function browserStorage(): NoteStorage | undefined {
   try {
@@ -223,16 +226,16 @@ export function addNotebookImages(note: LabNote, images: NotebookImage[], target
   return { ...note, units, active: units.length - 1, cursor: 0 }
 }
 
-export function openLabNotebook(lab: LabId, storage = browserStorage()) {
-  const key = `arknights-lab-notebook-v2:${lab}`
-  const pending = unsaved.get(lab)
+export function openLabNotebook(lab: LabId, storage = browserStorage(), kind: LabNotebookKind = 'notebook') {
+  const key = `arknights-lab-${kind}-v2:${lab}`
+  const pending = unsaved.get(key)
   let conflict = false
   let raw: string | null = null
   let saved: LabNote
   try {
     raw = pending ? pending.base : storage?.getItem(key) ?? null
     // Read v1 without modifying it, including when the notebook is only viewed.
-    saved = readNote(raw, raw === null ? storage?.getItem(`arknights-lab-notebook-v1:${lab}`) ?? null : null)
+    saved = readNote(raw, raw === null && kind === 'notebook' ? storage?.getItem(`arknights-lab-notebook-v1:${lab}`) ?? null : null)
   } catch {
     saved = readNote(null, null)
   }
@@ -250,7 +253,7 @@ export function openLabNotebook(lab: LabId, storage = browserStorage()) {
           if (JSON.stringify(other.units) !== JSON.stringify(saved.units) ||
               JSON.stringify(other.trash) !== JSON.stringify(saved.trash)) {
             conflict = true
-            unsaved.set(lab, { draft: next, base: raw })
+            unsaved.set(key, { draft: next, base: raw })
             return false
           }
         }
@@ -258,13 +261,13 @@ export function openLabNotebook(lab: LabId, storage = browserStorage()) {
         storage.setItem(key, record)
         raw = record
         saved = next
-        unsaved.delete(lab)
+        unsaved.delete(key)
         return true
       }
     } catch {
       // The page indicates that this is an in-memory draft only.
     }
-    unsaved.set(lab, { draft: next, base: raw })
+    unsaved.set(key, { draft: next, base: raw })
     return false
   }
 

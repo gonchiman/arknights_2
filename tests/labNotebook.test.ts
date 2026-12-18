@@ -22,6 +22,20 @@ function memoryStorage() {
   }
 }
 
+test('スクリプトは旧ノートを引き継がず、本文・画像・マーカー・ゴミ箱を独立して保存する', () => {
+  const storage = memoryStorage()
+  storage.setItem(previousKey, JSON.stringify({ text: '旧ノート' }))
+  const script = openLabNotebook(parent, storage, 'script')
+  assert.deepEqual(script.initial, empty)
+  const analysis = { ...empty, units: [{ text: '分析', image: all }] }
+  assert.ok(openLabNotebook(parent, storage).save(analysis))
+  const line = markNotebookText({ text: '台詞', image: elite }, 0, 2, 'mint')
+  const draft = removeNotebookUnit({ ...empty, imagePercent: 52, units: [line, { text: 'カット' }] }, 1)
+  assert.ok(script.save(draft))
+  assert.deepEqual(openLabNotebook(parent, storage, 'script').initial, draft)
+  assert.deepEqual(openLabNotebook(parent, storage).initial, analysis)
+})
+
 test('未記入のラボは空のユニット1つで始まり、開いただけでは保存しない', () => {
   const storage = memoryStorage()
   assert.deepEqual(openLabNotebook(parent, storage).initial, empty)
@@ -396,6 +410,7 @@ test('保存できない原稿をラボ移動後も保持し、再試行が成�
   }
   const draft = { ...empty, units: [{ text: '下書き', image: all }], cursor: 2, imagePercent: 38 }
   assert.equal(openLabNotebook(parent, blocked).save(draft), false)
+  assert.equal(openLabNotebook(parent, blocked, 'script').pending, false)
   assert.equal(openLabNotebook(child, blocked).pending, false)
   const storage = memoryStorage()
   const retry = openLabNotebook(parent, storage)

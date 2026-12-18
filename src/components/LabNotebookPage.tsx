@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProp
 import {
   addNotebookImages, addNotebookUnit, editNotebookText, markNotebookText, openLabNotebook,
   removeNotebookUnit, restoreNotebookUnit, swapNotebookUnits,
-  type DeletedNotebookUnit, type LabNote, type NotebookImage, type NotebookImageTarget, type MarkerColor,
+  type DeletedNotebookUnit, type LabNote, type LabNotebookKind, type NotebookImage, type NotebookImageTarget, type MarkerColor,
 } from '../lib/labNotebook'
 import { discardNotebookImages, storeNotebookImages } from '../lib/labNotebookImages'
 import { NotebookConflict, type NotebookOpening, type NotebookSession } from '../lib/labNotebookSync'
@@ -37,9 +37,11 @@ function restoreCursor(field: HTMLTextAreaElement, cursor: number) {
   }
 }
 
-export function LabNotebookPage({ lab }: { lab: LabId }) {
+export function LabNotebookPage({ lab, kind = 'notebook' }: { lab: LabId; kind?: LabNotebookKind }) {
+  const page = `lab-${kind}` as const
+  const title = STANDARD_PAGE_TITLES[page]
   const parents = LAB_PATHS[lab]
-  const [browser] = useState(() => openLabNotebook(lab))
+  const [browser] = useState(() => openLabNotebook(lab, undefined, kind))
   const [session, setSession] = useState<NotebookSession | null | undefined>(() => isLocalApp() ? undefined : null)
   const [choice, setChoice] = useState<NotebookOpening>()
   const [error, setError] = useState('')
@@ -49,27 +51,27 @@ export function LabNotebookPage({ lab }: { lab: LabId }) {
     if (!isLocalApp()) return
     const controller = new AbortController()
     const { signal } = controller
-    readLocalNotebook(lab, browser.initial, signal).then(opening => {
+    readLocalNotebook(lab, kind, browser.initial, signal).then(opening => {
       if (signal.aborted) return
       if (opening?.conflict) setChoice(opening)
       else setSession(opening?.start() ?? null)
     }).catch(() => {
-      if (!signal.aborted) setError('ラボノートを開けませんでした。保存先とローカルサーバーを確認してください。')
+      if (!signal.aborted) setError(`${title}を開けませんでした。保存先とローカルサーバーを確認してください。`)
     })
     return () => controller.abort()
-  }, [lab, browser, retry])
+  }, [lab, kind, title, browser, retry])
 
   function choose(source: 'disk' | 'append') {
     try { setSession(choice!.start(source)) }
     catch { setError('ブラウザーの下書きを保護できませんでした。開き直してください。') }
   }
 
-  return <PageLayout page="lab-notebook" className="lab-notebook-page" addressParents={parents.map(parent => parent.label)}>
+  return <PageLayout page={page} className="lab-notebook-page" addressParents={parents.map(parent => parent.label)}>
     <PageOutputHeader band="breadcrumb">
-      <PageBreadcrumbs parents={parents} current={STANDARD_PAGE_TITLES['lab-notebook']} />
+      <PageBreadcrumbs parents={parents} current={title} />
     </PageOutputHeader>
     {session !== undefined
-      ? <LabNotebookEditor lab={lab} browser={browser} session={session ?? undefined} />
+      ? <LabNotebookEditor lab={lab} kind={kind} browser={browser} session={session ?? undefined} />
       : <div className="lab-notebook-opening">
         {error ? <>
           <span role="alert">{error}</span>
@@ -79,19 +81,20 @@ export function LabNotebookPage({ lab }: { lab: LabId }) {
             setRetry(value => value + 1)
           }}>再試行</button>
         </> : choice ? <>
-          <span>ファイルとこのブラウザーの両方にノートがあります。</span>
+          <span>ファイルとこのブラウザーの両方に{title}があります。</span>
           <button className="button secondary" onClick={() => choose('disk')}>ファイルを開く</button>
           <button className="button secondary" onClick={() => choose('append')}>ブラウザーの内容を末尾に追加</button>
-        </> : <span role="status">ノートを読み込み中…</span>}
+        </> : <span role="status">{title}を読み込み中…</span>}
       </div>}
   </PageLayout>
 }
 
-function LabNotebookEditor({ lab, browser, session }: {
-  lab: LabId; browser: ReturnType<typeof openLabNotebook>; session?: NotebookSession
+function LabNotebookEditor({ lab, kind, browser, session }: {
+  lab: LabId; kind: LabNotebookKind; browser: ReturnType<typeof openLabNotebook>; session?: NotebookSession
 }) {
+  const title = STANDARD_PAGE_TITLES[`lab-${kind}`]
   const notebook = session ?? browser
-  const [readImage] = useState(() => imageReader(lab, session))
+  const [readImage] = useState(() => imageReader(lab, kind, session))
   const draft = useRef(notebook.initial)
   // Keep uncontrolled editors and their undo histories with their units when the order changes.
   const [rows, setRows] = useState(() => notebook.initial.units.map((unit, key) => ({ unit, key })))
@@ -115,13 +118,13 @@ function LabNotebookEditor({ lab, browser, session }: {
 
   // A tab is a reusable destination only while it displays this lab's notebook.
   useLayoutEffect(() => {
-    const target = labNotebookTarget(lab)
+    const target = labNotebookTarget(lab, kind)
     if (window.name && window.name !== target) return
     window.name = target
     return () => {
       if (window.name === target) window.name = ''
     }
-  }, [lab])
+  }, [lab, kind])
 
   const save = useCallback(() => {
     window.clearTimeout(timer.current)
@@ -149,12 +152,12 @@ function LabNotebookEditor({ lab, browser, session }: {
       draft.current.trash?.forEach(entry => referenced.add(entry.unit.image?.id))
       const unused = retiredImages.current.filter(image => !referenced.has(image.id))
       retiredImages.current = []
-      if (unused.length) void discardNotebookImages(unused).catch(console.warn)
+      if (unused.length) void discardNotebookImages(unused, kind).catch(console.warn)
     }
     setSaveError(browser.conflict
       ? '別のタブで更新されたため未保存です。再読み込みの前に編集中の本文をコピーしてください。'
       : dirty.current ? '未保存' : '')
-  }, [browser, session])
+  }, [browser, session, kind])
 
   useLayoutEffect(() => {
     if (notebook.pending) save()
@@ -291,7 +294,7 @@ function LabNotebookEditor({ lab, browser, session }: {
   }
 
   function emptyTrash() {
-    if (!trash.length || !window.confirm(`このラボのゴミ箱にある${trash.length}件のユニットを完全に削除しますか？\nこの操作は取り消せません。`)) return
+    if (!trash.length || !window.confirm(`${title}のゴミ箱にある${trash.length}件のユニットを完全に削除しますか？\nこの操作は取り消せません。`)) return
     for (const { unit } of trash) {
       if (!session && unit.image) retiredImages.current.push(unit.image)
     }
@@ -307,9 +310,9 @@ function LabNotebookEditor({ lab, browser, session }: {
     setLoading(true)
     setError('')
     try {
-      const images = await storeNotebookImages(files)
+      const images = await storeNotebookImages(files, kind)
       if (!fields.current) {
-        await discardNotebookImages(images)
+        await discardNotebookImages(images, kind)
         return
       }
       const previous = draft.current
@@ -372,7 +375,7 @@ function LabNotebookEditor({ lab, browser, session }: {
         {loading && <span role="status">画像を読み込み中…</span>}
         {error && <span role="alert">{error}</span>}
         {!saveError && <span className="lab-notebook-storage" role="status"
-          title={session ? `ドキュメント / Arknights Analyze Tool / ラボノート / ${STANDARD_PAGE_TITLES[lab]}` : undefined}>
+          title={session ? `ドキュメント / Arknights Analyze Tool / ${title} / ${STANDARD_PAGE_TITLES[lab]}` : undefined}>
           {!session ? 'ブラウザー保存' : saving ? 'ファイルに保存中…' : session.saved ? 'ファイルに保存済み' : 'ファイル保存'}
         </span>}
       </LabNotebookDropZone>

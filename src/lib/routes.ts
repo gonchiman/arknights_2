@@ -23,6 +23,7 @@ export const LAB_HASHES = {
   'mech-accord-lab': MECH_ACCORD_LAB_HASH,
 } as const
 export type LabId = keyof typeof LAB_HASHES
+export const LAB_SCRIPT_HASH = `${LAB_HASHES['physical-arts-lab']}/script`
 export const SKILL_STAGE_DEFINITIONS_HASH = '#/labs/physical-arts/skill-stage-definitions'
 export const PHYSICAL_ARTS_VOTES_HASH = '#/labs/physical-arts/votes'
 export const PHYSICAL_ARTS_OPERATOR_COVERAGE_HASH = '#/labs/physical-arts/operator-coverage'
@@ -55,6 +56,7 @@ export type AppRoute =
   | { view: 'home' }
   | { view: LabId }
   | { view: 'lab-notebook'; lab: LabId }
+  | { view: 'lab-script'; lab: 'physical-arts-lab' }
   | { view: 'skill-stage-definitions' }
   | { view: PhysicalArtsAnalysisView; exportReturn?: string }
   | { view: 'physical-arts-operator-coverage'; conditions?: Partial<PhysicalArtsVoteConditions>; exportReturn?: string }
@@ -269,6 +271,7 @@ export function parseHashRoute(hash: string): AppRoute {
     if (hash === LAB_HASHES[lab]) return { view: lab }
     if (hash === createLabNotebookHash(lab)) return { view: 'lab-notebook', lab }
   }
+  if (hash === LAB_SCRIPT_HASH) return { view: 'lab-script', lab: 'physical-arts-lab' }
   if (hash === SKILL_STAGE_DEFINITIONS_HASH) return { view: 'skill-stage-definitions' }
   if (hash === GRAPH_EXPORT_HASH) return { view: 'graph-export', draftId: null }
   if (hash.startsWith(`${GRAPH_EXPORT_HASH}?`)) {
