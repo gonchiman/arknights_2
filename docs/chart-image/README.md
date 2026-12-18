@@ -235,7 +235,9 @@ await saveComparisonChartImage({
 
 [標準化ステータス比較](../normal-elite-standardized/README.md)は、通常敵とエリートの HP・防御力・術耐性を選択中の集計条件と代表値で出力する。[ダンベルチャート](../normal-elite-standardized/examples/main-mean-chart-v1.png)は画面と同じ系列、共通の Z スコア軸、差の列を持つ。[テーブル](../normal-elite-standardized/examples/main-mean-table-v1.png)は元の値と Z スコアの見出しを分け、両群の値と差を表示する。どちらもグラフ出力から戻ると元のタブ、代表値、集計範囲、単位、設定の開閉を復元する。
 
-[防御力・術耐性のZスコア換算](../normal-elite-conversion/README.md#画像出力)では、グラフ出力を開いた時点の件数・平均・母標準偏差を保持する。[画像出力](../../src/components/GraphExportConversion.tsx)では画面と同じ換算式、入力した術耐性、換算防御力、共通のZスコアを表示する。[グラフ](../normal-elite-conversion/examples/main-chart-v1.png)では入力値を丸、平均値をひし形で示し、[テーブル](../normal-elite-conversion/examples/main-table-v1.png)では入力値の行を強調する。既定のファイル名には表示形式・集計条件・術耐性・集計版・分析版が入る。「分析結果に戻る」で表示形式、集計条件、入力値、設定と計算の内訳の開閉を復元する。
+[防御力・術耐性のZスコア換算](../normal-elite-conversion/README.md#画像出力)では、グラフ出力を開いた時点の件数・平均・母標準偏差を保持する。[画像出力](../../src/components/GraphExportConversion.tsx)では初期状態で画面と同じ換算式、入力した術耐性、換算防御力、共通のZスコアを表示する。[グラフ](../normal-elite-conversion/examples/main-chart-v1.png)では入力値を丸、平均値をひし形で示し、[テーブル](../normal-elite-conversion/examples/main-table-v1.png)では入力値の行を強調する。グラフの「表示項目」では入力値と平均値を個別に切り替える。自動ファイル名には表示形式・集計条件・集計版・分析版を含め、入力値を表示する場合にだけ術耐性の値を含める。「分析結果に戻る」で表示形式、集計条件、入力値、設定と計算の内訳の開閉を復元する。
+
+[Zスコア換算の一括保存](../normal-elite-conversion/README.md#敵の4条件を一括保存)では、[箱ひげ図と共通の出力対象・プレビュー操作](../../src/components/GraphExportFolderBatch.tsx)を使う。「全4条件」を選ぶと、集計範囲・集計単位・入力した術耐性を保ち、選んだ表示形式で敵の条件ごとに1枚ずつ PNG を保存する。
 
 [メインストーリーの出現敵一覧](../main-story-spawn-table-image/README.md)からは、出現一覧と章別の表・棒グラフを出力できる。出現一覧では開始行・終了行と行・列の強調を「出力設定」で指定する。専用フォルダーを使う場合は `Arknights Analyze Tool` の直下に保存する。
 

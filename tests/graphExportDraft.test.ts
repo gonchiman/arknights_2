@@ -8,6 +8,7 @@ import {
 } from '../src/lib/inkPavilionRouteClasses.ts'
 import { RELATIVE_DAMAGE_MARGIN_BIN_WIDTH } from '../src/lib/physicalArtsRelativeDamageMargin.ts'
 import { normalEliteBoxplotDocuments } from '../src/lib/normalEliteBoxplot.ts'
+import { CONVERSION_ENEMIES, conversionDocuments } from '../src/lib/normalEliteConversion.ts'
 import { NORMAL_ELITE_METRICS } from '../src/lib/normalEliteStats.ts'
 import { DEFAULT_NORMAL_ELITE_SELECTION } from '../src/lib/normalEliteStatsTable.ts'
 import { parseHashRoute } from '../src/lib/routes.ts'
@@ -447,6 +448,30 @@ test('防御力・術耐性のZスコア換算は入力値・基準値と設定�
     assert.deepEqual(parseHashRoute(browser.history.replacedUrl), { view: kind, exportReturn: id })
     assert.equal(graphExportReturnHash(id, aggregationVersion, kind), browser.history.replacedUrl)
 
+    const otherReferences = Object.fromEntries(CONVERSION_ENEMIES.filter(([enemy]) => enemy !== selection.enemy)
+      .map(([enemy], i) => [enemy, { ...reference, defenseMean: 100 + i }]))
+    const batch = { ...draft, document: { ...document, otherReferences } }
+    openGraphExport(batch)
+    const batchId = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
+    const restored = readGraphExportDraft(batchId)
+    assert.deepEqual(restored, batch)
+    assert.ok(restored?.document.kind === kind)
+    const documents = conversionDocuments(restored.document)
+    assert.equal(documents.length, CONVERSION_ENEMIES.length)
+    assert.deepEqual(documents.find(item => item.selection.enemy === selection.enemy), document)
+    assert.deepEqual(restored.document.selection, selection)
+    for (const invalid of [
+      null, {}, [], { ...otherReferences, normal: undefined }, { ...otherReferences, [selection.enemy]: reference },
+      { ...otherReferences, normal: undefined, boss: reference },
+      { ...otherReferences, normal: { ...reference, count: 0 } },
+      { ...otherReferences, both: { ...reference, resistanceSd: 0 } },
+    ]) {
+      browser.sessionStorage.setItem('arknights-graph-export:v1:' + batchId, JSON.stringify({
+        ...draft, document: { ...document, otherReferences: invalid },
+      }))
+      assert.equal(readGraphExportDraft(batchId), null)
+    }
+
     for (const invalid of [
       { sourceLab: 'other' },
       { returnView: { ...returnView, tab: 'normal-elite-standardized' } },
@@ -455,6 +480,7 @@ test('防御力・術耐性のZスコア換算は入力値・基準値と設定�
       { returnView: { ...returnView, detailOpen: 'false' } },
       { document: { ...document, analysisVersion: 'v2' } },
       { document: { ...document, conditions: [] } },
+      { document: { ...document, conditions: [conditions[0], conditions[1], '通常敵'] } },
       ...[{ enemy: 'boss' }, { mode: 'boxplot' }, { resistance: 101 }, { resistance: 5.5 }]
         .map(change => ({ document: { ...document, selection: { ...selection, ...change } } })),
       ...[{ count: 0 }, { defenseMean: null }, { defenseSd: -1 }, { resistanceSd: 0 }]

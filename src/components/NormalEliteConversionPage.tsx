@@ -2,8 +2,8 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { openGraphExport, readGraphExportDraft } from '../lib/graphExportDraft'
 import { NORMAL_ELITE_CONVERSION_ITEM } from '../lib/navigation'
 import {
-  buildConversionReference, CONVERSION_ENEMIES, CONVERSION_VERSION, CONVERSION_VIEWS, formatConversionNumber as fmt,
-  formatConversionZ, getConversion, type ConversionReference, type ConversionSelection,
+  buildConversionReference, buildOtherConversionReferences, CONVERSION_ENEMIES, CONVERSION_VERSION, CONVERSION_VIEWS,
+  formatConversionNumber as fmt, formatConversionZ, getConversion, type ConversionReference, type ConversionSelection,
 } from '../lib/normalEliteConversion'
 import { NORMAL_ELITE_AGGREGATION_VERSION } from '../lib/normalEliteStats'
 import { normalEliteCountLabel, NORMAL_ELITE_UNITS } from '../lib/normalEliteStatsTable'
@@ -109,7 +109,7 @@ export default function NormalEliteConversionPage({ exportReturn }: { exportRetu
   }
 
   function openOutput() {
-    if (!reference || status) return
+    if (!population || !reference || status) return
     const aggregationVersion = NORMAL_ELITE_AGGREGATION_VERSION
     setExportFailed(false)
     try {
@@ -119,6 +119,7 @@ export default function NormalEliteConversionPage({ exportReturn }: { exportRetu
         document: {
           kind: PAGE, title: TITLE, aggregationVersion, analysisVersion: CONVERSION_VERSION,
           selection: { scope, unit, enemy, resistance, mode }, reference,
+          otherReferences: buildOtherConversionReferences(population.rows, population.counts, unit, enemy),
           conditions: [ENEMY_AGGREGATION_SCOPE_LABELS[scope], viewLabel(NORMAL_ELITE_UNITS, unit), enemyLabel],
         },
       })
