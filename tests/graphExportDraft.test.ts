@@ -529,6 +529,75 @@ test('Zスコア換算は2～4対象の全組み合わせを復元し、重ね�
   }
 })
 
+test('防御力・術耐性別の出現割合は表示区分7通りと区分指定のない既存のv2で全座標・基準値・注目点を復元する', t => {
+  const browser = mockBrowser(t)
+  const kind = 'normal-elite-bubbles'
+  const aggregationVersion = 'v12'
+  const returnView = { tab: kind, aggregationVersion } as const
+  const reference = { count: 9, defenseMean: 1300, defenseSd: 800, resistanceMean: 40, resistanceSd: 20 }
+  const points = [
+    { defense: 100, resistance: 10, normal: 2, elite: 0, boss: 0 },
+    { defense: 1300, resistance: 40, normal: 0, elite: 5, boss: 0 },
+    { defense: 2500, resistance: 70, normal: 0, elite: 0, boss: 2 },
+  ]
+  const data = { reference, points }
+  const v1Data = { reference, points: points.slice(0, 2).map(({ boss, ...point }) => point) }
+  const normal = { defense: 100, resistance: 10 }
+  const elite = { defense: 1300, resistance: 40 }
+  const boss = { defense: 2500, resistance: 70 }
+  for (const selection of [
+    // Existing v2 drafts omit groups and can focus any of the three groups.
+    { limit: 'all', focus: normal },
+    { limit: 500, focus: normal },
+    { limit: 2000, focus: elite },
+    { limit: 'all', focus: boss },
+    { limit: 'all', focus: null },
+    { limit: 500, groups: ['normal'], focus: normal },
+    { limit: 2000, groups: ['elite'], focus: elite },
+    { limit: 'all', groups: ['boss'], focus: boss },
+    { limit: 2000, groups: ['normal', 'elite'], focus: elite },
+    { limit: 'all', groups: ['normal', 'boss'], focus: boss },
+    { limit: 'all', groups: ['elite', 'boss'], focus: null },
+    { limit: 'all', groups: ['normal', 'elite', 'boss'], focus: normal },
+  ] as const) {
+    const { limit, focus } = selection
+    const range = limit === 'all' ? '全範囲' : `0～${limit.toLocaleString('ja-JP')}`
+    const document = {
+      kind, aggregationVersion, analysisVersion: 'v2', selection, data, title: '防御力・術耐性別の出現割合',
+      conditions: ['メインストーリー', '出現回数', `防御力 ${range}`,
+        focus ? `注目 防御力 ${focus.defense.toLocaleString('ja-JP')}・術耐性 ${focus.resistance}` : '注目なし'],
+    } as const
+    const draft = { sourceLab, document, returnView } satisfies GraphExportDraft
+    openGraphExport(draft)
+    const id = new URLSearchParams(browser.location.hash.split('?')[1]).get('draft')!
+    assert.deepEqual(readGraphExportDraft(id), draft)
+    assert.deepEqual(parseHashRoute(browser.history.replacedUrl), { view: kind, exportReturn: id })
+    assert.equal(graphExportReturnHash(id, aggregationVersion, kind), browser.history.replacedUrl)
+
+    for (const invalid of [
+      { sourceLab: 'other' },
+      { returnView: { ...returnView, tab: 'normal-elite-conversion' } },
+      { returnView: { ...returnView, aggregationVersion: 'v11' } },
+      { document: { ...document, analysisVersion: 'v1', data: v1Data } },
+      { document: { ...document, analysisVersion: 'v1' } },
+      { document: { ...document, data: v1Data } },
+      { document: { ...document, data: { reference, points: [{ ...points[0], boss: undefined }, ...points.slice(1)] } } },
+      { document: { ...document, conditions: document.conditions.slice(0, 3) } },
+      { document: { ...document, data: { reference, points: [] } } },
+      { document: { ...document, data: { reference: { ...reference, defenseSd: 0 }, points } } },
+      { document: { ...document, selection: { limit: 1000, focus: null } } },
+      { document: { ...document, selection: { limit: 2000, focus: boss } } },
+      { document: { ...document, selection: { limit: 'all', focus: { defense: 100, resistance: 40 } } } },
+      ...[[], ['unknown'], ['normal', 'unknown'], ['boss', 'boss']]
+        .map(groups => ({ document: { ...document, selection: { limit: 'all', groups, focus: null } } })),
+      { document: { ...document, selection: { limit: 'all', groups: ['normal', 'elite'], focus: boss } } },
+    ]) {
+      browser.sessionStorage.setItem('arknights-graph-export:v1:' + id, JSON.stringify({ ...draft, ...invalid }))
+      assert.equal(readGraphExportDraft(id), null)
+    }
+  }
+})
+
 test('Zスコア換算は選択中の基準値が揃えば一枚を保存でき、不足や不正な対象を拒否する', t => {
   const browser = mockBrowser(t)
   const kind = 'normal-elite-conversion'

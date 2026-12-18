@@ -13,6 +13,7 @@ export const NORMAL_ELITE_LAB_HASH = '#/labs/physical-arts/normal-elite'
 export const NORMAL_ELITE_STATS_HASH = `${NORMAL_ELITE_LAB_HASH}/stats`
 export const NORMAL_ELITE_STANDARDIZED_HASH = `${NORMAL_ELITE_LAB_HASH}/standardized`
 export const NORMAL_ELITE_CONVERSION_HASH = `${NORMAL_ELITE_LAB_HASH}/z-score`
+export const NORMAL_ELITE_BUBBLES_HASH = `${NORMAL_ELITE_LAB_HASH}/bubbles`
 export const MECH_ACCORD_LAB_HASH = '#/labs/physical-arts/mech-accord'
 export const GG_S3_DISTRIBUTION_HASH = `${MECH_ACCORD_LAB_HASH}/gg-s3-distribution`
 export const LAB_HASHES = {
@@ -31,7 +32,8 @@ export const PHYSICAL_ARTS_ENEMY_STAT_LEVEL_HASH = '#/labs/physical-arts/enemy-s
 
 type PhysicalArtsAnalysisView = 'physical-arts-votes' | 'physical-arts-enemy-damage'
   | 'physical-arts-relative-damage-margin' | 'physical-arts-enemy-damage-totals'
-  | 'normal-elite-stats' | 'normal-elite-standardized' | 'normal-elite-conversion' | 'gg-s3-distribution'
+  | 'normal-elite-stats' | 'normal-elite-standardized' | 'normal-elite-conversion' | 'normal-elite-bubbles'
+  | 'gg-s3-distribution'
 
 export interface PhysicalArtsVoteConditions {
   aggregationVersion: string
@@ -278,6 +280,7 @@ export function parseHashRoute(hash: string): AppRoute {
     ?? parsePhysicalArtsAnalysisRoute(hash, NORMAL_ELITE_STATS_HASH, 'normal-elite-stats')
     ?? parsePhysicalArtsAnalysisRoute(hash, NORMAL_ELITE_STANDARDIZED_HASH, 'normal-elite-standardized')
     ?? parsePhysicalArtsAnalysisRoute(hash, NORMAL_ELITE_CONVERSION_HASH, 'normal-elite-conversion')
+    ?? parsePhysicalArtsAnalysisRoute(hash, NORMAL_ELITE_BUBBLES_HASH, 'normal-elite-bubbles')
     ?? parsePhysicalArtsAnalysisRoute(hash, GG_S3_DISTRIBUTION_HASH, 'gg-s3-distribution')
   if (physicalArtsAnalysis) return physicalArtsAnalysis
   if (hash === PHYSICAL_ARTS_OPERATOR_COVERAGE_HASH) return { view: 'physical-arts-operator-coverage' }

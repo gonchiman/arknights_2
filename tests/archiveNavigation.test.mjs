@@ -11,8 +11,8 @@ import {
   PHYSICAL_ARTS_VOTES_ITEM, PRIMARY_NAV_GROUPS, getStandardPageTitle,
 } from '../src/lib/navigation.ts'
 import {
-  GG_S3_DISTRIBUTION_HASH, MECH_ACCORD_LAB_HASH, NORMAL_ELITE_CONVERSION_HASH, NORMAL_ELITE_LAB_HASH, NORMAL_ELITE_STANDARDIZED_HASH,
-  NORMAL_ELITE_STATS_HASH, parseHashRoute,
+  GG_S3_DISTRIBUTION_HASH, MECH_ACCORD_LAB_HASH, NORMAL_ELITE_BUBBLES_HASH, NORMAL_ELITE_CONVERSION_HASH,
+  NORMAL_ELITE_LAB_HASH, NORMAL_ELITE_STANDARDIZED_HASH, NORMAL_ELITE_STATS_HASH, parseHashRoute,
 } from '../src/lib/routes.ts'
 
 let server, HomePage, AppSidebar, ArchivePage, Dc3HomePage, NavigationDirectory
@@ -111,25 +111,30 @@ test('通常敵・エリート耐久力比較ラボは研究テーマと親へ�
   assert.match(markup, /aria-current="page">通常敵・エリート耐久力比較ラボ</)
   assert.match(markup, /aria-label="ホーム \/ 物理・術比較ラボ \/ 通常敵・エリート耐久力比較ラボの場所をコピー"/)
   assert.match(markup, /aria-label="ホーム \/ 物理・術比較ラボ \/ 通常敵・エリート耐久力比較ラボ \/ 分析ページの場所をコピー"/)
-  assert.match(markup, /<h2>分析ページ<\/h2>.*>ステータス比較<\/a><ul><li><a[^>]*>標準化ステータス比較<\/a><\/li><li><a[^>]*>防御力・術耐性のZスコア換算<\/a>/)
+  assert.match(markup, /<h2>分析ページ<\/h2>.*>ステータス比較<\/a><ul><li><a[^>]*>標準化ステータス比較<\/a><\/li><li><a[^>]*>防御力・術耐性のZスコア換算<\/a><\/li><li><a[^>]*>防御力・術耐性別の出現割合<\/a>/)
   assert.match(markup, /aria-label="ホーム \/ 物理・術比較ラボ \/ 通常敵・エリート耐久力比較ラボ \/ ツールの場所をコピー"/)
   assert.match(markup, /<h2>ツール<\/h2>.*ラボノート<\/a>/)
   assert.deepEqual(linkTargets(NormalEliteLabPage), [
     '#/', '#/labs/physical-arts', NORMAL_ELITE_STATS_HASH, NORMAL_ELITE_STANDARDIZED_HASH, NORMAL_ELITE_CONVERSION_HASH,
-    '#/labs/physical-arts/normal-elite/notebook',
+    NORMAL_ELITE_BUBBLES_HASH, '#/labs/physical-arts/normal-elite/notebook',
   ])
   assert.doesNotMatch(markup, /<h2>子ラボ<\/h2>/)
 })
 
-test('防御力・術耐性のZスコア換算は親ラボ・子ラボ経由のパンくずと子ラボのノートを表示する', async () => {
-  const { default: Page } = await server.ssrLoadModule('/src/components/NormalEliteConversionPage.tsx')
-  assert.deepEqual(linkTargets(Page), ['#/', '#/labs/physical-arts', NORMAL_ELITE_LAB_HASH, NORMAL_ELITE_LAB_HASH + '/notebook'])
-  const markup = renderToStaticMarkup(createElement(Page))
-  assert.match(markup, /aria-current="page">防御力・術耐性のZスコア換算</)
-  const path = 'ホーム / 物理・術比較ラボ / 通常敵・エリート耐久力比較ラボ / 防御力・術耐性のZスコア換算'
-  const labels = [...markup.matchAll(/aria-label="([^"]+の場所をコピー)"/g)].map(match => match[1])
-  assert.deepEqual(labels.slice(0, 2), [path + 'の場所をコピー', path + ' / 設定の場所をコピー'])
-})
+for (const [name, title] of [
+  ['NormalEliteConversionPage', '防御力・術耐性のZスコア換算'],
+  ['NormalEliteBubblesPage', '防御力・術耐性別の出現割合'],
+]) {
+  test(`${title}は親ラボ・子ラボ経由のパンくずと子ラボのノートを表示する`, async () => {
+    const { default: Page } = await server.ssrLoadModule(`/src/components/${name}.tsx`)
+    assert.deepEqual(linkTargets(Page), ['#/', '#/labs/physical-arts', NORMAL_ELITE_LAB_HASH, NORMAL_ELITE_LAB_HASH + '/notebook'])
+    const markup = renderToStaticMarkup(createElement(Page))
+    assert.ok(markup.includes(`aria-current="page">${title}<`))
+    const path = `ホーム / 物理・術比較ラボ / 通常敵・エリート耐久力比較ラボ / ${title}`
+    const labels = [...markup.matchAll(/aria-label="([^"]+の場所をコピー)"/g)].map(match => match[1])
+    assert.deepEqual(labels.slice(0, 2), [path + 'の場所をコピー', path + ' / 設定の場所をコピー'])
+  })
+}
 
 test('Zスコア換算は常に4本の選択欄を表示し、通常敵とエリートを初期選択する', async () => {
   const { default: Page } = await server.ssrLoadModule('/src/components/NormalEliteConversionPage.tsx')
@@ -154,7 +159,9 @@ test('ラボ内のパンくずだけに所属ラボのノートを開くリン�
       'physical-arts-relative-damage-margin', 'physical-arts-enemy-damage-totals', 'physical-arts-enemy-damage',
       'physical-arts-enemy-stat-level',
     ]],
-    [NORMAL_ELITE_LAB_HASH + '/notebook', ['normal-elite-stats', 'normal-elite-standardized', 'normal-elite-conversion']],
+    [NORMAL_ELITE_LAB_HASH + '/notebook', [
+      'normal-elite-stats', 'normal-elite-standardized', 'normal-elite-conversion', 'normal-elite-bubbles',
+    ]],
     [MECH_ACCORD_LAB_HASH + '/notebook', ['gg-s3-distribution']],
   ]
   const targets = new Set()
@@ -292,7 +299,7 @@ test('保管庫から全ての保管対象を重複なく開け、ホームに�
   assert.ok(targets.includes('#/'))
   const outsideArchive = [
     'physical-arts-lab', 'normal-elite-lab', 'normal-elite-stats', 'normal-elite-standardized', 'normal-elite-conversion',
-    'mech-accord-lab', 'gg-s3-distribution',
+    'normal-elite-bubbles', 'mech-accord-lab', 'gg-s3-distribution',
     'attribute-effects', 'physical-arts-votes', 'physical-arts-operator-coverage',
     'physical-arts-relative-damage-margin', 'physical-arts-enemy-damage-totals', 'physical-arts-enemy-damage',
     'physical-arts-enemy-stat-level', 'skill-stage-definitions', 'main-enemy-spawns',

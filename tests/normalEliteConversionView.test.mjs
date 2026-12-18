@@ -139,6 +139,9 @@ test('選択した換算線だけをグラフ・表・1枚の画像に同じ順�
     const output = renderToStaticMarkup(image.chart({ width: 928, height: 350 }))
     for (const svg of [screen, output]) {
       assert.deepEqual([...svg.matchAll(/data-enemy="([^"]+)"/g)].map(match => match[1]), keys)
+      for (const key of keys.filter(key => key === 'normal' || key === 'elite')) {
+        assert.ok(svg.includes('stroke="var(--enemy-level-' + key + ')"'))
+      }
       assert.equal((svg.match(/<circle /g) ?? []).length, keys.length)
       assert.doesNotMatch(svg, /NaN|Infinity|undefined/)
     }

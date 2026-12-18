@@ -39,18 +39,13 @@ export function useNormalEliteComparison({ scope, unit }: Conditions) {
   return { stats, disabled, status: status ?? (empty ? <p role="status">比較に使える出現データがありません。</p> : null) }
 }
 
-export function NormalEliteSettings({ title, version, selection, change, disabled, children }: {
+interface SettingsFrameProps {
   title: string
   version: string
-  selection: Conditions
-  change: (next: Partial<Conditions>) => void
-  disabled: boolean
   children: ReactNode
-}) {
-  const unitName = useId()
-  const { scope, unit, settingsOpen } = selection
-  const scopeLabel = ENEMY_AGGREGATION_SCOPE_LABELS[scope]
-  const unitLabel = viewLabel(NORMAL_ELITE_UNITS, unit)
+}
+
+export function NormalEliteSettingsFrame({ title, version, conditions, children }: SettingsFrameProps & { conditions: ReactNode }) {
   return <>
     <PageOutputHeader band="breadcrumb">
       <PageBreadcrumbs parents={PARENTS} current={title} />
@@ -58,21 +53,34 @@ export function NormalEliteSettings({ title, version, selection, change, disable
     <section aria-label={SETTINGS}>
       <PageOutputHeader band="section" segments={[SETTINGS]}><h2>{SETTINGS}</h2></PageOutputHeader>
       <div className="normal-elite-conditions">
-        <EnemyAggregationFields open={settingsOpen} onOpenChange={settingsOpen => change({ settingsOpen })}
-          summary={[['集計範囲', scopeLabel], ['集計単位', unitLabel]]}>
-          <EnemyAggregationScopeSelector scope={scope} onChange={scope => change({ scope })} disabled={disabled} />
-          <fieldset className="enemy-chart-visibility enemy-analysis-scope" disabled={disabled}>
-            <legend>集計単位</legend>
-            <div>{NORMAL_ELITE_UNITS.map(([key, label]) =>
-              <label key={key} className={key === unit ? 'active' : ''}>
-                <input type="radio" name={unitName} value={key} checked={key === unit} onChange={() => change({ unit: key })} />
-                <span>{label}</span>
-              </label>)}</div>
-          </fieldset>
-        </EnemyAggregationFields>
+        {conditions}
         <div className="normal-elite-versions"><span>集計版 {NORMAL_ELITE_AGGREGATION_VERSION}</span><span>分析版 {version}</span></div>
       </div>
       <div className="normal-elite-options">{children}</div>
     </section>
   </>
+}
+
+export function NormalEliteSettings({ selection, change, disabled, ...frame }: SettingsFrameProps & {
+  selection: Conditions
+  change: (next: Partial<Conditions>) => void
+  disabled: boolean
+}) {
+  const unitName = useId()
+  const { scope, unit, settingsOpen } = selection
+  const scopeLabel = ENEMY_AGGREGATION_SCOPE_LABELS[scope]
+  const unitLabel = viewLabel(NORMAL_ELITE_UNITS, unit)
+  const conditions = <EnemyAggregationFields open={settingsOpen} onOpenChange={settingsOpen => change({ settingsOpen })}
+    summary={[['集計範囲', scopeLabel], ['集計単位', unitLabel]]}>
+    <EnemyAggregationScopeSelector scope={scope} onChange={scope => change({ scope })} disabled={disabled} />
+    <fieldset className="enemy-chart-visibility enemy-analysis-scope" disabled={disabled}>
+      <legend>集計単位</legend>
+      <div>{NORMAL_ELITE_UNITS.map(([key, label]) =>
+        <label key={key} className={key === unit ? 'active' : ''}>
+          <input type="radio" name={unitName} value={key} checked={key === unit} onChange={() => change({ unit: key })} />
+          <span>{label}</span>
+        </label>)}</div>
+    </fieldset>
+  </EnemyAggregationFields>
+  return <NormalEliteSettingsFrame {...frame} conditions={conditions} />
 }

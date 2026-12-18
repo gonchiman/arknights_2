@@ -29,6 +29,7 @@ const shortSummaries: Record<string, string> = {
   v4: '45スキルを強化・発動状態と戦闘条件で分割',
   v5: 'サガS2・ジューS1/S2の残りHP別の段階と非致死上限を除外',
   v6: 'ハルカS2を発動回数と治療方法で4段階に分割',
+  v7: 'ファントムS2の強化中の10回を等分し、強化終了後を除外',
 }
 
 export function getSkillStageHistory(

@@ -56,7 +56,7 @@ export function NormalEliteBoxplot({ metric, series, range, width, height, title
     <BoxplotAxis axis={axis} left={left} right={right} top={4} bottom={bottom} />
     {series.map((item, index) => {
       const y = rowHeight * (index + 0.5) + 4
-      return <g key={item.key} className={`normal-elite-boxplot-${item.key}`}>
+      return <g key={item.key} className={`enemy-level-${item.key}`}>
         <text data-chart-image-ink="true" x={0} y={y + 4} className="enemy-boxplot-series-label">{item.label}</text>
         <BoxplotMarks series={item} axis={axis} left={left} right={right} y={y} range={range}
           halfHeight={Math.round(rowHeight * 0.21)} showMedian />

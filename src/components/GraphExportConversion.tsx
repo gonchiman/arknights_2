@@ -4,7 +4,7 @@ import { normalEliteCountLabel } from '../lib/normalEliteStatsTable'
 import type { DamageCalculatorThreeAttributeChartImageSnapshot } from './DamageCalculatorThreeAttributeChartImageDialog'
 import { VOTE_EXPORT_ASPECT, VOTE_EXPORT_WIDTH } from './GraphExportVoteTable'
 import {
-  conversionFormula, conversionLineStyle, DEFAULT_CONVERSION_VISIBILITY, NormalEliteConversionChart, NormalEliteConversionLegend,
+  conversionFormula, conversionTextColor, DEFAULT_CONVERSION_VISIBILITY, NormalEliteConversionChart, NormalEliteConversionLegend,
   type ConversionVisibility,
 } from './NormalEliteConversionChart'
 import { NormalEliteConversionTable } from './NormalEliteConversionTable'
@@ -45,7 +45,7 @@ function imageLabels(document: GraphExportConversionDocument, visibility = DEFAU
   </span> : <span className="graph-export-conversion-heading">
     {title}
     <span className="graph-export-conversion-formula">{conversionFormula(reference)}</span>
-    {visibility.input && <span className="graph-export-conversion-probe" style={{ color: conversionLineStyle(series[0].enemy).color }}>
+    {visibility.input && <span className="graph-export-conversion-probe" style={{ color: conversionTextColor(series[0].enemy) }}>
       <span>{input}</span>
       <span>換算防御力 {formatConversionNumber(defense)}</span>
       <span>共通のZスコア {formatConversionZ(z)}</span>

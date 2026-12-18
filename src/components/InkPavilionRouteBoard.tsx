@@ -38,9 +38,9 @@ const ROUTE_CLASS_COLORS = {
   boss: '#ad2444',
 }
 const ROUTE_BAND_COLORS = {
-  normal: '#a5b2be',
-  elite: ROUTE_CLASS_COLORS.elite,
-  boss: ROUTE_CLASS_COLORS.boss,
+  normal: 'var(--enemy-level-normal)',
+  elite: 'var(--enemy-level-elite)',
+  boss: 'var(--enemy-level-boss)',
 }
 const ROUTE_CLASS_KEYS = ['normal', 'elite', 'boss'] as const
 const ENTRANCE_BAND_OFFSETS = {
@@ -87,7 +87,7 @@ function RouteClassLegend({ bands }: { bands: boolean }) {
     </span>
     <span className="ink-pavilion-route-key-entry">
       <svg width="17" height="10" viewBox="0 0 17 10" aria-hidden="true">
-        <path d="M1 5H16" stroke={ROUTE_CLASS_COLORS.elite} strokeWidth="3.5" strokeLinecap="round" />
+        <path d="M1 5H16" stroke={bands ? ROUTE_BAND_COLORS.elite : ROUTE_CLASS_COLORS.elite} strokeWidth="3.5" strokeLinecap="round" />
       </svg>エリート
     </span>
     <span className="ink-pavilion-route-key-entry">

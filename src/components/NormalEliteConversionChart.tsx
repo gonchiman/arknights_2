@@ -6,14 +6,19 @@ import './ChartImageFrame.css'
 import './NormalEliteConversion.css'
 
 const lineStyles = {
-  normal: { color: '#246480', dash: 'none' },
-  elite: { color: '#a64f23', dash: '9 4' },
+  normal: { color: 'var(--enemy-level-normal)', dash: 'none' },
+  elite: { color: 'var(--enemy-level-elite)', dash: '9 4' },
   both: { color: '#6d5299', dash: 'none' },
   all: { color: '#3e474d', dash: '2 5' },
 }
 
 export function conversionLineStyle(enemy: ConversionEnemy): { color: string; dash: string } {
   return lineStyles[enemy]
+}
+
+export function conversionTextColor(enemy: ConversionEnemy) {
+  const { color } = conversionLineStyle(enemy)
+  return enemy === 'elite' || enemy === 'normal' ? `color-mix(in srgb, ${color} 76%, var(--text))` : color
 }
 
 export function conversionFormula(reference: ConversionReference) {
@@ -167,7 +172,7 @@ export function NormalEliteConversionChart({
       {needsLeader && <line x1={px} y1={py} x2={Math.max(left + 12, px)} y2={labelY + fontSize / 2 + 3} stroke={color} />}
       <rect x={labelX - labelWidth / 2} y={labelY - fontSize / 2 - 3} width={labelWidth} height={fontSize + 6}
         fill="var(--surface)" />
-      <text x={labelX} y={labelY} dy=".35em" textAnchor="middle" fontSize={fontSize} fill={color} fontWeight={700}>{probe}</text>
+      <text x={labelX} y={labelY} dy=".35em" textAnchor="middle" fontSize={fontSize} fill={conversionTextColor(lines[0].enemy)} fontWeight={700}>{probe}</text>
     </>}
   </svg>
   return image ? chart : <div ref={ref}>{chart}</div>

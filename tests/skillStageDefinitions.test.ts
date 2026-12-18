@@ -198,6 +198,22 @@ test('強化・戦闘条件は指定した主攻撃だけを分割し、手動DC
   assert.equal(found[0].conditionState?.values['guard.skillActivationCount'], 2)
 })
 
+test('ファントムS2は攻撃前の残数10回から1回を等分し、手動DC3では消費後も確認できる', () => {
+  const skill = record('char_250_phatom', 2)
+  const [native] = getOrderedDamageThreeAttributeEntries([skill])
+  const stages = getPhysicalArtsStageEntries([skill])
+  const remaining = [10, 9, 8, 7, 6, 5, 4, 3, 2, 1]
+  assert.deepEqual(stages.map(s => s.key), remaining.map(n => native.key + ':remaining-' + n))
+  assert.deepEqual(stages.map(s => s.conditionState?.values['guard.remainingStacks']), remaining)
+  assert.ok(stages.every(s => s.stageGroupKey === native.key))
+  assert.deepEqual(getStageWeightDenominators(stages), remaining.map(() => 10))
+  const manual = evaluateDamageThreeComparisonEntry(native, { defense: 0, resistance: 0, enemyCount: 1 },
+    { 'guard.remainingStacks': 0 })
+  assert.deepEqual(manual.errors, [])
+  const field = manual.fields.find(f => f.key === 'guard.remainingStacks')!
+  assert.deepEqual([field.value, field.locked], [0, false])
+})
+
 test('ハルカS2は発動回数と治療方法を4等分し、DC3の手入力・S3と自動算出の扱いを変えない', () => {
   const skill = record('char_4202_haruka', 2)
   const skills = [skill, record('char_4202_haruka', 3)]

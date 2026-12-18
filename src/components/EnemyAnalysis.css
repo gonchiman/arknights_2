@@ -385,10 +385,10 @@
   border-radius: 50%;
 }
 
-.enemy-level-legend .normal i { background: var(--text-soft); }
-.enemy-level-legend .elite i { background: var(--link); }
-.enemy-level-legend .boss i { background: var(--danger); }
-.enemy-level-legend .unknown i { background: var(--text-muted); }
+.enemy-level-legend .normal i { background: var(--enemy-level-normal); }
+.enemy-level-legend .elite i { background: var(--enemy-level-elite); }
+.enemy-level-legend .boss i { background: var(--enemy-level-boss); }
+.enemy-level-legend .unknown i { background: var(--enemy-level-hatch); }
 
 .enemy-chart-options {
   flex: 0 0 auto;
@@ -630,15 +630,15 @@
   stroke-width: 1;
 }
 
+.enemy-box-outlier:not(.unknown) { fill: #fff; }
 .enemy-box-outlier {
-  fill: #fff;
   stroke-width: 1.5;
 }
 
-.enemy-box-outlier.normal { stroke: var(--text-soft); }
-.enemy-box-outlier.elite { stroke: var(--link); }
-.enemy-box-outlier.boss { stroke: var(--danger); }
-.enemy-box-outlier.unknown { stroke: var(--text-muted); }
+.enemy-box-outlier.normal { stroke: var(--enemy-level-normal); }
+.enemy-box-outlier.elite { stroke: var(--enemy-level-elite); }
+.enemy-box-outlier.boss { stroke: var(--enemy-level-boss); }
+.enemy-box-outlier.unknown { stroke: var(--enemy-level-unknown); }
 
 .enemy-scatter-controls {
   flex: 0 0 auto;
@@ -676,13 +676,11 @@
 .enemy-scatter-point { fill-opacity: .48; }
 .enemy-individual-point { fill-opacity: .62; }
 .enemy-scatter-point.normal,
-.enemy-individual-point.normal { fill: var(--text-soft); }
+.enemy-individual-point.normal { fill: var(--enemy-level-normal); }
 .enemy-scatter-point.elite,
-.enemy-individual-point.elite { fill: var(--link); }
+.enemy-individual-point.elite { fill: var(--enemy-level-elite); }
 .enemy-scatter-point.boss,
-.enemy-individual-point.boss { fill: var(--danger); }
-.enemy-scatter-point.unknown,
-.enemy-individual-point.unknown { fill: var(--text-muted); }
+.enemy-individual-point.boss { fill: var(--enemy-level-boss); }
 .enemy-scatter-point:hover,
 .enemy-individual-point:hover { fill-opacity: 1; stroke: var(--text); }
 
@@ -921,8 +919,18 @@
   white-space: nowrap;
 }
 
-.enemy-level-badge.boss { border-color: #7c3b36; color: #7c211b; }
-.enemy-level-badge.elite { border-color: #80704b; color: #624b10; }
+.enemy-level-badge.normal { border-color: var(--enemy-level-normal); }
+.enemy-level-badge.elite { border-color: var(--enemy-level-elite); }
+.enemy-level-badge.boss { border-color: var(--enemy-level-boss); }
+.enemy-level-badge.unknown { border-color: var(--enemy-level-unknown); }
+.enemy-level-badge.unknown::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 3px;
+  background: var(--enemy-level-hatch);
+}
 
 .enemy-number-cell {
   font-size: 11px;

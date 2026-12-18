@@ -10,7 +10,7 @@ import { NORMAL_ELITE_AGGREGATION_VERSION } from '../lib/normalEliteStats'
 import { normalEliteCountLabel, NORMAL_ELITE_UNITS } from '../lib/normalEliteStatsTable'
 import { AnalysisTabPanel } from './AnalysisTabs'
 import { ENEMY_AGGREGATION_SCOPE_LABELS } from './EnemyAggregationScopeSelector'
-import { conversionFormula, conversionLineStyle, NormalEliteConversionChart, NormalEliteConversionLegend } from './NormalEliteConversionChart'
+import { conversionFormula, conversionLineStyle, conversionTextColor, NormalEliteConversionChart, NormalEliteConversionLegend } from './NormalEliteConversionChart'
 import { ConversionFormulas, ConversionResults } from './NormalEliteConversionSeries'
 import { NormalEliteConversionTable } from './NormalEliteConversionTable'
 import { NORMAL_ELITE_ADDRESS, NormalEliteSettings, useNormalEliteScope } from './NormalEliteSettings'
@@ -69,7 +69,7 @@ function ConversionProbe({ series, resistance, detailOpen, change }: {
     <div id={details} hidden={!detailOpen}>
       <div className="conversion-series-details">
         {series.map(({ enemy, label, reference }) => <div key={enemy} className="conversion-details">
-          {!single && <strong style={{ color: conversionLineStyle(enemy).color }}>{label}</strong>}
+          {!single && <strong style={{ color: conversionTextColor(enemy) }}>{label}</strong>}
           <CalculationDetails reference={reference} />
         </div>)}
       </div>
@@ -93,7 +93,7 @@ function ConversionProbe({ series, resistance, detailOpen, change }: {
           onChange={event => { setDraft(undefined); change({ resistance: event.currentTarget.valueAsNumber }) }} />
       </div>
       {point && single ? <div className="conversion-values" aria-live="polite" aria-atomic="true">
-        <span>換算防御力 <strong style={{ color: conversionLineStyle(single.enemy).color }}>{fmt(point.defense)}</strong></span>
+        <span>換算防御力 <strong style={{ color: conversionTextColor(single.enemy) }}>{fmt(point.defense)}</strong></span>
         <span>共通のZスコア <strong>{formatConversionZ(point.z)}</strong></span>
       </div> : <div className="conversion-readout" aria-live="polite" aria-atomic="true">
         <strong>換算防御力</strong>
