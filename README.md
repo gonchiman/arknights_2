@@ -83,7 +83,26 @@ npm run refresh:enemy-wiki-stats -- --daily
 
 名簿は日本版の図鑑番号と配置情報があるオペレーターが対象です。`npm run generate:sd-roster` で [名簿](src/data/operatorSdRoster.json) を更新できます。手元のデータを使う場合は `npm run generate:sd-roster -- path/to/character_table.json` を実行します。
 
-画像は表示時に外部から読み込みます。[ArknightsSpines](https://github.com/ArknightsAssets/ArknightsSpines/tree/cn/build/Relax) の先頭フレームを使い、未収録分は [ロドス・スタイル](https://rhodes-style.com/operators) の通常コーデの背景付きサムネイルを使います。名簿の更新時は [SDの参照先](src/lib/operatorSdSource.ts) でファイル名の例外と新規オペレーターの掲載状況を確認してください。
+候補は静止画です。「SD表示」で選択中の1人の動きを再生できます。再生位置を動かすと一時停止します。速度は0.5倍・1倍・2倍で、繰り返しは選択中の区間に適用します。
+
+### Spine
+
+「Spine」で利用できる手元のモデルを開くと、透明な背景で再生します。WebGL と Spine 3.8 形式（3.8.75 を除く）に対応します。ゲームのモデルデータは同梱していません。
+
+- 「戦闘・正面」「戦闘・背面」「基地」を選び、「ファイルを選択」で同じモデルのスケルトン（.skel、.skel.bytes、.json のいずれか）、アトラス（.atlas または .atlas.txt）、アトラスに書かれた名前の PNG すべてをまとめて開きます。
+- 「フォルダを選択」では、たとえば `char_350_surtr/front/`、`char_350_surtr/back/`、`char_350_surtr/base/` にそれぞれの一式を入れ、親フォルダを開きます。オペレーターIDと向きを自動で識別します。同じID・向きの重複を避け、1コーデずつ選びます。IDのない1組は選択中のオペレーターに割り当てます。
+- ファイルはブラウザー内だけで読み込みます。このページを開いている間は、別のオペレーターに切り替えても読み込み済みのモデルを再利用します。ページを離れたり再読み込みしたりすると解除されます。
+- 動作ボタンはモデルに収録された動作名から作ります。複数の区間があるスキルは「通し」か個別の区間を選べます。「通し」は各区間を1回ずつ順に表示します。ゲーム内の発動時間や別素材のエフェクトは再現しません。
+
+再生には [pixi-spine](https://github.com/pixijs-userland/spine) と PixiJS を使います。利用・配布の前に [Spine Runtimes の利用条件](https://esotericsoftware.com/spine-runtimes-license) と各素材の利用条件を確認してください。[Spine Runtimes のライセンス](public/licenses/spine-runtimes.txt) と [PixiJS のライセンス](public/licenses/pixijs.txt) を配布物に含めています。
+
+### 戦闘・基地の動画
+
+「戦闘」「基地」は外部の録画を再生します。「動作」で映像を選び、区間が登録されているスキルは「通し」と各区間を切り替えられます。
+
+画像・動画は表示時に外部から読み込みます。基地では [ArknightsSpines](https://github.com/ArknightsAssets/ArknightsSpines/tree/cn/build/Relax) の待機動画を使い、未収録分は [ロドス・スタイル](https://rhodes-style.com/operators) の標準コーデの動画を使います。戦闘は同サイトの敵や背景を含む実演映像です。スキル番号を確認できない映像には「映像1」などの通し番号を使います。動画の配信状況により再生できない場合があります。
+
+名簿を更新するときは [静止画の参照先](src/lib/operatorSdSource.ts) と [動画の目録](src/data/operatorSdClips.json) を確認してください。目録のキーはオペレーターID、`slug` は参照元のオペレーターページ名、`base` と `battle` の各値は標準コーデの動画ファイル名から拡張子を除いたものです。映像の並びはオペレーターによって異なるため、内容を確認してラベルを付けます。[再生区間](src/lib/operatorSdMotion.ts) は元動画の先頭からの秒数で指定します。ゲーム内の発動時間や攻撃判定を測る用途には使えません。
 
 ## 初期値管理
 
