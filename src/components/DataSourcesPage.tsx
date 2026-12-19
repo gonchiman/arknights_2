@@ -206,8 +206,12 @@ export function DataSourcesPage() {
             <li>名称、説明文その他のゲーム内容に関する権利は各権利者に帰属します。参照元の明示は、利用許諾を示すものではありません。</li>
             <li>オペレーターSDは日本版のオペレーター名簿を使い、
               <a href="https://github.com/ArknightsAssets/ArknightsSpines/tree/cn/build/Relax" target="_blank" rel="noopener noreferrer">ArknightsSpines</a>
-              の先頭フレームまたは<a href="https://rhodes-style.com/operators" target="_blank" rel="noopener noreferrer">ロドス・スタイル</a>
-              の背景付きサムネイルを表示します。</li>
+              の基地待機動画と、<a href="https://rhodes-style.com/operators" target="_blank" rel="noopener noreferrer">ロドス・スタイル</a>
+              の標準コーデの画像・基地動画・戦闘動画を参照します。再生区間は映像を見て設定した目安です。</li>
+            <li>SD表示の「Spine」は選択したファイルをブラウザー内で再生します。
+              <a href={import.meta.env.BASE_URL + 'licenses/spine-runtimes.txt'} target="_blank" rel="noopener noreferrer">Spine Runtimes</a>
+              ・<a href={import.meta.env.BASE_URL + 'licenses/pixijs.txt'} target="_blank" rel="noopener noreferrer">PixiJS</a>
+              のライセンスを同梱しています。</li>
             <li>参照元の更新や配信状況により、同じサイト版でもデータやSDの表示が変わる場合があります。</li>
           </ul>
         </div>

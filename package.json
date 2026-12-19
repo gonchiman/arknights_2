@@ -34,6 +34,9 @@
     "rules:sync": "node scripts/sync-project-rules.mjs sync"
   },
   "dependencies": {
+    "@pixi-spine/base": "4.0.6",
+    "@pixi-spine/runtime-3.8": "4.0.6",
+    "@pixi/core": "7.4.3",
     "@vitejs/plugin-react": "latest",
     "html-to-image": "1.11.13",
     "iced-x86": "1.21.0",

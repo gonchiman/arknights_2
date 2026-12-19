@@ -1,0 +1,64 @@
+.operator-sd-video {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  min-width: 0;
+  gap: 10px;
+  padding-block: 10px;
+}
+.operator-sd-video-stage {
+  position: relative;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  min-width: 0;
+  height: 300px;
+  overflow: hidden;
+  background: radial-gradient(ellipse 55% 65% at center, var(--surface-soft), transparent);
+}
+.operator-sd-video-stage video {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  object-fit: contain;
+}
+.operator-sd-video-stage span {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.operator-sd-video-transport .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  min-width: 88px;
+  padding: 4px 6px;
+}
+.operator-sd-video-transport input { min-height: 28px; }
+.operator-sd-video-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+.operator-sd-video-options label { display: inline-flex; align-items: center; gap: 6px; }
+.operator-sd-video-options input { width: 16px; height: 16px; margin: 0; accent-color: var(--text); }
+.operator-sd-video-options select {
+  min-height: 30px;
+  padding: 3px 6px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: 0;
+}
+
+@media (pointer: coarse) {
+  .operator-sd-video :is(.button, label, select, input[type="range"]) { min-height: 44px; }
+  .operator-sd-video-options select { font-size: 16px; }
+}
